@@ -428,6 +428,7 @@
 					bind:this={titleInputField}
 					type="text"
 					class="input w-full"
+					lang=""
 					placeholder="Title"
 					aria-label="Marker title"
 					data-guide={marker.canUpdate && !mobile ? "first-review/title" : undefined}
@@ -460,6 +461,7 @@
 			</div>
 
 			<textarea
+				lang=""
 				readonly={!marker.canUpdate}
 				class="textarea w-full resize-none {mobile ? 'min-h-40' : 'min-h-0 flex-1'}"
 				rows="2"

@@ -88,6 +88,7 @@
 		<label class="flex min-w-50 flex-1">
 			<span class="sr-only">Note</span>
 			<textarea
+				lang=""
 				class="textarea min-h-24 w-full flex-1 resize-none textarea-sm"
 				maxlength={NOTE_MAX_LENGTH}
 				placeholder="Note: shown in the player and added to the e-mail"

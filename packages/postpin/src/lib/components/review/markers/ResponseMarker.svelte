@@ -66,6 +66,7 @@
 			}}
 		>
 			<textarea
+				lang=""
 				bind:this={textarea}
 				class="textarea w-full resize-none"
 				rows="3"

@@ -129,6 +129,7 @@
 			}}
 		>
 			<textarea
+				lang=""
 				class="textarea min-h-11 flex-1 resize-none"
 				rows="1"
 				placeholder="Write a response…"

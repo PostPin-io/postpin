@@ -19,7 +19,13 @@
 	<legend class="fieldset-legend">Create Marker</legend>
 	<div class="join">
 		<input type="text" class="input join-item" placeholder="Product name" bind:value={name} />
-		<input type="text" class="input join-item" placeholder="Description" bind:value={description} />
+		<input
+			type="text"
+			lang=""
+			class="input join-item"
+			placeholder="Description"
+			bind:value={description}
+		/>
 		<input type="text" class="input join-item" placeholder="Category ID" bind:value={categoryId} />
 		<button
 			class="btn join-item"
