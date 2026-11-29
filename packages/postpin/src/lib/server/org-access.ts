@@ -403,7 +403,7 @@ export async function authorize<A extends Area>(area: A, action: Action<A>, targ
 const MAX_BULK_IDS = 500;
 
 export async function authorizeMarkers(
-	action: "update" | "delete",
+	action: "update" | "delete" | "resolve",
 	exportId: string,
 	ids: string[],
 ) {

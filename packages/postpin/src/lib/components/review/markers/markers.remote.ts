@@ -139,6 +139,8 @@ export const getMarkers = query(
 		const include = {
 			author: authorSelect,
 			guest: { select: { name: true } },
+			resolvedBy: { select: { name: true } },
+			resolvedByGuest: { select: { name: true } },
 			category: true,
 			pointers: { select: pointerSelect, orderBy: { createdAt: "asc" } },
 		} as const;
@@ -156,6 +158,7 @@ export const getMarkers = query(
 				responses: [],
 				canUpdate: true,
 				canDelete: true,
+				canResolve: true,
 				isOwn: true,
 			}));
 		}
@@ -180,6 +183,7 @@ export const getMarkers = query(
 				...m,
 				canUpdate: allowed("marker", "update", t),
 				canDelete: allowed("marker", "delete", t),
+				canResolve: allowed("marker", "resolve", t),
 				// pressing M on it selects it instead of adding a second one (`ownMarkerAt`)
 				isOwn: m.authorId !== null && m.authorId === user.id,
 			};
@@ -269,6 +273,10 @@ export const pasteMarkers = command(
 									duration: m.duration,
 									exportId: data.targetExportId,
 									...authorOf,
+									// A copy into the next version keeps what's already done
+									resolvedAt: m.resolvedAt,
+									resolvedById: m.resolvedById,
+									resolvedByGuestId: m.resolvedByGuestId,
 									// nleId is deliberately not copied: unique per export, it belongs to the NLE original
 									responses: {
 										create: m.responses.map((r) => ({
@@ -633,6 +641,70 @@ export const updateMarkers = command(
 	},
 );
 
+/**
+ * Closes markers as done, or opens them again. Markers already in that state are left alone, so
+ * they keep who closed them and when. Guests close only their own markers.
+ */
+export const setMarkersResolved = command(
+	v.object({
+		exportId: v.string(),
+		ids: v.pipe(v.array(v.string()), v.minLength(1), v.maxLength(MAX_BULK)),
+		resolved: v.boolean(),
+		shareToken,
+	}),
+	async (data) => {
+		let actor: Actor;
+		let guestIds: (string | null)[];
+		if (data.shareToken) {
+			const reader = await readExport(data.exportId, data.shareToken);
+			if (reader.kind !== "guest") error(404, "Not found");
+			requireMarkers(reader);
+			const own = await prisma.marker.count({
+				where: { id: { in: data.ids }, exportId: data.exportId, guestId: reader.guest.id },
+			});
+			// Someone else's marker looks like it doesn't exist, as everywhere for guests
+			if (own !== new Set(data.ids).size) error(404, "Not found");
+			actor = { guestId: reader.guest.id };
+			guestIds = [reader.guest.id];
+		} else {
+			const { user, markers } = await authorizeMarkers("resolve", data.exportId, data.ids);
+			actor = { userId: user.id };
+			guestIds = markers.map((m) => m.guestId);
+		}
+
+		const changing = await prisma.marker.findMany({
+			where: {
+				id: { in: data.ids },
+				exportId: data.exportId,
+				resolvedAt: data.resolved ? null : { not: null },
+			},
+			select: { id: true },
+		});
+		const ids = changing.map((m) => m.id);
+		if (ids.length > 0) {
+			await prisma.$transaction(
+				(tx) =>
+					recordStep(tx, actor, { action: data.resolved ? "RESOLVE" : "REOPEN", ids }, () =>
+						tx.marker.updateMany({
+							where: { id: { in: ids } },
+							data: data.resolved
+								? {
+										resolvedAt: new Date(),
+										resolvedById: actor.userId ?? null,
+										resolvedByGuestId: actor.guestId ?? null,
+									}
+								: { resolvedAt: null, resolvedById: null, resolvedByGuestId: null },
+						}),
+					),
+				BULK_TRANSACTION,
+			);
+			void notifyMarkers(data.exportId, guestIds);
+		}
+		await getMarkers(markersKey(data.exportId, data.shareToken)).refresh();
+		return { count: ids.length };
+	},
+);
+
 // Deleted markers are remembered, so the NLE plugins don't push them back (see marker-sets.ts)
 async function deleteRecorded(actor: Actor, where: Prisma.MarkerWhereInput) {
 	const ids = (await prisma.marker.findMany({ where, select: { id: true } })).map((m) => m.id);
@@ -957,14 +1029,22 @@ export const createResponse = command(
 	async (data) => {
 		const { user } = await authorize("marker", "respond", { type: "marker", id: data.markerId });
 
-		const response = await prisma.response.create({
-			data: { markerId: data.markerId, content: data.content, authorId: user.id },
-		});
-		const marker = await prisma.marker.findUniqueOrThrow({
-			where: { id: data.markerId },
-			select: { exportId: true },
-		});
+		const [response, marker] = await prisma.$transaction([
+			prisma.response.create({
+				data: { markerId: data.markerId, content: data.content, authorId: user.id },
+			}),
+			prisma.marker.findUniqueOrThrow({
+				where: { id: data.markerId },
+				select: { exportId: true, guestId: true, resolvedAt: true },
+			}),
+			// A reply means there's more to do: a closed marker opens again
+			prisma.marker.updateMany({
+				where: { id: data.markerId, resolvedAt: { not: null } },
+				data: { resolvedAt: null, resolvedById: null, resolvedByGuestId: null },
+			}),
+		]);
 		void notifyResponses(marker.exportId, data.markerId);
+		if (marker.resolvedAt) void notifyMarkers(marker.exportId, [marker.guestId]);
 		await Promise.all([
 			getResponses(data.markerId).refresh(),
 			getMarkers(marker.exportId).refresh(),

@@ -7,6 +7,7 @@ import {
 	exportsOf,
 	MARKER_STATE_FORMAT,
 	MAX_UNDO_STEPS,
+	onlyResolutionChanged,
 	stepLabel,
 	UNDO_RETENTION_MS,
 	type MarkerState,
@@ -20,6 +21,7 @@ import {
 	categoryResolver,
 	deleteMarkersRecorded,
 	existingIds,
+	resolutionOf,
 	snapshotInclude,
 	toSnapshotEntry,
 } from "#lib/server/marker-sets.ts";
@@ -253,7 +255,7 @@ async function mayApply(
 			return false;
 		}
 	}
-	const may = (action: "create" | "update" | "delete", m: MarkerStateEntry) => {
+	const may = (action: "create" | "update" | "delete" | "resolve", m: MarkerStateEntry) => {
 		const check = checks.get(m.exportId)!;
 		return check.allowed("marker", action, {
 			projectId: check.projectId,
@@ -269,7 +271,8 @@ async function mayApply(
 		if (!a && b) return may("create", b) && may("update", b);
 		if (!a || !b) return true;
 		if (a.exportId !== b.exportId) return may("delete", a) && may("create", b);
-		return conflictingMarkers([id], current, target, target).length === 0 || may("update", a);
+		if (conflictingMarkers([id], current, target, target).length === 0) return true;
+		return onlyResolutionChanged(a, b) ? may("resolve", a) : may("update", a);
 	});
 }
 
@@ -300,11 +303,15 @@ async function applyState(tx: Tx, scope: string[], current: MarkerState, target:
 	};
 
 	const users = await existingIds(
-		target.markers.flatMap((m) => [m.authorId, ...m.responses.map((r) => r.authorId)]),
+		target.markers.flatMap((m) => [
+			m.authorId,
+			m.resolvedById ?? null,
+			...m.responses.map((r) => r.authorId),
+		]),
 		(ids) => tx.user.findMany({ where: { id: { in: ids } }, select: { id: true } }),
 	);
 	const guests = await existingIds(
-		target.markers.map((m) => m.guestId),
+		target.markers.flatMap((m) => [m.guestId, m.resolvedByGuestId ?? null]),
 		(ids) => tx.shareGuest.findMany({ where: { id: { in: ids } }, select: { id: true } }),
 	);
 	const user = (id: string | null) => (id && users.has(id) ? id : null);
@@ -316,6 +323,7 @@ async function applyState(tx: Tx, scope: string[], current: MarkerState, target:
 			frame: m.frame,
 			duration: m.duration,
 			categoryId: await categoryOf(m),
+			...resolutionOf(m, users, guests),
 		};
 		const existing = now.get(m.id);
 		if (existing && existing.exportId === m.exportId) {
