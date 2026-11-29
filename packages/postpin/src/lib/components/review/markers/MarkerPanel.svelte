@@ -32,6 +32,7 @@
 	import { markersKey } from "./marker-scope.ts";
 	import DiamondPlus from "@lucide/svelte/icons/diamond-plus";
 	import { signalGuide } from "../../guides/guide-signals.svelte.ts";
+	import { guideState } from "../../guides/guide-state.svelte.ts";
 	import {
 		getMarkers,
 		getCategories,
@@ -112,14 +113,6 @@
 	let nextRange = $derived(rangeFromMarks(inOut, currentFrame));
 	// Pressing M again selects the user's marker instead of adding the same one twice
 	let existingAtNext = $derived(ownMarkerAt(markers, nextRange));
-	// Markers under the playhead (ranges it is in, points it sits on), highlighted in the list
-	let playingIds = $derived(
-		new Set(
-			markers
-				.filter((m) => m.frame <= currentFrame && currentFrame <= lastFrameOf(m))
-				.map((m) => m.id),
-		),
-	);
 	const timeline = $derived({ startFrameIndex: startFrame, durationFrameCount: frameCount });
 
 	let categories = $derived(share ? [] : await getCategories(projectId));
@@ -188,8 +181,6 @@
 		if (target) editingMarkerId = target.id;
 	}
 
-	let isUpdateMarkerFocused = $state(false);
-
 	// The response window replaces the editor for the marker being responded to
 	let respondingMarkerId = $state<string | null>(null);
 	let isResponding = $derived(
@@ -212,7 +203,7 @@
 	}
 
 	// The editor below the list can be folded to a bar, to read markers without it; remembered.
-	// A new marker opens it anyway, it wants its title (`unfoldedFor`, not remembered)
+	// A new marker opens it in type mode or during a guide (`unfoldedFor`, not remembered)
 	const EDITOR_FOLDED_KEY = "MarkerEditorFolded";
 	let editorFolded = $state(readFolded());
 	let unfoldedFor = $state<string | null>(null);
@@ -237,27 +228,42 @@
 
 	// A panel of its own, open or folded whether or not a marker is selected (then it says so).
 	// Replying always shows its window: the reply button asked for it
-	let editorShown = $derived(
+	// The batch panel (several markers selected) shares it: open or folded together
+	let panelOpen = $derived(
 		!mobile &&
-			!showBatch &&
 			(!editorFolded || (!!selectedMarker && (unfoldedFor === selectedMarkerId || isResponding))),
 	);
+	let batchShown = $derived(showBatch && panelOpen);
+	let editorShown = $derived(!showBatch && panelOpen);
 
 	function editorKeypress(event: KeyboardEvent) {
 		if (event.key !== "e" && event.key !== "E") return;
 		if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
 		if (isTypingTarget(event) || isInsideOverlay(event)) return;
-		if (mobile || showBatch) return;
+		if (mobile) return;
 		event.preventDefault();
-		setEditorFolded(editorShown);
+		setEditorFolded(panelOpen);
 	}
 
-	// The selected marker is open. The batch panel opens or closes the selected ones (⌘A for all),
-	// e.g. to read them one by one. A marker closed on purpose stays closed until it's clicked again
+	// The selected marker is open. Expand All opens all of them, to go through them one by one,
+	// Collapse All closes all; the batch panel does the same for the selected ones. A marker closed
+	// on purpose stays closed until it's clicked again
+	let allExpanded = $state(false);
 	const openedIds = new SvelteSet<string>();
 	const closedIds = new SvelteSet<string>();
 	const isExpanded = (id: string) =>
-		!closedIds.has(id) && (openedIds.has(id) || id === selectedMarkerId);
+		!closedIds.has(id) && (allExpanded || openedIds.has(id) || id === selectedMarkerId);
+	let anyVisibleExpanded = $derived(visibleMarkers.some((marker) => isExpanded(marker.id)));
+
+	/** Like the batch panel's button: any open closes all, else all open */
+	function toggleCollapseAllMarkers() {
+		// Read before clearing: clearing changes what's open, and so this
+		const expand = !anyVisibleExpanded;
+		openedIds.clear();
+		closedIds.clear();
+		allExpanded = expand;
+		if (!allExpanded && selectedMarkerId) closedIds.add(selectedMarkerId);
+	}
 
 	/** The batch panel's Expand / Collapse: only the selected markers */
 	function setExpanded(ids: string[], expanded: boolean) {
@@ -266,6 +272,36 @@
 			(expanded ? closedIds : openedIds).delete(id);
 		}
 	}
+
+	// Where the playhead is, highlighted in the list: ranges it is in, and the last marker it passed,
+	// like a chapter until the next one starts. A point marker is one frame long, playing past it
+	// would never show it. Only shown markers count, a hidden closed one doesn't take it
+	let playingIds = $derived.by(() => {
+		const passed = visibleMarkers.filter((m) => m.frame <= currentFrame);
+		const chapterFrame = Math.max(...passed.map((m) => m.frame));
+		return new Set(
+			passed
+				.filter((m) => m.frame === chapterFrame || currentFrame <= lastFrameOf(m))
+				.map((m) => m.id),
+		);
+	});
+
+	// The list follows the playhead from marker to marker, unless the user scrolled it just now
+	const FOLLOW_PAUSE_MS = 4000;
+	let userScrolledAt = 0;
+	const noteUserScroll = () => (userScrolledAt = Date.now());
+	let chapterKey = $derived([...playingIds].sort().join(","));
+	$effect(() => {
+		const key = chapterKey;
+		if (!key || !listElement || Date.now() - userScrolledAt < FOLLOW_PAUSE_MS) return;
+		const first = key.split(",")[0]!;
+		const handle = requestAnimationFrame(() => {
+			listElement
+				?.querySelector(`[data-marker-id="${CSS.escape(first)}"]`)
+				?.scrollIntoView({ block: "nearest" });
+		});
+		return () => cancelAnimationFrame(handle);
+	});
 
 	// Bring the selected marker into view, e.g. a new one added with M further down the list
 	let listElement: HTMLElement | null = $state(null);
@@ -281,9 +317,14 @@
 		return () => cancelAnimationFrame(handle);
 	});
 
-	$effect(() => {
-		localStorage.setItem("UpdateMarkerFocused", isUpdateMarkerFocused ? "true" : "false");
-	});
+	/** The editor's type mode: a new marker's title field gets the focus (set in UpdateMarker) */
+	function typeMode() {
+		try {
+			return localStorage.getItem("UpdateMarkerFocused") === "true";
+		} catch {
+			return false;
+		}
+	}
 	let creating = false;
 
 	async function resolveDefaultCategory() {
@@ -493,13 +534,16 @@
 		signalGuide("first-review", "add-marker");
 		signalGuide("marker-ranges", "add-marker");
 		selectedMarkerIds = [marker.id];
-		unfoldedFor = marker.id;
+		// A folded editor opens for the new marker only to type its title right away (the type mode
+		// of the editor), or for a guide that goes on in it (first-review's title, marker-ranges)
+		const typing = typeMode();
+		if (typing || guideState.running) unfoldedFor = marker.id;
 		// Phones: a new marker opens straight in the modal, ready for its title
 		if (mobile) {
 			editingMarkerId = marker.id;
 			return;
 		}
-		if (localStorage.getItem("UpdateMarkerFocused") === "true") {
+		if (typing) {
 			// Wait for the markers list and UpdateMarker to render with the new marker
 			await tick();
 			setTimeout(() => updateMarkerComponent?.focusTitleInputField(), 50);
@@ -700,6 +744,18 @@
 						</ul>
 					</details>
 				</li>
+				{#if visibleMarkers.length > 0 && !mobile}
+					<li>
+						<button
+							type="button"
+							onclick={(event) => {
+								// Closes the dropdown, which stays open while it has the focus
+								event.currentTarget.blur();
+								toggleCollapseAllMarkers();
+							}}>{anyVisibleExpanded ? "Collapse All" : "Expand All"}</button
+						>
+					</li>
+				{/if}
 				<li class:menu-disabled={markers.length === 0}>
 					<button
 						type="button"
@@ -717,10 +773,14 @@
 
 	<Splitpanes theme="daisy-theme" horizontal class="min-h-0 flex-1">
 		<Pane class="overflow-auto">
-			<!-- py-1: room for the selection ring of the first and last card -->
+			<!-- py-1: room for the selection ring of the first and last card. Wheel and touch only note
+			that the user scrolls (the follow pauses), they're no interaction of their own -->
+			<!-- svelte-ignore a11y_no_static_element_interactions -->
 			<div
 				bind:this={listElement}
 				class="flex h-full min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-1 *:shrink-0"
+				onwheel={noteUserScroll}
+				ontouchmove={noteUserScroll}
 			>
 				{#each visibleMarkers as marker (marker.id)}
 					<Marker
@@ -785,8 +845,9 @@
 				{/if}
 			</div>
 		</Pane>
-		{#if showBatch}
-			<Pane minSize={29} maxSize={70} class="overflow-auto">
+		<!-- Default heights fit their content, the list keeps the rest; dragging still resizes -->
+		{#if batchShown}
+			<Pane size={40} minSize={25} maxSize={70} class="overflow-auto">
 				<div class="h-full shrink-0 pb-10">
 					<BatchUpdateMarkers
 						markers={selectedMarkers}
@@ -799,12 +860,13 @@
 						onresolve={(resolved) => resolveMarkers(selectedMarkerIds, resolved)}
 						expanded={selectedMarkers.some((m) => isExpanded(m.id))}
 						onexpand={(expanded) => setExpanded(selectedMarkerIds, expanded)}
+						oncollapse={() => setEditorFolded(true)}
 						onclose={() => (selectedMarkerIds = [])}
 					/>
 				</div>
 			</Pane>
-		{:else if editorShown && !selectedMarker}
-			<Pane minSize={29} maxSize={70} class="overflow-auto">
+		{:else if editorShown && selectedMarkerIds.length === 0}
+			<Pane size={20} minSize={15} maxSize={70} class="overflow-auto">
 				<section
 					class="card mx-1 h-full border border-base-300 bg-base-200 shadow-sm"
 					aria-label="Marker editor"
@@ -830,7 +892,7 @@
 				</section>
 			</Pane>
 		{:else if selectedMarker && editorShown}
-			<Pane minSize={29} maxSize={70} class="overflow-auto">
+			<Pane size={35} minSize={25} maxSize={70} class="overflow-auto">
 				<div class="h-full shrink-0 pb-10">
 					<!-- After an undo or redo the editor starts over, or its next autosave would overwrite it -->
 					{#key `${selectedMarker.id}:${markerHistory?.revision ?? 0}`}
@@ -856,7 +918,8 @@
 			</Pane>
 		{/if}
 	</Splitpanes>
-	{#if !showBatch && !mobile && !editorShown}
+	<!-- Guests have no batch panel: with several markers selected there's nothing to fold -->
+	{#if !mobile && !panelOpen && (showBatch || selectedMarkerIds.length <= 1)}
 		<!-- The folded editor: a selected marker stays selected and open in the list. Its category's
 		stripe, as on its card, shows the bar follows the selection -->
 		<button
@@ -872,14 +935,16 @@
 			<!-- The arrow where the open editor has its fold arrow, so it flips in place -->
 			<ChevronUp size={18} class="shrink-0" />
 			<span class="shrink-0 font-semibold">
-				{!selectedMarker
-					? "Marker editor"
-					: selectedMarker.canUpdate
-						? "Edit marker"
-						: "Marker details"}
+				{showBatch
+					? `${selectedMarkers.length} markers selected`
+					: !selectedMarker
+						? "Marker editor"
+						: selectedMarker.canUpdate
+							? "Edit marker"
+							: "Marker details"}
 			</span>
 			<span class="min-w-0 flex-1 truncate text-base-content/60">
-				{selectedMarker ? selectedMarker.name : "No marker selected"}
+				{showBatch ? "" : selectedMarker ? selectedMarker.name : "No marker selected"}
 			</span>
 			<kbd class="kbd shrink-0 kbd-xs">E</kbd>
 		</button>

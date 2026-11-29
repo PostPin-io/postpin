@@ -24,7 +24,7 @@
 		cut?: boolean;
 		/** Description, responses and details are shown: the panel opens the selected marker */
 		expanded?: boolean;
-		/** The playhead is inside this range */
+		/** The playhead is in this range, or this is the last marker it passed: shown in its red */
 		playing?: boolean;
 		/** Jumps to the frame */
 		onselect?: (frame: number) => void;
@@ -187,9 +187,10 @@
 		class="mx-1 flex items-center rounded-box border border-l-4 bg-base-100 shadow-sm {resolvedClass} {active
 			? 'border-primary ring-1 ring-primary'
 			: playing
-				? 'border-base-content/40'
+				? 'border-error/70 ring-1 ring-error/40'
 				: 'border-base-300'}"
 		style:border-left-color={marker.category.color}
+		data-marker-id={marker.id}
 	>
 		<span class="shrink-0 pl-1">{@render resolveButton("md")}</span>
 		<button
@@ -234,7 +235,7 @@
 			: resolvedClass} {active
 			? 'border-primary ring-1 ring-primary'
 			: playing
-				? 'border-base-content/40'
+				? 'border-error/70 ring-1 ring-error/40'
 				: 'border-base-300'}"
 		style:border-left-color={marker.category.color}
 		data-marker-id={marker.id}
