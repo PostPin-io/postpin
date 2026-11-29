@@ -70,3 +70,13 @@ export function markerCategory(host: MarkerHost, label: string): { name: string;
 	const key = host === "Final Cut" ? label : titleCase(label);
 	return { name: `${host} ${key}`, color: table[key] ?? FALLBACK };
 }
+
+/**
+ * "#Done" in an NLE marker closes it (see plugin-core/src/categoryTag.ts), so no category may be
+ * called "Done": its "#Done" tag would close every marker in it. Compared without case.
+ */
+export const RESERVED_CATEGORY_NAME = "Done";
+
+export function isReservedCategoryName(name: string) {
+	return name.trim().toLowerCase() === RESERVED_CATEGORY_NAME.toLowerCase();
+}

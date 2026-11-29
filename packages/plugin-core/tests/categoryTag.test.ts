@@ -124,6 +124,19 @@ describe("parseMarkerTags / withMarkerTags", () => {
 		});
 	});
 
+	it("never reads Done as a category, PostPin doesn't allow the name", () => {
+		expect(parseMarkerTags("#Done #Done\n\nFix", KNOWN)).toEqual({
+			categoryName: null,
+			description: "Fix",
+			resolved: true,
+		});
+		expect(parseMarkerTags("#done #Done", ["Done"])).toEqual({
+			categoryName: null,
+			description: "",
+			resolved: true,
+		});
+	});
+
 	it("writes what it reads back", () => {
 		for (const [category, resolved, description] of [
 			["VFX", true, "Fix"],
