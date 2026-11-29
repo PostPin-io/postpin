@@ -3,6 +3,7 @@
 	import { tick } from "svelte";
 	import { SvelteSet } from "svelte/reactivity";
 	import RouteOff from "@lucide/svelte/icons/route-off";
+	import Archive from "@lucide/svelte/icons/archive";
 	import {
 		hasCommandKey,
 		isApplePlatform,
@@ -38,6 +39,7 @@
 		pasteMarkers as pasteMarkersRemote,
 		updateMarker,
 		deleteMarkers,
+		setMarkersResolved,
 		createCategory,
 		getMarkerClipboard,
 		setMarkerClipboard,
@@ -146,9 +148,15 @@
 
 	let search = $state("");
 
-	// Markers currently rendered in the list, in display order: category filter AND search
+	// Closed (done) markers are hidden unless the archive button shows them
+	let resolvedCount = $derived(markers.filter((m) => m.resolvedAt).length);
+	let shownMarkers = $derived(
+		markerFilter.showResolved ? markers : markers.filter((m) => !m.resolvedAt),
+	);
+
+	// Markers currently rendered in the list, in display order: closed, category filter AND search
 	let visibleMarkers = $derived(
-		sortMarkers(filterMarkers(markers, markerFilter.categoryIds, search)),
+		sortMarkers(filterMarkers(shownMarkers, markerFilter.categoryIds, search)),
 	);
 
 	let hasActiveFilters = $derived(markerFilter.categoryIds.length > 0 || search.trim() !== "");
@@ -289,6 +297,25 @@
 		if (ids.length === 0) return;
 		await tracked(deleteMarkers({ exportId: currentExportId, ids, shareToken }));
 		selectedMarkerIds = [];
+	}
+
+	/** Closes markers as done, or opens them again; only the ones the user may */
+	async function resolveMarkers(ids: string[], resolved: boolean) {
+		const allowed = markers.filter((m) => ids.includes(m.id) && m.canResolve).map((m) => m.id);
+		if (allowed.length === 0) return;
+		try {
+			const { count } = await tracked(
+				setMarkersResolved({ exportId: currentExportId, ids: allowed, resolved, shareToken }),
+			);
+			if (!resolved || count === 0 || markerFilter.showResolved) return;
+			// They vanish from the list: say where they went, and keep them out of the selection
+			selectedMarkerIds = selectedMarkerIds.filter((id) => !allowed.includes(id));
+			markerHistory?.announce(
+				`${count === 1 ? "Marker" : `${count} markers`} closed · show them with the archive button`,
+			);
+		} catch (e) {
+			alert(`Could not ${resolved ? "close" : "reopen"} markers: ${(e as Error).message}`);
+		}
 	}
 
 	function selectAllKeypress(event: KeyboardEvent) {
@@ -519,6 +546,30 @@
 					<ChevronDown size={18} />
 				{/if}
 			</button>
+			<!-- Only once something is closed: before that it would show and hide nothing -->
+			{#if resolvedCount > 0}
+				<button
+					type="button"
+					class="btn btn-square btn-ghost btn-sm {markerFilter.showResolved ? 'btn-active' : ''}"
+					title={markerFilter.showResolved
+						? `Hide closed markers (${resolvedCount})`
+						: `Show closed markers (${resolvedCount})`}
+					aria-label="Show closed markers ({resolvedCount})"
+					aria-pressed={markerFilter.showResolved}
+					onclick={() => markerFilter.toggleResolved()}
+				>
+					<!-- The count of what's hidden; once shown, the list itself says it -->
+					<span class="indicator">
+						{#if !markerFilter.showResolved}
+							<span
+								class="indicator-item badge h-3.5 min-w-3.5 px-1 badge-xs text-[10px] font-semibold tabular-nums badge-success"
+								aria-hidden="true">{resolvedCount > 99 ? "99+" : resolvedCount}</span
+							>
+						{/if}
+						<Archive size={18} />
+					</span>
+				</button>
+			{/if}
 			{#if hasActiveFilters}
 				<button
 					type="button"
@@ -653,6 +704,7 @@
 						onreposition={(frame) => repositionMarker(marker, frame)}
 						onresize={(duration) => resizeMarker(marker, duration)}
 						onrespond={() => respondTo(marker.id)}
+						onresolve={() => resolveMarkers([marker.id], !marker.resolvedAt)}
 						{mobile}
 						onedit={() => (editingMarkerId = marker.id)}
 						{frameRate}
@@ -672,6 +724,17 @@
 							<span class="pointer-fine:hidden">Tap</span>
 							<DiamondPlus class="inline size-3.5" /> under the video to add one.
 						</p>
+					</div>
+				{:else if shownMarkers.length === 0}
+					<div class="flex flex-col items-start gap-2 p-4">
+						<p class="text-base-content/70">
+							{resolvedCount === 1
+								? "The only marker is closed."
+								: `All ${resolvedCount} markers are closed.`}
+						</p>
+						<button type="button" class="btn btn-sm" onclick={() => markerFilter.toggleResolved()}>
+							<Archive size={16} /> Show closed markers
+						</button>
 					</div>
 				{:else if visibleMarkers.length === 0 && hasActiveFilters}
 					<div class="flex flex-col items-start gap-2 p-4">
@@ -694,6 +757,7 @@
 						{frameRate}
 						{frameCount}
 						ondelete={deleteSelectedMarkers}
+						onresolve={(resolved) => resolveMarkers(selectedMarkerIds, resolved)}
 						onclose={() => (selectedMarkerIds = [])}
 					/>
 				</div>
@@ -748,6 +812,7 @@
 		{startFrame}
 		{frameRate}
 		onnavigate={navigateEditingMarker}
+		onresolve={(marker) => resolveMarkers([marker.id], !marker.resolvedAt)}
 		onclose={() => (editingMarkerId = null)}
 	/>
 {/if}

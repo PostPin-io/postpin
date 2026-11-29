@@ -1,6 +1,8 @@
 <script lang="ts">
 	import X from "@lucide/svelte/icons/x";
 	import Trash from "@lucide/svelte/icons/trash";
+	import Check from "@lucide/svelte/icons/check";
+	import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import ChevronsLeft from "@lucide/svelte/icons/chevrons-left";
@@ -27,6 +29,8 @@
 		/** Timeline length in frames */
 		frameCount: number;
 		ondelete: () => void;
+		/** Closes the markers the user may close, or opens them again */
+		onresolve: (resolved: boolean) => void;
 		onclose: () => void;
 	}
 	let {
@@ -37,6 +41,7 @@
 		frameRate,
 		frameCount,
 		ondelete,
+		onresolve,
 		onclose,
 	}: Props = $props();
 
@@ -46,6 +51,9 @@
 	let editable = $derived(markers.filter((m) => m.canUpdate));
 	let lockedCount = $derived(markers.length - editable.length);
 	let deletable = $derived(markers.every((m) => m.canDelete));
+	let resolvable = $derived(markers.filter((m) => m.canResolve));
+	// All of them closed already: the button opens them again
+	let allResolved = $derived(resolvable.length > 0 && resolvable.every((m) => m.resolvedAt));
 
 	// One value for all of them, or none: they differ ("Mixed")
 	const common = <T,>(values: T[]) =>
@@ -150,6 +158,21 @@
 				{/if}
 			</div>
 			<div class="flex shrink-0 items-center gap-1">
+				{#if resolvable.length > 0}
+					<button
+						type="button"
+						class="btn btn-square btn-ghost {allResolved ? '' : 'text-success'}"
+						title={allResolved
+							? `Reopen ${resolvable.length} markers`
+							: `Close ${resolvable.length} markers (done)`}
+						aria-label={allResolved
+							? `Reopen ${resolvable.length} markers`
+							: `Close ${resolvable.length} markers`}
+						onclick={() => onresolve(!allResolved)}
+					>
+						{#if allResolved}<RotateCcw size={20} />{:else}<Check size={20} />{/if}
+					</button>
+				{/if}
 				{#if deletable}
 					<button
 						type="button"

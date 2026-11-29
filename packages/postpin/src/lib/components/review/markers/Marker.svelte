@@ -6,6 +6,8 @@
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import ChevronUp from "@lucide/svelte/icons/chevron-up";
 	import Locate from "@lucide/svelte/icons/locate";
+	import Check from "@lucide/svelte/icons/check";
+	import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
 	import UserRound from "@lucide/svelte/icons/user-round";
 	import RangeEdgeIcon from "../RangeEdgeIcon.svelte";
 	import { markerDateFormat, markerDateTimeFormat } from "./marker-list.ts";
@@ -35,6 +37,8 @@
 		/** Called with the new duration when the range's out timecode is edited */
 		onresize?: (duration: number) => void;
 		onrespond?: () => void;
+		/** Closes the marker as done, or opens it again */
+		onresolve?: () => void;
 		marker: ReviewMarker;
 		frameRate: FrameRate;
 		startFrame: number;
@@ -63,6 +67,7 @@
 		onreposition,
 		onresize,
 		onrespond,
+		onresolve,
 		mobile = false,
 		onedit,
 	}: Props = $props();
@@ -96,6 +101,18 @@
 		const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2);
 		return letters.toUpperCase();
 	});
+
+	const resolved = $derived(!!marker.resolvedAt);
+	const resolverName = $derived(
+		marker.resolvedBy?.name ?? marker.resolvedByGuest?.name ?? "Deleted User",
+	);
+	const resolveTitle = $derived(
+		resolved
+			? `Closed by ${resolverName}${marker.canResolve ? " · click to reopen" : ""}`
+			: "Close marker (done)",
+	);
+	// Closed markers stay recognizable when shown: a green tint, faded unless selected
+	const resolvedClass = $derived(resolved ? "bg-success/10 opacity-70 hover:opacity-100" : "");
 
 	function handleClick(e: MouseEvent) {
 		if (e.shiftKey) {
@@ -138,10 +155,35 @@
 	<CategoryBadge category={marker.category} class={classes} />
 {/snippet}
 
+{#snippet resolveButton()}
+	{#if marker.canResolve}
+		<!-- No aria-pressed: daisyUI would draw it as an active button; the label says the state -->
+		<button
+			type="button"
+			class="btn btn-square btn-ghost btn-sm {resolved ? 'text-success' : ''}"
+			title={resolveTitle}
+			aria-label={resolved ? "Reopen marker" : "Close marker"}
+			onclick={(e) => {
+				e.stopPropagation();
+				onresolve?.();
+			}}
+		>
+			{#if resolved}<CircleCheckBig size={16} />{:else}<Check size={16} />{/if}
+		</button>
+	{:else if resolved}
+		<span
+			class="flex size-8 shrink-0 items-center justify-center text-success"
+			title={resolveTitle}
+		>
+			<CircleCheckBig size={16} />
+		</span>
+	{/if}
+{/snippet}
+
 {#if mobile}
 	<!-- Tap the row to jump there, the pencil to edit and respond -->
 	<article
-		class="mx-1 flex items-center rounded-box border border-l-4 bg-base-100 shadow-sm {active
+		class="mx-1 flex items-center rounded-box border border-l-4 bg-base-100 shadow-sm {resolvedClass} {active
 			? 'border-primary ring-1 ring-primary'
 			: playing
 				? 'border-base-content/40'
@@ -170,6 +212,13 @@
 					<MessageSquare size={11} />{marker.responses.length}
 				</span>
 			{/if}
+			<!-- Only the state here: a button this close to the pencil gets tapped by mistake.
+			Closing is in the marker modal -->
+			{#if resolved}
+				<span class="text-success" title={resolveTitle} aria-label="Closed">
+					<CircleCheckBig size={14} />
+				</span>
+			{/if}
 		</div>
 
 		<button
@@ -187,7 +236,7 @@
 	<article
 		class="mx-1 max-w-full cursor-pointer overflow-hidden rounded-box border border-l-4 bg-base-100 shadow-sm transition-[color,border-color,opacity] hover:border-primary/60 {cut
 			? 'opacity-50'
-			: ''} {active
+			: resolvedClass} {active
 			? 'border-primary ring-1 ring-primary'
 			: playing
 				? 'border-base-content/40'
@@ -208,13 +257,18 @@
 			<div class="flex min-h-8 min-w-0 flex-1 items-center">
 				{#if marker.name?.trim()}
 					<!-- anywhere: a long word without spaces wraps too, instead of pushing the buttons out -->
-					<div class="text-xs {expanded ? '[overflow-wrap:anywhere]' : 'max-w-xs truncate'}">
+					<div
+						class="text-xs {expanded ? '[overflow-wrap:anywhere]' : 'max-w-xs truncate'} {resolved
+							? 'text-base-content/70 line-through decoration-base-content/40'
+							: ''}"
+					>
 						{marker.name}
 					</div>
 				{:else}
 					{@render categoryBadge("badge-md px-3 font-semibold")}
 				{/if}
 			</div>
+			{@render resolveButton()}
 			<button
 				type="button"
 				class="btn btn-square btn-ghost btn-sm"
@@ -247,6 +301,14 @@
 
 		{#if expanded}
 			<div class="flex flex-col gap-3 px-3 pb-3 text-sm">
+				{#if marker.resolvedAt}
+					<p class="flex items-center gap-1.5 text-xs text-success">
+						<CircleCheckBig size={12} class="shrink-0" />
+						<span class="min-w-0 truncate">
+							Closed by {resolverName} · {dateTimeFormat.format(marker.resolvedAt)}
+						</span>
+					</p>
+				{/if}
 				{#if marker.description}
 					<p class="text-xs leading-snug whitespace-pre-wrap text-base-content/75">
 						{marker.description}
@@ -280,7 +342,9 @@
 									></span>
 								{/if}
 
-								<span class="relative z-10 mt-2 shrink-0 bg-base-100 text-base-content/60">
+								<!-- No background of its own: it would show as a box on a closed marker's tinted card. The
+								line starts below the icon anyway -->
+								<span class="relative z-10 mt-2 shrink-0 self-start text-base-content/60">
 									<UserRound size={20} aria-hidden="true" />
 								</span>
 

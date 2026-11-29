@@ -32,6 +32,19 @@ describe("markerFilter", () => {
 		expect(JSON.parse(data.get("CategoryFilter")!)).toEqual(["b"]);
 	});
 
+	it("hides closed markers until shown, and remembers that", async () => {
+		const data = stubLocalStorage();
+		const f = await load();
+		const open = { categoryId: "a", resolvedAt: null };
+		const closed = { categoryId: "a", resolvedAt: new Date() };
+		expect(f.showResolved).toBe(false);
+		expect(f.apply([open, closed])).toEqual([open]);
+		f.toggleResolved();
+		expect(f.apply([open, closed])).toEqual([open, closed]);
+		expect(data.get("ShowClosedMarkers")).toBe("true");
+		expect((await load()).showResolved).toBe(true);
+	});
+
 	it("clear empties and persists", async () => {
 		const data = stubLocalStorage();
 		const f = await load();

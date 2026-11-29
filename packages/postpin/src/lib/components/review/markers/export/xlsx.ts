@@ -22,6 +22,7 @@ export async function buildXlsx(input: ExportDocument): Promise<Blob> {
 		{ header: "TC Out", key: "tcOut", width: 13 },
 		{ header: "Duration", key: "duration", width: 13 },
 		{ header: "Category", key: "category", width: 18 },
+		{ header: "Status", key: "status", width: 10 },
 		{ header: "Title", key: "title", width: 32 },
 		{ header: "Description", key: "description", width: 60 },
 		{ header: "Author", key: "author", width: 20 },

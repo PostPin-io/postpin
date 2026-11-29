@@ -10,6 +10,7 @@ const row = {
 	title: 'Too "warm", here',
 	description: "Line one\nLine two",
 	author: "Alex",
+	status: "Closed",
 };
 
 describe("buildCsv", () => {
@@ -18,8 +19,8 @@ describe("buildCsv", () => {
 		// The BOM: TextDecoder drops it, so look at the bytes
 		expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
 		expect(new TextDecoder().decode(bytes)).toBe(
-			"TC In,TC Out,Duration,Category,Title,Description,Author\r\n" +
-				'01:00:00:00,01:00:02:00,00:00:02:00,Grading,"Too ""warm"", here","Line one\nLine two",Alex\r\n',
+			"TC In,TC Out,Duration,Category,Status,Title,Description,Author\r\n" +
+				'01:00:00:00,01:00:02:00,00:00:02:00,Grading,Closed,"Too ""warm"", here","Line one\nLine two",Alex\r\n',
 		);
 	});
 });

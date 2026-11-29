@@ -3,6 +3,8 @@
 	import Send from "@lucide/svelte/icons/send";
 	import LocateFixed from "@lucide/svelte/icons/locate-fixed";
 	import Trash from "@lucide/svelte/icons/trash";
+	import Check from "@lucide/svelte/icons/check";
+	import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
 	import UpdateMarker from "./UpdateMarker.svelte";
 	import { createResponse, getResponses } from "./markers.remote";
 	import { useShare } from "../share-context.ts";
@@ -19,8 +21,11 @@
 		onclose: () => void;
 		/** Opens the position modal for this marker */
 		onchangeposition: () => void;
+		/** Closes the marker as done, or opens it again */
+		onresolve: () => void;
 	}
-	let { marker, startFrame, frameRate, frameCount, onclose, onchangeposition }: Props = $props();
+	let { marker, startFrame, frameRate, frameCount, onclose, onchangeposition, onresolve }: Props =
+		$props();
 
 	let updateMarkerComponent: UpdateMarker | null = $state(null);
 	let deleting = $state(false);
@@ -70,25 +75,39 @@
 	});
 </script>
 
-<header class="flex min-h-14 shrink-0 items-center gap-1 border-b border-base-300 px-2 py-2">
-	{#if marker.canDelete}
-		<button
-			type="button"
-			class="btn btn-square btn-error"
-			title="Delete marker"
-			aria-label="Delete marker"
-			disabled={deleting}
-			onclick={() => void deleteMarker()}
-		>
-			<Trash size={20} />
-		</button>
-	{/if}
-	<h2 class="min-w-0 flex-1 truncate text-center text-lg font-semibold">
+<!-- Three columns: the title stays centered whatever sits left and right of it -->
+<header
+	class="grid min-h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-1 border-b border-base-300 px-2 py-2"
+>
+	<div class="justify-self-start">
+		{#if marker.canDelete}
+			<button
+				type="button"
+				class="btn btn-square btn-error"
+				title="Delete marker"
+				aria-label="Delete marker"
+				disabled={deleting}
+				onclick={() => void deleteMarker()}
+			>
+				<Trash size={20} />
+			</button>
+		{/if}
+	</div>
+	<h2 class="min-w-0 truncate text-center text-lg font-semibold">
 		{marker.canUpdate ? "Edit Marker" : "View Marker"}
 	</h2>
-	{#if marker.canDelete}
-		<span class="w-12 shrink-0" aria-hidden="true"></span>
-	{/if}
+	<div class="justify-self-end">
+		<!-- Up here, away from the list rows: closing is a deliberate tap, not a slip next to the pencil -->
+		{#if marker.canResolve}
+			<button
+				type="button"
+				class="btn {marker.resolvedAt ? 'btn-ghost' : 'btn-soft btn-success'}"
+				onclick={onresolve}
+			>
+				{#if marker.resolvedAt}<RotateCcw size={18} /> Reopen{:else}<Check size={18} /> Close{/if}
+			</button>
+		{/if}
+	</div>
 </header>
 
 <!-- data-scroller: the modal checks it to tell a scroll from a swipe-down-to-close -->

@@ -20,6 +20,17 @@
 					· on <a class="link" href={notice.link.href}>{notice.link.name}</a>
 				{/if}
 			</span>
+			{#if notice.action}
+				{@const action = notice.action}
+				<button
+					type="button"
+					class="btn btn-ghost btn-xs"
+					onclick={() => {
+						history.notice = null;
+						action.run();
+					}}>{action.label}</button
+				>
+			{/if}
 		</div>
 	</div>
 {/if}

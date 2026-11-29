@@ -71,7 +71,9 @@ export async function buildPdf(original: ExportDocument): Promise<Blob> {
 			// One column for in, out and duration leaves the room for the text
 			row.tcOut ? `In  ${row.tcIn}\nOut ${row.tcOut}\nDur ${row.duration}` : `In  ${row.tcIn}`,
 			row.category,
-			[row.title, row.description].filter(Boolean).join("\n\n"),
+			[row.status === "Closed" ? `[Closed] ${row.title}`.trim() : row.title, row.description]
+				.filter(Boolean)
+				.join("\n\n"),
 			row.author,
 		]),
 		styles: { fontSize: FONT_SIZE, cellPadding: PAD, valign: "top", overflow: "linebreak" },

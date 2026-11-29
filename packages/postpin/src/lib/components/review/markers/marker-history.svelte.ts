@@ -8,6 +8,8 @@ export interface HistoryNotice {
 	/** The export the step was on, when it isn't the open one */
 	link?: { href: string; name: string };
 	tone: "info" | "warning";
+	/** A button in the notice, e.g. "Undo" right after closing a marker hid it */
+	action?: { label: string; run: () => void };
 }
 
 /**
@@ -113,6 +115,11 @@ export class MarkerHistory {
 		}
 	}
 
+	/** Tells about an action whose result isn't to be seen (closed markers vanish), with an undo */
+	announce(text: string) {
+		this.#show({ text, tone: "info", action: { label: "Undo", run: () => void this.undo() } });
+	}
+
 	#ask(text: string) {
 		return new Promise<boolean>((resolve) => {
 			this.question = {
@@ -128,7 +135,8 @@ export class MarkerHistory {
 	#show(notice: HistoryNotice) {
 		clearTimeout(this.#noticeTimer);
 		this.notice = notice;
-		this.#noticeTimer = setTimeout(() => (this.notice = null), notice.link ? 8000 : 4000);
+		const long = notice.link || notice.action;
+		this.#noticeTimer = setTimeout(() => (this.notice = null), long ? 8000 : 4000);
 	}
 }
 
