@@ -128,6 +128,7 @@ describe("first-review tutorial", () => {
 			"title",
 			"category",
 			"jump",
+			"open",
 			"open-responses",
 			"reply",
 			"close",

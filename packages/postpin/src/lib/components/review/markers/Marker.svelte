@@ -22,8 +22,10 @@
 		active?: boolean;
 		/** Cut with ⌘X, waiting to be pasted elsewhere */
 		cut?: boolean;
-		/** Description, responses and details are shown: the panel opens the selected marker */
+		/** Description, responses and details are shown */
 		expanded?: boolean;
+		/** Only while it's the one selected marker: a click on it opens or closes it */
+		onexpand?: (expanded: boolean) => void;
 		/** The playhead is in this range, or this is the last marker it passed: shown in its red */
 		playing?: boolean;
 		/** Jumps to the frame */
@@ -62,6 +64,7 @@
 		startFrame,
 		frameCount,
 		onchoose,
+		onexpand,
 		ontoggle,
 		onrange,
 		onreposition,
@@ -114,8 +117,9 @@
 	// Closed markers stay recognizable when shown: a green tint, faded unless selected
 	const resolvedClass = $derived(resolved ? "bg-success/10 opacity-70 hover:opacity-100" : "");
 
-	// A click selects (and so opens) the marker without moving the playhead, so one can look
-	// through markers while watching; ⌥ jumps there too, ⇧ and ⌘ select several
+	// A click selects the marker without moving the playhead, so one can look through markers
+	// while watching; a click on the selected one opens it. Opening is on purpose, so going
+	// through markers keeps the list short. ⌥ jumps there instead, ⇧ and ⌘ select several
 	function handleClick(e: MouseEvent) {
 		if (e.shiftKey) {
 			e.preventDefault();
@@ -123,9 +127,13 @@
 		} else if (hasCommandKey(e)) {
 			e.preventDefault();
 			ontoggle?.();
+		} else if (e.altKey) {
+			onchoose?.();
+			onselect?.(marker.frame);
+		} else if (onexpand) {
+			onexpand(!expanded);
 		} else {
 			onchoose?.();
-			if (e.altKey) onselect?.(marker.frame);
 		}
 	}
 
@@ -138,9 +146,15 @@
 		// Space stays with the player (play/pause), so one can keep watching while picking markers
 		if (e.target === e.currentTarget && e.key === "Enter") {
 			e.preventDefault();
-			onchoose?.();
+			if (onexpand) onexpand(!expanded);
+			else onchoose?.();
 		}
 	}
+
+	// The header's line already sets off the open part; the footer gets its own only below content
+	const hasBody = $derived(
+		!!marker.resolvedAt || !!marker.description?.trim() || marker.responses.length > 0,
+	);
 
 	const altKeyLabel = isApplePlatform() ? "⌥" : "Alt";
 </script>
@@ -227,7 +241,7 @@
 		</button>
 	</article>
 {:else}
-	<!-- A click selects the marker, which opens it; the locate button (or ⌥-click) jumps there -->
+	<!-- A click selects the marker, one more opens it; the locate button (or ⌥-click) jumps there -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 	<article
 		class="mx-1 max-w-full cursor-pointer overflow-hidden rounded-box border border-l-4 bg-base-100 shadow-sm transition-[color,border-color,opacity] hover:border-primary/60 {cut
@@ -243,7 +257,13 @@
 		tabindex="0"
 		aria-pressed={active}
 		aria-expanded={expanded}
-		title={cut ? `Cut – paste with ${commandKeyLabel()}V, Esc to cancel` : undefined}
+		title={cut
+			? `Cut – paste with ${commandKeyLabel()}V, Esc to cancel`
+			: onexpand
+				? expanded
+					? "Click to close"
+					: "Click to open"
+				: undefined}
 		onclick={handleClick}
 		onmousedown={handleMousedown}
 		onkeydown={handleKeydown}
@@ -255,8 +275,8 @@
 			{@render resolveButton()}
 			<div
 				class="flex min-h-8 min-w-0 flex-1 items-center"
-				data-guide={!active && marker.isOwn && playing && marker.canUpdate
-					? "marker-ranges/expand"
+				data-guide={onexpand && !expanded
+					? `first-review/open${marker.isOwn && playing && marker.canUpdate ? " marker-ranges/expand" : ""}`
 					: undefined}
 			>
 				{#if marker.name?.trim()}
@@ -309,7 +329,7 @@
 			<!-- Working in the open marker (reading, replying, typing a timecode) doesn't jump again -->
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 			<div
-				class="flex cursor-auto flex-col gap-3 px-3 pb-3 text-sm"
+				class="mx-2 flex cursor-auto flex-col gap-3 border-t border-base-300 px-1 pt-3 pb-3 text-sm"
 				onclick={(e) => e.stopPropagation()}
 			>
 				{#if marker.resolvedAt}
@@ -380,7 +400,9 @@
 				{/if}
 
 				<div
-					class="@container flex items-center justify-between gap-3 border-t border-base-300 pt-2 text-xs text-base-content/60"
+					class="@container flex items-center justify-between gap-3 text-xs text-base-content/60 {hasBody
+						? 'border-t border-base-300 pt-2'
+						: ''}"
 				>
 					<!-- Getting narrower: the author becomes initials first, then the date just the year -->
 					<div class="flex min-w-0 items-center gap-3">

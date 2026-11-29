@@ -51,22 +51,26 @@ Next. Icons in brackets are shown inline (rule 14).
    blocked.
 5. `jump` (signal: jumped from the list): **Highlights:** the [locate] button of the user's marker
    in the list. **Title:** "Jump to a marker". **Text:** "Every marker in the list takes you to
-   its frame. Jump to yours with [locate]." A click on a marker only selects it (and so opens it),
-   so one can look through markers without the playhead following; <kbd>⌥</kbd>-click jumps too.
-6. `open-responses` (click; waits for its element): **Highlights:** the Reply button in the footer
+   its frame. Jump to yours with [locate]." A click on a marker only selects it, so one can look
+   through markers without the playhead following; <kbd>⌥</kbd>-click jumps too.
+6. `open` (click; left out when the marker is open already, i.e. its Reply button is in the list;
+   waits for its element): **Highlights:** the title row of the selected, closed marker.
+   **Title:** "Open it". **Text:** "Click your marker once more. It opens, with its description and
+   conversation." Markers open on purpose only: a click on the selected one (or Expand All).
+7. `open-responses` (click; waits for its element): **Highlights:** the Reply button in the footer
    of the open marker. **Title:** "Talk it through". **Text:** "Every marker has its own
    conversation. Start it with [message-square-reply] Reply." It opens the response window below
    the list.
-7. `reply` (signal: a response was sent; waits for its element): **Highlights:** the reply form
+8. `reply` (signal: a response was sent; waits for its element): **Highlights:** the reply form
    (text field and send button). **Title:** "Reply". **Text:** "Write a reply and send it with
    [send]. Everyone working on this export sees it."
-8. `close` (click; waits for its element): **Highlights:** the done circle in front of the user's
+9. `close` (click; waits for its element): **Highlights:** the done circle in front of the user's
    marker. **Title:** "Done with it". **Text:** "Once it's taken care of, close the marker with
    [circle]. Closed markers step aside." Closing hides the marker (unless closed markers are
    shown); the toast after it has an Undo.
-9. `done` (done): **Completion card. Title:** "✓ You know the basics of reviewing". **Text:**
-   "Leave a marker wherever something should change. For more, look out for [guide button] next
-   to features, and PostPin Guides in the account menu." **Button:** "Done".
+10. `done` (done): **Completion card. Title:** "✓ You know the basics of reviewing". **Text:**
+    "Leave a marker wherever something should change. For more, look out for [guide button] next
+    to features, and PostPin Guides in the account menu." **Button:** "Done".
 
 ## Success feedback
 
@@ -82,6 +86,7 @@ Next. Icons in brackets are shown inline (rule 14).
 | `title`          | title field of the marker editor (desktop)       | `review/markers/UpdateMarker.svelte`   |
 | `category`       | category selector of the marker editor (desktop) | `review/markers/UpdateMarker.svelte`   |
 | `jump`           | locate button of the selected marker             | `review/markers/Marker.svelte`         |
+| `open`           | title row of the selected, closed marker         | `review/markers/Marker.svelte`         |
 | `open-responses` | Reply button of the selected marker              | `review/markers/Marker.svelte`         |
 | `reply`          | the reply form                                   | `review/markers/ResponseMarker.svelte` |
 | `close`          | done circle of the selected marker               | `review/markers/Marker.svelte`         |

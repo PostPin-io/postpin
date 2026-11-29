@@ -245,14 +245,12 @@
 		setEditorFolded(panelOpen);
 	}
 
-	// The selected marker is open. Expand All opens all of them, to go through them one by one,
-	// Collapse All closes all; the batch panel does the same for the selected ones. A marker closed
-	// on purpose stays closed until it's clicked again
+	// Markers open on purpose only: a click on the selected one, Expand All (to go through them one
+	// by one) or the batch panel for the selected ones. Selecting alone keeps the list short
 	let allExpanded = $state(false);
 	const openedIds = new SvelteSet<string>();
 	const closedIds = new SvelteSet<string>();
-	const isExpanded = (id: string) =>
-		!closedIds.has(id) && (allExpanded || openedIds.has(id) || id === selectedMarkerId);
+	const isExpanded = (id: string) => !closedIds.has(id) && (allExpanded || openedIds.has(id));
 	let anyVisibleExpanded = $derived(visibleMarkers.some((marker) => isExpanded(marker.id)));
 
 	/** Like the batch panel's button: any open closes all, else all open */
@@ -262,7 +260,6 @@
 		openedIds.clear();
 		closedIds.clear();
 		allExpanded = expand;
-		if (!allExpanded && selectedMarkerId) closedIds.add(selectedMarkerId);
 	}
 
 	/** The batch panel's Expand / Collapse: only the selected markers */
@@ -792,8 +789,10 @@
 						onchoose={() => {
 							selectedMarkerIds = [marker.id];
 							anchorMarkerId = marker.id;
-							closedIds.delete(marker.id);
 						}}
+						onexpand={selectedMarkerId === marker.id
+							? (expanded) => setExpanded([marker.id], expanded)
+							: undefined}
 						onrange={() => selectRange(marker.id)}
 						ontoggle={() => toggleMarkerSelection(marker.id)}
 						onselect={(frame) => {

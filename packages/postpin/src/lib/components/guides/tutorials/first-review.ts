@@ -1,5 +1,5 @@
 // docs/guides/tutorials/first-review.md: keep both in step
-import { icon, key, type TourDefinition } from "../tour.ts";
+import { findAnchor, icon, key, type TourDefinition } from "../tour.ts";
 
 /**
  * A tutorial on the review page itself: it uses the tour engine (spotlight, card) in the tutorial
@@ -45,6 +45,15 @@ export const firstReviewTour: TourDefinition = {
 			title: "Jump to a marker",
 			text: `Every marker in the list takes you to its frame. Jump to yours with ${icon("locate")}.`,
 			advance: "signal",
+		},
+		{
+			id: "open",
+			title: "Open it",
+			text: "Click your marker once more. It opens, with its description and conversation.",
+			advance: "click",
+			// open already: its Reply button is in the list
+			skipIf: () => !!findAnchor("first-review", "open-responses"),
+			waitForElement: true,
 		},
 		{
 			id: "open-responses",

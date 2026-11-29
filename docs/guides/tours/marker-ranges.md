@@ -67,11 +67,10 @@ an earlier step, so the tour never sends the user back to the timeline in a loop
    **Text:** "Hold <kbd>⌥</kbd> and drag the end of the range to where the passage stops. Without
    <kbd>⌥</kbd> it moves the whole range."
 6. `expand` (click; left out when the marker is open already, i.e. its start timecode is in the
-   list; waits for its element): **Highlights:** the title of the user's marker in the list at the
-   playhead (a click selects it, and the selected marker is the open one; only needed when it
-   isn't selected).
-   **Title:** "Open your marker". **Text:** "Click your marker in the list. It opens, with its
-   start and end."
+   list; waits for its element): **Highlights:** the title of the user's selected marker in the list
+   at the playhead (a click selects a marker, a click on the selected one opens it).
+   **Title:** "Open your marker". **Text:** "Click your selected marker in the list once more. It
+   opens, with its start and end."
 7. `timecode` (signal: a new start was typed; waits for its element): **Highlights:** the start
    timecode of the marker in the list. **Title:** "Exact to the frame". **Text:** "Click the
    timecode, type the exact start and press <kbd>Enter</kbd>."
@@ -100,7 +99,7 @@ an earlier step, so the tour never sends the user back to the timeline in a loop
 | `move`          | head of the selected own marker: diamond, or start triangle of a range | `review/Timeline.svelte`                                 |
 | `make-range`    | range button of the editor, only for a point marker                    | `review/markers/UpdateMarker.svelte`                     |
 | `end`           | end triangle of the selected range                                     | `review/Timeline.svelte`                                 |
-| `expand`        | expand button of the selected, closed marker in the list               | `review/markers/Marker.svelte`                           |
+| `expand`        | title row of the selected, closed marker in the list                   | `review/markers/Marker.svelte`                           |
 | `timecode`      | start timecode field of the selected marker in the list                | `review/markers/Marker.svelte`, `review/Timecode.svelte` |
 | `range-end`     | start/end switch (triangle) of the selected range in the list          | `review/markers/Marker.svelte`                           |
 | `keys`          | add-marker button                                                      | `review/VideoMenuBar.svelte`                             |
