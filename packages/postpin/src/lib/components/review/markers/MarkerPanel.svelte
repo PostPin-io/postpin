@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { page } from "$app/state";
 	import { tick } from "svelte";
+	import { SvelteSet } from "svelte/reactivity";
 	import RouteOff from "@lucide/svelte/icons/route-off";
 	import Archive from "@lucide/svelte/icons/archive";
-	import Pencil from "@lucide/svelte/icons/pencil";
 	import {
 		hasCommandKey,
 		isApplePlatform,
@@ -252,20 +252,18 @@
 		setEditorFolded(editorShown);
 	}
 
-	// The selected marker is open. Expand All opens all of them, to go through them one by one;
-	// Collapse All closes all, the selected one too until another one is selected
-	let allExpanded = $state(false);
-	let collapsedId = $state<string | null>(null);
-	const isExpanded = (id: string) => allExpanded || (id === selectedMarkerId && id !== collapsedId);
-	let anyVisibleExpanded = $derived(visibleMarkers.some((marker) => isExpanded(marker.id)));
+	// The selected marker is open. The batch panel opens or closes the selected ones (⌘A for all),
+	// e.g. to read them one by one. A marker closed on purpose stays closed until it's clicked again
+	const openedIds = new SvelteSet<string>();
+	const closedIds = new SvelteSet<string>();
+	const isExpanded = (id: string) =>
+		!closedIds.has(id) && (openedIds.has(id) || id === selectedMarkerId);
 
-	function toggleCollapseAllMarkers() {
-		if (anyVisibleExpanded) {
-			allExpanded = false;
-			collapsedId = selectedMarkerId;
-		} else {
-			allExpanded = true;
-			collapsedId = null;
+	/** The batch panel's Expand / Collapse: only the selected markers */
+	function setExpanded(ids: string[], expanded: boolean) {
+		for (const id of ids) {
+			(expanded ? openedIds : closedIds).add(id);
+			(expanded ? closedIds : openedIds).delete(id);
 		}
 	}
 
@@ -702,17 +700,6 @@
 						</ul>
 					</details>
 				</li>
-				{#if visibleMarkers.length > 0 && !mobile}
-					<li>
-						<button
-							type="button"
-							onclick={(event) => {
-								event.currentTarget.blur();
-								toggleCollapseAllMarkers();
-							}}>{anyVisibleExpanded ? "Collapse All" : "Expand All"}</button
-						>
-					</li>
-				{/if}
 				<li class:menu-disabled={markers.length === 0}>
 					<button
 						type="button"
@@ -745,6 +732,7 @@
 						onchoose={() => {
 							selectedMarkerIds = [marker.id];
 							anchorMarkerId = marker.id;
+							closedIds.delete(marker.id);
 						}}
 						onrange={() => selectRange(marker.id)}
 						ontoggle={() => toggleMarkerSelection(marker.id)}
@@ -809,6 +797,8 @@
 						{frameCount}
 						ondelete={deleteSelectedMarkers}
 						onresolve={(resolved) => resolveMarkers(selectedMarkerIds, resolved)}
+						expanded={selectedMarkers.some((m) => isExpanded(m.id))}
+						onexpand={(expanded) => setExpanded(selectedMarkerIds, expanded)}
 						onclose={() => (selectedMarkerIds = [])}
 					/>
 				</div>
@@ -823,14 +813,14 @@
 						<h2 class="card-title gap-1 text-base whitespace-nowrap">
 							<button
 								type="button"
-								class="btn -ml-2 btn-square btn-ghost btn-sm"
+								class="btn -ml-2 h-auto min-h-0 gap-1 btn-ghost px-1.5 py-1 text-base font-semibold btn-sm"
 								title="Fold the editor away (E)"
-								aria-label="Fold the marker editor away"
+								aria-expanded="true"
 								onclick={() => setEditorFolded(true)}
 							>
 								<ChevronDown size={18} />
+								No marker selected
 							</button>
-							No marker selected
 						</h2>
 						<p class="text-sm text-base-content/60">
 							Select a marker in the list to edit it, or add one with
@@ -876,9 +866,11 @@
 				: ''}"
 			style:border-left-color={selectedMarker?.category.color}
 			title="Open the editor (E)"
+			aria-expanded="false"
 			onclick={() => setEditorFolded(false)}
 		>
-			<Pencil size={14} class="shrink-0" />
+			<!-- The arrow where the open editor has its fold arrow, so it flips in place -->
+			<ChevronUp size={18} class="shrink-0" />
 			<span class="shrink-0 font-semibold">
 				{!selectedMarker
 					? "Marker editor"
@@ -890,7 +882,6 @@
 				{selectedMarker ? selectedMarker.name : "No marker selected"}
 			</span>
 			<kbd class="kbd shrink-0 kbd-xs">E</kbd>
-			<ChevronUp size={16} class="shrink-0" />
 		</button>
 	{/if}
 </div>

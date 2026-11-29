@@ -319,18 +319,19 @@
 					<!-- The fold arrow in front of the title, like a disclosure: away from the delete button.
 					Inside the title, so the header layout measures it with it -->
 					<h2 bind:this={headerTitle} class="card-title gap-1 text-base whitespace-nowrap">
+						<!-- The whole title folds the editor, not only the arrow: a bigger target -->
 						{#if oncollapse}
 							<button
 								type="button"
-								class="btn -ml-2 btn-square btn-ghost btn-sm"
+								class="btn -ml-2 h-auto min-h-0 gap-1 btn-ghost px-1.5 py-1 text-base font-semibold btn-sm"
 								title="Fold the editor away (E)"
-								aria-label="Fold the marker editor away"
+								aria-expanded="true"
 								onclick={() => oncollapse()}
 							>
 								<ChevronDown size={18} />
+								{marker.canUpdate ? "Edit Marker" : "View Marker"}
 							</button>
-						{/if}
-						{#if marker.canUpdate}
+						{:else if marker.canUpdate}
 							Edit Marker
 						{:else}
 							View Marker

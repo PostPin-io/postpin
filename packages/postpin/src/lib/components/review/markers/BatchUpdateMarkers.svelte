@@ -3,6 +3,8 @@
 	import Trash from "@lucide/svelte/icons/trash";
 	import Check from "@lucide/svelte/icons/check";
 	import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
+	import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
+	import ChevronsDownUp from "@lucide/svelte/icons/chevrons-down-up";
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import ChevronsLeft from "@lucide/svelte/icons/chevrons-left";
@@ -31,6 +33,10 @@
 		ondelete: () => void;
 		/** Closes the markers the user may close, or opens them again */
 		onresolve: (resolved: boolean) => void;
+		/** Any of them is open in the list: the button closes them first, like Collapse All did */
+		expanded: boolean;
+		/** Opens or closes them in the list */
+		onexpand: (expanded: boolean) => void;
 		onclose: () => void;
 	}
 	let {
@@ -42,6 +48,8 @@
 		frameCount,
 		ondelete,
 		onresolve,
+		expanded,
+		onexpand,
 		onclose,
 	}: Props = $props();
 
@@ -158,6 +166,18 @@
 				{/if}
 			</div>
 			<div class="flex shrink-0 items-center gap-1">
+				<!-- Opens just these markers in the list, e.g. to read them one after the other -->
+				<button
+					type="button"
+					class="btn btn-square btn-ghost"
+					title={expanded
+						? `Collapse the ${markers.length} markers`
+						: `Expand the ${markers.length} markers`}
+					aria-label={expanded ? "Collapse the selected markers" : "Expand the selected markers"}
+					onclick={() => onexpand(!expanded)}
+				>
+					{#if expanded}<ChevronsDownUp size={20} />{:else}<ChevronsUpDown size={20} />{/if}
+				</button>
 				{#if resolvable.length > 0}
 					<button
 						type="button"
