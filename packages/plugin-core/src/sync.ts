@@ -17,7 +17,7 @@ import type { NleMarkerSnapshotEntry } from "@postpin-io/shared/logic/marker-set
 import type { FrameRate } from "@postpin-io/shared/types/TimelineSnapshot";
 
 import type { Capabilities, ColorPalette, NleBridge, NleMarker, TimelineInfo } from "./bridge";
-import { parseCategoryTag, withCategoryTag } from "./categoryTag";
+import { parseMarkerTags, withMarkerTags } from "./categoryTag";
 import { closestColor, colorToHex, DEFAULT_MARKER_HEX } from "./colors";
 import { parsePostPinData, stringifyPostPinData } from "./customData";
 import { syncHash, type SyncState } from "./syncHash";
@@ -156,10 +156,13 @@ function findCategory(categories: Category[], name: string) {
 	return categories.find((c) => c.name.toLowerCase() === lower);
 }
 
-/** An NLE marker in PostPin's terms: its "#Category" tag, else a category named after its color */
+/**
+ * An NLE marker in PostPin's terms: its "#Category" tag, else a category named after its color,
+ * and closed when it carries "#Done"
+ */
 function nleState(m: NleMarker, loaded: Loaded, fallbackDuration = 0): NleState {
 	const { hostName, palette } = loaded.capabilities;
-	const parsed = parseCategoryTag(
+	const parsed = parseMarkerTags(
 		m.description,
 		loaded.categories.map((c) => c.name),
 	);
@@ -171,6 +174,7 @@ function nleState(m: NleMarker, loaded: Loaded, fallbackDuration = 0): NleState 
 		duration: m.duration ?? fallbackDuration,
 		categoryName: findCategory(loaded.categories, name)?.name ?? name,
 		color: m.color,
+		resolved: parsed.resolved,
 	};
 }
 
@@ -181,10 +185,14 @@ function serverState(m: ServerMarker, loaded: Loaded): SyncState {
 		frame: m.frame,
 		duration: m.duration,
 		categoryName: loaded.categories.find((c) => c.id === m.categoryId)?.name ?? "",
+		resolved: !!m.resolvedAt,
 	};
 }
 
-/** A PostPin marker as the NLE gets it: category as "#Category" tag and the nearest color */
+/**
+ * A PostPin marker as the NLE gets it: category as "#Category" tag and the nearest color, "#Done"
+ * when it's closed
+ */
 function toNleMarker(m: ServerMarker, nleId: string | null, loaded: Loaded): NleMarker {
 	const { hostName, palette } = loaded.capabilities;
 	const category = loaded.categories.find((c) => c.id === m.categoryId);
@@ -194,7 +202,7 @@ function toNleMarker(m: ServerMarker, nleId: string | null, loaded: Loaded): Nle
 	return {
 		nleId,
 		title: m.name,
-		description: needsTag ? withCategoryTag(category.name, m.description) : (m.description ?? ""),
+		description: withMarkerTags(needsTag ? category.name : null, !!m.resolvedAt, m.description),
 		frame: m.frame + loaded.frameOffset,
 		duration: m.duration,
 		color,
@@ -403,6 +411,7 @@ async function nleUpsert(
 		// left out: PostPin keeps its own
 		...(nle.duration !== undefined && { duration: nle.duration }),
 		categoryId,
+		resolved: state.resolved,
 		syncHash: syncHash(state),
 	};
 }
@@ -824,6 +833,7 @@ function describeChanges(before: SyncState, after: SyncState) {
 	if (before.categoryName.toLowerCase() !== after.categoryName.toLowerCase()) {
 		changes.push(`Category: ${before.categoryName || "none"} → ${after.categoryName}`);
 	}
+	if (before.resolved !== after.resolved) changes.push(after.resolved ? "Closed" : "Reopened");
 	return changes;
 }
 
