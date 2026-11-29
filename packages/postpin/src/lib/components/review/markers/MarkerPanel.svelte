@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { page } from "$app/state";
 	import { tick } from "svelte";
-	import { SvelteSet } from "svelte/reactivity";
 	import RouteOff from "@lucide/svelte/icons/route-off";
 	import Archive from "@lucide/svelte/icons/archive";
 	import {
@@ -122,9 +121,6 @@
 	);
 	const timeline = $derived({ startFrameIndex: startFrame, durationFrameCount: frameCount });
 
-	// Kept here, not in each card: "expand all" needs it and it survives sorting and filtering
-	const expandedIds = new SvelteSet<string>();
-
 	let categories = $derived(share ? [] : await getCategories(projectId));
 	let categorySearch = $state("");
 	let filteredCategories = $derived(
@@ -214,11 +210,21 @@
 		setTimeout(() => responseMarkerComponent?.focusInput(), 50);
 	}
 
-	let anyVisibleExpanded = $derived(visibleMarkers.some((marker) => expandedIds.has(marker.id)));
+	// The selected marker is open. Expand All opens all of them, to go through them one by one;
+	// Collapse All closes all, the selected one too until another one is selected
+	let allExpanded = $state(false);
+	let collapsedId = $state<string | null>(null);
+	const isExpanded = (id: string) => allExpanded || (id === selectedMarkerId && id !== collapsedId);
+	let anyVisibleExpanded = $derived(visibleMarkers.some((marker) => isExpanded(marker.id)));
 
 	function toggleCollapseAllMarkers() {
-		if (anyVisibleExpanded) expandedIds.clear();
-		else visibleMarkers.forEach((marker) => expandedIds.add(marker.id));
+		if (anyVisibleExpanded) {
+			allExpanded = false;
+			collapsedId = selectedMarkerId;
+		} else {
+			allExpanded = true;
+			collapsedId = null;
+		}
 	}
 
 	// Bring the selected marker into view, e.g. a new one added with M further down the list
@@ -650,12 +656,14 @@
 					</details>
 				</li>
 				{#if visibleMarkers.length > 0 && !mobile}
-					<li onclick={() => toggleCollapseAllMarkers()}>
-						{#if anyVisibleExpanded}
-							<a>Collapse All</a>
-						{:else}
-							<a>Expand All</a>
-						{/if}
+					<li>
+						<button
+							type="button"
+							onclick={(event) => {
+								event.currentTarget.blur();
+								toggleCollapseAllMarkers();
+							}}>{anyVisibleExpanded ? "Collapse All" : "Expand All"}</button
+						>
 					</li>
 				{/if}
 				<li class:menu-disabled={markers.length === 0}>
@@ -686,11 +694,7 @@
 						active={selectedMarkerIds.includes(marker.id)}
 						cut={cutIds.has(marker.id)}
 						playing={playingIds.has(marker.id)}
-						expanded={expandedIds.has(marker.id)}
-						onexpand={(expanded) => {
-							if (expanded) expandedIds.add(marker.id);
-							else expandedIds.delete(marker.id);
-						}}
+						expanded={isExpanded(marker.id)}
 						onchoose={() => {
 							selectedMarkerIds = [marker.id];
 							anchorMarkerId = marker.id;

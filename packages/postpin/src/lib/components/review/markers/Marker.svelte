@@ -1,13 +1,12 @@
 <script lang="ts">
-	import { commandKeyLabel, hasCommandKey } from "#lib/keyboard.ts";
+	import { commandKeyLabel, hasCommandKey, isApplePlatform } from "#lib/keyboard.ts";
 	import type { FrameRate } from "@postpin-io/shared/types/TimelineSnapshot";
-	import MessageSquareReply from "@lucide/svelte/icons/message-square-reply";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
-	import ChevronUp from "@lucide/svelte/icons/chevron-up";
+	import Circle from "@lucide/svelte/icons/circle";
 	import Locate from "@lucide/svelte/icons/locate";
-	import Check from "@lucide/svelte/icons/check";
 	import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
+	import MessageSquareReply from "@lucide/svelte/icons/message-square-reply";
 	import UserRound from "@lucide/svelte/icons/user-round";
 	import RangeEdgeIcon from "../RangeEdgeIcon.svelte";
 	import { markerDateFormat, markerDateTimeFormat } from "./marker-list.ts";
@@ -23,12 +22,13 @@
 		active?: boolean;
 		/** Cut with ⌘X, waiting to be pasted elsewhere */
 		cut?: boolean;
-		/** Description, responses and details are shown */
+		/** Description, responses and details are shown: the panel opens the selected marker */
 		expanded?: boolean;
-		onexpand?: (expanded: boolean) => void;
 		/** The playhead is inside this range */
 		playing?: boolean;
+		/** Jumps to the frame */
 		onselect?: (frame: number) => void;
+		/** Selects only this marker */
 		onchoose?: () => void;
 		ontoggle?: () => void;
 		onrange?: () => void;
@@ -36,6 +36,7 @@
 		onreposition?: (frame: number) => void;
 		/** Called with the new duration when the range's out timecode is edited */
 		onresize?: (duration: number) => void;
+		/** Opens the response window below the list */
 		onrespond?: () => void;
 		/** Closes the marker as done, or opens it again */
 		onresolve?: () => void;
@@ -55,7 +56,6 @@
 		active = false,
 		cut = false,
 		expanded = false,
-		onexpand,
 		playing = false,
 		onselect,
 		frameRate,
@@ -114,74 +114,75 @@
 	// Closed markers stay recognizable when shown: a green tint, faded unless selected
 	const resolvedClass = $derived(resolved ? "bg-success/10 opacity-70 hover:opacity-100" : "");
 
+	// A click selects (and so opens) the marker without moving the playhead, so one can look
+	// through markers while watching; ⌥ jumps there too, ⇧ and ⌘ select several
 	function handleClick(e: MouseEvent) {
 		if (e.shiftKey) {
 			e.preventDefault();
 			onrange?.();
 		} else if (hasCommandKey(e)) {
-			// Multi-select instead of expanding the marker
 			e.preventDefault();
 			ontoggle?.();
-		} else if (e.altKey) {
-			e.preventDefault();
-			onchoose?.();
-			onselect?.(marker.frame);
 		} else {
 			onchoose?.();
+			if (e.altKey) onselect?.(marker.frame);
 		}
 	}
 
-	// Shift/cmd-clicks select markers and double clicks expand them, neither selects text
+	// Shift/cmd-clicks select markers, they don't select text
 	function handleMousedown(e: MouseEvent) {
-		if (e.shiftKey || hasCommandKey(e) || e.detail > 1) e.preventDefault();
-	}
-
-	// The first click already selected it; a double click opens or closes it
-	function handleDblclick(e: MouseEvent) {
-		if (e.shiftKey || hasCommandKey(e) || e.altKey) return;
-		onexpand?.(!expanded);
+		if (e.shiftKey || hasCommandKey(e)) e.preventDefault();
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
 		// Space stays with the player (play/pause), so one can keep watching while picking markers
 		if (e.target === e.currentTarget && e.key === "Enter") {
 			e.preventDefault();
-			onexpand?.(!expanded);
+			onchoose?.();
 		}
 	}
+
+	const altKeyLabel = isApplePlatform() ? "⌥" : "Alt";
 </script>
 
 {#snippet categoryBadge(classes: string)}
 	<CategoryBadge category={marker.category} class={classes} />
 {/snippet}
 
-{#snippet resolveButton()}
+<!-- Phones get a bigger target (md); in front of the title, far from the pencil -->
+{#snippet resolveButton(size: "sm" | "md" = "sm")}
+	{@const iconSize = size === "md" ? 22 : 18}
+	{@const box = size === "md" ? "size-12" : "size-8"}
 	{#if marker.canResolve}
-		<!-- No aria-pressed: daisyUI would draw it as an active button; the label says the state -->
+		<!-- A to-do circle that fills in when done. No aria-pressed: daisyUI would draw it as an
+		active button; the label says the state -->
 		<button
 			type="button"
-			class="btn btn-square btn-ghost btn-sm {resolved ? 'text-success' : ''}"
+			class="btn btn-circle shrink-0 btn-ghost {size === 'md' ? 'btn-md' : 'btn-sm'} {resolved
+				? 'text-success'
+				: 'text-base-content/40 hover:text-success'}"
 			title={resolveTitle}
 			aria-label={resolved ? "Reopen marker" : "Close marker"}
+			data-guide={active && !resolved ? "first-review/close" : undefined}
 			onclick={(e) => {
 				e.stopPropagation();
 				onresolve?.();
 			}}
 		>
-			{#if resolved}<CircleCheckBig size={16} />{:else}<Check size={16} />{/if}
+			{#if resolved}<CircleCheckBig size={iconSize} />{:else}<Circle size={iconSize} />{/if}
 		</button>
 	{:else if resolved}
-		<span
-			class="flex size-8 shrink-0 items-center justify-center text-success"
-			title={resolveTitle}
-		>
-			<CircleCheckBig size={16} />
+		<span class="flex {box} shrink-0 items-center justify-center text-success" title={resolveTitle}>
+			<CircleCheckBig size={iconSize} />
 		</span>
+	{:else}
+		<!-- Keeps the titles of all cards in one column -->
+		<span class="{box} shrink-0" aria-hidden="true"></span>
 	{/if}
 {/snippet}
 
 {#if mobile}
-	<!-- Tap the row to jump there, the pencil to edit and respond -->
+	<!-- The circle closes it, the row jumps there, the pencil edits and responds -->
 	<article
 		class="mx-1 flex items-center rounded-box border border-l-4 bg-base-100 shadow-sm {resolvedClass} {active
 			? 'border-primary ring-1 ring-primary'
@@ -190,9 +191,10 @@
 				: 'border-base-300'}"
 		style:border-left-color={marker.category.color}
 	>
+		<span class="shrink-0 pl-1">{@render resolveButton("md")}</span>
 		<button
 			type="button"
-			class="flex min-w-0 flex-1 flex-col items-start gap-1 px-3 py-3 text-left"
+			class="flex min-w-0 flex-1 flex-col items-start gap-1 py-3 pr-3 pl-1 text-left"
 			onclick={() => {
 				onchoose?.();
 				onselect?.(marker.frame);
@@ -212,13 +214,6 @@
 					<MessageSquare size={11} />{marker.responses.length}
 				</span>
 			{/if}
-			<!-- Only the state here: a button this close to the pencil gets tapped by mistake.
-			Closing is in the marker modal -->
-			{#if resolved}
-				<span class="text-success" title={resolveTitle} aria-label="Closed">
-					<CircleCheckBig size={14} />
-				</span>
-			{/if}
 		</div>
 
 		<button
@@ -231,7 +226,7 @@
 		</button>
 	</article>
 {:else}
-	<!-- A click selects the marker; the chevron (or Enter) expands it -->
+	<!-- A click selects the marker, which opens it; the locate button (or ⌥-click) jumps there -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 	<article
 		class="mx-1 max-w-full cursor-pointer overflow-hidden rounded-box border border-l-4 bg-base-100 shadow-sm transition-[color,border-color,opacity] hover:border-primary/60 {cut
@@ -246,73 +241,96 @@
 		role="button"
 		tabindex="0"
 		aria-pressed={active}
+		aria-expanded={expanded}
 		title={cut ? `Cut – paste with ${commandKeyLabel()}V, Esc to cancel` : undefined}
 		onclick={handleClick}
-		ondblclick={handleDblclick}
 		onmousedown={handleMousedown}
 		onkeydown={handleKeydown}
 	>
-		<!-- items-start: with a title over several lines the buttons stay at the top -->
-		<div class="flex items-start gap-1 py-1.5 pr-1.5 pl-3 font-semibold">
-			<div class="flex min-h-8 min-w-0 flex-1 items-center">
+		<!-- Left what it's about (done, title), right the details (responses, category; the timecode
+		is in the open card, where it's edited too)
+		and the jump. items-start: a title over several lines keeps the rest at the top -->
+		<div class="flex items-start gap-1 py-1 pr-1 pl-1">
+			{@render resolveButton()}
+			<div
+				class="flex min-h-8 min-w-0 flex-1 items-center"
+				data-guide={!active && marker.isOwn && playing && marker.canUpdate
+					? "marker-ranges/expand"
+					: undefined}
+			>
 				{#if marker.name?.trim()}
-					<!-- anywhere: a long word without spaces wraps too, instead of pushing the buttons out -->
-					<div
-						class="text-xs {expanded ? '[overflow-wrap:anywhere]' : 'max-w-xs truncate'} {resolved
+					<!-- anywhere: a long word without spaces wraps too, instead of pushing the rest out -->
+					<span
+						class="min-w-0 text-xs font-semibold {expanded
+							? '[overflow-wrap:anywhere]'
+							: 'truncate'} {resolved
 							? 'text-base-content/70 line-through decoration-base-content/40'
 							: ''}"
 					>
 						{marker.name}
-					</div>
-				{:else}
-					{@render categoryBadge("badge-md px-3 font-semibold")}
+					</span>
 				{/if}
 			</div>
-			{@render resolveButton()}
+			<div class="flex min-h-8 shrink-0 items-center gap-2 pl-1">
+				{#if marker.responses.length > 0}
+					<span
+						class="flex items-center gap-1 text-xs text-base-content/60"
+						title="{marker.responses.length} {marker.responses.length === 1
+							? 'response'
+							: 'responses'}"
+					>
+						<MessageSquare size={12} />{marker.responses.length}
+					</span>
+				{/if}
+				<span class="flex max-w-28 min-w-0">
+					{@render categoryBadge("badge-sm px-2")}
+				</span>
+			</div>
+			<!-- Jumping is its own button: a click only selects, to look through markers without the
+			playhead following -->
 			<button
 				type="button"
-				class="btn btn-square btn-ghost btn-sm"
-				title="Press alt + click to jump to marker"
+				class="btn btn-square shrink-0 btn-ghost btn-sm"
+				title="Jump to the marker ({altKeyLabel} + click on it)"
+				aria-label="Jump to the marker"
 				data-guide={active ? "first-review/jump" : undefined}
 				onclick={(e) => {
 					e.stopPropagation();
-					// Jumping to a marker selects it too, like alt + click on the card
 					onchoose?.();
 					onselect?.(marker.frame);
 				}}
 			>
 				<Locate size={16} />
 			</button>
-			<button
-				type="button"
-				class="btn btn-square btn-ghost btn-sm"
-				title={expanded ? "Collapse" : "Expand"}
-				aria-label={expanded ? "Collapse marker" : "Expand marker"}
-				aria-expanded={expanded}
-				data-guide={active && !expanded ? "first-review/expand marker-ranges/expand" : undefined}
-				onclick={(e) => {
-					e.stopPropagation();
-					onexpand?.(!expanded);
-				}}
-			>
-				{#if expanded}<ChevronUp size={16} />{:else}<ChevronDown size={16} />{/if}
-			</button>
 		</div>
 
 		{#if expanded}
-			<div class="flex flex-col gap-3 px-3 pb-3 text-sm">
+			<!-- Working in the open marker (reading, replying, typing a timecode) doesn't jump again -->
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+			<div
+				class="flex cursor-auto flex-col gap-3 px-3 pb-3 text-sm"
+				onclick={(e) => e.stopPropagation()}
+			>
 				{#if marker.resolvedAt}
-					<p class="flex items-center gap-1.5 text-xs text-success">
-						<CircleCheckBig size={12} class="shrink-0" />
+					<!-- No icon: the circle right above says it already -->
+					<p class="flex items-center text-xs text-success">
 						<span class="min-w-0 truncate">
 							Closed by {resolverName} · {dateTimeFormat.format(marker.resolvedAt)}
 						</span>
 					</p>
 				{/if}
-				{#if marker.description}
-					<p class="text-xs leading-snug whitespace-pre-wrap text-base-content/75">
-						{marker.description}
-					</p>
+				{#if marker.description?.trim()}
+					<!-- Long notes stay readable: a size up, looser lines, and a gap between paragraphs
+					(every line break starts one, a blank line adds a bit more) -->
+					<div class="flex flex-col gap-1.5 text-[13px] leading-relaxed text-base-content/80">
+						{#each marker.description.trim().split("\n") as line, index (index)}
+							{#if line.trim()}
+								<p class="break-words whitespace-pre-wrap">{line}</p>
+							{:else}
+								<span class="h-1" aria-hidden="true"></span>
+							{/if}
+						{/each}
+					</div>
 				{/if}
 
 				{#if responses.length > 0}
@@ -320,10 +338,7 @@
 						type="button"
 						class="flex items-center gap-1 self-start text-xs font-semibold text-base-content/70 hover:text-base-content"
 						aria-expanded={!responsesCollapsed}
-						onclick={(e) => {
-							e.stopPropagation();
-							responsesCollapsed = !responsesCollapsed;
-						}}
+						onclick={() => (responsesCollapsed = !responsesCollapsed)}
 					>
 						{#if responsesCollapsed}<ChevronRight size={14} />{:else}<ChevronDown size={14} />{/if}
 						Responses ({responses.length})
@@ -362,33 +377,12 @@
 						{/each}
 					</ol>
 				{/if}
-				{#if !share}
-					<div class="flex justify-end">
-						<button
-							type="button"
-							class="btn btn-ghost btn-xs"
-							data-guide={active ? "first-review/open-responses" : undefined}
-							onclick={(e) => {
-								e.stopPropagation();
-								onrespond?.();
-							}}
-						>
-							<MessageSquareReply size={14} />
-							Respond
-						</button>
-					</div>
-				{/if}
+
 				<div
 					class="@container flex items-center justify-between gap-3 border-t border-base-300 pt-2 text-xs text-base-content/60"
 				>
 					<!-- Getting narrower: the author becomes initials first, then the date just the year -->
 					<div class="flex min-w-0 items-center gap-3">
-						{#if marker.name?.trim()}
-							<span class="flex max-w-28 min-w-0 shrink">
-								{@render categoryBadge("badge-sm p-0 px-2")}
-							</span>
-						{/if}
-
 						<span class="truncate @max-md:hidden">By {authorName}</span>
 						<span class="shrink-0 @md:hidden" title={authorName}>{authorInitials}</span>
 
@@ -401,53 +395,65 @@
 						</span>
 					</div>
 
-					<!-- Editing the timecode must not select the marker -->
-					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-					<div
-						class="flex shrink-0 items-center gap-1 font-mono text-[11px]"
-						onclick={(e) => e.stopPropagation()}
-					>
-						{#if marker.duration > 0}
+					<!-- Right next to the timecode, tinted so it reads as a button; the response window opens
+					below the list -->
+					<div class="flex shrink-0 items-center gap-2">
+						{#if !share}
 							<button
 								type="button"
-								class="cursor-pointer opacity-80 hover:opacity-100"
-								title={showOut
-									? "Range end – click to show the start"
-									: "Range start – click to show the end"}
-								aria-label={showOut ? "Show range start" : "Show range end"}
-								data-guide={active && marker.canUpdate ? "marker-ranges/range-end" : undefined}
-								onclick={() => (showOut = !showOut)}
+								class="btn gap-1 btn-soft px-2 btn-primary btn-xs"
+								title="Reply to this marker"
+								aria-label="Reply"
+								data-guide={active ? "first-review/open-responses" : undefined}
+								onclick={() => onrespond?.()}
 							>
-								<!-- The same half diamonds as on the timeline -->
-								<RangeEdgeIcon
-									edge={showOut ? "end" : "start"}
-									size={12}
-									fill={marker.category.color}
-									strokeWidth={0}
-								/>
+								<MessageSquareReply size={13} />
+								<span class="@max-xs:hidden">Reply</span>
 							</button>
 						{/if}
-						{#if showOut && marker.duration > 0}
-							<Timecode
-								bind:frame={
-									() => lastFrameOf(marker),
-									(end) => onresize?.(Math.max(end - marker.frame + 1, 1))
-								}
-								{frameRate}
-								{startFrame}
-								{frameCount}
-								editable={marker.canUpdate}
-							/>
-						{:else}
-							<Timecode
-								bind:frame={() => marker.frame, (f) => onreposition?.(f)}
-								guide={active && marker.canUpdate ? "marker-ranges/timecode" : undefined}
-								{frameRate}
-								{startFrame}
-								{frameCount}
-								editable={marker.canUpdate}
-							/>
-						{/if}
+						<div class="flex shrink-0 items-center gap-1 font-mono text-[11px]">
+							{#if marker.duration > 0}
+								<button
+									type="button"
+									class="cursor-pointer opacity-80 hover:opacity-100"
+									title={showOut
+										? "Range end – click to show the start"
+										: "Range start – click to show the end"}
+									aria-label={showOut ? "Show range start" : "Show range end"}
+									data-guide={active && marker.canUpdate ? "marker-ranges/range-end" : undefined}
+									onclick={() => (showOut = !showOut)}
+								>
+									<!-- The same half diamonds as on the timeline -->
+									<RangeEdgeIcon
+										edge={showOut ? "end" : "start"}
+										size={12}
+										fill={marker.category.color}
+										strokeWidth={0}
+									/>
+								</button>
+							{/if}
+							{#if showOut && marker.duration > 0}
+								<Timecode
+									bind:frame={
+										() => lastFrameOf(marker),
+										(end) => onresize?.(Math.max(end - marker.frame + 1, 1))
+									}
+									{frameRate}
+									{startFrame}
+									{frameCount}
+									editable={marker.canUpdate}
+								/>
+							{:else}
+								<Timecode
+									bind:frame={() => marker.frame, (f) => onreposition?.(f)}
+									guide={active && marker.canUpdate ? "marker-ranges/timecode" : undefined}
+									{frameRate}
+									{startFrame}
+									{frameCount}
+									editable={marker.canUpdate}
+								/>
+							{/if}
+						</div>
 					</div>
 				</div>
 			</div>

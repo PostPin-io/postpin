@@ -47,17 +47,9 @@ export const firstReviewTour: TourDefinition = {
 			advance: "signal",
 		},
 		{
-			id: "expand",
-			title: "Open the marker",
-			text: `Open your marker with ${icon("chevron-down")}.`,
-			advance: "click",
-			// left out when it is open already
-			optional: true,
-		},
-		{
 			id: "open-responses",
 			title: "Talk it through",
-			text: `Every marker has its own conversation. Start it with ${icon("message-square-reply")} Respond.`,
+			text: `Every marker has its own conversation. Start it with ${icon("message-square-reply")} Reply.`,
 			advance: "click",
 			waitForElement: true,
 		},
@@ -66,6 +58,13 @@ export const firstReviewTour: TourDefinition = {
 			title: "Reply",
 			text: `Write a reply and send it with ${icon("send")}. Everyone working on this export sees it.`,
 			advance: "signal",
+			waitForElement: true,
+		},
+		{
+			id: "close",
+			title: "Done with it",
+			text: `Once it's taken care of, close the marker with ${icon("circle")}. Closed markers step aside.`,
+			advance: "click",
 			waitForElement: true,
 		},
 		{

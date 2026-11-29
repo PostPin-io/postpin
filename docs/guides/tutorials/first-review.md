@@ -51,16 +51,19 @@ Next. Icons in brackets are shown inline (rule 14).
    blocked.
 5. `jump` (signal: jumped from the list): **Highlights:** the [locate] button of the user's marker
    in the list. **Title:** "Jump to a marker". **Text:** "Every marker in the list takes you to
-   its frame. Jump to yours with [locate]."
-6. `expand` (click; optional: left out when the marker is open already): **Highlights:** the
-   [chevron-down] button of the marker. **Title:** "Open the marker". **Text:** "Open your marker
-   with [chevron-down]."
-7. `open-responses` (click): **Highlights:** the Respond button of the open marker. **Title:**
-   "Talk it through". **Text:** "Every marker has its own conversation. Start it with
-   [message-square-reply] Respond."
-8. `reply` (signal: a response was sent): **Highlights:** the reply form (text field and send
-   button). **Title:** "Reply". **Text:** "Write a reply and send it with [send]. Everyone working
-   on this export sees it."
+   its frame. Jump to yours with [locate]." A click on a marker only selects it (and so opens it),
+   so one can look through markers without the playhead following; <kbd>⌥</kbd>-click jumps too.
+6. `open-responses` (click; waits for its element): **Highlights:** the Reply button in the footer
+   of the open marker. **Title:** "Talk it through". **Text:** "Every marker has its own
+   conversation. Start it with [message-square-reply] Reply." It opens the response window below
+   the list.
+7. `reply` (signal: a response was sent; waits for its element): **Highlights:** the reply form
+   (text field and send button). **Title:** "Reply". **Text:** "Write a reply and send it with
+   [send]. Everyone working on this export sees it."
+8. `close` (click; waits for its element): **Highlights:** the done circle in front of the user's
+   marker. **Title:** "Done with it". **Text:** "Once it's taken care of, close the marker with
+   [circle]. Closed markers step aside." Closing hides the marker (unless closed markers are
+   shown); the toast after it has an Undo.
 9. `done` (done): **Completion card. Title:** "✓ You know the basics of reviewing". **Text:**
    "Leave a marker wherever something should change. For more, look out for [guide button] next
    to features, and PostPin Guides in the account menu." **Button:** "Done".
@@ -79,15 +82,14 @@ Next. Icons in brackets are shown inline (rule 14).
 | `title`          | title field of the marker editor (desktop)       | `review/markers/UpdateMarker.svelte`   |
 | `category`       | category selector of the marker editor (desktop) | `review/markers/UpdateMarker.svelte`   |
 | `jump`           | locate button of the selected marker             | `review/markers/Marker.svelte`         |
-| `expand`         | expand button of the selected, closed marker     | `review/markers/Marker.svelte`         |
-| `open-responses` | Respond button of the selected marker            | `review/markers/Marker.svelte`         |
+| `open-responses` | Reply button of the selected marker              | `review/markers/Marker.svelte`         |
 | `reply`          | the reply form                                   | `review/markers/ResponseMarker.svelte` |
+| `close`          | done circle of the selected marker               | `review/markers/Marker.svelte`         |
 
 Signals: `play` in `ExportReview` (paused after playing, by button or key), `add-marker` in
 `MarkerPanel` (a new marker, or the user's own one that is there: M selects it instead of adding
 a second; someone else's marker on the frame doesn't stop the user from adding theirs), `title` and
-`category` in `UpdateMarker`, `jump` in `MarkerPanel` (the list's jump), `reply` in
-`ResponseMarker`.
+`category` in `UpdateMarker`, `jump` in `MarkerPanel` (the list's jump), `reply` in `ResponseMarker`.
 
 ## Notes
 
@@ -101,8 +103,8 @@ a second; someone else's marker on the frame doesn't stop the user from adding t
   for every role: a reviewer has no share links tour, and [sync-to-nle](sync-to-nle.md) starts on
   its own once a plugin is connected.
 - Roles: it is written for the lowest role, so every step is something a reviewer can do: create
-  markers, assign a category, jump, reply. Nothing here needs more than `marker.create` and
-  `marker.respond`. A reviewer may edit and delete only their own markers, so the tutorial has
+  markers, assign a category, jump, reply, close their own marker. Nothing here needs more than
+  `marker.create`, `marker.respond` and `marker.resolve` (own markers). A reviewer may edit and delete only their own markers, so the tutorial has
   them work on the marker they create in `add-marker`.
 - Existing accounts: not marked completed by a migration. Whoever has reviewed before gets it once
   on their next export and can skip it; to decide before release whether accounts with markers
