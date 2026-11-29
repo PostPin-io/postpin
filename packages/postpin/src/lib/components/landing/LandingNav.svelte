@@ -32,6 +32,7 @@
 		{ href: "#features", label: "Features" },
 		{ href: "#editors", label: "Editors" },
 		{ href: "#hosting", label: "Hosting" },
+		{ href: "https://docs.postpin.io/about", label: "About us" },
 		{ href: "https://docs.postpin.io", label: "Docs" },
 	];
 
@@ -65,7 +66,7 @@
 >
 	<nav class="navbar mx-auto max-w-6xl {navClass}">
 		<div class="navbar-start">
-			<div class="dropdown md:hidden {hidden} transition-opacity duration-300">
+			<div class="dropdown lg:hidden {hidden} transition-opacity duration-300">
 				<div
 					tabindex={minimal ? -1 : 0}
 					role="button"
@@ -93,7 +94,7 @@
 				PostPin
 			</a>
 		</div>
-		<div class="navbar-center hidden transition-opacity duration-300 md:flex {hidden}">
+		<div class="navbar-center hidden transition-opacity duration-300 lg:flex {hidden}">
 			<ul class="menu menu-horizontal px-1">
 				{#each sections as section (section.href)}
 					<li><a href={section.href} tabindex={minimal ? -1 : undefined}>{section.label}</a></li>
