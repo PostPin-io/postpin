@@ -3,6 +3,7 @@
 	import { tick } from "svelte";
 	import RouteOff from "@lucide/svelte/icons/route-off";
 	import Archive from "@lucide/svelte/icons/archive";
+	import Pencil from "@lucide/svelte/icons/pencil";
 	import {
 		hasCommandKey,
 		isApplePlatform,
@@ -210,6 +211,47 @@
 		setTimeout(() => responseMarkerComponent?.focusInput(), 50);
 	}
 
+	// The editor below the list can be folded to a bar, to read markers without it; remembered.
+	// A new marker opens it anyway, it wants its title (`unfoldedFor`, not remembered)
+	const EDITOR_FOLDED_KEY = "MarkerEditorFolded";
+	let editorFolded = $state(readFolded());
+	let unfoldedFor = $state<string | null>(null);
+
+	function readFolded() {
+		try {
+			return localStorage.getItem(EDITOR_FOLDED_KEY) === "true";
+		} catch {
+			return false;
+		}
+	}
+
+	function setEditorFolded(folded: boolean) {
+		editorFolded = folded;
+		unfoldedFor = null;
+		try {
+			localStorage.setItem(EDITOR_FOLDED_KEY, String(folded));
+		} catch {
+			// private window / storage blocked: the choice just isn't remembered
+		}
+	}
+
+	// A panel of its own, open or folded whether or not a marker is selected (then it says so).
+	// Replying always shows its window: the reply button asked for it
+	let editorShown = $derived(
+		!mobile &&
+			!showBatch &&
+			(!editorFolded || (!!selectedMarker && (unfoldedFor === selectedMarkerId || isResponding))),
+	);
+
+	function editorKeypress(event: KeyboardEvent) {
+		if (event.key !== "e" && event.key !== "E") return;
+		if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+		if (isTypingTarget(event) || isInsideOverlay(event)) return;
+		if (mobile || showBatch) return;
+		event.preventDefault();
+		setEditorFolded(editorShown);
+	}
+
 	// The selected marker is open. Expand All opens all of them, to go through them one by one;
 	// Collapse All closes all, the selected one too until another one is selected
 	let allExpanded = $state(false);
@@ -289,9 +331,13 @@
 		if (selectedMarkerIds.length > 1) {
 			event.preventDefault();
 			void deleteSelectedMarkers();
-		} else if (selectedMarker && updateMarkerComponent) {
+		} else if (selectedMarker && updateMarkerComponent && editorShown) {
 			event.preventDefault();
 			void updateMarkerComponent.remove();
+		} else if (selectedMarker) {
+			// The editor is folded away: delete it from the list
+			event.preventDefault();
+			void deleteSelectedMarkers();
 		}
 	}
 
@@ -449,6 +495,7 @@
 		signalGuide("first-review", "add-marker");
 		signalGuide("marker-ranges", "add-marker");
 		selectedMarkerIds = [marker.id];
+		unfoldedFor = marker.id;
 		// Phones: a new marker opens straight in the modal, ready for its title
 		if (mobile) {
 			editingMarkerId = marker.id;
@@ -766,7 +813,33 @@
 					/>
 				</div>
 			</Pane>
-		{:else if selectedMarker && !mobile}
+		{:else if editorShown && !selectedMarker}
+			<Pane minSize={29} maxSize={70} class="overflow-auto">
+				<section
+					class="card mx-1 h-full border border-base-300 bg-base-200 shadow-sm"
+					aria-label="Marker editor"
+				>
+					<div class="card-body gap-2 p-4">
+						<h2 class="card-title gap-1 text-base whitespace-nowrap">
+							<button
+								type="button"
+								class="btn -ml-2 btn-square btn-ghost btn-sm"
+								title="Fold the editor away (E)"
+								aria-label="Fold the marker editor away"
+								onclick={() => setEditorFolded(true)}
+							>
+								<ChevronDown size={18} />
+							</button>
+							No marker selected
+						</h2>
+						<p class="text-sm text-base-content/60">
+							Select a marker in the list to edit it, or add one with
+							<kbd class="kbd kbd-sm">M</kbd>.
+						</p>
+					</div>
+				</section>
+			</Pane>
+		{:else if selectedMarker && editorShown}
 			<Pane minSize={29} maxSize={70} class="overflow-auto">
 				<div class="h-full shrink-0 pb-10">
 					<!-- After an undo or redo the editor starts over, or its next autosave would overwrite it -->
@@ -782,6 +855,7 @@
 								bind:this={updateMarkerComponent}
 								marker={selectedMarker}
 								onclose={() => (selectedMarkerIds = [])}
+								oncollapse={() => setEditorFolded(true)}
 								{startFrame}
 								{frameRate}
 								{frameCount}
@@ -792,6 +866,33 @@
 			</Pane>
 		{/if}
 	</Splitpanes>
+	{#if !showBatch && !mobile && !editorShown}
+		<!-- The folded editor: a selected marker stays selected and open in the list. Its category's
+		stripe, as on its card, shows the bar follows the selection -->
+		<button
+			type="button"
+			class="mx-1 mt-2 flex shrink-0 items-center gap-2 rounded-box border border-base-300 bg-base-200 px-3 py-2 text-left text-sm transition-[border-color] hover:border-primary/60 {selectedMarker
+				? 'border-l-4'
+				: ''}"
+			style:border-left-color={selectedMarker?.category.color}
+			title="Open the editor (E)"
+			onclick={() => setEditorFolded(false)}
+		>
+			<Pencil size={14} class="shrink-0" />
+			<span class="shrink-0 font-semibold">
+				{!selectedMarker
+					? "Marker editor"
+					: selectedMarker.canUpdate
+						? "Edit marker"
+						: "Marker details"}
+			</span>
+			<span class="min-w-0 flex-1 truncate text-base-content/60">
+				{selectedMarker ? selectedMarker.name : "No marker selected"}
+			</span>
+			<kbd class="kbd shrink-0 kbd-xs">E</kbd>
+			<ChevronUp size={16} class="shrink-0" />
+		</button>
+	{/if}
 </div>
 
 <ExportMarkersModal
@@ -826,6 +927,7 @@
 	on:focus={reloadClipboard}
 	on:keydown={undoKeypress}
 	on:keydown={mKeypress}
+	on:keydown={editorKeypress}
 	on:keydown={deleteKeypress}
 	on:keydown={escapeKeypress}
 	on:keydown={copyOrCutKeypress}
