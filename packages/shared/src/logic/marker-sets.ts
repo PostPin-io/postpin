@@ -57,6 +57,10 @@ export interface PostPinMarkerSnapshotEntry {
 	syncHash: string | null;
 	authorId: string | null;
 	guestId: string | null;
+	/** Closed (done) since then; missing in snapshots taken before markers could be closed */
+	resolvedAt?: string | null;
+	resolvedById?: string | null;
+	resolvedByGuestId?: string | null;
 	createdAt: string;
 	responses: PostPinResponseSnapshot[];
 	pointers: PostPinPointerSnapshot[];
