@@ -76,17 +76,17 @@ export class MarkerController extends Controller {
 		// Updates the markers the export already has instead of adding them again. A marker matches by
 		// id when it came from PostPin (pulled into the NLE before), otherwise by its NLE id.
 		await prisma.$transaction(async (tx) => {
-			for (const { id, nleId, ...fields } of markers) {
+			for (const { id, nleId, resolved, ...fields } of markers) {
+				const select = { id: true, resolvedAt: true } as const;
 				const existing =
-					(id
-						? await tx.marker.findFirst({ where: { id, exportId }, select: { id: true } })
-						: null) ??
+					(id ? await tx.marker.findFirst({ where: { id, exportId }, select }) : null) ??
 					(nleId
 						? await tx.marker.findUnique({
 								where: { exportId_nleId: { exportId, nleId } },
-								select: { id: true },
+								select,
 							})
 						: null);
+				const resolution = resolutionChange(resolved, existing, user.id);
 
 				if (existing) {
 					// A pulled marker takes over the NLE id, which may sit on a copy pushed before the pull
@@ -98,11 +98,11 @@ export class MarkerController extends Controller {
 					}
 					await tx.marker.update({
 						where: { id: existing.id },
-						data: { ...fields, ...(nleId ? { nleId } : {}) },
+						data: { ...fields, ...resolution, ...(nleId ? { nleId } : {}) },
 					});
 				} else {
 					await tx.marker.create({
-						data: { ...fields, nleId: nleId ?? null, exportId, authorId: user.id },
+						data: { ...fields, ...resolution, nleId: nleId ?? null, exportId, authorId: user.id },
 					});
 				}
 			}
@@ -196,10 +196,10 @@ export class MarkerController extends Controller {
 			const ids = body.upserts.flatMap((m) => (m.id ? [m.id] : []));
 			const existing = await tx.marker.findMany({
 				where: { exportId, OR: [{ id: { in: ids } }, { nleId: { in: nleIds } }] },
-				select: { id: true, nleId: true },
+				select: { id: true, nleId: true, resolvedAt: true },
 			});
-			const byId = new Map(existing.map((m) => [m.id, m.id]));
-			const byNleId = new Map(existing.flatMap((m) => (m.nleId ? [[m.nleId, m.id]] : [])));
+			const byId = new Map(existing.map((m) => [m.id, m]));
+			const byNleId = new Map(existing.flatMap((m) => (m.nleId ? [[m.nleId, m]] : [])));
 			// NLE ids move to the markers they now belong to; unique per export
 			if (nleIds.length > 0) {
 				await tx.marker.updateMany({
@@ -209,8 +209,9 @@ export class MarkerController extends Controller {
 			}
 
 			const markers: MarkerPushResult["markers"] = [];
-			for (const { id, nleId, syncHash, ...fields } of body.upserts) {
+			for (const { id, nleId, syncHash, resolved, ...fields } of body.upserts) {
 				const match = (id ? byId.get(id) : undefined) ?? (nleId ? byNleId.get(nleId) : undefined);
+				const resolution = resolutionChange(resolved, match ?? null, user.id);
 				const sync = {
 					nleId: nleId ?? null,
 					nleTimelineId: nleId ? body.nleTimelineId : null,
@@ -218,12 +219,12 @@ export class MarkerController extends Controller {
 				};
 				const marker = match
 					? await tx.marker.update({
-							where: { id: match },
-							data: { ...fields, ...sync },
+							where: { id: match.id },
+							data: { ...fields, ...resolution, ...sync },
 							select: { id: true, nleId: true },
 						})
 					: await tx.marker.create({
-							data: { ...fields, ...sync, exportId, authorId: user.id },
+							data: { ...fields, ...resolution, ...sync, exportId, authorId: user.id },
 							select: { id: true, nleId: true },
 						});
 				markers.push(marker);
@@ -316,6 +317,10 @@ type UploadMarker = {
 	 * PostPin id, for markers that were pulled from PostPin into the NLE. They are updated too.
 	 */
 	id?: string | null;
+	/**
+	 * closed as done (a "#Done" tag in the NLE). Left out: the marker stays as it is.
+	 */
+	resolved?: boolean;
 };
 
 type SyncMarker = UploadMarker & {
@@ -392,6 +397,21 @@ function validateMarkers(markers: UploadMarker[]) {
 	) {
 		throw new HttpError(400, "Marker duration must be a whole number of frames, 0 or more");
 	}
+}
+
+/**
+ * The fields that close or reopen a marker as the plugin says, for a new marker or one that has
+ * `existing`'s state. A marker closed before keeps who closed it and when.
+ */
+function resolutionChange(
+	resolved: boolean | undefined,
+	existing: { resolvedAt: Date | null } | null,
+	userId: string,
+) {
+	if (resolved === undefined || resolved === !!existing?.resolvedAt) return {};
+	return resolved
+		? { resolvedAt: new Date(), resolvedById: userId, resolvedByGuestId: null }
+		: { resolvedAt: null, resolvedById: null, resolvedByGuestId: null };
 }
 
 async function assertCategories(markers: { categoryId: string }[], projectId: string) {

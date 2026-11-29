@@ -285,6 +285,18 @@ const models: TsoaRoute.Models = {
 				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
 				required: true,
 			},
+			resolvedAt: {
+				dataType: "union",
+				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
+			},
+			resolvedById: {
+				dataType: "union",
+				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
+			},
+			resolvedByGuestId: {
+				dataType: "union",
+				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
+			},
 			createdAt: { dataType: "string", required: true },
 			responses: {
 				dataType: "array",
@@ -481,6 +493,21 @@ const models: TsoaRoute.Models = {
 					subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
 					required: true,
 				},
+				resolvedByGuestId: {
+					dataType: "union",
+					subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
+				resolvedById: {
+					dataType: "union",
+					subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
+				resolvedAt: {
+					dataType: "union",
+					subSchemas: [{ dataType: "datetime" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
 				guestId: {
 					dataType: "union",
 					subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
@@ -532,6 +559,21 @@ const models: TsoaRoute.Models = {
 				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
 				required: true,
 			},
+			resolvedByGuestId: {
+				dataType: "union",
+				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
+				required: true,
+			},
+			resolvedById: {
+				dataType: "union",
+				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
+				required: true,
+			},
+			resolvedAt: {
+				dataType: "union",
+				subSchemas: [{ dataType: "datetime" }, { dataType: "enum", enums: [null] }],
+				required: true,
+			},
 			guestId: {
 				dataType: "union",
 				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
@@ -569,6 +611,7 @@ const models: TsoaRoute.Models = {
 		type: {
 			dataType: "nestedObjectLiteral",
 			nestedProperties: {
+				resolved: { dataType: "boolean" },
 				id: {
 					dataType: "union",
 					subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],

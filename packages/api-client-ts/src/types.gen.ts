@@ -129,6 +129,12 @@ export type PostPinMarkerSnapshotEntry = {
 	syncHash: string | null;
 	authorId: string | null;
 	guestId: string | null;
+	/**
+	 * Closed (done) since then; missing in snapshots taken before markers could be closed
+	 */
+	resolvedAt?: string | null;
+	resolvedById?: string | null;
+	resolvedByGuestId?: string | null;
 	createdAt: string;
 	responses: Array<PostPinResponseSnapshot>;
 	pointers: Array<PostPinPointerSnapshot>;
@@ -213,6 +219,9 @@ export type DefaultSelection36MarkerPayload = {
 	syncHash: string | null;
 	nleTimelineId: string | null;
 	nleId: string | null;
+	resolvedByGuestId: string | null;
+	resolvedById: string | null;
+	resolvedAt: string | null;
 	guestId: string | null;
 	authorId: string | null;
 	categoryId: string;
@@ -232,6 +241,9 @@ export type MarkerWithResponses = {
 	syncHash: string | null;
 	nleTimelineId: string | null;
 	nleId: string | null;
+	resolvedByGuestId: string | null;
+	resolvedById: string | null;
+	resolvedAt: string | null;
 	guestId: string | null;
 	authorId: string | null;
 	categoryId: string;
@@ -247,6 +259,10 @@ export type MarkerWithResponses = {
 };
 
 export type UploadMarker = {
+	/**
+	 * closed as done (a "#Done" tag in the NLE). Left out: the marker stays as it is.
+	 */
+	resolved?: boolean;
 	/**
 	 * PostPin id, for markers that were pulled from PostPin into the NLE. They are updated too.
 	 */
