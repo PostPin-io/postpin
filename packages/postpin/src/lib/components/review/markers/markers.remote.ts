@@ -27,6 +27,10 @@ import {
 import { can } from "#lib/roles.ts";
 
 import * as v from "valibot";
+import {
+	isReservedCategoryName,
+	RESERVED_CATEGORY_NAME,
+} from "@postpin-io/shared/logic/marker-categories";
 import { isInTimeline, timelineBounds, type FrameRange } from "@postpin-io/shared/logic/ranges";
 import {
 	DEFAULT_POINTER_COLOR,
@@ -152,9 +156,12 @@ export const getMarkers = query(
 				orderBy: { frame: "desc" },
 				include,
 			});
-			// Guests never see responses, and may change all of their own markers
+			// Guests never see responses, and may change all of their own markers. Who of the team
+			// closed one stays with the team
 			return markers.map((m) => ({
 				...m,
+				resolvedById: null,
+				resolvedBy: m.resolvedBy && { name: "the team" },
 				responses: [],
 				canUpdate: true,
 				canDelete: true,
@@ -672,36 +679,37 @@ export const setMarkersResolved = command(
 			guestIds = markers.map((m) => m.guestId);
 		}
 
-		const changing = await prisma.marker.findMany({
-			where: {
-				id: { in: data.ids },
-				exportId: data.exportId,
-				resolvedAt: data.resolved ? null : { not: null },
-			},
-			select: { id: true },
-		});
-		const ids = changing.map((m) => m.id);
-		if (ids.length > 0) {
-			await prisma.$transaction(
-				(tx) =>
-					recordStep(tx, actor, { action: data.resolved ? "RESOLVE" : "REOPEN", ids }, () =>
-						tx.marker.updateMany({
-							where: { id: { in: ids } },
-							data: data.resolved
-								? {
-										resolvedAt: new Date(),
-										resolvedById: actor.userId ?? null,
-										resolvedByGuestId: actor.guestId ?? null,
-									}
-								: { resolvedAt: null, resolvedById: null, resolvedByGuestId: null },
-						}),
-					),
-				BULK_TRANSACTION,
+		// Only the ones not in that state yet; read and changed in one transaction, so two people
+		// closing the same marker at once don't overwrite who closed it first
+		const unchanged = { resolvedAt: data.resolved ? null : { not: null } };
+		const count = await prisma.$transaction(async (tx) => {
+			const changing = await tx.marker.findMany({
+				where: { id: { in: data.ids }, exportId: data.exportId, ...unchanged },
+				select: { id: true },
+			});
+			const ids = changing.map((m) => m.id);
+			if (ids.length === 0) return 0;
+			const { count } = await recordStep(
+				tx,
+				actor,
+				{ action: data.resolved ? "RESOLVE" : "REOPEN", ids },
+				() =>
+					tx.marker.updateMany({
+						where: { id: { in: ids }, ...unchanged },
+						data: data.resolved
+							? {
+									resolvedAt: new Date(),
+									resolvedById: actor.userId ?? null,
+									resolvedByGuestId: actor.guestId ?? null,
+								}
+							: { resolvedAt: null, resolvedById: null, resolvedByGuestId: null },
+					}),
 			);
-			void notifyMarkers(data.exportId, guestIds);
-		}
+			return count;
+		}, BULK_TRANSACTION);
+		if (count > 0) void notifyMarkers(data.exportId, guestIds);
 		await getMarkers(markersKey(data.exportId, data.shareToken)).refresh();
-		return { count: ids.length };
+		return { count };
 	},
 );
 
@@ -1027,24 +1035,49 @@ export const createResponse = command(
 		content: v.pipe(v.string(), v.trim(), v.minLength(1)),
 	}),
 	async (data) => {
-		const { user } = await authorize("marker", "respond", { type: "marker", id: data.markerId });
+		const { user, member, target } = await authorize("marker", "respond", {
+			type: "marker",
+			id: data.markerId,
+		});
+		const allowed = await accessChecker(member);
 
-		const [response, marker] = await prisma.$transaction([
-			prisma.response.create({
+		const { response, marker, reopened } = await prisma.$transaction(async (tx) => {
+			const response = await tx.response.create({
 				data: { markerId: data.markerId, content: data.content, authorId: user.id },
-			}),
-			prisma.marker.findUniqueOrThrow({
+			});
+			const marker = await tx.marker.findUniqueOrThrow({
 				where: { id: data.markerId },
-				select: { exportId: true, guestId: true, resolvedAt: true },
-			}),
-			// A reply means there's more to do: a closed marker opens again
-			prisma.marker.updateMany({
-				where: { id: data.markerId, resolvedAt: { not: null } },
-				data: { resolvedAt: null, resolvedById: null, resolvedByGuestId: null },
-			}),
-		]);
+				select: {
+					exportId: true,
+					guestId: true,
+					authorId: true,
+					resolvedAt: true,
+					resolvedById: true,
+				},
+			});
+			// A reply means there's more to do: a closed marker opens again. Not when the one who
+			// closed it adds a note ("fixed in v3"), and only for those who may reopen it. After the
+			// response is in, so undoing the reopen keeps the response
+			const reopen =
+				!!marker.resolvedAt &&
+				marker.resolvedById !== user.id &&
+				allowed("marker", "resolve", {
+					projectId: target.projectId,
+					timelineId: target.timelineId,
+					ownerId: marker.authorId,
+				});
+			if (reopen) {
+				await recordStep(tx, { userId: user.id }, { action: "REOPEN", ids: [data.markerId] }, () =>
+					tx.marker.update({
+						where: { id: data.markerId },
+						data: { resolvedAt: null, resolvedById: null, resolvedByGuestId: null },
+					}),
+				);
+			}
+			return { response, marker, reopened: reopen };
+		});
 		void notifyResponses(marker.exportId, data.markerId);
-		if (marker.resolvedAt) void notifyMarkers(marker.exportId, [marker.guestId]);
+		if (reopened) void notifyMarkers(marker.exportId, [marker.guestId]);
 		await Promise.all([
 			getResponses(data.markerId).refresh(),
 			getMarkers(marker.exportId).refresh(),
@@ -1130,6 +1163,7 @@ export const createCategory = command(
 			type: "project",
 			id: data.projectId,
 		});
+		assertCategoryName(data.name);
 
 		const category = await prisma.category
 			.create({
@@ -1279,6 +1313,7 @@ export const renameCategory = command(
 	}),
 	async (data) => {
 		await authorize("category", "update", { type: "category", id: data.id });
+		assertCategoryName(data.name);
 		const category = await prisma.category
 			.update({
 				where: { id: data.id },
@@ -1293,6 +1328,16 @@ export const renameCategory = command(
 		return category;
 	},
 );
+
+// "#Done" closes markers in the NLE, a category of that name would close all of its markers
+function assertCategoryName(name: string) {
+	if (isReservedCategoryName(name)) {
+		error(
+			400,
+			`"${RESERVED_CATEGORY_NAME}" can't be a category name: it closes markers in the NLE`,
+		);
+	}
+}
 
 function conflictOnDuplicate(name: string) {
 	return (e: unknown): never => {

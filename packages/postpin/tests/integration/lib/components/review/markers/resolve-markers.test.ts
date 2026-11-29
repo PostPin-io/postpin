@@ -108,13 +108,49 @@ describe("closing markers", () => {
 		expect((await find(mine.id)).resolvedAt).toBeNull();
 	});
 
-	it("a response opens a closed marker again", async () => {
+	it("someone else's response opens a closed marker again, undoably", async () => {
 		const m = await f.createMarker(w.exp1, w.catA);
 		signIn(w.owner.user, w.org.id);
 		await close([m.id]);
 
+		await signInAs(w.org, MEMBER, [tl1Grant()]);
 		await createResponse({ markerId: m.id, content: "Not quite yet" });
 		expect(await find(m.id)).toMatchObject({ resolvedAt: null, resolvedById: null });
+
+		// Undo closes it again and keeps the response
+		expect(await undoMarkers({})).toMatchObject({ status: "done", label: "Reopen marker" });
+		expect(await find(m.id)).toMatchObject({ resolvedById: w.owner.user.id });
+		expect(await prisma.response.count({ where: { markerId: m.id } })).toBe(1);
+	});
+
+	it("a note from the one who closed it keeps it closed", async () => {
+		const m = await f.createMarker(w.exp1, w.catA);
+		signIn(w.owner.user, w.org.id);
+		await close([m.id]);
+
+		await createResponse({ markerId: m.id, content: "Fixed in v3" });
+		expect(await find(m.id)).toMatchObject({ resolvedById: w.owner.user.id });
+	});
+
+	it("a reviewer's response doesn't reopen a marker they may not close", async () => {
+		const m = await f.createMarker(w.exp1, w.catA, { author: w.owner.user });
+		signIn(w.owner.user, w.org.id);
+		await close([m.id]);
+
+		await signInAs(w.org, REVIEWER, [tl1Grant()]);
+		await createResponse({ markerId: m.id, content: "Looks good" });
+		expect(await find(m.id)).toMatchObject({ resolvedById: w.owner.user.id });
+	});
+
+	it("a reviewer's response reopens their own marker", async () => {
+		const me = await signInAs(w.org, REVIEWER, [tl1Grant()]);
+		const m = await f.createMarker(w.exp1, w.catA, { author: me.user });
+		signIn(w.owner.user, w.org.id);
+		await close([m.id]);
+
+		signIn(me.user, w.org.id);
+		await createResponse({ markerId: m.id, content: "Not yet" });
+		expect((await find(m.id)).resolvedAt).toBeNull();
 	});
 
 	it("a copy into the next version stays closed", async () => {
@@ -159,6 +195,23 @@ describe("guests", () => {
 		expect(await find(m.id)).toMatchObject({ resolvedByGuestId: guest.id, resolvedById: null });
 		expect(await undoMarkers({ shareToken })).toMatchObject({ status: "done" });
 		expect((await find(m.id)).resolvedAt).toBeNull();
+	});
+
+	it("see that the team closed their marker, not who", async () => {
+		const { shareToken } = await guestWorld();
+		const m = await createMarker({
+			exportId: w.exp1.id,
+			name: "",
+			description: "",
+			frame: 10,
+			shareToken,
+		});
+		await prisma.marker.update({
+			where: { id: m.id },
+			data: { resolvedAt: new Date(), resolvedById: w.owner.user.id },
+		});
+		const [seen] = await getMarkers({ exportId: w.exp1.id, shareToken });
+		expect(seen).toMatchObject({ resolvedById: null, resolvedBy: { name: "the team" } });
 	});
 
 	it("never close the team's markers", async () => {

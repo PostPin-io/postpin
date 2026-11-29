@@ -47,7 +47,9 @@
 		if (!content || sending) return;
 		sending = true;
 		try {
-			await createResponse({ markerId: marker.id, content });
+			// Tracked: a reply may reopen the marker, an undo step
+			const sent = createResponse({ markerId: marker.id, content });
+			await (markerHistory?.track(sent) ?? sent);
 			reply = "";
 		} finally {
 			sending = false;
