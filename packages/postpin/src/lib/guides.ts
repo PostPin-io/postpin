@@ -98,7 +98,7 @@ export const GUIDES = [
 		trigger: "automatic",
 		title: "Installing PostPin Desktop",
 		description:
-			"Install PostPin Desktop for Pro Tools, FilmCraft or EffectCraft on macOS or Windows, connect it and sign it in.",
+			"Install PostPin Desktop for Pro Tools, FilmCraft, EffectCraft or REAPER on macOS or Windows, connect it and sign it in.",
 		restartHint: "Starts right here.",
 		startFrom: "here",
 		minRole: Role.MEMBER,

@@ -2,6 +2,9 @@
  * The programs PostPin has a plugin for, as the web app talks about them. Keyed by the plugin's
  * `hostName` (what it stores in a marker set), with its device-flow client (DEVICE_CLIENTS).
  * The display names match the plugins' own (plugin-core/src/ui/hosts.ts).
+ *
+ * The single list of supported editors in the web app: the landing page and the plugin question
+ * are built from it. A new editor starts here, see docs/adding-an-editor.md.
  */
 export interface PluginProgram {
 	hostName: string;
@@ -14,6 +17,19 @@ export interface PluginProgram {
 	marker: { one: string; many: string };
 	/** The plugin can also render to disk (capabilities.renderToDisk) */
 	renderToDisk: boolean;
+	/** The full product name on the landing page: "Avid Pro Tools" */
+	productName: string;
+	/** Its app icon, static/landing/<icon>.png (a copy of plugin-core/src/ui/logos/) */
+	icon: string;
+	/** Its page on docs.postpin.io */
+	docs: string;
+	/**
+	 * The install tutorial the plugin question starts. PostPin Desktop's serves several programs:
+	 * `program` is its adapter id (packages/desktop/src/adapters/index.ts) and picks the variant.
+	 */
+	install:
+		| { guide: "install-resolve" | "install-premiere" }
+		| { guide: "install-desktop"; program: string };
 }
 
 export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
@@ -24,6 +40,10 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		plugin: "the PostPin plugin",
 		marker: { one: "marker", many: "markers" },
 		renderToDisk: true,
+		productName: "DaVinci Resolve Studio",
+		icon: "davinci-resolve",
+		docs: "/plugins/resolve",
+		install: { guide: "install-resolve" },
 	},
 	{
 		hostName: "Premiere Pro",
@@ -32,6 +52,10 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		plugin: "the PostPin plugin",
 		marker: { one: "marker", many: "markers" },
 		renderToDisk: false,
+		productName: "Adobe Premiere Pro",
+		icon: "premiere-pro",
+		docs: "/plugins/premiere",
+		install: { guide: "install-premiere" },
 	},
 	{
 		hostName: "Pro Tools",
@@ -40,6 +64,10 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		plugin: "PostPin Desktop",
 		marker: { one: "memory location", many: "memory locations" },
 		renderToDisk: false,
+		productName: "Avid Pro Tools",
+		icon: "pro-tools",
+		docs: "/plugins/desktop",
+		install: { guide: "install-desktop", program: "pro-tools" },
 	},
 	{
 		hostName: "FilmCraft",
@@ -48,6 +76,10 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		plugin: "PostPin Desktop",
 		marker: { one: "marker", many: "markers" },
 		renderToDisk: false,
+		productName: "FilmCraft",
+		icon: "filmcraft",
+		docs: "/plugins/filmcraft",
+		install: { guide: "install-desktop", program: "filmcraft" },
 	},
 	{
 		hostName: "EffectCraft",
@@ -57,6 +89,23 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		/** composition markers */
 		marker: { one: "marker", many: "markers" },
 		renderToDisk: true,
+		productName: "EffectCraft",
+		icon: "effectcraft",
+		docs: "/plugins/effectcraft",
+		install: { guide: "install-desktop", program: "effectcraft" },
+	},
+	{
+		hostName: "REAPER",
+		name: "REAPER",
+		clientId: "io.postpin.desktop",
+		plugin: "PostPin Desktop",
+		/** ranges become regions, but REAPER calls both markers in its marker list */
+		marker: { one: "marker", many: "markers" },
+		renderToDisk: false,
+		productName: "REAPER",
+		icon: "reaper",
+		docs: "/plugins/reaper",
+		install: { guide: "install-desktop", program: "reaper" },
 	},
 ];
 
@@ -65,7 +114,7 @@ export const programByHost = (hostName: string | null | undefined) =>
 
 /**
  * null also for a client that serves several programs: PostPin Desktop works with Pro Tools,
- * FilmCraft and EffectCraft
+ * FilmCraft, EffectCraft and REAPER
  */
 export function programByClient(clientId: string | null | undefined) {
 	const matches = PLUGIN_PROGRAMS.filter((p) => p.clientId === clientId);

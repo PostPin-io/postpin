@@ -9,6 +9,7 @@
 	import Shot from "#lib/components/landing/Shot.svelte";
 	import FlowHero from "#lib/components/landing/FlowHero.svelte";
 	import PipelineRail from "#lib/components/landing/PipelineRail.svelte";
+	import { PLUGIN_PROGRAMS } from "#lib/plugin-programs.ts";
 
 	import Projector from "@lucide/svelte/icons/projector";
 	import LayoutGrid from "@lucide/svelte/icons/layout-grid";
@@ -102,13 +103,8 @@
 		},
 	];
 
-	const editors = [
-		{ name: "DaVinci Resolve Studio", icon: "davinci-resolve", docs: "/plugins/resolve" },
-		{ name: "Adobe Premiere Pro", icon: "premiere-pro", docs: "/plugins/premiere" },
-		{ name: "Avid Pro Tools", icon: "pro-tools", docs: "/plugins/desktop" },
-		{ name: "FilmCraft", icon: "filmcraft", docs: "/plugins/filmcraft" },
-		{ name: "EffectCraft", icon: "effectcraft", docs: "/plugins/effectcraft" },
-	];
+	// Every program with a plugin, so a new one shows up here by itself
+	const editors = PLUGIN_PROGRAMS.map((p) => ({ name: p.productName, icon: p.icon, docs: p.docs }));
 
 	// whether the big logo of the first screen is on screen; the navbar shows its brand after
 	let logoInView = $state(true);
