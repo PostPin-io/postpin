@@ -1,4 +1,5 @@
 import type { NleBridge } from "@postpin-io/plugin-core/bridge";
+import { createBaselightAdapter } from "./baselight";
 import { createEffectCraftAdapter } from "./effectcraft";
 import { createFilmCraftAdapter } from "./filmcraft";
 import { createProToolsAdapter } from "./pro-tools";
@@ -16,6 +17,7 @@ export const ADAPTERS: HostAdapter[] = [
 	{ id: "filmcraft", name: "FilmCraft", create: createFilmCraftAdapter },
 	{ id: "effectcraft", name: "EffectCraft", create: createEffectCraftAdapter },
 	{ id: "reaper", name: "REAPER", create: createReaperAdapter },
+	{ id: "baselight", name: "Baselight", create: createBaselightAdapter },
 ];
 
 // One bridge per host, created on first selection. Adapters keep connection state

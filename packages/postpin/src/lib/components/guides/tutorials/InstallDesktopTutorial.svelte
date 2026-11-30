@@ -42,9 +42,11 @@
 	const craft = $derived(CRAFT_APPS[program]);
 	// PostPin Desktop sets REAPER up itself, once, while REAPER is closed
 	const reaper = $derived(program === "reaper");
+	// Baselight loads PostPin's script when it starts, so it starts after PostPin Desktop set it up
+	const baselight = $derived(program === "baselight");
 </script>
 
-{#snippet download()}
+{#snippet download(os: DesktopOs)}
 	<h2 class="text-2xl font-bold">Get PostPin Desktop</h2>
 	{#if craft}
 		<p class="text-base-content/70">
@@ -62,6 +64,20 @@
 		<div class="alert text-sm alert-info" role="note">
 			It needs <strong>REAPER</strong> on this computer, started at least once.
 		</div>
+	{:else if baselight}
+		<p class="text-base-content/70">
+			PostPin Desktop connects PostPin to Baselight: it uploads renders of your scene and brings
+			your reviewers' markers back as marks on its timeline.
+		</p>
+		<div class="alert text-sm alert-info" role="note">
+			It needs <strong>Baselight</strong> on this Mac, the one PostPin Desktop runs on.
+		</div>
+		{#if os === "windows"}
+			<div class="alert text-sm alert-warning" role="note">
+				Baselight runs on macOS and Linux, and PostPin Desktop on macOS and Windows: install it on
+				the Mac that runs Baselight.
+			</div>
+		{/if}
 	{:else}
 		<p class="text-base-content/70">
 			PostPin Desktop connects PostPin to Pro Tools: it uploads bounces of your session and brings
@@ -128,6 +144,16 @@
 		</p>
 		<ol class="list-decimal space-y-2 pl-6">
 			<li>Quit <strong>REAPER</strong> if it's open.</li>
+			<li>Keep <strong>PostPin Desktop</strong> open.</li>
+		</ol>
+	{:else if baselight}
+		<h2 class="text-2xl font-bold">Quit Baselight</h2>
+		<p class="text-base-content/70">
+			PostPin Desktop sets Baselight up by itself the first time: it adds a script to Baselight's
+			scripts folder, which Baselight loads when it starts.
+		</p>
+		<ol class="list-decimal space-y-2 pl-6">
+			<li>Quit <strong>Baselight</strong> if it's open.</li>
 			<li>Keep <strong>PostPin Desktop</strong> open.</li>
 		</ol>
 	{:else}
@@ -200,6 +226,26 @@
 				</p>
 			</div>
 		</details>
+	{:else if baselight}
+		<p class="text-base-content/70">
+			In PostPin Desktop, choose <strong>Baselight</strong> under <strong>Program</strong>, which
+			sets Baselight up. Then start Baselight and open a scene: upload and pull markers from PostPin
+			Desktop.
+		</p>
+		<details class="collapse-arrow collapse bg-base-200 text-left">
+			<summary class="collapse-title text-sm font-semibold"
+				>PostPin Desktop can't reach Baselight?</summary
+			>
+			<div class="collapse-content space-y-2 text-sm text-base-content/70">
+				<p>
+					“PostPin has set Baselight up” or “Baselight hasn't loaded PostPin's script”: quit
+					Baselight and start it again.
+				</p>
+				<p>
+					“Open a scene in Baselight first”: open the scene you want to work on, then try again.
+				</p>
+			</div>
+		</details>
 	{:else}
 		<p class="text-base-content/70">
 			You can now create projects and timelines from PostPin Desktop, upload bounces of your Pro
@@ -217,7 +263,13 @@
 	securityOn={["windows"]}
 	programs={PROGRAMS}
 	bind:program
-	openLabel={craft ? `Quit ${craft.name}` : reaper ? "Quit REAPER" : "Open Pro Tools"}
+	openLabel={craft
+		? `Quit ${craft.name}`
+		: reaper
+			? "Quit REAPER"
+			: baselight
+				? "Quit Baselight"
+				: "Open Pro Tools"}
 	connectedFeedback="PostPin Desktop connected"
 	{download}
 	{security}

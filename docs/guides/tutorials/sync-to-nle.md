@@ -88,8 +88,10 @@ program it is about. <program> is the program of the connected plugin (see Notes
 
 1. `open-plugin`: **Title:** "Open the plugin". **Text:** "Open the PostPin plugin in <program>, with
    the timeline you're working on." Pro Tools: "Open PostPin Desktop next to Pro Tools, with the
-   session you're working on." The other PostPin Desktop programs: "Open PostPin Desktop and pick
-   <program> under Program, with the project you're working on." **Done when:** "Next".
+   session you're working on." Baselight: "Open PostPin Desktop and pick Baselight under Program,
+   with the scene you're working on open in Baselight." The other PostPin Desktop programs: "Open
+   PostPin Desktop and pick <program> under Program, with the project you're working on."
+   **Done when:** "Next".
 2. `program`: **Title:** "<program>". **Text:** "The plugin automatically picks the timeline
    that's open in <program>." **Done when:** "Next".
 3. `upload-to`: **Title:** "Where exports go". **Text:** "Under Upload to, choose the PostPin

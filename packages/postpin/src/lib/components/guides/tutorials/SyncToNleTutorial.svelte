@@ -249,6 +249,9 @@
 			<p class="text-base-content/70">
 				{#if program.hostName === "Pro Tools"}
 					Open PostPin Desktop next to Pro Tools, with the session you're working on.
+				{:else if program.hostName === "Baselight"}
+					Open PostPin Desktop and pick Baselight under Program, with the scene you're working on
+					open in Baselight.
 				{:else if program.plugin === "PostPin Desktop"}
 					Open PostPin Desktop and pick {program.name} under Program, with the project you're working
 					on.
