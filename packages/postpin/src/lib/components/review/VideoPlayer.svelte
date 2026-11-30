@@ -11,6 +11,7 @@
 
 <script lang="ts">
 	import { untrack, type Snippet } from "svelte";
+	import { fade } from "svelte/transition";
 	import LoadingAnimation from "#lib/components/layout/LoadingAnimation.svelte";
 	import { isBuffered, once } from "./video-seek.ts";
 	import { blurhashDataUrl } from "#lib/components/media/blurhash.ts";
@@ -77,6 +78,11 @@
 	// Playing before the source has loaded fails and would flip paused back to true
 	let ready = $state(false);
 
+	// Until a seek lands, or while playback waits for data, the picture is an old frame
+	let seekPending = $state(false);
+	let buffering = $state(false);
+	let showLoading = $state(false);
+
 	let reloads = $state(0);
 	let recentReloads: number[] = [];
 
@@ -85,6 +91,7 @@
 		if (!el) return;
 		const id = ++seekId;
 		seeking = true;
+		seekPending = true;
 		seekTarget = time;
 		// hls.js loads the next segment for a cold seek to the last frames before a segment boundary, so the wrong
 		// frame shows. Seeking a little earlier first loads the right segment.
@@ -97,7 +104,7 @@
 		const seeked = once(el, "seeked");
 		el.currentTime = time;
 		await seeked;
-		if (id === seekId) seeking = false;
+		if (id === seekId) seeking = seekPending = false;
 	}
 
 	function updateQualities() {
@@ -167,6 +174,10 @@
 				video.videoRenditions?.addEventListener("addrendition", updateQualities);
 			});
 			video.addEventListener("error", onError);
+			video.addEventListener("waiting", () => (buffering = true));
+			for (const type of ["playing", "canplay", "seeked", "emptied"]) {
+				video.addEventListener(type, () => (buffering = false));
+			}
 			el = video;
 			media = video;
 		});
@@ -176,7 +187,18 @@
 			el?.pause();
 			media = undefined;
 			ready = false;
+			seekPending = buffering = false;
 		};
+	});
+
+	// Shown only when loading takes a moment, so seeks within the buffer don't flicker
+	$effect(() => {
+		if (!ready || !(seekPending || buffering)) {
+			showLoading = false;
+			return;
+		}
+		const timer = setTimeout(() => (showLoading = true), 150);
+		return () => clearTimeout(timer);
 	});
 
 	// Only a different URL or type reloads; the page hands in a new but equal object on every poll
@@ -376,6 +398,18 @@
 				aria-live="polite"
 			>
 				<LoadingAnimation class="size-24" />
+			</div>
+		{/if}
+
+		{#if showLoading}
+			<div
+				class="pointer-events-none absolute inset-0 flex items-center justify-center bg-base-100/50"
+				role="status"
+				aria-live="polite"
+				aria-label="Loading frame"
+				transition:fade={{ duration: 100 }}
+			>
+				<LoadingAnimation class="size-16" />
 			</div>
 		{/if}
 
