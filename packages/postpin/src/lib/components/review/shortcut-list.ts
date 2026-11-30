@@ -56,6 +56,7 @@ export function reviewShortcutGroups({
 			title: "Markers",
 			shortcuts: [
 				{ keys: [["M"]], label: "New marker" },
+				{ keys: [["E"]], label: "Show / fold away the marker editor" },
 				{ keys: [["I"], ["O"]], label: "Set in / out point for the next marker" },
 				{ keys: [["C"], ["⇧", "X"]], label: "Clear in and out" },
 				{ keys: [["⌥", "Drag"]], label: "Drag a marker into a range, or resize a range" },

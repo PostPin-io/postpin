@@ -101,12 +101,12 @@ describe("createMultipartUpload", () => {
 		expect(send).toHaveBeenCalledTimes(2);
 	});
 
-	it("grows the part size in whole MiB so huge files stay within 10000 parts", async () => {
+	it("grows the part size in whole MiB so huge files stay within 1000 parts", async () => {
 		const size = 1024 * GiB;
 		const upload = await createMultipartUpload(client, env, object, size);
 		expect(upload.partSize % MiB).toBe(0);
-		expect(upload.partSize).toBe(105 * MiB);
-		expect(upload.parts.length).toBeLessThanOrEqual(10000);
+		expect(upload.partSize).toBe(1049 * MiB);
+		expect(upload.parts.length).toBeLessThanOrEqual(1000);
 		expect(upload.parts.length * upload.partSize).toBeGreaterThanOrEqual(size);
 	});
 });
@@ -149,6 +149,11 @@ describe("partLayout", () => {
 		const res = await createMultipartUpload(client, env, object, 100 * MiB);
 		expect(partLayout(100 * MiB)).toEqual({ partSize: res.partSize, partCount: res.parts.length });
 		expect(partLayout(1)).toEqual({ partSize: 32 * MiB, partCount: 1 });
+	});
+
+	it("stays within 1000 parts, which some providers (Scaleway) allow at most", () => {
+		expect(partLayout(1000 * 32 * MiB)).toEqual({ partSize: 32 * MiB, partCount: 1000 });
+		expect(partLayout(1000 * 32 * MiB + 1)).toEqual({ partSize: 33 * MiB, partCount: 970 });
 	});
 });
 

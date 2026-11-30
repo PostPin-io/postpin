@@ -28,7 +28,7 @@
 	import { getPluginSignIn, type GuideProgressEntry } from "../guides.remote.ts";
 
 	interface Props {
-		guideId: "install-resolve" | "install-premiere" | "install-desktop";
+		guideId: "install-resolve" | "install-premiere" | "install-aftereffects" | "install-desktop";
 		plugin: Plugin;
 		/** Its device-flow client: a session of it means "signed in" */
 		clientId: keyof typeof DEVICE_CLIENTS;

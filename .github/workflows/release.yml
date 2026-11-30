@@ -87,7 +87,8 @@ jobs:
 
   merge:
     name: publish (${{ matrix.image.name }})
-    needs: [build, desktop-mac, desktop-win, resolve-mac, resolve-win, premiere, notes]
+    needs:
+      [build, desktop-mac, desktop-win, resolve-mac, resolve-win, premiere, aftereffects, notes]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -406,6 +407,28 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # After Effects plugin: .ccx (a zip of dist/), without addon and ffmpeg: After Effects has no
+  # hybrid plugins yet, so the server encodes its review versions.
+  aftereffects:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Set version from tag
+        working-directory: packages/plugin-aftereffects
+        run: npm pkg set version="${GITHUB_REF_NAME#v}"
+      - name: Build panel, UI and .ccx
+        working-directory: packages/plugin-aftereffects
+        run: pnpm run dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aftereffects-ccx
+          path: packages/plugin-aftereffects/release/*.ccx
+          if-no-files-found: error
+          retention-days: 1
+
   # Release notes from the changelogs, before any image is tagged: a stable tag whose version has
   # no notes (pnpm changeset version not run) stops the release here.
   notes:
@@ -431,7 +454,8 @@ jobs:
           retention-days: 1
 
   release:
-    needs: [merge, desktop-mac, desktop-win, resolve-mac, resolve-win, premiere, notes]
+    needs:
+      [merge, desktop-mac, desktop-win, resolve-mac, resolve-win, premiere, aftereffects, notes]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -451,6 +475,11 @@ jobs:
         with:
           path: ${{ runner.temp }}/desktop
           pattern: premiere-*
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/desktop
+          pattern: aftereffects-*
           merge-multiple: true
       - uses: actions/download-artifact@v8
         with:

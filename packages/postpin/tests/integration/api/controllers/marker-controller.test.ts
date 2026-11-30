@@ -297,3 +297,51 @@ describe("uploadMarkers: updating", () => {
 		expect((await prisma.marker.findUniqueOrThrow({ where: { id: own.id } })).name).toBe(own.name);
 	});
 });
+
+describe("closed markers (#Done in the NLE)", () => {
+	it("a plugin closes and reopens markers, and leaving it out keeps them as they are", async () => {
+		await signInApi(w.owner.user, w.org.id);
+		await upload([marker({ nleId: "nle-1", resolved: true })]);
+		const closed = await prisma.marker.findFirstOrThrow({ where: { nleId: "nle-1" } });
+		expect(closed.resolvedAt).toBeInstanceOf(Date);
+		expect(closed.resolvedById).toBe(w.owner.user.id);
+
+		await upload([marker({ nleId: "nle-1", name: "Renamed" })]);
+		expect(await prisma.marker.findFirstOrThrow({ where: { nleId: "nle-1" } })).toMatchObject({
+			name: "Renamed",
+			resolvedAt: closed.resolvedAt,
+		});
+
+		await upload([marker({ nleId: "nle-1", resolved: false })]);
+		expect(await prisma.marker.findFirstOrThrow({ where: { nleId: "nle-1" } })).toMatchObject({
+			resolvedAt: null,
+			resolvedById: null,
+		});
+	});
+
+	it("a sync keeps who closed a marker that was closed already", async () => {
+		const m = await f.createMarker(w.exp1, w.category);
+		const at = new Date("2026-01-01T00:00:00Z");
+		await prisma.marker.update({
+			where: { id: m.id },
+			data: { resolvedAt: at, resolvedById: w.owner.user.id },
+		});
+		const me = await f.createMember(w.org, MEMBER);
+		await f.grant(me, { timelineId: w.tl1.id });
+		await signInApi(me.user, w.org.id);
+
+		await controller.syncMarkers(w.projectA.id, w.tl1.id, w.exp1.id, {
+			nleTimelineId: "nle-tl",
+			hostName: "Resolve",
+			nleMarkers: [],
+			upserts: [marker({ id: m.id, nleId: "nle-1", resolved: true })],
+			deleteIds: [],
+			summary: {},
+		});
+		expect(await prisma.marker.findUniqueOrThrow({ where: { id: m.id } })).toMatchObject({
+			resolvedAt: at,
+			resolvedById: w.owner.user.id,
+			nleId: "nle-1",
+		});
+	});
+});

@@ -56,6 +56,7 @@ export const ModelName = {
 	TwoFactor: "TwoFactor",
 	Passkey: "Passkey",
 	GuideProgress: "GuideProgress",
+	DataMigration: "DataMigration",
 	MarkerUndoStep: "MarkerUndoStep",
 	MarkerClipboard: "MarkerClipboard",
 	Marker: "Marker",
@@ -222,6 +223,16 @@ export const GuideProgressScalarFieldEnum = {
 export type GuideProgressScalarFieldEnum =
 	(typeof GuideProgressScalarFieldEnum)[keyof typeof GuideProgressScalarFieldEnum];
 
+export const DataMigrationScalarFieldEnum = {
+	name: "name",
+	startedAt: "startedAt",
+	finishedAt: "finishedAt",
+	error: "error",
+} as const;
+
+export type DataMigrationScalarFieldEnum =
+	(typeof DataMigrationScalarFieldEnum)[keyof typeof DataMigrationScalarFieldEnum];
+
 export const MarkerUndoStepScalarFieldEnum = {
 	id: "id",
 	userId: "userId",
@@ -266,6 +277,9 @@ export const MarkerScalarFieldEnum = {
 	categoryId: "categoryId",
 	authorId: "authorId",
 	guestId: "guestId",
+	resolvedAt: "resolvedAt",
+	resolvedById: "resolvedById",
+	resolvedByGuestId: "resolvedByGuestId",
 	nleId: "nleId",
 	nleTimelineId: "nleTimelineId",
 	syncHash: "syncHash",
@@ -408,6 +422,7 @@ export const ThumbnailScalarFieldEnum = {
 	mediaId: "mediaId",
 	contentType: "contentType",
 	frame: "frame",
+	blurhash: "blurhash",
 } as const;
 
 export type ThumbnailScalarFieldEnum =

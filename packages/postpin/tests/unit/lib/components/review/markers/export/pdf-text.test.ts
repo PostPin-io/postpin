@@ -48,6 +48,7 @@ describe("buildPdf", () => {
 					title: "Spitzengefühl".normalize("NFD"),
 					description: "",
 					author: "Jörg",
+					status: "Open",
 				},
 			],
 			thumbnails: null,

@@ -41,6 +41,7 @@ type ServerMarker = {
 	frame: number;
 	duration: number;
 	categoryId: string;
+	resolvedAt?: string | null;
 };
 type Deleted = {
 	markerId: string;
@@ -96,6 +97,7 @@ function hashOf(m: ServerMarker) {
 		frame: m.frame,
 		duration: m.duration,
 		categoryName: categories.find((c) => c.id === m.categoryId)!.name,
+		resolved: !!m.resolvedAt,
 	});
 }
 
@@ -641,5 +643,73 @@ describe("clearMarkers", () => {
 		const nle = fakeNle();
 		await clearMarkers({ nle, client, projectId: "p1", timelineId: "t1", exportId: null });
 		expect(api.createMarkerSet).not.toHaveBeenCalled();
+	});
+});
+
+describe("closed markers (#Done)", () => {
+	const closedAt = "2026-11-29T12:00:00.000Z";
+
+	it("a pull writes #Done, after the category tag or on its own", async () => {
+		serverMarkers = [
+			serverMarker({ id: "a", categoryId: "c-vfx", description: "Sky", resolvedAt: closedAt }),
+			serverMarker({ id: "b", categoryId: "c-blue", description: "Hum", resolvedAt: closedAt }),
+			serverMarker({ id: "c", categoryId: "c-blue", description: null, resolvedAt: closedAt }),
+		];
+		const nle = fakeNle();
+		await pull(nle);
+		expect(nle.state.markers.map((m) => m.description)).toEqual([
+			"#VFX #Done\n\nSky",
+			"#Done\n\nHum",
+			"#Done",
+		]);
+	});
+
+	it("a push closes markers tagged #Done in the NLE and reopens the ones that lost it", async () => {
+		serverMarkers = [
+			synced({ id: "a", nleId: "na" }),
+			synced({ id: "b", nleId: "nb", categoryId: "c-vfx", resolvedAt: closedAt }),
+		];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [
+			nleMarker({ nleId: "na", description: "#done" }),
+			nleMarker({ nleId: "nb", description: "#VFX\n\n" }),
+		]);
+		const { plan } = await push(nle);
+		expect(previewPush(plan).rows.map((r) => r.changes)).toEqual([["Closed"], ["Reopened"]]);
+		expect(pushBody().upserts).toEqual([
+			expect.objectContaining({ id: "a", resolved: true, description: "" }),
+			expect.objectContaining({ id: "b", resolved: false, categoryId: "c-vfx" }),
+		]);
+	});
+
+	it("reads the category before #Done, also an unknown one", async () => {
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [
+			nleMarker({ nleId: "n1", description: "#Sound #Done" }),
+		]);
+		await push(nle);
+		expect(api.createCategory).toHaveBeenCalledWith(
+			expect.objectContaining({ body: expect.objectContaining({ name: "Sound" }) }),
+		);
+		expect(pushBody().upserts[0]).toMatchObject({ resolved: true, description: "" });
+	});
+
+	it("a marker closed in PostPin only is pulled with the tag, not pushed back open", async () => {
+		const base = synced();
+		serverMarkers = [{ ...base, resolvedAt: closedAt }];
+		const pushed = await push(fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]));
+		expect(pushed.plan.keptInPostPin).toHaveLength(1);
+		expect(pushed.plan.update).toEqual([]);
+
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]);
+		await pull(nle);
+		expect(nle.state.markers[0]!.description).toBe("#Done");
+	});
+
+	it("open markers keep the hash they had before markers could be closed", () => {
+		const state = { name: "A", description: "", frame: 1, duration: 0, categoryName: "VFX" };
+		expect(syncHash({ ...state, resolved: false })).not.toBe(
+			syncHash({ ...state, resolved: true }),
+		);
+		// what syncHash gave for this state before markers could be closed
+		expect(syncHash({ ...state, resolved: false })).toBe("1lle7p082hh");
 	});
 });

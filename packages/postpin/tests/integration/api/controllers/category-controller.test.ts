@@ -69,6 +69,14 @@ describe("createCategory", () => {
 		expect(await prisma.category.count({ where: { id: category.id } })).toBe(1);
 	});
 
+	it('400 for "Done": the plugins read "#Done" as closed', async () => {
+		await signInAs(w, OWNER);
+		await expectHttpError(
+			controller.createCategory(w.projectA.id, { name: "done", color: "#000000" }),
+			400,
+		);
+	});
+
 	it("member with a timeline grant may create", async () => {
 		const me = await signInAs(w, MEMBER, { timelineId: w.tl1.id });
 		const category = await controller.createCategory(w.projectA.id, {

@@ -33,6 +33,9 @@ vi.mock("$app/env/private", () => ({
 	STORAGE_CAPACITY: 1_000_000_000n,
 	STORAGE_DISK_PATH: undefined,
 	SCREENING_MAX_GUESTS: 100,
+	// self-hosted defaults: no landing page, noindex everywhere
+	LANDING_PAGE: false,
+	SEO_INDEXING: false,
 	// no SSO / social providers configured
 	GOOGLE_CLIENT_ID: undefined,
 	GOOGLE_CLIENT_SECRET: undefined,

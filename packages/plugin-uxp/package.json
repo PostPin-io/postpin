@@ -1,0 +1,28 @@
+{
+	"name": "@postpin-io/plugin-uxp",
+	"version": "0.9.1",
+	"private": true,
+	"license": "MIT",
+	"description": "What the UXP plugins (Premiere Pro, After Effects) share: bridges, panel, webview UI",
+	"type": "module",
+	"exports": {
+		"./ui/*": "./src/ui/*",
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"check": "tsc --noEmit -p tsconfig.json",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@postpin-io/plugin-core": "workspace:*",
+		"@postpin-io/shared": "workspace:*"
+	},
+	"devDependencies": {
+		"@tsconfig/svelte": "^5.0.8",
+		"@typescript/native": "npm:typescript@^7.0.2",
+		"svelte": "^5.57.3",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.6",
+		"vitest": "5.1.0"
+	}
+}

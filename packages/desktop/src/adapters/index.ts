@@ -1,5 +1,6 @@
 import type { NleBridge } from "@postpin-io/plugin-core/bridge";
 import { createBaselightAdapter } from "./baselight";
+import { createEffectCraftAdapter } from "./effectcraft";
 import { createFilmCraftAdapter } from "./filmcraft";
 import { createProToolsAdapter } from "./pro-tools";
 import { createReaperAdapter } from "./reaper";
@@ -14,6 +15,7 @@ export interface HostAdapter {
 export const ADAPTERS: HostAdapter[] = [
 	{ id: "pro-tools", name: "Pro Tools", create: createProToolsAdapter },
 	{ id: "filmcraft", name: "FilmCraft", create: createFilmCraftAdapter },
+	{ id: "effectcraft", name: "EffectCraft", create: createEffectCraftAdapter },
 	{ id: "reaper", name: "REAPER", create: createReaperAdapter },
 	// tried against Baselight LOOK 7.0.3 only, see adapters/baselight; POSTPIN_BASELIGHT=1 shows it
 	...(process.env.POSTPIN_BASELIGHT === "1"

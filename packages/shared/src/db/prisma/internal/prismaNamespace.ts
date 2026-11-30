@@ -398,6 +398,7 @@ export const ModelName = {
 	TwoFactor: "TwoFactor",
 	Passkey: "Passkey",
 	GuideProgress: "GuideProgress",
+	DataMigration: "DataMigration",
 	MarkerUndoStep: "MarkerUndoStep",
 	MarkerClipboard: "MarkerClipboard",
 	Marker: "Marker",
@@ -449,6 +450,7 @@ export type TypeMap<
 			| "twoFactor"
 			| "passkey"
 			| "guideProgress"
+			| "dataMigration"
 			| "markerUndoStep"
 			| "markerClipboard"
 			| "marker"
@@ -1066,6 +1068,81 @@ export type TypeMap<
 					args: Prisma.GuideProgressCountArgs<ExtArgs>;
 					result:
 						runtime.Types.Utils.Optional<Prisma.GuideProgressCountAggregateOutputType> | number;
+				};
+			};
+		};
+		DataMigration: {
+			payload: Prisma.$DataMigrationPayload<ExtArgs>;
+			fields: Prisma.DataMigrationFieldRefs;
+			operations: {
+				findUnique: {
+					args: Prisma.DataMigrationFindUniqueArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$DataMigrationPayload> | null;
+				};
+				findUniqueOrThrow: {
+					args: Prisma.DataMigrationFindUniqueOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$DataMigrationPayload>;
+				};
+				findFirst: {
+					args: Prisma.DataMigrationFindFirstArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$DataMigrationPayload> | null;
+				};
+				findFirstOrThrow: {
+					args: Prisma.DataMigrationFindFirstOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$DataMigrationPayload>;
+				};
+				findMany: {
+					args: Prisma.DataMigrationFindManyArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$DataMigrationPayload>[];
+				};
+				create: {
+					args: Prisma.DataMigrationCreateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$DataMigrationPayload>;
+				};
+				createMany: {
+					args: Prisma.DataMigrationCreateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				createManyAndReturn: {
+					args: Prisma.DataMigrationCreateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$DataMigrationPayload>[];
+				};
+				delete: {
+					args: Prisma.DataMigrationDeleteArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$DataMigrationPayload>;
+				};
+				update: {
+					args: Prisma.DataMigrationUpdateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$DataMigrationPayload>;
+				};
+				deleteMany: {
+					args: Prisma.DataMigrationDeleteManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateMany: {
+					args: Prisma.DataMigrationUpdateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateManyAndReturn: {
+					args: Prisma.DataMigrationUpdateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$DataMigrationPayload>[];
+				};
+				upsert: {
+					args: Prisma.DataMigrationUpsertArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$DataMigrationPayload>;
+				};
+				aggregate: {
+					args: Prisma.DataMigrationAggregateArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.AggregateDataMigration>;
+				};
+				groupBy: {
+					args: Prisma.DataMigrationGroupByArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.DataMigrationGroupByOutputType>[];
+				};
+				count: {
+					args: Prisma.DataMigrationCountArgs<ExtArgs>;
+					result:
+						runtime.Types.Utils.Optional<Prisma.DataMigrationCountAggregateOutputType> | number;
 				};
 			};
 		};
@@ -2946,6 +3023,16 @@ export const GuideProgressScalarFieldEnum = {
 export type GuideProgressScalarFieldEnum =
 	(typeof GuideProgressScalarFieldEnum)[keyof typeof GuideProgressScalarFieldEnum];
 
+export const DataMigrationScalarFieldEnum = {
+	name: "name",
+	startedAt: "startedAt",
+	finishedAt: "finishedAt",
+	error: "error",
+} as const;
+
+export type DataMigrationScalarFieldEnum =
+	(typeof DataMigrationScalarFieldEnum)[keyof typeof DataMigrationScalarFieldEnum];
+
 export const MarkerUndoStepScalarFieldEnum = {
 	id: "id",
 	userId: "userId",
@@ -2990,6 +3077,9 @@ export const MarkerScalarFieldEnum = {
 	categoryId: "categoryId",
 	authorId: "authorId",
 	guestId: "guestId",
+	resolvedAt: "resolvedAt",
+	resolvedById: "resolvedById",
+	resolvedByGuestId: "resolvedByGuestId",
 	nleId: "nleId",
 	nleTimelineId: "nleTimelineId",
 	syncHash: "syncHash",
@@ -3132,6 +3222,7 @@ export const ThumbnailScalarFieldEnum = {
 	mediaId: "mediaId",
 	contentType: "contentType",
 	frame: "frame",
+	blurhash: "blurhash",
 } as const;
 
 export type ThumbnailScalarFieldEnum =
@@ -3675,6 +3766,7 @@ export type GlobalOmitConfig = {
 	twoFactor?: Prisma.TwoFactorOmit;
 	passkey?: Prisma.PasskeyOmit;
 	guideProgress?: Prisma.GuideProgressOmit;
+	dataMigration?: Prisma.DataMigrationOmit;
 	markerUndoStep?: Prisma.MarkerUndoStepOmit;
 	markerClipboard?: Prisma.MarkerClipboardOmit;
 	marker?: Prisma.MarkerOmit;

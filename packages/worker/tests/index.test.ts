@@ -18,6 +18,7 @@ vi.mock("../src/lib/queue.ts", () => ({
 // The real getQueue would connect to Redis
 const maintenanceQueue = vi.hoisted(() => ({
 	upsertJobScheduler: vi.fn(async () => {}),
+	add: vi.fn(async () => {}),
 	close: vi.fn(async () => {}),
 }));
 vi.mock("@postpin-io/shared/queue", async (importOriginal) => ({
@@ -40,6 +41,7 @@ import { registerShutdown } from "../src/lib/shutdown.ts";
 // Captured before beforeEach clears all mocks
 const shutdownOptions = vi.mocked(registerShutdown).mock.calls[0]?.[0];
 const schedulerCalls = [...maintenanceQueue.upsertJobScheduler.mock.calls];
+const addCalls = [...maintenanceQueue.add.mock.calls];
 
 type FakeWorker = EventEmitter & { name: string; handlers: object; opts: object };
 const light = lightWorker as unknown as FakeWorker;
@@ -76,6 +78,16 @@ describe("worker entry", () => {
 				"cleanup-daily",
 				{ pattern: "0 3 * * *", tz: "Europe/Berlin" },
 				expect.objectContaining({ name: "cleanup", data: {} }),
+			],
+		]);
+	});
+
+	it("queues the data migrations once on start, under a fixed id shared by all workers", () => {
+		expect(addCalls).toEqual([
+			[
+				"dataMigrations",
+				{},
+				{ jobId: "dataMigrations", removeOnComplete: true, removeOnFail: true },
 			],
 		]);
 	});

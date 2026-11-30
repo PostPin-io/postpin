@@ -4,6 +4,10 @@ import { HttpError } from "../HttpError.ts";
 import { Prisma, type Category } from "@postpin-io/shared/db";
 import { apiAuthorize } from "../access.ts";
 import { notifyCategories } from "#lib/server/live.ts";
+import {
+	isReservedCategoryName,
+	RESERVED_CATEGORY_NAME,
+} from "@postpin-io/shared/logic/marker-categories";
 
 @Security("session")
 @Route("v1/projects/{projectId}/categories")
@@ -31,6 +35,10 @@ export class CategoryController extends Controller {
 
 		if (!colorRegex.test(body.color)) {
 			throw new HttpError(400, "Invalid color format");
+		}
+		// "#Done" closes markers in the NLE, a category of that name would close all of its markers
+		if (isReservedCategoryName(body.name)) {
+			throw new HttpError(400, `"${RESERVED_CATEGORY_NAME}" can't be a category name`);
 		}
 
 		try {

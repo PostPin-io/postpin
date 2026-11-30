@@ -5,6 +5,7 @@ import { can } from "#lib/roles.ts";
 import { command, query } from "$app/server";
 import { Prisma } from "@postpin-io/shared/db";
 import { CATEGORY_PRESETS, type PresetCategory } from "@postpin-io/shared/logic/category-presets";
+import { isReservedCategoryName } from "@postpin-io/shared/logic/marker-categories";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 import { getCategories } from "../review/markers/markers.remote.ts";
@@ -91,12 +92,15 @@ export const applyCategoryPreset = command(
 		if (!categories) error(404, "Preset not found");
 
 		const { count } = await prisma.category.createMany({
-			data: categories.map((c) => ({
-				name: c.name,
-				color: c.color,
-				projectId: data.projectId,
-				createdById: user.id,
-			})),
+			// A preset saved before "Done" was reserved doesn't bring it back (see marker-categories.ts)
+			data: categories
+				.filter((c) => !isReservedCategoryName(c.name))
+				.map((c) => ({
+					name: c.name,
+					color: c.color,
+					projectId: data.projectId,
+					createdById: user.id,
+				})),
 			skipDuplicates: true,
 		});
 		if (count > 0) void notifyCategories(data.projectId);

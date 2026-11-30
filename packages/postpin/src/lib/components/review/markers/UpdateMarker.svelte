@@ -10,7 +10,6 @@
 	import ClipboardList from "@lucide/svelte/icons/clipboard-list";
 	import Trash from "@lucide/svelte/icons/trash";
 	import { onDestroy, onMount, type Snippet } from "svelte";
-	import X from "@lucide/svelte/icons/x";
 	import CircleArrowLeft from "@lucide/svelte/icons/circle-arrow-left";
 	import type { ReviewMarker } from "./types";
 	import type { FrameRate } from "@postpin-io/shared/types/TimelineSnapshot";
@@ -18,6 +17,7 @@
 	import { lastFrameOf } from "@postpin-io/shared/logic/ranges";
 	import MoveHorizontal from "@lucide/svelte/icons/move-horizontal";
 	import Diamond from "@lucide/svelte/icons/diamond";
+	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import { useShare } from "../share-context.ts";
 	import PointerSelector from "./PointerSelector.svelte";
 	import { usePointerSession } from "./pointer-session.svelte.ts";
@@ -30,6 +30,7 @@
 		frameRate,
 		frameCount,
 		onclose,
+		oncollapse,
 		mobile = false,
 		mobileHeaderAction,
 	}: Props = $props();
@@ -38,6 +39,8 @@
 
 	interface Props {
 		onclose?: () => void;
+		/** Folds the editor down to a bar, the marker stays selected (only to read it) */
+		oncollapse?: () => void;
 		marker: ReviewMarker;
 		startFrame: number;
 		frameRate: FrameRate;
@@ -313,8 +316,22 @@
 						<CategoryBadge category={marker.category} class="badge-md" />
 					{/if}
 				{:else}
-					<h2 bind:this={headerTitle} class="card-title text-base whitespace-nowrap">
-						{#if marker.canUpdate}
+					<!-- The fold arrow in front of the title, like a disclosure: away from the delete button.
+					Inside the title, so the header layout measures it with it -->
+					<h2 bind:this={headerTitle} class="card-title gap-1 text-base whitespace-nowrap">
+						<!-- The whole title folds the editor, not only the arrow: a bigger target -->
+						{#if oncollapse}
+							<button
+								type="button"
+								class="btn -ml-2 h-auto min-h-0 gap-1 btn-ghost px-1.5 py-1 text-base font-semibold btn-sm"
+								title="Fold the editor away (E)"
+								aria-expanded="true"
+								onclick={() => oncollapse()}
+							>
+								<ChevronDown size={18} />
+								{marker.canUpdate ? "Edit Marker" : "View Marker"}
+							</button>
+						{:else if marker.canUpdate}
 							Edit Marker
 						{:else}
 							View Marker
@@ -378,17 +395,6 @@
 			<div bind:this={headerActions} class="ml-auto flex shrink-0 gap-2">
 				{#if mobile && mobileHeaderAction}
 					{@render mobileHeaderAction()}
-				{/if}
-				{#if !mobile}
-					<button
-						type="button"
-						class="btn btn-square btn-ghost"
-						title="Close"
-						aria-label="Close marker editor"
-						onclick={() => onclose?.()}
-					>
-						<X />
-					</button>
 				{/if}
 
 				{#if marker.canDelete && !mobile}

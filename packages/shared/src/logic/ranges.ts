@@ -1,3 +1,5 @@
+import type { FrameRate } from "../types/TimelineSnapshot.ts";
+
 /** A marker's place on the timeline: duration 0 is a point marker */
 export interface FrameRange {
 	frame: number;
@@ -24,4 +26,24 @@ export function timelineBounds({ startFrameIndex, durationFrameCount }: Timeline
 export function isInTimeline(range: FrameRange, timeline: TimelineRange) {
 	const { first, last } = timelineBounds(timeline);
 	return range.frame >= first && lastFrameOf(range) <= last;
+}
+
+/**
+ * The timeline with a length when it has none. A plugin that saw no clips (an EffectCraft comp of
+ * only shapes and text) can send 0 frames, and the player can't lay out a timeline without frames:
+ * the video's length fills in, else a single frame. Other timelines come back unchanged.
+ */
+export function withPlayableLength<T extends TimelineRange & { frameRate: FrameRate }>(
+	timeline: T,
+	videoSeconds: number | null | undefined,
+): T {
+	if (Number.isFinite(timeline.durationFrameCount) && timeline.durationFrameCount > 0) {
+		return timeline;
+	}
+	const { fpsNumerator, fpsDenominator } = timeline.frameRate;
+	const frames =
+		videoSeconds && Number.isFinite(videoSeconds) && videoSeconds > 0 && fpsNumerator > 0
+			? Math.round((videoSeconds * fpsNumerator) / fpsDenominator)
+			: 0;
+	return { ...timeline, durationFrameCount: Math.max(frames, 1) };
 }

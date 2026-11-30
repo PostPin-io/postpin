@@ -273,6 +273,7 @@ export type UserWhereInput = {
 		Prisma.OrganizationWhereInput
 	> | null;
 	markers?: Prisma.MarkerListRelationFilter;
+	resolvedMarkers?: Prisma.MarkerListRelationFilter;
 	markerSets?: Prisma.MarkerSetListRelationFilter;
 	markerUndoSteps?: Prisma.MarkerUndoStepListRelationFilter;
 	markerClipboard?: Prisma.XOR<
@@ -311,6 +312,7 @@ export type UserOrderByWithRelationInput = {
 	invitations?: Prisma.InvitationOrderByRelationAggregateInput;
 	lastActiveOrganization?: Prisma.OrganizationOrderByWithRelationInput;
 	markers?: Prisma.MarkerOrderByRelationAggregateInput;
+	resolvedMarkers?: Prisma.MarkerOrderByRelationAggregateInput;
 	markerSets?: Prisma.MarkerSetOrderByRelationAggregateInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepOrderByRelationAggregateInput;
 	markerClipboard?: Prisma.MarkerClipboardOrderByWithRelationInput;
@@ -353,6 +355,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<
 			Prisma.OrganizationWhereInput
 		> | null;
 		markers?: Prisma.MarkerListRelationFilter;
+		resolvedMarkers?: Prisma.MarkerListRelationFilter;
 		markerSets?: Prisma.MarkerSetListRelationFilter;
 		markerUndoSteps?: Prisma.MarkerUndoStepListRelationFilter;
 		markerClipboard?: Prisma.XOR<
@@ -428,6 +431,7 @@ export type UserCreateInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -462,6 +466,7 @@ export type UserUncheckedCreateInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -496,6 +501,7 @@ export type UserUpdateInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -530,6 +536,7 @@ export type UserUncheckedUpdateInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -877,6 +884,15 @@ export type UserCreateNestedOneWithoutMarkersInput = {
 	connect?: Prisma.UserWhereUniqueInput;
 };
 
+export type UserCreateNestedOneWithoutResolvedMarkersInput = {
+	create?: Prisma.XOR<
+		Prisma.UserCreateWithoutResolvedMarkersInput,
+		Prisma.UserUncheckedCreateWithoutResolvedMarkersInput
+	>;
+	connectOrCreate?: Prisma.UserCreateOrConnectWithoutResolvedMarkersInput;
+	connect?: Prisma.UserWhereUniqueInput;
+};
+
 export type UserUpdateOneWithoutMarkersNestedInput = {
 	create?: Prisma.XOR<
 		Prisma.UserCreateWithoutMarkersInput,
@@ -893,6 +909,25 @@ export type UserUpdateOneWithoutMarkersNestedInput = {
 			Prisma.UserUpdateWithoutMarkersInput
 		>,
 		Prisma.UserUncheckedUpdateWithoutMarkersInput
+	>;
+};
+
+export type UserUpdateOneWithoutResolvedMarkersNestedInput = {
+	create?: Prisma.XOR<
+		Prisma.UserCreateWithoutResolvedMarkersInput,
+		Prisma.UserUncheckedCreateWithoutResolvedMarkersInput
+	>;
+	connectOrCreate?: Prisma.UserCreateOrConnectWithoutResolvedMarkersInput;
+	upsert?: Prisma.UserUpsertWithoutResolvedMarkersInput;
+	disconnect?: Prisma.UserWhereInput | boolean;
+	delete?: Prisma.UserWhereInput | boolean;
+	connect?: Prisma.UserWhereUniqueInput;
+	update?: Prisma.XOR<
+		Prisma.XOR<
+			Prisma.UserUpdateToOneWithWhereWithoutResolvedMarkersInput,
+			Prisma.UserUpdateWithoutResolvedMarkersInput
+		>,
+		Prisma.UserUncheckedUpdateWithoutResolvedMarkersInput
 	>;
 };
 
@@ -1336,6 +1371,7 @@ export type UserCreateWithoutSessionsInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -1369,6 +1405,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -1430,6 +1467,7 @@ export type UserUpdateWithoutSessionsInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -1463,6 +1501,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -1496,6 +1535,7 @@ export type UserCreateWithoutAccountsInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -1529,6 +1569,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -1590,6 +1631,7 @@ export type UserUpdateWithoutAccountsInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -1623,6 +1665,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -1656,6 +1699,7 @@ export type UserCreateWithoutTwoFactorsInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -1689,6 +1733,7 @@ export type UserUncheckedCreateWithoutTwoFactorsInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -1750,6 +1795,7 @@ export type UserUpdateWithoutTwoFactorsInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -1783,6 +1829,7 @@ export type UserUncheckedUpdateWithoutTwoFactorsInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -1816,6 +1863,7 @@ export type UserCreateWithoutPasskeysInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -1849,6 +1897,7 @@ export type UserUncheckedCreateWithoutPasskeysInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -1910,6 +1959,7 @@ export type UserUpdateWithoutPasskeysInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -1943,6 +1993,7 @@ export type UserUncheckedUpdateWithoutPasskeysInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -1977,6 +2028,7 @@ export type UserCreateWithoutGuideProgressInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -2010,6 +2062,7 @@ export type UserUncheckedCreateWithoutGuideProgressInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -2071,6 +2124,7 @@ export type UserUpdateWithoutGuideProgressInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -2104,6 +2158,7 @@ export type UserUncheckedUpdateWithoutGuideProgressInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -2137,6 +2192,7 @@ export type UserCreateWithoutMarkerUndoStepsInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
@@ -2170,6 +2226,7 @@ export type UserUncheckedCreateWithoutMarkerUndoStepsInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
@@ -2231,6 +2288,7 @@ export type UserUpdateWithoutMarkerUndoStepsInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
@@ -2264,6 +2322,7 @@ export type UserUncheckedUpdateWithoutMarkerUndoStepsInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
@@ -2297,6 +2356,7 @@ export type UserCreateWithoutMarkerClipboardInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
@@ -2330,6 +2390,7 @@ export type UserUncheckedCreateWithoutMarkerClipboardInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
@@ -2391,6 +2452,7 @@ export type UserUpdateWithoutMarkerClipboardInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
@@ -2424,6 +2486,7 @@ export type UserUncheckedUpdateWithoutMarkerClipboardInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
@@ -2456,6 +2519,7 @@ export type UserCreateWithoutMarkersInput = {
 	memberships?: Prisma.MemberCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -2489,6 +2553,7 @@ export type UserUncheckedCreateWithoutMarkersInput = {
 	createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatorInput;
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -2507,6 +2572,82 @@ export type UserCreateOrConnectWithoutMarkersInput = {
 	create: Prisma.XOR<
 		Prisma.UserCreateWithoutMarkersInput,
 		Prisma.UserUncheckedCreateWithoutMarkersInput
+	>;
+};
+
+export type UserCreateWithoutResolvedMarkersInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	email: string;
+	emailVerified?: boolean;
+	image?: string | null;
+	storageQuota?: bigint | number | null;
+	guidesEnabled?: boolean;
+	twoFactorEnabled?: boolean | null;
+	uploadedExports?: Prisma.ExportCreateNestedManyWithoutUploadedByInput;
+	sessions?: Prisma.SessionCreateNestedManyWithoutUserInput;
+	accounts?: Prisma.AccountCreateNestedManyWithoutUserInput;
+	twoFactors?: Prisma.TwoFactorCreateNestedManyWithoutUserInput;
+	passkeys?: Prisma.PasskeyCreateNestedManyWithoutUserInput;
+	createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatorInput;
+	memberships?: Prisma.MemberCreateNestedManyWithoutUserInput;
+	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
+	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
+	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
+	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
+	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
+	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
+	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
+	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
+	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
+	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+};
+
+export type UserUncheckedCreateWithoutResolvedMarkersInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	email: string;
+	emailVerified?: boolean;
+	image?: string | null;
+	storageQuota?: bigint | number | null;
+	guidesEnabled?: boolean;
+	twoFactorEnabled?: boolean | null;
+	lastActiveOrganizationId?: string | null;
+	uploadedExports?: Prisma.ExportUncheckedCreateNestedManyWithoutUploadedByInput;
+	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput;
+	accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput;
+	twoFactors?: Prisma.TwoFactorUncheckedCreateNestedManyWithoutUserInput;
+	passkeys?: Prisma.PasskeyUncheckedCreateNestedManyWithoutUserInput;
+	createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatorInput;
+	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
+	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
+	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
+	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
+	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
+	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
+	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
+	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+};
+
+export type UserCreateOrConnectWithoutResolvedMarkersInput = {
+	where: Prisma.UserWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.UserCreateWithoutResolvedMarkersInput,
+		Prisma.UserUncheckedCreateWithoutResolvedMarkersInput
 	>;
 };
 
@@ -2550,6 +2691,7 @@ export type UserUpdateWithoutMarkersInput = {
 	memberships?: Prisma.MemberUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -2583,6 +2725,95 @@ export type UserUncheckedUpdateWithoutMarkersInput = {
 	createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatorNestedInput;
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
+	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
+	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
+	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
+	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
+	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
+	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+};
+
+export type UserUpsertWithoutResolvedMarkersInput = {
+	update: Prisma.XOR<
+		Prisma.UserUpdateWithoutResolvedMarkersInput,
+		Prisma.UserUncheckedUpdateWithoutResolvedMarkersInput
+	>;
+	create: Prisma.XOR<
+		Prisma.UserCreateWithoutResolvedMarkersInput,
+		Prisma.UserUncheckedCreateWithoutResolvedMarkersInput
+	>;
+	where?: Prisma.UserWhereInput;
+};
+
+export type UserUpdateToOneWithWhereWithoutResolvedMarkersInput = {
+	where?: Prisma.UserWhereInput;
+	data: Prisma.XOR<
+		Prisma.UserUpdateWithoutResolvedMarkersInput,
+		Prisma.UserUncheckedUpdateWithoutResolvedMarkersInput
+	>;
+};
+
+export type UserUpdateWithoutResolvedMarkersInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	email?: Prisma.StringFieldUpdateOperationsInput | string;
+	emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	guidesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null;
+	uploadedExports?: Prisma.ExportUpdateManyWithoutUploadedByNestedInput;
+	sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput;
+	accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput;
+	twoFactors?: Prisma.TwoFactorUpdateManyWithoutUserNestedInput;
+	passkeys?: Prisma.PasskeyUpdateManyWithoutUserNestedInput;
+	createdProjects?: Prisma.ProjectUpdateManyWithoutCreatorNestedInput;
+	memberships?: Prisma.MemberUpdateManyWithoutUserNestedInput;
+	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
+	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
+	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
+	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
+	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
+	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
+	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
+	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
+	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+};
+
+export type UserUncheckedUpdateWithoutResolvedMarkersInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	email?: Prisma.StringFieldUpdateOperationsInput | string;
+	emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	guidesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null;
+	lastActiveOrganizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	uploadedExports?: Prisma.ExportUncheckedUpdateManyWithoutUploadedByNestedInput;
+	sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput;
+	accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput;
+	twoFactors?: Prisma.TwoFactorUncheckedUpdateManyWithoutUserNestedInput;
+	passkeys?: Prisma.PasskeyUncheckedUpdateManyWithoutUserNestedInput;
+	createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatorNestedInput;
+	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
+	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
+	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -2617,6 +2848,7 @@ export type UserCreateWithoutCreatedCategoriesInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -2650,6 +2882,7 @@ export type UserUncheckedCreateWithoutCreatedCategoriesInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -2711,6 +2944,7 @@ export type UserUpdateWithoutCreatedCategoriesInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -2744,6 +2978,7 @@ export type UserUncheckedUpdateWithoutCreatedCategoriesInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -2777,6 +3012,7 @@ export type UserCreateWithoutCreatedCategoryPresetsInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -2810,6 +3046,7 @@ export type UserUncheckedCreateWithoutCreatedCategoryPresetsInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -2871,6 +3108,7 @@ export type UserUpdateWithoutCreatedCategoryPresetsInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -2904,6 +3142,7 @@ export type UserUncheckedUpdateWithoutCreatedCategoryPresetsInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -2937,6 +3176,7 @@ export type UserCreateWithoutResponsesInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -2970,6 +3210,7 @@ export type UserUncheckedCreateWithoutResponsesInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -3031,6 +3272,7 @@ export type UserUpdateWithoutResponsesInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -3064,6 +3306,7 @@ export type UserUncheckedUpdateWithoutResponsesInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -3097,6 +3340,7 @@ export type UserCreateWithoutMarkerSetsInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
@@ -3130,6 +3374,7 @@ export type UserUncheckedCreateWithoutMarkerSetsInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
@@ -3191,6 +3436,7 @@ export type UserUpdateWithoutMarkerSetsInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
@@ -3224,6 +3470,7 @@ export type UserUncheckedUpdateWithoutMarkerSetsInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
@@ -3256,6 +3503,7 @@ export type UserCreateWithoutLastActiveOrganizationInput = {
 	memberships?: Prisma.MemberCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -3289,6 +3537,7 @@ export type UserUncheckedCreateWithoutLastActiveOrganizationInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -3382,6 +3631,7 @@ export type UserCreateWithoutMembershipsInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -3415,6 +3665,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
 	createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatorInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -3476,6 +3727,7 @@ export type UserUpdateWithoutMembershipsInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -3509,6 +3761,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
 	createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatorNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -3542,6 +3795,7 @@ export type UserCreateWithoutInvitationsInput = {
 	memberships?: Prisma.MemberCreateNestedManyWithoutUserInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -3575,6 +3829,7 @@ export type UserUncheckedCreateWithoutInvitationsInput = {
 	createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatorInput;
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -3636,6 +3891,7 @@ export type UserUpdateWithoutInvitationsInput = {
 	memberships?: Prisma.MemberUpdateManyWithoutUserNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -3669,6 +3925,7 @@ export type UserUncheckedUpdateWithoutInvitationsInput = {
 	createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatorNestedInput;
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -3703,6 +3960,7 @@ export type UserCreateWithoutInviteLinksInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -3736,6 +3994,7 @@ export type UserUncheckedCreateWithoutInviteLinksInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -3797,6 +4056,7 @@ export type UserUpdateWithoutInviteLinksInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -3830,6 +4090,7 @@ export type UserUncheckedUpdateWithoutInviteLinksInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -3863,6 +4124,7 @@ export type UserCreateWithoutCreatedGrantsInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -3896,6 +4158,7 @@ export type UserUncheckedCreateWithoutCreatedGrantsInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -3957,6 +4220,7 @@ export type UserUpdateWithoutCreatedGrantsInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -3990,6 +4254,7 @@ export type UserUncheckedUpdateWithoutCreatedGrantsInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -4022,6 +4287,7 @@ export type UserCreateWithoutCreatedProjectsInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -4055,6 +4321,7 @@ export type UserUncheckedCreateWithoutCreatedProjectsInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -4116,6 +4383,7 @@ export type UserUpdateWithoutCreatedProjectsInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -4149,6 +4417,7 @@ export type UserUncheckedUpdateWithoutCreatedProjectsInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -4182,6 +4451,7 @@ export type UserCreateWithoutUploadedExportsInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -4215,6 +4485,7 @@ export type UserUncheckedCreateWithoutUploadedExportsInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -4276,6 +4547,7 @@ export type UserUpdateWithoutUploadedExportsInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -4309,6 +4581,7 @@ export type UserUncheckedUpdateWithoutUploadedExportsInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -4343,6 +4616,7 @@ export type UserCreateWithoutCreatedShareLinksInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -4376,6 +4650,7 @@ export type UserUncheckedCreateWithoutCreatedShareLinksInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -4437,6 +4712,7 @@ export type UserUpdateWithoutCreatedShareLinksInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -4470,6 +4746,7 @@ export type UserUncheckedUpdateWithoutCreatedShareLinksInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -4503,6 +4780,7 @@ export type UserCreateWithoutSentShareLinkMailsInput = {
 	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
 	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
@@ -4536,6 +4814,7 @@ export type UserUncheckedCreateWithoutSentShareLinkMailsInput = {
 	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
@@ -4597,6 +4876,7 @@ export type UserUpdateWithoutSentShareLinkMailsInput = {
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -4630,6 +4910,7 @@ export type UserUncheckedUpdateWithoutSentShareLinkMailsInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -4675,6 +4956,7 @@ export type UserUpdateWithoutLastActiveOrganizationInput = {
 	memberships?: Prisma.MemberUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
@@ -4708,6 +4990,7 @@ export type UserUncheckedUpdateWithoutLastActiveOrganizationInput = {
 	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
@@ -4748,6 +5031,7 @@ export type UserCountOutputType = {
 	memberships: number;
 	invitations: number;
 	markers: number;
+	resolvedMarkers: number;
 	markerSets: number;
 	markerUndoSteps: number;
 	responses: number;
@@ -4772,6 +5056,7 @@ export type UserCountOutputTypeSelect<
 	memberships?: boolean | UserCountOutputTypeCountMembershipsArgs;
 	invitations?: boolean | UserCountOutputTypeCountInvitationsArgs;
 	markers?: boolean | UserCountOutputTypeCountMarkersArgs;
+	resolvedMarkers?: boolean | UserCountOutputTypeCountResolvedMarkersArgs;
 	markerSets?: boolean | UserCountOutputTypeCountMarkerSetsArgs;
 	markerUndoSteps?: boolean | UserCountOutputTypeCountMarkerUndoStepsArgs;
 	responses?: boolean | UserCountOutputTypeCountResponsesArgs;
@@ -4872,6 +5157,15 @@ export type UserCountOutputTypeCountInvitationsArgs<
  * UserCountOutputType without action
  */
 export type UserCountOutputTypeCountMarkersArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	where?: Prisma.MarkerWhereInput;
+};
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountResolvedMarkersArgs<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
 	where?: Prisma.MarkerWhereInput;
@@ -4992,6 +5286,7 @@ export type UserSelect<
 		invitations?: boolean | Prisma.User$invitationsArgs<ExtArgs>;
 		lastActiveOrganization?: boolean | Prisma.User$lastActiveOrganizationArgs<ExtArgs>;
 		markers?: boolean | Prisma.User$markersArgs<ExtArgs>;
+		resolvedMarkers?: boolean | Prisma.User$resolvedMarkersArgs<ExtArgs>;
 		markerSets?: boolean | Prisma.User$markerSetsArgs<ExtArgs>;
 		markerUndoSteps?: boolean | Prisma.User$markerUndoStepsArgs<ExtArgs>;
 		markerClipboard?: boolean | Prisma.User$markerClipboardArgs<ExtArgs>;
@@ -5091,6 +5386,7 @@ export type UserInclude<
 	invitations?: boolean | Prisma.User$invitationsArgs<ExtArgs>;
 	lastActiveOrganization?: boolean | Prisma.User$lastActiveOrganizationArgs<ExtArgs>;
 	markers?: boolean | Prisma.User$markersArgs<ExtArgs>;
+	resolvedMarkers?: boolean | Prisma.User$resolvedMarkersArgs<ExtArgs>;
 	markerSets?: boolean | Prisma.User$markerSetsArgs<ExtArgs>;
 	markerUndoSteps?: boolean | Prisma.User$markerUndoStepsArgs<ExtArgs>;
 	markerClipboard?: boolean | Prisma.User$markerClipboardArgs<ExtArgs>;
@@ -5130,6 +5426,7 @@ export type $UserPayload<
 		invitations: Prisma.$InvitationPayload<ExtArgs>[];
 		lastActiveOrganization: Prisma.$OrganizationPayload<ExtArgs> | null;
 		markers: Prisma.$MarkerPayload<ExtArgs>[];
+		resolvedMarkers: Prisma.$MarkerPayload<ExtArgs>[];
 		markerSets: Prisma.$MarkerSetPayload<ExtArgs>[];
 		markerUndoSteps: Prisma.$MarkerUndoStepPayload<ExtArgs>[];
 		markerClipboard: Prisma.$MarkerClipboardPayload<ExtArgs> | null;
@@ -5771,6 +6068,17 @@ export interface Prisma__UserClient<
 	>;
 	markers<T extends Prisma.User$markersArgs<ExtArgs> = {}>(
 		args?: Prisma.Subset<T, Prisma.User$markersArgs<ExtArgs>>,
+	): Prisma.PrismaPromise<
+		| runtime.Types.Result.GetResult<
+				Prisma.$MarkerPayload<ExtArgs>,
+				T,
+				"findMany",
+				GlobalOmitOptions
+		  >
+		| Null
+	>;
+	resolvedMarkers<T extends Prisma.User$resolvedMarkersArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.User$resolvedMarkersArgs<ExtArgs>>,
 	): Prisma.PrismaPromise<
 		| runtime.Types.Result.GetResult<
 				Prisma.$MarkerPayload<ExtArgs>,
@@ -6605,6 +6913,32 @@ export type User$lastActiveOrganizationArgs<
  * User.markers
  */
 export type User$markersArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	/**
+	 * Select specific fields to fetch from the Marker
+	 */
+	select?: Prisma.MarkerSelect<ExtArgs> | null;
+	/**
+	 * Omit specific fields from the Marker
+	 */
+	omit?: Prisma.MarkerOmit<ExtArgs> | null;
+	/**
+	 * Choose, which related nodes to fetch as well
+	 */
+	include?: Prisma.MarkerInclude<ExtArgs> | null;
+	where?: Prisma.MarkerWhereInput;
+	orderBy?: Prisma.MarkerOrderByWithRelationInput | Prisma.MarkerOrderByWithRelationInput[];
+	cursor?: Prisma.MarkerWhereUniqueInput;
+	take?: number;
+	skip?: number;
+	distinct?: Prisma.MarkerScalarFieldEnum | Prisma.MarkerScalarFieldEnum[];
+};
+
+/**
+ * User.resolvedMarkers
+ */
+export type User$resolvedMarkersArgs<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
 	/**

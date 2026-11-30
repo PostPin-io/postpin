@@ -366,6 +366,19 @@
 						"type": "string",
 						"nullable": true
 					},
+					"resolvedAt": {
+						"type": "string",
+						"nullable": true,
+						"description": "Closed (done) since then; missing in snapshots taken before markers could be closed"
+					},
+					"resolvedById": {
+						"type": "string",
+						"nullable": true
+					},
+					"resolvedByGuestId": {
+						"type": "string",
+						"nullable": true
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -624,6 +637,19 @@
 						"type": "string",
 						"nullable": true
 					},
+					"resolvedByGuestId": {
+						"type": "string",
+						"nullable": true
+					},
+					"resolvedById": {
+						"type": "string",
+						"nullable": true
+					},
+					"resolvedAt": {
+						"type": "string",
+						"format": "date-time",
+						"nullable": true
+					},
 					"guestId": {
 						"type": "string",
 						"nullable": true
@@ -669,6 +695,9 @@
 					"syncHash",
 					"nleTimelineId",
 					"nleId",
+					"resolvedByGuestId",
+					"resolvedById",
+					"resolvedAt",
 					"guestId",
 					"authorId",
 					"categoryId",
@@ -699,6 +728,19 @@
 					},
 					"nleId": {
 						"type": "string",
+						"nullable": true
+					},
+					"resolvedByGuestId": {
+						"type": "string",
+						"nullable": true
+					},
+					"resolvedById": {
+						"type": "string",
+						"nullable": true
+					},
+					"resolvedAt": {
+						"type": "string",
+						"format": "date-time",
 						"nullable": true
 					},
 					"guestId": {
@@ -752,6 +794,9 @@
 					"syncHash",
 					"nleTimelineId",
 					"nleId",
+					"resolvedByGuestId",
+					"resolvedById",
+					"resolvedAt",
 					"guestId",
 					"authorId",
 					"categoryId",
@@ -770,6 +815,10 @@
 			},
 			"UploadMarker": {
 				"properties": {
+					"resolved": {
+						"type": "boolean",
+						"description": "closed as done (a \"#Done\" tag in the NLE). Left out: the marker stays as it is."
+					},
 					"id": {
 						"type": "string",
 						"nullable": true,
@@ -1521,7 +1570,7 @@
 	},
 	"info": {
 		"title": "@postpin-io/postpin",
-		"version": "0.8.0",
+		"version": "0.9.1",
 		"license": {
 			"name": "MIT"
 		},

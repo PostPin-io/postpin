@@ -7,7 +7,8 @@ export const ACTIONS = {
 	project: ["read", "create", "rename", "delete"],
 	timeline: ["read", "create", "rename", "delete", "uploadMetadata"],
 	export: ["read", "upload", "rename", "delete"],
-	marker: ["read", "create", "update", "delete", "respond"],
+	/** `resolve`: close a marker as done, or open it again */
+	marker: ["read", "create", "update", "delete", "respond", "resolve"],
 	category: ["read", "create", "update", "delete"],
 	/**
 	 * The organization's own category presets; the built-in ones are code and can't be changed.
@@ -55,7 +56,7 @@ const reviewer = {
 	project: { read: all },
 	timeline: { read: all },
 	export: { read: all },
-	marker: { read: all, create: all, respond: all, update: own, delete: own },
+	marker: { read: all, create: all, respond: all, update: own, delete: own, resolve: own },
 	category: { read: all, create: all, update: own, delete: own },
 	categoryPreset: { read: all },
 	member: { read: all },
@@ -65,7 +66,7 @@ const member = extend(reviewer, {
 	project: { create: { withoutGrant: true }, rename: all, delete: all },
 	timeline: { create: all, rename: all, delete: all, uploadMetadata: all },
 	export: { upload: all, rename: all, delete: all },
-	marker: { update: all, delete: all },
+	marker: { update: all, delete: all, resolve: all },
 	category: { update: all, delete: all },
 	categoryPreset: { apply: all, create: all, delete: own },
 	invitation: { read: all, create: all, delete: own, update: own },

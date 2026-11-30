@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BlurhashImage from "#lib/components/media/BlurhashImage.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import { page } from "$app/state";
 	import { onMount } from "svelte";
@@ -411,7 +412,8 @@
 												class="group relative block size-full"
 												aria-label={uploadHere ? "Upload here" : `Exports of ${timeline.name}`}
 											>
-												<img
+												<BlurhashImage
+													blurhash={latest.media.thumbnail?.blurhash}
 													src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 													alt="Thumbnail of {timeline.name}"
 													loading="lazy"
@@ -491,7 +493,8 @@
 									class="block size-full"
 									aria-label={uploadHere ? "Upload here" : `Exports of ${timeline.name}`}
 								>
-									<img
+									<BlurhashImage
+										blurhash={latest.media.thumbnail?.blurhash}
 										src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 										alt="Thumbnail of {timeline.name}"
 										loading="lazy"

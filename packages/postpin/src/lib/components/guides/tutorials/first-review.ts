@@ -1,5 +1,5 @@
 // docs/guides/tutorials/first-review.md: keep both in step
-import { icon, key, type TourDefinition } from "../tour.ts";
+import { findAnchor, icon, key, type TourDefinition } from "../tour.ts";
 
 /**
  * A tutorial on the review page itself: it uses the tour engine (spotlight, card) in the tutorial
@@ -47,17 +47,18 @@ export const firstReviewTour: TourDefinition = {
 			advance: "signal",
 		},
 		{
-			id: "expand",
-			title: "Open the marker",
-			text: `Open your marker with ${icon("chevron-down")}.`,
+			id: "open",
+			title: "Open it",
+			text: "Click your marker once more. It opens, with its description and conversation.",
 			advance: "click",
-			// left out when it is open already
-			optional: true,
+			// open already: its Reply button is in the list
+			skipIf: () => !!findAnchor("first-review", "open-responses"),
+			waitForElement: true,
 		},
 		{
 			id: "open-responses",
 			title: "Talk it through",
-			text: `Every marker has its own conversation. Start it with ${icon("message-square-reply")} Respond.`,
+			text: `Every marker has its own conversation. Start it with ${icon("message-square-reply")} Reply.`,
 			advance: "click",
 			waitForElement: true,
 		},
@@ -66,6 +67,13 @@ export const firstReviewTour: TourDefinition = {
 			title: "Reply",
 			text: `Write a reply and send it with ${icon("send")}. Everyone working on this export sees it.`,
 			advance: "signal",
+			waitForElement: true,
+		},
+		{
+			id: "close",
+			title: "Done with it",
+			text: `Once it's taken care of, close the marker with ${icon("circle")}. Closed markers step aside.`,
+			advance: "click",
 			waitForElement: true,
 		},
 		{

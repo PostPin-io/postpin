@@ -106,15 +106,15 @@ Only `http://` and `https://` URLs are accepted.
 
 See [Storage & Uploads](#storage--uploads) for how the two endpoints work together.
 
-| Variable              | Default                                     | Description                                                                                                                            |
-| --------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `S3_ENDPOINT`         | _set by compose.yml_ (`http://rustfs:9000`) | Endpoint app and worker use for all S3 operations. Leave empty for AWS S3.                                                             |
-| `S3_PUBLIC_ENDPOINT`  | `S3_ENDPOINT`                               | Endpoint in presigned URLs for browsers and plugins. Required with the bundled rustfs: the public URL your reverse proxy serves it on. |
-| `S3_FORCE_PATH_STYLE` | _set by compose.yml_ (`true`)               | `true` for URLs like `endpoint/bucket/key`, which most self-hosted S3 servers (including rustfs) need.                                 |
-| `S3_ACCESS_KEY`       |                                             | Access key. For the bundled rustfs this also sets its admin user.                                                                      |
-| `S3_SECRET_KEY`       |                                             | Secret key. For the bundled rustfs this also sets its admin password.                                                                  |
-| `S3_BUCKET`           |                                             | Bucket for all media. Created on startup if it doesn't exist.                                                                          |
-| `S3_REGION`           |                                             | Region, e.g. `eu-west-1`. Self-hosted servers accept any value.                                                                        |
+| Variable              | Default                       | Description                                                                                                                            |
+| --------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `S3_ENDPOINT`         | `http://rustfs:9000`          | Endpoint app and worker use for all S3 operations. Set it to use an external provider instead of the bundled rustfs.                   |
+| `S3_PUBLIC_ENDPOINT`  | `S3_ENDPOINT`                 | Endpoint in presigned URLs for browsers and plugins. Required with the bundled rustfs: the public URL your reverse proxy serves it on. |
+| `S3_FORCE_PATH_STYLE` | _set by compose.yml_ (`true`) | `true` for URLs like `endpoint/bucket/key`, which most self-hosted S3 servers (including rustfs) need.                                 |
+| `S3_ACCESS_KEY`       |                               | Access key. For the bundled rustfs this also sets its admin user.                                                                      |
+| `S3_SECRET_KEY`       |                               | Secret key. For the bundled rustfs this also sets its admin password.                                                                  |
+| `S3_BUCKET`           |                               | Bucket for all media. Created on startup if it doesn't exist.                                                                          |
+| `S3_REGION`           |                               | Region, e.g. `eu-west-1`. Self-hosted servers accept any value.                                                                        |
 
 ### Storage limits
 
@@ -282,12 +282,14 @@ PostPin uses two endpoint settings:
 
 `S3_PUBLIC_ENDPOINT` is optional and falls back to `S3_ENDPOINT`.
 
-- **Bundled rustfs (default compose setup):** `compose.yml` sets `S3_ENDPOINT=http://rustfs:9000`;
+- **Bundled rustfs (default compose setup):** leave `S3_ENDPOINT` unset, `compose.yml` falls back to `http://rustfs:9000`;
   point `S3_PUBLIC_ENDPOINT` at the public URL your reverse proxy serves rustfs on. App and worker talk to
   rustfs over the internal Docker network, so they keep working while your proxy, DNS or TLS
   certificate is still being set up, and large video transfers by the worker never have to leave the host.
 - **External S3 (AWS S3, Cloudflare R2, Backblaze B2, …):** set `S3_ENDPOINT` to the provider's
-  endpoint (leave it empty for AWS) and leave `S3_PUBLIC_ENDPOINT` unset.
+  endpoint (for AWS `https://s3.<region>.amazonaws.com`) and leave `S3_PUBLIC_ENDPOINT` unset. The
+  bundled rustfs keeps running, since app and worker wait for it on startup. PostPin works with providers
+  that allow only 1000 parts per multipart upload, like Scaleway.
 
 On startup PostPin creates the bucket if it does not exist and sets a CORS rule that allows
 `BETTER_AUTH_URL` as origin. If your provider does not allow this via the API, create the bucket and

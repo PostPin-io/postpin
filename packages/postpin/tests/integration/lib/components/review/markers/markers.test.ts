@@ -987,6 +987,17 @@ describe("createCategory", () => {
 		await createCategory({ name: w.catA.name, color: "#000", projectId: w.projectB.id });
 	});
 
+	it('400 for "Done" in any case, the NLE tag that closes markers', async () => {
+		signIn(w.owner.user, w.org.id);
+		for (const name of ["Done", " done "]) {
+			await expectStatus(createCategory({ name, color: "#000", projectId: w.projectA.id }), 400);
+		}
+		await expectStatus(renameCategory({ id: w.catA.id, name: "DONE" }), 400);
+		expect(
+			await prisma.category.count({ where: { name: { equals: "done", mode: "insensitive" } } }),
+		).toBe(0);
+	});
+
 	it("404 without a grant in the project, and for another org", async () => {
 		await signInAs(w.org, REVIEWER, [{ projectId: w.projectB.id }]);
 		await expectStatus(createCategory({ name: "x", color: "#000", projectId: w.projectA.id }), 404);

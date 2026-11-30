@@ -1,6 +1,9 @@
 // Official app icons, scaled down to 128px: Resolve from Blackmagic Design's press kit,
-// Premiere Pro, Pro Tools, FilmCraft and REAPER from their app bundles (pr_app_icons.icns,
-// ProTools.icns, FilmCraft.icns, main-mac.icns)
+// Premiere Pro, Pro Tools, FilmCraft, EffectCraft and REAPER from their app bundles
+// (pr_app_icons.icns, ProTools.icns, FilmCraft.icns, EffectCraft.icns, main-mac.icns,
+// ae_app_stable.icns)
+import afterEffectsIcon from "./logos/after-effects.png";
+import effectCraftIcon from "./logos/effectcraft.png";
 import filmCraftIcon from "./logos/filmcraft.png";
 import premiereIcon from "./logos/premiere-pro.png";
 import proToolsIcon from "./logos/pro-tools.png";
@@ -26,7 +29,9 @@ const HOSTS: Record<string, HostInfo> = {
 	Resolve: { displayName: "DaVinci Resolve", logo: resolveIcon },
 	"Pro Tools": { displayName: "Pro Tools", logo: proToolsIcon },
 	"Premiere Pro": { displayName: "Premiere Pro", logo: premiereIcon },
+	"After Effects": { displayName: "After Effects", logo: afterEffectsIcon },
 	FilmCraft: { displayName: "FilmCraft", logo: filmCraftIcon },
+	EffectCraft: { displayName: "EffectCraft", logo: effectCraftIcon },
 	REAPER: { displayName: "REAPER", logo: reaperIcon },
 	// TODO: Baselight isn't in simple-icons or devicon, add its logo from the vendor's press kit
 	Baselight: { displayName: "Baselight", logo: null },

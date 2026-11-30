@@ -14,12 +14,15 @@ export interface ExportRow {
 	title: string;
 	description: string;
 	author: string;
+	/** "Closed" once the marker is done, else "Open" */
+	status: string;
 }
 
 export type ExportableMarker = Pick<
 	ReviewMarker,
 	"frame" | "duration" | "name" | "description" | "category" | "author" | "guest"
->;
+> &
+	Partial<Pick<ReviewMarker, "resolvedAt">>;
 
 export function toExportRow(marker: ExportableMarker, frameRate: FrameRate): ExportRow {
 	const isRange = marker.duration > 0;
@@ -33,5 +36,6 @@ export function toExportRow(marker: ExportableMarker, frameRate: FrameRate): Exp
 		title: marker.name ?? "",
 		description: marker.description ?? "",
 		author: marker.author?.name ?? marker.guest?.name ?? "Deleted User",
+		status: marker.resolvedAt ? "Closed" : "Open",
 	};
 }

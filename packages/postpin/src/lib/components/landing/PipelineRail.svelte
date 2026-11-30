@@ -5,9 +5,9 @@
 	import Logo from "#lib/components/layout/Logo.svelte";
 	import Smartphone from "@lucide/svelte/icons/smartphone";
 
-	// PipelineTimeline standing up, left of the steps of "How it works": one station next to each
-	// step. The cut leaves the editor (1), is reviewed by the team (2) and the client (3), and on
-	// the way on it turns into notes that land in the editor as markers (4).
+	// A pipeline standing up, left of the steps of "How it works": one station next to each step.
+	// The cut leaves the editor (1), is reviewed by the team (2) and the client (3), and on the way
+	// on it turns into notes that land in the editor as markers (4).
 	//
 	// It follows the scrolling instead of running on a clock, and it is one step behind the page:
 	// while a step comes up, what belongs to it is still on its way from the step before, and

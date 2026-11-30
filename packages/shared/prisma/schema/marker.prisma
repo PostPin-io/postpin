@@ -29,6 +29,15 @@ model Marker {
   guest      ShareGuest? @relation(fields: [guestId], references: [id], onDelete: SetNull)
   guestId    String?
 
+  /// Set while the marker is closed (done). Closed markers are hidden in the review panel by
+  /// default and travel to the NLE as a "#Done" tag.
+  resolvedAt        DateTime?
+  /// Who closed it: a team member or a share-link guest, at most one of them (CHECK)
+  resolvedBy        User?       @relation("MarkerResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedById      String?
+  resolvedByGuest   ShareGuest? @relation("MarkerResolvedByGuest", fields: [resolvedByGuestId], references: [id], onDelete: SetNull)
+  resolvedByGuestId String?
+
   // id of the marker in the NLE, e.g. "<session origin id>:<memory location number>" in Pro Tools.
   // Unique per export, since every export of a timeline gets the same NLE markers.
   nleId String?
@@ -43,6 +52,8 @@ model Marker {
   @@index([guestId])
   @@index([exportId])
   @@index([categoryId])
+  @@index([resolvedById])
+  @@index([resolvedByGuestId])
   @@map("marker")
 }
 

@@ -1,6 +1,11 @@
 <script lang="ts">
 	import X from "@lucide/svelte/icons/x";
 	import Trash from "@lucide/svelte/icons/trash";
+	import Check from "@lucide/svelte/icons/check";
+	import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
+	import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
+	import ChevronDown from "@lucide/svelte/icons/chevron-down";
+	import ChevronsDownUp from "@lucide/svelte/icons/chevrons-down-up";
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import ChevronsLeft from "@lucide/svelte/icons/chevrons-left";
@@ -27,6 +32,14 @@
 		/** Timeline length in frames */
 		frameCount: number;
 		ondelete: () => void;
+		/** Closes the markers the user may close, or opens them again */
+		onresolve: (resolved: boolean) => void;
+		/** Any of them is open in the list: the button closes them first, like Collapse All did */
+		expanded: boolean;
+		/** Opens or closes them in the list */
+		onexpand: (expanded: boolean) => void;
+		/** Folds the panel to a bar, like the marker editor; the markers stay selected */
+		oncollapse: () => void;
 		onclose: () => void;
 	}
 	let {
@@ -37,6 +50,10 @@
 		frameRate,
 		frameCount,
 		ondelete,
+		onresolve,
+		expanded,
+		onexpand,
+		oncollapse,
 		onclose,
 	}: Props = $props();
 
@@ -46,6 +63,13 @@
 	let editable = $derived(markers.filter((m) => m.canUpdate));
 	let lockedCount = $derived(markers.length - editable.length);
 	let deletable = $derived(markers.every((m) => m.canDelete));
+	let resolvable = $derived(markers.filter((m) => m.canResolve));
+	// All of them closed already: the button opens them again
+	let allResolved = $derived(resolvable.length > 0 && resolvable.every((m) => m.resolvedAt));
+	// The button counts what it changes: closing skips the ones closed already
+	let resolveCount = $derived(
+		allResolved ? resolvable.length : resolvable.filter((m) => !m.resolvedAt).length,
+	);
 
 	// One value for all of them, or none: they differ ("Mixed")
 	const common = <T,>(values: T[]) =>
@@ -139,7 +163,19 @@
 	<div class="card-body h-full min-h-0 w-full gap-4 p-4">
 		<div class="flex items-start gap-3">
 			<div class="min-w-0 flex-1">
-				<h2 class="card-title text-base">{markers.length} markers selected</h2>
+				<!-- The whole title folds the panel, as in the marker editor -->
+				<h2 class="card-title text-base">
+					<button
+						type="button"
+						class="btn -ml-2 h-auto min-h-0 gap-1 btn-ghost px-1.5 py-1 text-base font-semibold btn-sm"
+						title="Fold the panel away (E)"
+						aria-expanded="true"
+						onclick={oncollapse}
+					>
+						<ChevronDown size={18} />
+						{markers.length} markers selected
+					</button>
+				</h2>
 				{#if hiddenCount > 0}
 					<p class="text-xs opacity-70">{hiddenCount} of them hidden by the filters</p>
 				{/if}
@@ -150,6 +186,33 @@
 				{/if}
 			</div>
 			<div class="flex shrink-0 items-center gap-1">
+				<!-- Opens just these markers in the list, e.g. to read them one after the other -->
+				<button
+					type="button"
+					class="btn btn-square btn-ghost"
+					title={expanded
+						? `Collapse the ${markers.length} markers`
+						: `Expand the ${markers.length} markers`}
+					aria-label={expanded ? "Collapse the selected markers" : "Expand the selected markers"}
+					onclick={() => onexpand(!expanded)}
+				>
+					{#if expanded}<ChevronsDownUp size={20} />{:else}<ChevronsUpDown size={20} />{/if}
+				</button>
+				{#if resolvable.length > 0}
+					<button
+						type="button"
+						class="btn btn-square btn-ghost {allResolved ? '' : 'text-success'}"
+						title={allResolved
+							? `Reopen ${resolveCount} markers`
+							: `Close ${resolveCount} markers (done)`}
+						aria-label={allResolved
+							? `Reopen ${resolveCount} markers`
+							: `Close ${resolveCount} markers`}
+						onclick={() => onresolve(!allResolved)}
+					>
+						{#if allResolved}<RotateCcw size={20} />{:else}<Check size={20} />{/if}
+					</button>
+				{/if}
 				{#if deletable}
 					<button
 						type="button"

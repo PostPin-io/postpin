@@ -5,12 +5,14 @@
 	import Send from "@lucide/svelte/icons/send";
 	import type { ReviewMarker } from "./types";
 	import { signalGuide } from "../../guides/guide-signals.svelte.ts";
+	import { useMarkerHistory } from "./marker-history.svelte.ts";
 
 	interface Props {
 		marker: ReviewMarker;
 		onclose: () => void;
 	}
 	let { marker, onclose }: Props = $props();
+	const markerHistory = useMarkerHistory();
 
 	let content = $state("");
 	let sending = $state(false);
@@ -25,7 +27,9 @@
 		if (!text || sending) return;
 		sending = true;
 		try {
-			await createResponse({ markerId: marker.id, content: text });
+			// Tracked: a reply may reopen the marker, an undo step
+			const sent = createResponse({ markerId: marker.id, content: text });
+			await (markerHistory?.track(sent) ?? sent);
 			content = "";
 			signalGuide("first-review", "reply");
 		} finally {

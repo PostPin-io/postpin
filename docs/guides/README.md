@@ -113,8 +113,8 @@ feature you can discover later, it's a **tour**.
     lets through (`keys`) is named in its text this way, so the user sees that it works (a test
     checks both).
     Never "NLE" on screen: users don't know the word. It is **the plugin**, and where the program
-    matters its name (DaVinci Resolve, Premiere Pro, Pro Tools, FilmCraft; for the last two the
-    plugin is PostPin Desktop). "NLE" stays in ids and code (`NleBridge`, `open-in-nle`).
+    matters its name (DaVinci Resolve, Premiere Pro, After Effects, Pro Tools, FilmCraft, EffectCraft, REAPER; for the
+    last four the plugin is PostPin Desktop). "NLE" stays in ids and code (`NleBridge`, `open-in-nle`).
 15. **As short as possible, as long as necessary.** Every tour text has to earn its place:
     - one idea per step; the title names it, the text says what to do or why it matters,
     - usually one or two short sentences (aim for 25 words at most),
@@ -304,15 +304,16 @@ button next to the element of its first step.
 
 ### Tutorials
 
-| id                                                | Title                              | Minimum role |
-| ------------------------------------------------- | ---------------------------------- | ------------ |
-| [first-upload](tutorials/first-upload.md)         | Your first upload                  | Member       |
-| [plugin-workflow](tutorials/plugin-workflow.md)   | Working from your NLE              | Member       |
-| [install-resolve](tutorials/install-resolve.md)   | Installing the Resolve plugin      | Member       |
-| [install-premiere](tutorials/install-premiere.md) | Installing the Premiere Pro plugin | Member       |
-| [install-desktop](tutorials/install-desktop.md)   | Installing PostPin Desktop         | Member       |
-| [first-review](tutorials/first-review.md)         | Your first review                  | Reviewer     |
-| [sync-to-nle](tutorials/sync-to-nle.md)           | Using the plugin                   | Member       |
+| id                                                        | Title                               | Minimum role |
+| --------------------------------------------------------- | ----------------------------------- | ------------ |
+| [first-upload](tutorials/first-upload.md)                 | Your first upload                   | Member       |
+| [plugin-workflow](tutorials/plugin-workflow.md)           | Working from your NLE               | Member       |
+| [install-resolve](tutorials/install-resolve.md)           | Installing the Resolve plugin       | Member       |
+| [install-premiere](tutorials/install-premiere.md)         | Installing the Premiere Pro plugin  | Member       |
+| [install-aftereffects](tutorials/install-aftereffects.md) | Installing the After Effects plugin | Member       |
+| [install-desktop](tutorials/install-desktop.md)           | Installing PostPin Desktop          | Member       |
+| [first-review](tutorials/first-review.md)                 | Your first review                   | Reviewer     |
+| [sync-to-nle](tutorials/sync-to-nle.md)                   | Using the plugin                    | Member       |
 
 ### Tours
 

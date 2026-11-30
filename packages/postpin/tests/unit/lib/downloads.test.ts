@@ -33,6 +33,9 @@ describe("pluginInstaller", () => {
 	it("has one .ccx for Premiere on both systems", () => {
 		expect(pluginInstaller("premiere", "mac", "0.5.2").file).toBe("PostPin-Premiere-0.5.2.ccx");
 		expect(pluginInstaller("premiere", "windows", "0.5.2").file).toBe("PostPin-Premiere-0.5.2.ccx");
+		expect(pluginInstaller("aftereffects", "mac", "0.5.2").file).toBe(
+			"PostPin-AfterEffects-0.5.2.ccx",
+		);
 	});
 
 	it("names the desktop app as electron-builder does", () => {

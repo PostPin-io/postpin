@@ -87,7 +87,9 @@ style (see Notes, "Screenshots of the panel"). The frame is wider than the other
 program it is about. <program> is the program of the connected plugin (see Notes).
 
 1. `open-plugin`: **Title:** "Open the plugin". **Text:** "Open the PostPin plugin in <program>, with
-   the timeline you're working on." **Done when:** "Next".
+   the timeline you're working on." Pro Tools: "Open PostPin Desktop next to Pro Tools, with the
+   session you're working on." The other PostPin Desktop programs: "Open PostPin Desktop and pick
+   <program> under Program, with the project you're working on." **Done when:** "Next".
 2. `program`: **Title:** "<program>". **Text:** "The plugin automatically picks the timeline
    that's open in <program>." **Done when:** "Next".
 3. `upload-to`: **Title:** "Where exports go". **Text:** "Under Upload to, choose the PostPin
@@ -178,6 +180,11 @@ version mismatch screen), so there is no case of syncs without sets.
 
 ## Notes
 
+- **Closed markers** carry a second tag, #Done, in the same first line ("#VFX #Done", or just
+  "#Done" without a category tag). Typing it in the program closes the marker in PostPin on the next
+  sync, removing it opens it again (`parseMarkerTags`). So no category may be called "Done"
+  (`isReservedCategoryName`). `see-markers` doesn't mention it: one tag is enough to learn in this
+  tutorial.
 - **When it starts** (rule 3): right after the plugin is connected, that's when the user is at the
   plugin anyway. From an install tutorial: its "Done" hands over to this tutorial at once, in the
   same full-screen frame, if an export with markers exists. A plugin signed in without an install
@@ -200,8 +207,9 @@ version mismatch screen), so there is no case of syncs without sets.
   connected, the first sync corrects it. `hostName` is the plugin's short name ("Resolve",
   "Premiere Pro", "Pro Tools"); the tutorial shows the display name like the plugin does
   (`plugin-core/src/ui/hosts.ts`: "Resolve" → "DaVinci Resolve").
-- **Render to disk** (`render-to-disk`): only DaVinci Resolve can (`capabilities.renderToDisk` is
-  `true` in the Resolve plugin, `false` in Premiere Pro and Pro Tools). The web app has no
+- **Render to disk** (`render-to-disk`): only some plugins can (`capabilities.renderToDisk` is
+  `true` in the Resolve and After Effects plugins and for EffectCraft, `false` in Premiere Pro and
+  Pro Tools). The web app has no
   `capabilities`, so it is a flag per program in `PLUGIN_PROGRAMS` (`lib/plugin-programs.ts`,
   also the display names and "memory location" for Pro Tools); whoever enables render to disk in
   another plugin sets it there too.
@@ -259,6 +267,7 @@ version mismatch screen), so there is no case of syncs without sets.
   Desktop's program picker above it. Demo names only (Harbor Lights, Reel 1): the images are
   public.
 - Continues from the install tutorials ([install-resolve](install-resolve.md),
-  [install-premiere](install-premiere.md), [install-desktop](install-desktop.md)) and
+  [install-premiere](install-premiere.md), [install-aftereffects](install-aftereffects.md),
+  [install-desktop](install-desktop.md)) and
   [plugin-workflow](plugin-workflow.md).
 - The id stays `sync-to-nle` (internal; planned guides could still be renamed, e.g. `plugin-tour`).
