@@ -13,7 +13,7 @@
 	import { untrack, type Snippet } from "svelte";
 	import LoadingAnimation from "#lib/components/layout/LoadingAnimation.svelte";
 	import { isBuffered, once } from "./video-seek.ts";
-	import { paintBlurhash } from "#lib/components/media/blurhash.ts";
+	import { blurhashDataUrl } from "#lib/components/media/blurhash.ts";
 	import type { HlsJsVideoElement } from "@videojs/html/media/hlsjs-video";
 	import type { FrameTiming } from "@postpin-io/shared/logic/timecode";
 
@@ -287,10 +287,8 @@
 		if (media && media.muted !== muted) media.muted = muted;
 	});
 
-	$effect(() => {
-		if (media) media.poster = poster ?? "";
-	});
-
+	// The poster goes onto the video only once it has loaded: the video would draw it line by line
+	// over the placeholder while it loads
 	let posterLoaded = $state(false);
 	$effect(() => {
 		posterLoaded = false;
@@ -301,6 +299,10 @@
 		image.src = poster;
 		return () => (image.onload = null);
 	});
+
+	$effect(() => {
+		if (media) media.poster = poster && posterLoaded ? poster : "";
+	});
 	/** Once the video played or seeked, it shows its own frame instead of the poster */
 	let showsFrame = $state(false);
 	$effect(() => {
@@ -310,8 +312,9 @@
 		if (!posterBlurhash || posterLoaded || showsFrame) return null;
 		const ratio = videoSize ? videoSize.width / videoSize.height : aspectRatio;
 		if (!ratio || !Number.isFinite(ratio)) return null;
-		// letterboxed by object-contain, like the video; a few pixels are enough for a blurhash
-		return { hash: posterBlurhash, width: 32, height: Math.max(1, Math.round(32 / ratio)) };
+		// in the picture's aspect ratio, so background-size: contain letterboxes it like the video
+		const width = 16;
+		return blurhashDataUrl(posterBlurhash, width, Math.max(1, Math.round(width / ratio)));
 	});
 
 	$effect(() => {
@@ -353,15 +356,11 @@
 >
 	<div class="relative min-h-0 flex-1">
 		{#if placeholder}
-			{#key placeholder}
-				<canvas
-					{@attach paintBlurhash(placeholder.hash)}
-					width={placeholder.width}
-					height={placeholder.height}
-					class="pointer-events-none absolute inset-0 size-full object-contain"
-					aria-hidden="true"
-				></canvas>
-			{/key}
+			<div
+				class="pointer-events-none absolute inset-0 bg-contain bg-center bg-no-repeat"
+				style:background-image="url({placeholder})"
+				aria-hidden="true"
+			></div>
 		{/if}
 		<hlsjs-video
 			bind:this={element}
