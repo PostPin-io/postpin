@@ -1033,6 +1033,7 @@
 	{location}
 	{frameRate}
 	{startFrame}
+	{frameCount}
 	{videoSource}
 />
 

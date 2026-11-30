@@ -572,6 +572,9 @@ importers:
       '@tsoa/runtime':
         specifier: 7.0.0-alpha.0
         version: 7.0.0-alpha.0(supports-color@10.2.2)
+      '@types/delta-e':
+        specifier: ^0.0.2
+        version: 0.0.2
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
@@ -602,6 +605,9 @@ importers:
       daisyui:
         specifier: ^5.7.50
         version: 5.7.50
+      delta-e:
+        specifier: ^0.0.8
+        version: 0.0.8
       eslint:
         specifier: ^10.14.0
         version: 10.14.0(jiti@2.7.0)(supports-color@10.2.2)
