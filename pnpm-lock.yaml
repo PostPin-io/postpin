@@ -508,6 +508,10 @@ importers:
         version: 8.3.6(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/postpin:
+    dependencies:
+      blurhash:
+        specifier: ^2.0.5
+        version: 2.0.5
     devDependencies:
       '@aws-sdk/client-s3':
         specifier: ^3.1164.0
@@ -750,6 +754,9 @@ importers:
       '@postpin-io/shared':
         specifier: workspace:*
         version: link:../shared
+      blurhash:
+        specifier: ^2.0.5
+        version: 2.0.5
       bullmq:
         specifier: ^6.7.2
         version: 6.7.2(ioredis@6.0.0(supports-color@10.2.2))(pg@8.23.1)
@@ -3136,6 +3143,9 @@ packages:
 
   bluebird@3.7.2:
     resolution: {integrity: sha512-XpNj6GDQzdfW+r2Wnn7xiSAd7TM3jzkxGXBGTtWKuSXv1xUV+azxAm8jdWZN06QTQk+2N2XB9jRDkvbmQmcRtg==}
+
+  blurhash@2.0.5:
+    resolution: {integrity: sha512-cRygWd7kGBQO3VEhPiTgq4Wc43ctsM+o46urrmPOiuAe+07fzlSB9OJVdpgDL0jPqXUVQ9ht7aq7kxOeJHRK+w==}
 
   body-parser@1.20.9:
     resolution: {integrity: sha512-FISIQxV5u91Y9gvuFq3q/tA/qTqLJn3AhRcEvyozyhJTh5OBFFtv827AdHU7Rbyct4r+Ba1/99oFa1Y3yuFsdw==}
@@ -9083,6 +9093,8 @@ snapshots:
   bluebird@3.4.7: {}
 
   bluebird@3.7.2: {}
+
+  blurhash@2.0.5: {}
 
   body-parser@1.20.9(supports-color@10.2.2):
     dependencies:

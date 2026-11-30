@@ -20,6 +20,11 @@ export const shotThumbnails = v.object({
 	 * thumbnails rendered before there were large ones.
 	 */
 	large: v.optional(v.object({ width: v.number(), height: v.number() })),
+	/**
+	 * Per shot, by shot index: the blurhash (https://blurha.sh) the page shows while the image
+	 * loads; null while it is missing or couldn't be made. Missing on renders from before.
+	 */
+	blurhashes: v.optional(v.array(v.nullable(v.string()))),
 });
 
 export type ShotThumbnails = v.InferOutput<typeof shotThumbnails>;

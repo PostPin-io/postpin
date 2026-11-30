@@ -86,5 +86,8 @@
 	"imports": {
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
+	},
+	"dependencies": {
+		"blurhash": "^2.0.5"
 	}
 }

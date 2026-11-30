@@ -6,6 +6,7 @@ import { env } from "../lib/env.ts";
 import { Upload } from "@aws-sdk/lib-storage";
 import { prisma } from "../lib/database.ts";
 import { getS3ObjectPath } from "@postpin-io/shared/storage";
+import { blurhashFilter, blurhashOf, blurhashOutput, readAll } from "../lib/blurhash.ts";
 
 function scaleFilter(size: ThumbnailMessage["size"]) {
 	// -2 keeps the aspect ratio while rounding to an even number of pixels
@@ -17,21 +18,34 @@ function scaleFilter(size: ThumbnailMessage["size"]) {
 export async function thumbnail(job: TypedJob<typeof Queues.light, "thumbnail">) {
 	const presignedSourceUrl = await getOriginalUrl(job.data.mediaId);
 	const targetPath = getS3ObjectPath({ mediaId: job.data.mediaId, type: "thumbnail" });
-	const thumbnailStream = ffmpeg([
-		"-i",
-		presignedSourceUrl,
-		"-vf",
-		`select=eq(n\\,${job.data.frame}),${scaleFilter(job.data.size)}`,
-		"-vframes",
-		"1",
-		"-f",
-		"image2pipe",
-		"-c:v",
-		"png",
-		"-nostdin",
-		"pipe:1",
-	]);
-	await Promise.all([
+	// One decode for both: the frame is split, a tiny raw copy for the blurhash goes to fd 3
+	const thumbnailStream = ffmpeg(
+		[
+			"-nostdin",
+			"-i",
+			presignedSourceUrl,
+			"-filter_complex",
+			`[0:v]select=eq(n\\,${job.data.frame}),split=2[a][b];` +
+				`[a]${scaleFilter(job.data.size)}[full];` +
+				`[b]${blurhashFilter}[tiny]`,
+			"-map",
+			"[full]",
+			"-frames:v",
+			"1",
+			"-f",
+			"image2pipe",
+			"-c:v",
+			"png",
+			"pipe:1",
+			"-map",
+			"[tiny]",
+			...blurhashOutput("pipe:3"),
+		],
+		undefined,
+		1,
+	);
+	// both at once: ffmpeg blocks as soon as either pipe is full
+	const [, rgba] = await Promise.all([
 		new Upload({
 			client: s3Client,
 			params: {
@@ -41,8 +55,10 @@ export async function thumbnail(job: TypedJob<typeof Queues.light, "thumbnail">)
 				ContentType: "image/png",
 			},
 		}).done(),
+		readAll(thumbnailStream.outputs[0]!),
 		thumbnailStream.done,
 	]);
+	const blurhash = blurhashOf(rgba);
 
 	await prisma.thumbnail.upsert({
 		where: {
@@ -51,12 +67,14 @@ export async function thumbnail(job: TypedJob<typeof Queues.light, "thumbnail">)
 		update: {
 			contentType: "image/png",
 			frame: job.data.frame,
+			blurhash,
 			status: "COMPLETED",
 		},
 		create: {
 			mediaId: job.data.mediaId,
 			contentType: "image/png",
 			frame: job.data.frame,
+			blurhash,
 			status: "COMPLETED",
 		},
 	});

@@ -3135,6 +3135,7 @@ export const ThumbnailScalarFieldEnum = {
 	mediaId: "mediaId",
 	contentType: "contentType",
 	frame: "frame",
+	blurhash: "blurhash",
 } as const;
 
 export type ThumbnailScalarFieldEnum =

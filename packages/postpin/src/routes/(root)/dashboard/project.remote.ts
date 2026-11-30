@@ -21,7 +21,7 @@ export const getProjects = query(async () => {
 				include: {
 					exports: {
 						include: {
-							media: true,
+							media: { include: { thumbnail: { select: { blurhash: true } } } },
 						},
 						orderBy: {
 							createdAt: "desc",

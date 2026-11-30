@@ -65,6 +65,8 @@ model Thumbnail {
   mediaId     String      @unique
   contentType String
   frame       Int
+  /// Placeholder shown while the image loads, see https://blurha.sh. Null for older thumbnails
+  blurhash    String?
 
   @@map("thumbnail")
 }
