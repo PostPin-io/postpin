@@ -3,8 +3,6 @@
 	import Pause from "@lucide/svelte/icons/pause";
 	import Maximize from "@lucide/svelte/icons/maximize";
 	import Minimize from "@lucide/svelte/icons/minimize";
-	import Volume2 from "@lucide/svelte/icons/volume-2";
-	import VolumeX from "@lucide/svelte/icons/volume-x";
 	import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 	import ArrowRight from "@lucide/svelte/icons/arrow-right";
 	import LayoutGrid from "@lucide/svelte/icons/layout-grid";
@@ -15,9 +13,10 @@
 	import FoldVertical from "@lucide/svelte/icons/fold-vertical";
 	import Diamond from "@lucide/svelte/icons/diamond";
 	import DiamondPlus from "@lucide/svelte/icons/diamond-plus";
-	import Settings2 from "@lucide/svelte/icons/settings-2";
-	import Smartphone from "@lucide/svelte/icons/smartphone";
-	import { SAFE_ZONES, type SafeZone } from "./safe-zones.ts";
+	import PlaybackSettings from "./PlaybackSettings.svelte";
+	import Volume2 from "@lucide/svelte/icons/volume-2";
+	import VolumeX from "@lucide/svelte/icons/volume-x";
+	import type { SafeZone } from "./safe-zones.ts";
 	import { contrastColor } from "../categories/category-color.ts";
 	import {
 		nextPlaybackRate,
@@ -44,8 +43,11 @@
 		timelineMode = $bindable<TimelineMode>("full"),
 		safeZone = $bindable<SafeZone>("off"),
 		safeZoneAvailable = false,
+		safeZoneUnavailable,
 		qualities = [],
 		muted = false,
+		volume = $bindable(1),
+		volumeAvailable = false,
 		playerAvailable = false,
 		fullscreen = false,
 		fullscreenActive = false,
@@ -56,6 +58,7 @@
 		timelineControls = true,
 		timelineHidden = false,
 		status,
+		menu,
 		mobile = false,
 		mobileLandscape = false,
 	}: {
@@ -78,10 +81,15 @@
 		timelineMode?: TimelineMode;
 		/** Platform UI drawn over a vertical video */
 		safeZone?: SafeZone;
-		/** Shows the safe-zone picker: only for portrait pictures */
+		/** Offers the safe-zone overlays in the settings: only for portrait pictures */
 		safeZoneAvailable?: boolean;
+		/** Why the overlays can't be picked, when it isn't a landscape picture */
+		safeZoneUnavailable?: string;
 		qualities?: number[];
 		muted?: boolean;
+		volume?: number;
+		/** The volume is the local player's: a screening only shares mute */
+		volumeAvailable?: boolean;
 		/** Whether a video element is mounted; mute, quality and fullscreen need one */
 		playerAvailable?: boolean;
 		/** Fullscreen hides the buttons that would leave the video */
@@ -101,12 +109,15 @@
 		timelineHidden?: boolean;
 		/** Shown first in the right-hand group, e.g. the processing jobs */
 		status?: Snippet;
+		/** The rarely needed actions on the export, next to the settings; gets the bar's button size */
+		menu?: Snippet<[{ btnSize: string; iconSize: number; mobile: boolean }]>;
 		mobile?: boolean;
 		mobileLandscape?: boolean;
 	} = $props();
 
 	// Phones: finger-sized buttons (40px instead of 24px). Speed, previous/next marker and mute
-	// are left out there, so everything fits in one row
+	// are left out there, so everything fits in one row. Rarely used settings sit behind the gear
+	// and the ⋯, so the bar only shows what is needed all the time
 	const btnSize = $derived(mobile ? "btn-md" : "btn-xs");
 	const iconSize = $derived(mobile ? 22 : 16);
 
@@ -170,6 +181,21 @@
 		if (resumeAfterScrub) paused = false;
 	}
 
+	// A volume dragged down to 0 is silent like mute: the speaker then brings the sound back at the
+	// last volume that could be heard, instead of only flipping mute underneath
+	let audibleVolume = 1;
+	$effect(() => {
+		if (volume > 0) audibleVolume = volume;
+	});
+	function toggleSound() {
+		if (volumeAvailable && volume === 0) {
+			volume = audibleVolume;
+			if (muted) onToggleMute?.();
+			return;
+		}
+		onToggleMute?.();
+	}
+
 	function toggleViewMode() {
 		viewMode = viewMode === "timeline" ? "shot-grid" : "timeline";
 		if (viewMode === "shot-grid") paused = true;
@@ -229,8 +255,7 @@
 		</div>
 	</div>
 	<!-- Below 48rem the centered play would push the add-marker button over the speed: play leaves
-	the middle, below 42rem the quality becomes an icon. Phones have
-	fewer buttons and keep it centered -->
+	the middle. Phones have fewer buttons and keep it centered -->
 	<div
 		class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 p-1 {mobile
 			? ''
@@ -308,9 +333,54 @@
 				</button>
 			{/if}
 		</div>
+		<!-- Playback first, then what changes the layout around the video -->
 		<div class="flex items-center gap-1 justify-self-end">
 			{#if status && !fullscreen}{@render status()}{/if}
+			{#if playerAvailable}
+				{#if !mobile}
+					<!-- Only mutes: the volume is in the settings -->
+					<button
+						class="btn btn-square btn-ghost {btnSize}"
+						title={muted ? "Unmute" : "Mute"}
+						onclick={toggleSound}
+					>
+						{#if muted || (volumeAvailable && volume === 0)}<VolumeX
+								size={iconSize}
+							/>{:else}<Volume2 size={iconSize} />{/if}
+					</button>
+				{/if}
+				<PlaybackSettings
+					bind:quality
+					{qualities}
+					bind:safeZone
+					safeZoneUnavailable={safeZoneAvailable
+						? undefined
+						: (safeZoneUnavailable ?? "Only for vertical video")}
+					bind:volume
+					volumeUnavailable={mobile
+						? "Use your phone's buttons"
+						: volumeAvailable
+							? undefined
+							: "Not during a screening"}
+					{muted}
+					onToggleMute={toggleSound}
+					{btnSize}
+					{iconSize}
+					{mobile}
+				/>
+			{/if}
+			{#if menu && !fullscreen}{@render menu({ btnSize, iconSize, mobile })}{/if}
+			{#if playerAvailable && onFullscreen}
+				<button
+					class="btn btn-square btn-ghost {btnSize}"
+					title={fullscreenActive ? "Exit Fullscreen (F)" : "Fullscreen (F)"}
+					onclick={() => onFullscreen()}
+				>
+					{#if fullscreenActive}<Minimize size={iconSize} />{:else}<Maximize size={iconSize} />{/if}
+				</button>
+			{/if}
 			{#if !fullscreen && timelineControls}
+				<span class="mx-0.5 h-4 w-px bg-base-content/20" aria-hidden="true"></span>
 				<button
 					class="btn btn-square btn-ghost {btnSize}"
 					title={timelineMode === "full"
@@ -327,76 +397,6 @@
 							size={iconSize}
 						/>{:else}<ChevronsUpDown size={iconSize} />{/if}
 				</button>
-			{/if}
-			{#if playerAvailable}
-				{#if safeZoneAvailable}
-					<!-- An icon that opens the native picker; tinted while an overlay is on -->
-					<label
-						class="btn relative btn-square btn-ghost {btnSize} {safeZone !== 'off'
-							? 'text-primary'
-							: ''}"
-						title="Safe zones for Reels and TikTok (S)"
-					>
-						<Smartphone size={iconSize} />
-						<select
-							aria-label="Safe-zone overlay"
-							class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-							bind:value={safeZone}
-						>
-							{#each SAFE_ZONES as zone (zone.value)}
-								<option value={zone.value}>{zone.label}</option>
-							{/each}
-						</select>
-					</label>
-				{/if}
-				{#if qualities.length > 0}
-					<!-- Phones and narrow bars: an icon that opens the native picker -->
-					<label
-						class="btn relative btn-square btn-ghost {btnSize} {mobile
-							? ''
-							: 'hidden @max-2xl:inline-flex'}"
-						title="Video quality"
-					>
-						<Settings2 size={iconSize} />
-						<select
-							aria-label="Video quality"
-							class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-							bind:value={quality}
-						>
-							<option value="auto">Auto</option>
-							{#each qualities as height (height)}
-								<option value={height}>{height}p</option>
-							{/each}
-						</select>
-					</label>
-					{#if !mobile}
-						<select class="select w-24 select-xs @max-2xl:hidden" bind:value={quality}>
-							<option value="auto">Auto</option>
-							{#each qualities as height (height)}
-								<option value={height}>{height}p</option>
-							{/each}
-						</select>
-					{/if}
-				{/if}
-				{#if !mobile}
-					<button class="btn btn-square btn-ghost {btnSize}" onclick={() => onToggleMute?.()}>
-						{#if muted}<VolumeX size={iconSize} />{:else}<Volume2 size={iconSize} />{/if}
-					</button>
-				{/if}
-				{#if onFullscreen}
-					<button
-						class="btn btn-square btn-ghost {btnSize}"
-						title={fullscreenActive ? "Exit Fullscreen (F)" : "Fullscreen (F)"}
-						onclick={() => onFullscreen()}
-					>
-						{#if fullscreenActive}<Minimize size={iconSize} />{:else}<Maximize
-								size={iconSize}
-							/>{/if}
-					</button>
-				{/if}
-			{/if}
-
-			{#if !fullscreen && timelineControls}
 				<button
 					class="btn btn-square btn-ghost {btnSize}"
 					title={viewMode === "timeline" ? "Show Shot Grid" : "Show Video"}

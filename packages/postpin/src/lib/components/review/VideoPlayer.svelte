@@ -28,6 +28,7 @@
 		qualities = $bindable<number[]>([]),
 
 		muted = $bindable(false),
+		volume = $bindable(1),
 		fullscreen = $bindable(false),
 		videoSize = $bindable<{ width: number; height: number }>(),
 		cssFullscreen = false,
@@ -46,6 +47,8 @@
 		/** Rendition heights available once the playlist has loaded */
 		qualities?: number[];
 		muted?: boolean;
+		/** 0 to 1; muting leaves it as it is */
+		volume?: number;
 		fullscreen?: boolean;
 		/** Intrinsic size of the video once known: overlays find the picture inside the letterbox */
 		videoSize?: { width: number; height: number };
@@ -156,7 +159,10 @@
 				syncTime();
 			});
 			video.addEventListener("ratechange", () => (playbackRate = video.playbackRate));
-			video.addEventListener("volumechange", () => (muted = video.muted));
+			video.addEventListener("volumechange", () => {
+				muted = video.muted;
+				volume = video.volume;
+			});
 			// Renditions can differ in size (resize), the aspect ratio stays
 			const updateSize = () => {
 				if (video.videoWidth > 0 && video.videoHeight > 0) {
@@ -289,6 +295,10 @@
 
 	$effect(() => {
 		if (media && media.muted !== muted) media.muted = muted;
+	});
+
+	$effect(() => {
+		if (media && media.volume !== volume) media.volume = volume;
 	});
 
 	$effect(() => {

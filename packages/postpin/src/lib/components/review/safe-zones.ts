@@ -3,10 +3,11 @@ import { TALL_LAYOUT_MAX_ASPECT } from "./export-view.ts";
 /** Which platform's UI is drawn over a vertical video, to check what it covers */
 export type SafeZone = "off" | "instagram" | "tiktok";
 
-export const SAFE_ZONES: { value: SafeZone; label: string }[] = [
-	{ value: "off", label: "No overlay" },
-	{ value: "instagram", label: "Instagram Reels" },
-	{ value: "tiktok", label: "TikTok" },
+/** `short` fits the segmented picker in the player settings */
+export const SAFE_ZONES: { value: SafeZone; label: string; short: string }[] = [
+	{ value: "off", label: "No overlay", short: "Off" },
+	{ value: "instagram", label: "Instagram Reels", short: "Reels" },
+	{ value: "tiktok", label: "TikTok", short: "TikTok" },
 ];
 
 /** Overlays are drawn on a phone screen of this width / height: the platforms' 1080x1920 */

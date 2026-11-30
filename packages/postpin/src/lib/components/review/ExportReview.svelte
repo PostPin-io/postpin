@@ -75,8 +75,7 @@
 	} from "#lib/components/review/export-view.ts";
 
 	import ProcessingJobs from "#lib/components/review/ProcessingJobs.svelte";
-	import EstimatedCuts from "#lib/components/review/EstimatedCuts.svelte";
-	import MarkerImport from "#lib/components/review/MarkerImport.svelte";
+	import TimelineDataMenu from "#lib/components/review/TimelineDataMenu.svelte";
 	import { isWebUpload } from "@postpin-io/shared/logic/web-upload";
 	import {
 		readyShotThumbnails,
@@ -806,6 +805,27 @@
 	let videoFullscreen = $state(false);
 	let videoQualities = $state<number[]>([]);
 	let videoMuted = $state(false);
+
+	const VOLUME_KEY = "postpin:video-volume";
+	let videoVolume = $state(loadVolume());
+
+	function loadVolume(): number {
+		try {
+			const raw = Number(localStorage.getItem(VOLUME_KEY) ?? 1);
+			return Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 1;
+		} catch {
+			return 1;
+		}
+	}
+
+	$effect(() => {
+		const volume = videoVolume;
+		try {
+			localStorage.setItem(VOLUME_KEY, String(volume));
+		} catch {
+			// private mode or blocked storage: the volume just isn't remembered
+		}
+	});
 </script>
 
 <!-- The share page sets its own title -->
@@ -844,12 +864,15 @@
 		bind:timelineMode
 		bind:safeZone
 		safeZoneAvailable={safeZoneOffered}
+		safeZoneUnavailable={session || following ? "Not during a screening" : undefined}
 		timelineControls={showTimeline}
 		timelineHidden={timelineMode === "hidden"}
 		mobile={isMobile.current}
 		mobileLandscape={isPhoneLandscape.current}
 		qualities={session ? session.qualities : videoQualities}
 		muted={videoMuted}
+		bind:volume={videoVolume}
+		volumeAvailable={!session}
 		playerAvailable={viewMode === "timeline" && (!!player || !!session)}
 		fullscreen={videoFullscreen || cssFullscreen}
 		fullscreenActive={videoFullscreen}
@@ -858,43 +881,52 @@
 		onCreateMarker={isMarkerVisible ? () => void markerPanel?.createMarkerAtPlayhead() : undefined}
 		markerColor={newMarkerColor}
 		status={jobStatus}
+		menu={timelineDataMenu}
 	/>
 {/snippet}
 {#snippet jobStatus()}
-	{#if media}
-		{#if processingJobsQuery?.current?.length}
-			<ProcessingJobs jobs={processingJobsQuery.current} variant="compact" />
-		{/if}
-		{#if isWebUpload(snapshot) && !share}
-			<EstimatedCuts
-				{exportId}
-				cutLevel={snapshot.metadata.cutLevel}
-				detected={!!media.hasSceneScores}
-				canChange={!!exp?.canChangeCuts && media.status === "COMPLETED"}
-				cutsFrom={snapshot.metadata.cutsFrom ?? null}
-				trackCount={snapshot.tracks.length}
-				clipCount={snapshot.tracks
-					.filter((t) => t.type === "video")
-					.reduce((n, t) => n + t.clips.length, 0)}
-				cutListError={exp?.cutList?.error ?? null}
-				canImportMarkers={!!exp?.canImportMarkers && media.status === "COMPLETED"}
-				frameRate={snapshot.frameRate}
-				importedMarkers={exp?.importedMarkers ?? null}
-				onchanged={async () => {
-					// brings the new generation; polling runs until it is published
-					await exportQuery.refresh();
-				}}
-			/>
-		{:else if snapshot && !share && exp?.canImportMarkers}
-			<MarkerImport
-				{exportId}
-				frameRate={snapshot.frameRate}
-				importedMarkers={exp?.importedMarkers ?? null}
-				onchanged={async () => {
-					await exportQuery.refresh();
-				}}
-			/>
-		{/if}
+	{#if media && processingJobsQuery?.current?.length}
+		<ProcessingJobs jobs={processingJobsQuery.current} variant="compact" />
+	{/if}
+{/snippet}
+{#snippet timelineDataMenu({
+	btnSize,
+	iconSize,
+	mobile,
+}: {
+	btnSize: string;
+	iconSize: number;
+	mobile: boolean;
+})}
+	{#if media && snapshot && !share}
+		{@const webUpload = isWebUpload(snapshot)}
+		<TimelineDataMenu
+			{exportId}
+			cuts={webUpload
+				? {
+						level: snapshot.metadata.cutLevel,
+						detected: !!media.hasSceneScores,
+						canChange: !!exp?.canChangeCuts,
+						from: snapshot.metadata.cutsFrom ?? null,
+						clipCount: snapshot.tracks
+							.filter((t) => t.type === "video")
+							.reduce((n, t) => n + t.clips.length, 0),
+						trackCount: snapshot.tracks.length,
+						error: exp?.cutList?.error ?? null,
+					}
+				: null}
+			canImportMarkers={!!exp?.canImportMarkers}
+			ready={media.status === "COMPLETED"}
+			frameRate={snapshot.frameRate}
+			importedMarkers={exp?.importedMarkers ?? null}
+			onchanged={async () => {
+				// brings the new generation; polling runs until it is published
+				await exportQuery.refresh();
+			}}
+			{btnSize}
+			{iconSize}
+			{mobile}
+		/>
 	{/if}
 {/snippet}
 
@@ -971,6 +1003,7 @@
 							bind:quality={videoQuality}
 							bind:qualities={videoQualities}
 							bind:muted={videoMuted}
+							bind:volume={videoVolume}
 							bind:fullscreen={videoFullscreen}
 							{cssFullscreen}
 							bind:videoSize

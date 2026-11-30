@@ -64,6 +64,10 @@
 		// clips: a new timeline, where that may be; otherwise only the markers count
 		const mode: ImportMode =
 			check.videoClips > 0 && modes.includes("tracks") ? "tracks" : "markers";
+		// Asked for a timeline: a file without clips isn't one, even when it has markers
+		if (mode === "markers" && !modes.includes("markers")) {
+			return fail(`${read.name} has no video clips; import it as markers instead`);
+		}
 		if (mode === "markers" && check.markers === 0) {
 			return fail(
 				check.videoClips > 0

@@ -11,7 +11,7 @@ code:
   - packages/postpin/src/lib/components/review/ShotGrid.svelte
   - packages/postpin/src/lib/components/review/MovieBarcode.svelte
   - packages/postpin/src/lib/components/review/BarcodeOverview.svelte
-  - packages/postpin/src/lib/components/review/EstimatedCuts.svelte
+  - packages/postpin/src/lib/components/review/TimelineDataMenu.svelte
 ---
 
 # Timeline view

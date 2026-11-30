@@ -6,10 +6,10 @@ status: planned
 minRole: reviewer
 permission: marker.create
 trigger: manual
-starts: guide button next to the import menu on the review page
+starts: guide button in the ⋯ menu (cuts and import) of the player bar
 prerequisites: [first-review, may create markers (`permission`)]
 code:
-  - packages/postpin/src/lib/components/review/MarkerImport.svelte
+  - packages/postpin/src/lib/components/review/TimelineDataMenu.svelte
   - packages/postpin/src/lib/components/review/TimelineDataImport.svelte
 ---
 
