@@ -1,5 +1,5 @@
-// The preview: SoundCraft bounces the mix over the video clip's range, the bundled ffmpeg puts it
-// together with that part of the movie. SoundCraft bounces audio only.
+// The preview: SoundCraft bounces the mix over the picture's range, the bundled ffmpeg puts the
+// picture together from the video clips and adds the mix. SoundCraft bounces audio only.
 
 import type { RenderProgress } from "@postpin-io/plugin-core/bridge";
 import { findFfmpeg } from "@postpin-io/plugin-electron/main";
@@ -39,12 +39,6 @@ export async function renderPreview(
 	onProgress: (progress: RenderProgress) => void,
 ): Promise<string> {
 	if (rendering) throw new SoundCraftError("SoundCraft is already rendering");
-	const { video } = range;
-	if (!video) {
-		throw new SoundCraftError(
-			"The SoundCraft session has no video. Import the picture (File > Import > Video), then upload.",
-		);
-	}
 	rendering = true;
 	const name = `postpin-preview-${randomUUID()}`;
 	const mix = path.join(os.tmpdir(), `${name}.wav`);
@@ -63,7 +57,7 @@ export async function renderPreview(
 
 		await runFfmpeg(
 			ffmpeg,
-			previewArgs({ ...range, video }, timing, mix, output, PROGRESS_ARGS),
+			previewArgs(range, timing, mix, output, PROGRESS_ARGS),
 			progressReader(previewSeconds(range, timing), (fraction) =>
 				onProgress({
 					percent: Math.round(BOUNCE_SHARE + fraction * (100 - BOUNCE_SHARE)),

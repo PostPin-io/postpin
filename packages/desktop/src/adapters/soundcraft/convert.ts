@@ -5,6 +5,7 @@
 
 import type { NleMarker } from "@postpin-io/plugin-core/bridge";
 import { formatTimecode } from "@postpin-io/shared/logic/timecode";
+import { compositeArgs, type CompositeClip } from "@postpin-io/shared/media/composite";
 import type {
 	Clip,
 	FrameRate,
@@ -118,7 +119,7 @@ export function timingOf(
 	// the first whole frame at or after a session sample. SoundCraft keeps frame starts in whole
 	// samples, so a frame that starts up to a sample earlier still counts.
 	const firstFrameAt = (samples: number) =>
-		Math.ceil((samples + timecodeStart - 1) * framesPerSample);
+		Math.max(0, Math.ceil((samples + timecodeStart - 1) * framesPerSample));
 	return {
 		frameRate,
 		sampleRate,
@@ -238,7 +239,7 @@ export function planMarkerWrite(
 // The picture
 // ---------------------------------------------------------------------------------------------
 
-/** The range PostPin uploads, in samples, and the video clip in it */
+/** The range PostPin uploads and the picture in it */
 export interface PreviewRange {
 	/** absolute frames */
 	startFrame: number;
@@ -246,120 +247,104 @@ export interface PreviewRange {
 	/** session samples of those frames */
 	start: number;
 	end: number;
-	/** the picture: the movie and where in it the range starts, in seconds */
-	video: { path: string; offset: number; width: number; height: number } | null;
+	/** the frame size: the top video's, or 1080p without video */
+	width: number;
+	height: number;
+	/** the video clips, in seconds from the range's start, the bottom track first */
+	clips: CompositeClip[];
 }
 
+const DEFAULT_SIZE = { width: 1920, height: 1080 };
+
 /**
- * The video clip of the session (on the first video track that plays), which is what PostPin
- * uploads, with the mix bounced along. Without one it's the whole session, which has no picture.
- * The bundled ffmpeg can't put several clips together, so a session with more than one in the
- * first video track is refused.
+ * What PostPin uploads: the session's picture, from the first video clip to the end of the last,
+ * with the mix bounced along. The top video track covers the ones below, gaps are black. Without
+ * video it's the whole session on black.
  */
 export function previewRange(
 	session: InspectedSession,
 	videos: VideoList,
 	timing: Timing,
 ): PreviewRange {
-	const track = session.tracks.find(
-		(t) => t.kind === "video" && !t.inactive && t.clips.some((c) => !c.muted),
-	);
-	const clips = track?.clips.filter((c) => !c.muted) ?? [];
-	if (clips.length > 1) {
-		throw new Error(
-			`The video track “${track!.name}” has ${clips.length} clips. PostPin can upload one: consolidate them into one movie, or mute all but one.`,
-		);
-	}
-	const clip = clips[0];
-	if (!clip) {
-		const start = Math.max(0, timing.samplesAt(timing.startFrame));
-		const end = Math.max(
-			session.length_samples,
-			...session.tracks.flatMap((t) => t.clips.map((c) => c.start + c.length)),
-		);
-		const endFrame = Math.max(timing.startFrame, timing.frameAt(end));
-		return {
-			startFrame: timing.startFrame,
-			endFrame,
-			start,
-			end: timing.samplesAt(endFrame),
-			video: null,
-		};
-	}
-	const movie = videos.videos.find((v) => v.id === clip.video);
-	if (!movie) throw new Error(`SoundCraft doesn't list the movie of the video clip “${clip.name}”`);
-	// the first whole frame of the clip, and how far into the movie that is
-	const startFrame = timing.firstFrameAt(Math.max(0, clip.start));
-	const endFrame = timing.frameAt(clip.start + clip.length);
+	// top track first in SoundCraft, as in Pro Tools
+	const tracks = session.tracks
+		.filter((t) => t.kind === "video" && !t.inactive)
+		.map((t) => t.clips.filter((c) => !c.muted && c.length > 0))
+		.filter((clips) => clips.length > 0);
+	const all = tracks.flat();
+	const movieOf = (clip: InspectedClip) => {
+		const movie = videos.videos.find((v) => v.id === clip.video);
+		if (!movie)
+			throw new Error(`SoundCraft doesn't list the movie of the video clip “${clip.name}”`);
+		return movie;
+	};
+
+	const lastEnd = (clips: InspectedClip[]) => Math.max(...clips.map((c) => c.start + c.length));
+	const sessionClips = session.tracks.flatMap((t) => t.clips);
+	const [startSample, endSample] =
+		all.length > 0
+			? [Math.min(...all.map((c) => c.start)), lastEnd(all)]
+			: [0, Math.max(session.length_samples, ...sessionClips.map((c) => c.start + c.length))];
+	const startFrame = timing.firstFrameAt(Math.max(0, startSample));
+	const endFrame = Math.max(startFrame, timing.frameAt(endSample));
 	const start = Math.max(0, timing.samplesAt(startFrame));
+	const seconds = (samples: number) => samples / timing.sampleRate;
+
+	const clips = tracks.toReversed().flatMap((track) =>
+		track.flatMap((clip): CompositeClip[] => {
+			const from = Math.max(clip.start, start);
+			const duration = clip.start + clip.length - from;
+			if (duration <= 0) return [];
+			return [
+				{
+					path: movieOf(clip).path,
+					in: seconds((clip.offset ?? 0) + from - clip.start),
+					at: seconds(from - start),
+					duration: seconds(duration),
+				},
+			];
+		}),
+	);
+	const top = tracks[0]?.[0];
 	return {
 		startFrame,
 		endFrame,
 		start,
 		end: timing.samplesAt(endFrame),
-		video: {
-			path: movie.path,
-			offset: Math.max(0, (clip.offset ?? 0) + start - clip.start) / timing.sampleRate,
-			width: movie.width,
-			height: movie.height,
-		},
+		...(top ? { width: movieOf(top).width, height: movieOf(top).height } : DEFAULT_SIZE),
+		clips,
 	};
 }
-
-/** The preview's length in seconds */
-export const previewSeconds = (range: PreviewRange, timing: Timing) =>
-	(range.endFrame - range.startFrame) /
-	(timing.frameRate.fpsNumerator / timing.frameRate.fpsDenominator);
 
 const fpsText = (rate: FrameRate) =>
 	rate.fpsDenominator === 1
 		? String(rate.fpsNumerator)
 		: `${rate.fpsNumerator}/${rate.fpsDenominator}`;
 
-/**
- * ffmpeg's arguments for the preview: the movie's part in the range with the bounced mix, as H.264
- * in the session's frame rate. Only filters the bundled ffmpeg has (tools/ffmpeg/configure-flags.sh).
- */
+/** The preview's length in seconds */
+export const previewSeconds = (range: PreviewRange, timing: Timing) =>
+	(range.endFrame - range.startFrame) /
+	(timing.frameRate.fpsNumerator / timing.frameRate.fpsDenominator);
+
+/** ffmpeg's arguments for the preview: the picture with the bounced mix, in the session's rate */
 export function previewArgs(
-	range: PreviewRange & { video: NonNullable<PreviewRange["video"]> },
+	range: PreviewRange,
 	timing: Timing,
 	mix: string,
 	output: string,
 	globalArgs: string[],
 ): string[] {
-	return [
-		...globalArgs,
-		"-y",
-		"-ss",
-		range.video.offset.toFixed(6),
-		"-i",
-		range.video.path,
-		"-i",
-		mix,
-		"-map",
-		"0:v:0",
-		"-map",
-		"1:a:0",
-		"-vf",
-		`fps=${fpsText(timing.frameRate)},scale=trunc(iw/2)*2:trunc(ih/2)*2,setsar=1,format=yuv420p`,
-		"-c:v",
-		"libx264",
-		"-preset",
-		"veryfast",
-		"-crf",
-		"16",
-		"-c:a",
-		"aac",
-		"-b:a",
-		"320k",
-		"-t",
-		previewSeconds(range, timing).toFixed(6),
-		"-timecode",
-		formatTimecode(range.startFrame, timing.frameRate),
-		"-movflags",
-		"+faststart",
+	return compositeArgs({
+		width: range.width,
+		height: range.height,
+		fps: fpsText(timing.frameRate),
+		duration: previewSeconds(range, timing),
+		clips: range.clips,
+		audio: mix,
 		output,
-	];
+		timecode: formatTimecode(range.startFrame, timing.frameRate),
+		globalArgs,
+	});
 }
 
 // ---------------------------------------------------------------------------------------------

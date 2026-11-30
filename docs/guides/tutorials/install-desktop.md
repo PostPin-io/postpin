@@ -50,7 +50,7 @@ tutorial.
    on this Mac, and on Windows a warning that Baselight runs on macOS and Linux, so PostPin
    Desktop goes on the Mac that runs it. FilmCraft: exports of the sequence up, markers back onto
    it; requires FilmCraft in its usual place. EffectCraft: the same with renders of the
-   composition. SoundCraft: the session's video with the mix up, markers back as markers in the
+   composition. SoundCraft: the session's picture with the mix up, markers back as markers in the
    session; requires SoundCraft in its usual place. "Need it for <other OS>?" switches,
    "Already installed" goes to `open-in-nle`. **Done when:** the download is clicked.
 2. `os-security`: Only on Windows (the macOS app is signed and notarized). Opening

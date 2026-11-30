@@ -116,6 +116,10 @@ describe("timingOf", () => {
 		expect(drop.frameAt(drop.samplesAt(107_900))).toBe(107_900);
 	});
 
+	it("starts at frame 0 with the session start at 00:00:00:00", () => {
+		expect(Object.is(timingOf(session(), 0).startFrame, 0)).toBe(true);
+	});
+
 	it("starts at the next whole frame when the session start is between frames", () => {
 		const timing = timingOf(session(), HOUR + 100);
 		expect(timing.startFrame).toBe(90_001);
@@ -206,27 +210,52 @@ describe("planMarkerWrite", () => {
 
 describe("previewRange", () => {
 	const timing = timingOf(session(), HOUR);
+	const MOVIES: VideoList = {
+		videos: [
+			...MOVIE.videos,
+			{ id: 39, name: "Insert.mov", path: "/Picture/Insert.mov", width: 1280, height: 720 },
+		],
+	};
 
-	it("is the video clip, with where it starts in the movie", () => {
+	it("spans the video clips, with where each starts in its movie", () => {
 		const video = track({
 			kind: "video",
-			clips: [clip({ start: 2 * SR, length: 20 * SR, offset: 5 * SR, video: 38 })],
+			clips: [
+				clip({ start: 2 * SR, length: 10 * SR, offset: 5 * SR, video: 38 }),
+				clip({ start: 15 * SR, length: 7 * SR, offset: 0, video: 38 }),
+			],
 		});
 		expect(previewRange(session({ tracks: [video] }), MOVIE, timing)).toEqual({
 			startFrame: 90_050,
 			endFrame: 90_550,
 			start: 2 * SR,
 			end: 22 * SR,
-			video: { path: "/Picture/Reel 1.mov", offset: 5, width: 1920, height: 1080 },
+			width: 1920,
+			height: 1080,
+			clips: [
+				{ path: "/Picture/Reel 1.mov", in: 5, at: 0, duration: 10 },
+				{ path: "/Picture/Reel 1.mov", in: 0, at: 13, duration: 7 },
+			],
 		});
 	});
 
-	it("starts at the clip's first whole frame", () => {
+	it("puts the top track over the ones below, and takes its size", () => {
+		const tracks = [
+			track({ id: 1, kind: "video", clips: [clip({ start: 4 * SR, length: SR, video: 39 })] }),
+			track({ id: 2, kind: "video", clips: [clip({ length: 10 * SR, video: 38 })] }),
+		];
+		const range = previewRange(session({ tracks }), MOVIES, timing);
+		expect(range.clips.map((c) => c.path)).toEqual(["/Picture/Reel 1.mov", "/Picture/Insert.mov"]);
+		expect([range.width, range.height]).toEqual([1280, 720]);
+	});
+
+	it("starts at the first whole frame, a clip a bit before it starts later in its movie", () => {
 		const video = track({ kind: "video", clips: [clip({ start: 100, offset: 0, video: 38 })] });
 		const range = previewRange(session({ tracks: [video] }), MOVIE, timing);
 		expect(range.startFrame).toBe(90_001);
 		expect(range.start).toBe(1920);
-		expect(range.video?.offset).toBeCloseTo((1920 - 100) / SR);
+		expect(range.clips[0].in).toBeCloseTo((1920 - 100) / SR);
+		expect(range.clips[0].at).toBe(0);
 	});
 
 	it("leaves out muted clips and inactive tracks", () => {
@@ -237,34 +266,26 @@ describe("previewRange", () => {
 				clips: [clip({ muted: true, video: 38 }), clip({ start: SR, video: 38 })],
 			}),
 		];
-		expect(previewRange(session({ tracks }), MOVIE, timing).startFrame).toBe(90_025);
+		const range = previewRange(session({ tracks }), MOVIE, timing);
+		expect(range.startFrame).toBe(90_025);
+		expect(range.clips).toHaveLength(1);
 	});
 
-	it("refuses several clips, the bundled ffmpeg can't put them together", () => {
-		const video = track({
-			kind: "video",
-			name: "Picture",
-			clips: [clip({ video: 38 }), clip({ start: 20 * SR, video: 38 })],
-		});
-		expect(() => previewRange(session({ tracks: [video] }), MOVIE, timing)).toThrow(
-			/“Picture” has 2 clips/,
-		);
-	});
-
-	it("is the whole session without a picture", () => {
-		const range = previewRange(session(), { videos: [] }, timing);
-		expect(range).toEqual({
+	it("is the whole session on black without video", () => {
+		expect(previewRange(session(), { videos: [] }, timing)).toEqual({
 			startFrame: 90_000,
 			endFrame: 91_500,
 			start: 0,
 			end: 60 * SR,
-			video: null,
+			width: 1920,
+			height: 1080,
+			clips: [],
 		});
 	});
 });
 
 describe("previewArgs", () => {
-	it("cuts the movie, takes the mix and encodes in the session rate", () => {
+	it("puts the picture together with the mix, in the session rate and timecode", () => {
 		const timing = timingOf(session({ frame_rate: "29.97" }), 172_972_800);
 		const args = previewArgs(
 			{
@@ -272,7 +293,9 @@ describe("previewArgs", () => {
 				endFrame: 108_300,
 				start: 0,
 				end: 0,
-				video: { path: "/m.mov", offset: 1.5, width: 1920, height: 1080 },
+				width: 1920,
+				height: 1080,
+				clips: [{ path: "/m.mov", in: 1.5, at: 0, duration: 10 }],
 			},
 			timing,
 			"/mix.wav",
@@ -281,10 +304,10 @@ describe("previewArgs", () => {
 		);
 		const after = (flag: string) => args[args.indexOf(flag) + 1];
 		expect(args.slice(0, 2)).toEqual(["-v", "error"]);
-		expect(after("-ss")).toBe("1.500000");
-		expect(args.filter((a, i) => args[i - 1] === "-i")).toEqual(["/m.mov", "/mix.wav"]);
-		expect(after("-vf")).toMatch(/^fps=30000\/1001,/);
-		expect(Number(after("-t"))).toBeCloseTo(300 / (30000 / 1001), 5);
+		expect(args.filter((_, i) => args[i - 1] === "-i")).toEqual(["/m.mov", "/mix.wav"]);
+		expect(after("-filter_complex")).toMatch(/^color=c=black:s=1920x1080:r=30000\/1001:/);
+		// the output's length, after the clip's
+		expect(Number(args[args.lastIndexOf("-t") + 1])).toBeCloseTo(300 / (30000 / 1001), 5);
 		expect(after("-timecode")).toBe("01:00:00:00");
 		expect(args.at(-1)).toBe("/out.mp4");
 	});
