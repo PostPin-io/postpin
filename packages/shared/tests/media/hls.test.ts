@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
 	checkHlsSize,
+	displayAspect,
 	displaySize,
 	hlsArgs,
 	hlsDuration,
+	h264Level,
 	isProxyRendition,
+	orientBox,
+	renditionQuality,
 	parseHlsPlaylist,
 	PROXY_RENDITIONS,
 	proxyCodecs,
@@ -46,13 +50,33 @@ describe("selectRenditions", () => {
 		["4:3 1440x1080", 1440, 1080, [1080, 720, 480]],
 		["720p", 1280, 720, [720, 480]],
 		["between 720p and 480p", 1000, 562, [480]],
-		// fitting 1080x1920 into the 2160p box would upscale it to 1215x2160
+		// portrait boxes: the 2160x3840 one would upscale it
 		["portrait 1080x1920", 1080, 1920, [1080, 720, 480]],
-		// fitting 720x1280 into the 1080p box gives 608x1080, still smaller than the source
-		["portrait 720x1280", 720, 1280, [1080, 720, 480]],
+		["portrait 720x1280", 720, 1280, [720, 480]],
 		["portrait 360x640", 360, 640, [480]],
-	])("%s", (_name, width, height, heights) => {
-		expect(selectRenditions({ width, height }).map((r) => r.height)).toEqual(heights);
+	])("%s", (_name, width, height, qualities) => {
+		expect(selectRenditions({ width, height }).map(renditionQuality)).toEqual(qualities);
+	});
+
+	it("turns the boxes for portrait sources", () => {
+		expect(selectRenditions({ width: 1080, height: 1920 })[0]).toEqual({
+			...r1080,
+			width: 1080,
+			height: 1920,
+		});
+	});
+
+	it("keeps the landscape boxes without orient, as plugins from before encode them", () => {
+		// 1080x1920 into 1920x1080 is 608x1080; 3840x2160 would upscale it
+		expect(selectRenditions({ width: 1080, height: 1920 }, undefined, { orient: false })).toEqual([
+			r1080,
+			r720,
+			r480,
+		]);
+	});
+
+	it("keeps square sources in the landscape boxes", () => {
+		expect(selectRenditions({ width: 1080, height: 1080 })[0]).toEqual(r1080);
 	});
 
 	it("a source smaller than every rendition gets the smallest one", () => {
@@ -83,6 +107,44 @@ describe("isProxyRendition", () => {
 		expect(PROXY_RENDITIONS.every(isProxyRendition)).toBe(true);
 		expect(isProxyRendition({ ...r720, bitRate: r720.bitRate + 1 })).toBe(false);
 		expect(isProxyRendition({ width: 2560, height: 1440, bitRate: 12_000_000 })).toBe(false);
+	});
+
+	it("accepts them turned to portrait", () => {
+		expect(isProxyRendition({ ...r1080, width: 1080, height: 1920 })).toBe(true);
+		expect(isProxyRendition({ width: 1080, height: 1920, bitRate: r720.bitRate })).toBe(false);
+	});
+});
+
+describe("orientBox", () => {
+	it("turns landscape boxes for portrait pictures only", () => {
+		expect(orientBox({ width: 320, height: 180 }, { width: 9, height: 16 })).toEqual({
+			width: 180,
+			height: 320,
+		});
+		expect(orientBox({ width: 320, height: 180 }, { width: 16, height: 9 })).toEqual({
+			width: 320,
+			height: 180,
+		});
+		expect(orientBox({ width: 320, height: 180 }, { width: 1, height: 1 })).toEqual({
+			width: 320,
+			height: 180,
+		});
+	});
+});
+
+describe("renditionQuality", () => {
+	it("is the short side", () => {
+		expect(renditionQuality({ width: 1920, height: 1080 })).toBe(1080);
+		expect(renditionQuality({ width: 1080, height: 1920 })).toBe(1080);
+		expect(renditionQuality({ width: 0, height: 720 })).toBe(720);
+	});
+});
+
+describe("h264Level", () => {
+	it("gives portrait boxes the level of their landscape ones", () => {
+		for (const r of PROXY_RENDITIONS) {
+			expect(h264Level({ width: r.height, height: r.width })).toBe(h264Level(r));
+		}
 	});
 });
 
@@ -241,5 +303,18 @@ describe("checkHlsSize / hlsDuration", () => {
 
 	it("sums the segment durations", () => {
 		expect(hlsDuration(hls)).toBe(3.5);
+	});
+});
+
+describe("displayAspect", () => {
+	it("is width / height as displayed", () => {
+		expect(displayAspect({ width: 1080, height: 1920 })).toBeCloseTo(9 / 16);
+		expect(displayAspect({ width: 1920, height: 1080, rotation: -90 })).toBeCloseTo(9 / 16);
+		expect(displayAspect({ width: 1920, height: 1080, rotation: 180 })).toBeCloseTo(16 / 9);
+	});
+
+	it("is null before the probe knows the size", () => {
+		expect(displayAspect({ width: null, height: null })).toBeNull();
+		expect(displayAspect({ width: 1920, height: 0 })).toBeNull();
 	});
 });

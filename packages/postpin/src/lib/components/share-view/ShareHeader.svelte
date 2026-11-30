@@ -1,19 +1,23 @@
 <script lang="ts">
 	import StickyNote from "@lucide/svelte/icons/sticky-note";
 	import Logo from "#lib/components/layout/Logo.svelte";
+	import type { Snippet } from "svelte";
 
 	interface Props {
 		exportName: string;
 		guestName: string | null;
 		hasNote: boolean;
 		noteVisible?: boolean;
+		/** Shown before the note button, e.g. the layout toggle */
+		actions?: Snippet;
 	}
-	let { exportName, guestName, hasNote, noteVisible = $bindable(false) }: Props = $props();
+	let { exportName, guestName, hasNote, noteVisible = $bindable(false), actions }: Props = $props();
 </script>
 
 <header class="navbar min-h-12 gap-3 border-b border-base-300 bg-base-100 px-3">
 	<Logo class="size-6 shrink-0" />
 	<h1 class="min-w-0 flex-1 truncate font-semibold">{exportName}</h1>
+	{#if actions}{@render actions()}{/if}
 	{#if hasNote}
 		<button
 			class="btn btn-ghost btn-sm"

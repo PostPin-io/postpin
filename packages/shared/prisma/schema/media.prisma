@@ -43,6 +43,9 @@ model MediaFile {
   videoCodec String?
   width      Int?
   height     Int?
+  /// Originals: degrees from the display matrix (phone videos), see displaySize(); 0 without one.
+  /// null: probed before the rotation was stored, the reorient job reads it
+  rotation   Int?
   frameRate  Float?
   /// RFC 6381, e.g. "avc1.64002a,mp4a.40.2"
   codecs     String?

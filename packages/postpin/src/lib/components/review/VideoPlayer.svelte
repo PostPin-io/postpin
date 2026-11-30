@@ -13,6 +13,7 @@
 	import { untrack, type Snippet } from "svelte";
 	import LoadingAnimation from "#lib/components/layout/LoadingAnimation.svelte";
 	import { isBuffered, once } from "./video-seek.ts";
+	import { renditionQuality } from "@postpin-io/shared/media/hls";
 	import type { HlsJsVideoElement } from "@videojs/html/media/hlsjs-video";
 	import type { FrameTiming } from "@postpin-io/shared/logic/timecode";
 
@@ -95,9 +96,13 @@
 
 	function updateQualities() {
 		const renditions = media?.videoRenditions;
+		// named by the short side, so a portrait 1080x1920 rendition is 1080p too
 		const heights: number[] = [];
 		for (let i = 0; i < (renditions?.length ?? 0); i++) {
-			const height = renditions![i]!.height;
+			const height = renditionQuality({
+				width: renditions![i]!.width ?? 0,
+				height: renditions![i]!.height ?? 0,
+			});
 			if (height && !heights.includes(height)) heights.push(height);
 		}
 		qualities = heights.sort((a, b) => b - a);
@@ -292,7 +297,12 @@
 		let index = -1; // -1 lets hls.js choose
 		if (selected !== "auto") {
 			for (let i = 0; i < renditions.length; i++) {
-				if (renditions[i]!.height === selected) index = i;
+				const rendition = renditions[i]!;
+				const height = renditionQuality({
+					width: rendition.width ?? 0,
+					height: rendition.height ?? 0,
+				});
+				if (height === selected) index = i;
 			}
 		}
 		if (renditions.selectedIndex !== index) renditions.selectedIndex = index;

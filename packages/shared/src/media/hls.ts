@@ -30,10 +30,11 @@ export const PROXY_VIDEO_CODEC = "h264";
 
 /**
  * H.264 level of a rendition: 4.2 covers up to 1080p60, larger boxes need 5.2 (up to 2160p60).
- * Fixed per box rather than per source, so the codecs string is known before encoding.
+ * Fixed per box rather than per source, so the codecs string is known before encoding. By area,
+ * so a portrait box (1080x1920) gets the same level as its landscape one.
  */
 export function h264Level({ width, height }: { width: number; height: number }) {
-	return width > 2048 || height > 1088 ? "5.2" : "4.2";
+	return width * height > 1920 * 1088 ? "5.2" : "4.2";
 }
 
 // Fixed by the encoder settings in hlsArgs(): H.264 High (avc1.64), AAC-LC
@@ -63,13 +64,32 @@ export function proxyTranscodeMessage(mediaId: string): TranscodeMessage {
 	};
 }
 
+/** A proxy rendition, in its landscape box or turned to portrait (for vertical video) */
 export function isProxyRendition(candidate: Rendition) {
 	return PROXY_RENDITIONS.some(
 		(r) =>
-			r.width === candidate.width &&
-			r.height === candidate.height &&
-			r.bitRate === candidate.bitRate,
+			r.bitRate === candidate.bitRate &&
+			((r.width === candidate.width && r.height === candidate.height) ||
+				(r.width === candidate.height && r.height === candidate.width)),
 	);
+}
+
+/**
+ * A landscape box turned to portrait for a portrait picture, which then fills it instead of
+ * shrinking to its height: 1080x1920 gets the 1080x1920 box, not 608x1080 in 1920x1080
+ */
+export function orientBox<B extends { width: number; height: number }>(
+	box: B,
+	picture: { width: number; height: number },
+): B {
+	return picture.height > picture.width && box.width > box.height
+		? { ...box, width: box.height, height: box.width }
+		: box;
+}
+
+/** Quality name of a rendition, e.g. 1080 for 1920x1080 and 1080x1920: its short side */
+export function renditionQuality({ width, height }: { width: number; height: number }) {
+	return width > 0 ? Math.min(width, height) : height;
 }
 
 /**
@@ -83,13 +103,30 @@ export function displaySize(video: { width: number; height: number; rotation?: n
 }
 
 /**
+ * Width / height of the picture as the player shows it, null until the probe knows the size
+ */
+export function displayAspect(video: {
+	width: number | null;
+	height: number | null;
+	rotation?: number | null;
+}) {
+	if (!video.width || !video.height) return null;
+	const size = displaySize({ width: video.width, height: video.height, rotation: video.rotation });
+	return size.width / size.height;
+}
+
+/**
  * The renditions worth encoding for a source of this display size: those that don't upscale it.
  * A source smaller than every rendition still gets the smallest one, encoded at its own size.
+ * Portrait sources get the boxes turned (orientBox), unless `orient` is off: plugins from before
+ * that encode them into the landscape boxes, which stay valid.
  */
 export function selectRenditions<R extends Rendition = Rendition>(
 	source: { width: number; height: number },
-	renditions: readonly R[] = PROXY_RENDITIONS as readonly R[],
+	given: readonly R[] = PROXY_RENDITIONS as readonly R[],
+	{ orient = true }: { orient?: boolean } = {},
 ): R[] {
+	const renditions = orient ? given.map((r) => orientBox(r, source)) : given;
 	const fitting = renditions.filter(
 		(r) => Math.min(r.width / source.width, r.height / source.height) <= 1,
 	);

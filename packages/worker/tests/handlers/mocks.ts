@@ -8,10 +8,11 @@ export const prisma = {
 	// array form only, like the handlers use it
 	$transaction: vi.fn(),
 	$disconnect: vi.fn(),
-	media: { update: vi.fn(), updateMany: vi.fn() },
+	media: { update: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
 	mediaFile: {
 		findUniqueOrThrow: vi.fn(),
 		findFirstOrThrow: vi.fn(),
+		findFirst: vi.fn(),
 		findMany: vi.fn(),
 		deleteMany: vi.fn(),
 		upsert: vi.fn(),

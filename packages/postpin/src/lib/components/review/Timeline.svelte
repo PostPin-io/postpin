@@ -433,6 +433,12 @@
 		if (preview && thumbnailReady && hover) preview.time = hover.time;
 	});
 
+	// 160x90, or 90x160 for vertical video: centered over the pointer, 8px above the ruler
+	const previewSize = $derived({
+		width: seekThumbnails?.[0]?.width ?? 160,
+		height: seekThumbnails?.[0]?.height ?? 90,
+	});
+
 	function showPreview(event: PointerEvent & { currentTarget: HTMLElement }) {
 		if (!seekThumbnails || seekThumbnails.length === 0) return;
 		const frame = clampFrame(frameAtClientX(event.clientX));
@@ -717,7 +723,7 @@
 		with a reactive style attribute would overwrite those, so only this wrapper is positioned. -->
 		<div
 			class="pointer-events-none fixed z-50"
-			style="left: {hover.x - 80}px; top: {hover.y - 98}px"
+			style="left: {hover.x - previewSize.width / 2}px; top: {hover.y - previewSize.height - 8}px"
 		>
 			<media-thumbnail bind:this={preview} class="rounded-sm shadow-lg"></media-thumbnail>
 		</div>

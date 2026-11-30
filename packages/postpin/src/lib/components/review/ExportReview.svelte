@@ -35,6 +35,7 @@
 	import { pointersVisibleAt } from "@postpin-io/shared/logic/pointers";
 	import { markerFilter } from "#lib/components/review/markers/marker-filter.svelte.ts";
 	import VideoMenuBar from "#lib/components/review/VideoMenuBar.svelte";
+	import LayoutToggle from "#lib/components/review/LayoutToggle.svelte";
 	import VideoPlayer, { HLS, type VideoSource } from "#lib/components/review/VideoPlayer.svelte";
 	import { Pane, Splitpanes } from "svelte-splitpanes";
 
@@ -46,13 +47,22 @@
 	import type { InOut } from "#lib/components/review/timeline-view.ts";
 	import {
 		defaultLayout,
+		defaultTallLayout,
 		normalizeSizes,
+		parseLayoutPreferences,
 		parsePaneLayout,
+		parseTallPaneLayout,
 		parsePlayheads,
 		parseQuality,
 		parseTimelineMode,
 		seekThumbnailTiles,
+		reviewLayout,
+		tallVideoPercent,
+		type LayoutPreferences,
 		type PaneLayout,
+		type ReviewLayout,
+		type TallPaneLayout,
+		withLayout,
 		withPlayhead,
 	} from "#lib/components/review/export-view.ts";
 
@@ -171,6 +181,55 @@
 		}
 	}
 
+	// ─── Tall layout (vertical video): the picture on the left, markers and timeline beside it ───
+	const TALL_STORAGE_KEY = "postpin:export-panes:tall";
+	const LAYOUT_PREFERENCES_KEY = "postpin:review-layout";
+
+	function loadTallLayout(): TallPaneLayout {
+		if (share || typeof localStorage === "undefined") return defaultTallLayout();
+		try {
+			return parseTallPaneLayout(localStorage.getItem(TALL_STORAGE_KEY));
+		} catch {
+			return defaultTallLayout();
+		}
+	}
+	let tallLayout = $state<TallPaneLayout>(loadTallLayout());
+
+	function saveTallLayout(key: keyof TallPaneLayout, event: CustomEvent<{ size: number }[]>) {
+		if (share) return;
+		// Panes that fill their column alone, or the collapsed timeline, aren't sizes worth keeping
+		if (key === "main" && !tallSideVisible) return;
+		if (key === "side" && (timelineMode !== "full" || !isMarkerVisible || !timelinePaneVisible))
+			return;
+		tallLayout[key] = normalizeSizes(event.detail.map((pane) => pane.size));
+		try {
+			localStorage.setItem(TALL_STORAGE_KEY, JSON.stringify(tallLayout));
+		} catch (error) {
+			console.error("Failed to save panel layout:", error);
+		}
+	}
+
+	function loadLayoutPreferences(): LayoutPreferences {
+		if (share || typeof localStorage === "undefined") return {};
+		try {
+			return parseLayoutPreferences(localStorage.getItem(LAYOUT_PREFERENCES_KEY));
+		} catch {
+			return {};
+		}
+	}
+	let layoutPreferences = $state<LayoutPreferences>(loadLayoutPreferences());
+
+	function setReviewLayout(next: ReviewLayout) {
+		layoutPreferences = withLayout(layoutPreferences, pictureAspect, next);
+		// Guests switch for this visit only, like their pane sizes
+		if (share) return;
+		try {
+			localStorage.setItem(LAYOUT_PREFERENCES_KEY, JSON.stringify(layoutPreferences));
+		} catch {
+			// private mode or blocked storage: the choice just isn't remembered
+		}
+	}
+
 	const isMarkerVisible = $derived(share?.markerPanelVisible ?? true);
 	// Hidden while following: seeking there would only be undone by the presenter's playhead
 	const isTimelineVisible = $derived((share?.timelinePanelVisible ?? true) && !following);
@@ -242,6 +301,12 @@
 		selectedMarkers.filter((m) => pointersVisibleAt(m, currentFrame)),
 	);
 	let videoSize = $state<{ width: number; height: number }>();
+	// The probed size decides before anything plays; older uploads without it wait for the player
+	const pictureAspect = $derived(
+		media?.aspect ?? (videoSize?.height ? videoSize.width / videoSize.height : null),
+	);
+	const currentLayout = $derived(reviewLayout(pictureAspect, layoutPreferences));
+
 	// Drawing ends when its marker can't be drawn on any more: deselected, playhead elsewhere, playing
 	$effect(() => {
 		const id = pointerSession.drawingMarkerId;
@@ -473,6 +538,10 @@
 		!share && screening.session?.exportId === exportId ? screening.session : null,
 	);
 	let screeningQr = $state(false);
+	// Desktop only, and not while presenting from here: the remote has no layouts
+	const layoutSwitchable = $derived(!isMobile.current && !session);
+	const toggleLayout = () => setReviewLayout(currentLayout === "tall" ? "wide" : "tall");
+
 	// The screening belongs to this view. A reload keeps it: the window plays on and the view
 	// finds it again. Leaving the view or switching the export ends it, after asking.
 	$effect(() => {
@@ -570,11 +639,18 @@
 		handleReviewShortcut(event, {
 			timeline,
 			player,
+			// Like the play button: in the shot grid there's no player, so play goes back to the video
 			togglePlayback: () => {
+				if (viewMode === "shot-grid") {
+					viewMode = "timeline";
+					videoPaused = false;
+					return;
+				}
 				videoPaused = !videoPaused;
 				if (videoPaused) videoPlaybackRate = 1;
 			},
 			showShortcuts: () => shortcutsModal?.open(),
+			toggleLayout: layoutSwitchable ? toggleLayout : undefined,
 		});
 	}
 
@@ -652,11 +728,41 @@
 	});
 	const timelinePaneVisible = $derived(isTimelineVisible && timelineMode !== "hidden");
 	let timelineCollapsedHeight = $state(0);
+	// Height of the column the timeline shares: under the video (wide) or under the markers (tall)
 	let leftPanesHeight = $state(0);
+	// The tall layout's side column: without markers and timeline the video takes the whole width
+	const tallSideVisible = $derived(isMarkerVisible || timelinePaneVisible);
+	let tallAreaWidth = $state(0);
+	let tallAreaHeight = $state(0);
+	// Below the picture: the menu bar, about two button rows, unless it sits in the side column
+	const MENU_BAR_HEIGHT = 48;
+	const tallVideoSize = $derived(
+		tallLayout.main?.[0] ??
+			tallVideoPercent(
+				pictureAspect,
+				{ width: tallAreaWidth, height: tallAreaHeight },
+				tallSideVisible ? 0 : MENU_BAR_HEIGHT,
+			),
+	);
 	// The compact timeline gets exactly the space it needs, in percent of the pane column
+	// The tall layout's menu bar sits on top of the timeline, in the same pane
+	const sideMenuBarShown = $derived(
+		currentLayout === "tall" &&
+			tallSideVisible &&
+			!!media &&
+			!!snapshot &&
+			!following &&
+			!cssFullscreen,
+	);
+	let sideMenuBarHeight = $state(0);
 	const collapsedPercent = $derived(
 		timelineMode === "compact" && leftPanesHeight > 0 && timelineCollapsedHeight > 0
-			? Math.min((timelineCollapsedHeight / leftPanesHeight) * 100, 85)
+			? Math.min(
+					((timelineCollapsedHeight + (sideMenuBarShown ? sideMenuBarHeight : 0)) /
+						leftPanesHeight) *
+						100,
+					85,
+				)
 			: undefined,
 	);
 	let player = $state<VideoPlayer>();
@@ -687,88 +793,93 @@
 {/if}
 
 <!-- The three areas of the review, rendered by the desktop split panes and the phone layout -->
-{#snippet videoArea(compact = false)}
+<!-- Under the video, or above the timeline in the tall layout -->
+{#snippet menuBar()}
+	<VideoMenuBar
+		{markers}
+		timing={snapshot!}
+		durationFrames={snapshot!.durationFrameCount}
+		bind:currentTime={videoPosition}
+		bind:paused={videoPaused}
+		bind:playbackRate={videoPlaybackRate}
+		bind:quality={videoQuality}
+		bind:viewMode
+		bind:timelineMode
+		timelineControls={showTimeline}
+		timelineHidden={timelineMode === "hidden"}
+		mobile={isMobile.current}
+		mobileLandscape={isPhoneLandscape.current}
+		qualities={session ? session.qualities : videoQualities}
+		muted={videoMuted}
+		playerAvailable={viewMode === "timeline" && (!!player || !!session)}
+		fullscreen={videoFullscreen || cssFullscreen}
+		fullscreenActive={videoFullscreen}
+		onToggleMute={() => (session ? (videoMuted = !videoMuted) : player?.toggleMute())}
+		onFullscreen={session ? undefined : toggleFullscreen}
+		onCreateMarker={isMarkerVisible ? () => void markerPanel?.createMarkerAtPlayhead() : undefined}
+		markerColor={newMarkerColor}
+		status={jobStatus}
+	/>
+{/snippet}
+{#snippet jobStatus()}
+	{#if media}
+		{#if processingJobsQuery?.current?.length}
+			<ProcessingJobs jobs={processingJobsQuery.current} variant="compact" />
+		{/if}
+		{#if isWebUpload(snapshot) && !share}
+			<EstimatedCuts
+				{exportId}
+				cutLevel={snapshot.metadata.cutLevel}
+				detected={!!media.hasSceneScores}
+				canChange={!!exp?.canChangeCuts && media.status === "COMPLETED"}
+				cutsFrom={snapshot.metadata.cutsFrom ?? null}
+				trackCount={snapshot.tracks.length}
+				clipCount={snapshot.tracks
+					.filter((t) => t.type === "video")
+					.reduce((n, t) => n + t.clips.length, 0)}
+				cutListError={exp?.cutList?.error ?? null}
+				canImportMarkers={!!exp?.canImportMarkers && media.status === "COMPLETED"}
+				frameRate={snapshot.frameRate}
+				importedMarkers={exp?.importedMarkers ?? null}
+				onchanged={async () => {
+					// brings the new generation; polling runs until it is published
+					await exportQuery.refresh();
+				}}
+			/>
+		{:else if snapshot && !share && exp?.canImportMarkers}
+			<MarkerImport
+				{exportId}
+				frameRate={snapshot.frameRate}
+				importedMarkers={exp?.importedMarkers ?? null}
+				onchanged={async () => {
+					await exportQuery.refresh();
+				}}
+			/>
+		{/if}
+	{/if}
+{/snippet}
+
+{#snippet videoArea(compact = false, withMenuBar = true)}
 	<div class="flex min-h-0 flex-col {compact ? '' : 'h-full'}">
 		{#if !media}
 			<p>Nothing uploaded yet.</p>
 		{:else}
-			{#snippet menuBar()}
-				<VideoMenuBar
-					{markers}
-					timing={snapshot!}
-					durationFrames={snapshot!.durationFrameCount}
-					bind:currentTime={videoPosition}
-					bind:paused={videoPaused}
-					bind:playbackRate={videoPlaybackRate}
-					bind:quality={videoQuality}
-					bind:viewMode
-					bind:timelineMode
-					timelineControls={showTimeline}
-					timelineHidden={timelineMode === "hidden"}
-					mobile={isMobile.current}
-					mobileLandscape={isPhoneLandscape.current}
-					qualities={session ? session.qualities : videoQualities}
-					muted={videoMuted}
-					playerAvailable={viewMode === "timeline" && (!!player || !!session)}
-					fullscreen={videoFullscreen || cssFullscreen}
-					fullscreenActive={videoFullscreen}
-					onToggleMute={() => (session ? (videoMuted = !videoMuted) : player?.toggleMute())}
-					onFullscreen={session ? undefined : toggleFullscreen}
-					onCreateMarker={isMarkerVisible
-						? () => void markerPanel?.createMarkerAtPlayhead()
-						: undefined}
-					markerColor={newMarkerColor}
-					status={jobStatus}
-				/>
-			{/snippet}
-			{#snippet jobStatus()}
-				{#if processingJobsQuery?.current?.length}
-					<ProcessingJobs jobs={processingJobsQuery.current} variant="compact" />
-				{/if}
-				{#if isWebUpload(snapshot) && !share}
-					<EstimatedCuts
-						{exportId}
-						cutLevel={snapshot.metadata.cutLevel}
-						detected={!!media.hasSceneScores}
-						canChange={!!exp?.canChangeCuts && media.status === "COMPLETED"}
-						cutsFrom={snapshot.metadata.cutsFrom ?? null}
-						trackCount={snapshot.tracks.length}
-						clipCount={snapshot.tracks
-							.filter((t) => t.type === "video")
-							.reduce((n, t) => n + t.clips.length, 0)}
-						cutListError={exp?.cutList?.error ?? null}
-						canImportMarkers={!!exp?.canImportMarkers && media.status === "COMPLETED"}
-						frameRate={snapshot.frameRate}
-						importedMarkers={exp?.importedMarkers ?? null}
-						onchanged={async () => {
-							// brings the new generation; polling runs until it is published
-							await exportQuery.refresh();
-						}}
-					/>
-				{:else if snapshot && !share && exp?.canImportMarkers}
-					<MarkerImport
-						{exportId}
-						frameRate={snapshot.frameRate}
-						importedMarkers={exp?.importedMarkers ?? null}
-						onchanged={async () => {
-							await exportQuery.refresh();
-						}}
-					/>
-				{/if}
-			{/snippet}
 			{#snippet overlay()}
 				<PointerOverlay markers={pointerMarkers} scope={{ exportId, shareToken }} {videoSize} />
 				{#if share?.note && noteVisible}
 					<NoteOverlay note={share.note} onclose={() => (noteVisible = false)} />
 				{/if}
 			{/snippet}
+			<!-- Phones: the picture's own shape, so vertical video isn't a sliver in a 16:9 box. At most
+			60% of the screen high, the markers below stay in reach; the player pillarboxes the rest -->
 			<div
 				class={compact
-					? // Following: no picture to keep at 16:9, the live panel takes the room it needs
+					? // Following: no picture to keep in shape, the live panel takes the room it needs
 						following
 						? "w-full"
-						: "aspect-video w-full overflow-hidden"
+						: "max-h-[60dvh] w-full overflow-hidden"
 					: "min-h-0 flex-1 overflow-hidden"}
+				style:aspect-ratio={compact && !following ? (pictureAspect ?? 16 / 9) : undefined}
 			>
 				{#if following && snapshot}
 					<ScreeningFollowView
@@ -797,6 +908,9 @@
 						largeThumbnailUrls={largeShotUrls}
 						thumbnailWidth={shotThumbnails?.current?.width}
 						largeThumbnailWidth={shotThumbnails?.current?.large?.width}
+						thumbnailAspect={shotThumbnails?.current?.height
+							? shotThumbnails.current.width / shotThumbnails.current.height
+							: undefined}
 						{currentFrame}
 						{barcode}
 						onSeek={seekToFrame}
@@ -835,7 +949,7 @@
 				{/if}
 			</div>
 			<!-- Following: no controls, the presenter has them -->
-			{#if snapshot && !cssFullscreen && !following}
+			{#if withMenuBar && snapshot && !cssFullscreen && !following}
 				{@render menuBar()}
 			{/if}
 		{/if}
@@ -861,12 +975,13 @@
 	{/if}
 {/snippet}
 
-{#snippet markerArea()}
+{#snippet markerArea(columns = false)}
 	<MarkerPanel
 		bind:this={markerPanel}
 		bind:selectedMarkerIds
 		{exportId}
 		mobile={isMobile.current}
+		{columns}
 		{currentFrame}
 		{inOut}
 		onrangeused={() => (inOut = { in: null, out: null })}
@@ -880,12 +995,19 @@
 	/>
 {/snippet}
 
+{#snippet layoutToggle()}
+	{#if layoutSwitchable && hasExport}
+		<LayoutToggle layout={currentLayout} onchange={setReviewLayout} />
+	{/if}
+{/snippet}
+
 {#snippet shareHeader(share: ShareContext)}
 	<ShareHeader
 		exportName={share.exportName}
 		guestName={share.guestName}
 		hasNote={!!share.note}
 		bind:noteVisible
+		actions={layoutToggle}
 	/>
 {/snippet}
 
@@ -923,6 +1045,7 @@
 		{:else}
 			<Header onshowshortcuts={() => shortcutsModal?.open()}>
 				{#snippet actions()}
+					{@render layoutToggle()}
 					{#if projectId && timelineId}
 						<ScreeningButton
 							ids={{ projectId, timelineId, exportId }}
@@ -942,6 +1065,82 @@
 					<div class="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-base-300">
 						{@render markerArea()}
 					</div>
+				{/if}
+			</div>
+		{:else if currentLayout === "tall"}
+			<!-- Vertical video: the picture takes the full height on the left; markers (list and
+			editor side by side) and the timeline share the column beside it -->
+			<div
+				class="flex min-h-0 flex-1"
+				bind:clientWidth={tallAreaWidth}
+				bind:clientHeight={tallAreaHeight}
+			>
+				<Splitpanes
+					theme="daisy-theme"
+					class="min-h-0 flex-1"
+					on:resized={(event) => saveTallLayout("main", event)}
+				>
+					<Pane
+						size={tallSideVisible ? tallVideoSize : 100}
+						minSize={tallSideVisible ? 15 : 100}
+						maxSize={tallSideVisible ? 70 : 100}
+						class="overflow-hidden"
+					>
+						<!-- With a side column the menu bar goes there, above the timeline -->
+						{@render videoArea(false, !tallSideVisible)}
+					</Pane>
+					{#if tallSideVisible}
+						<Pane size={100 - tallVideoSize} minSize={30} class="overflow-hidden">
+							<div class="flex h-full flex-col" bind:clientHeight={leftPanesHeight}>
+								<Splitpanes
+									theme="daisy-theme"
+									horizontal
+									class="min-h-0 flex-1"
+									on:resized={(event) => saveTallLayout("side", event)}
+								>
+									{#if isMarkerVisible}
+										<Pane
+											size={!timelinePaneVisible
+												? 100
+												: collapsedPercent !== undefined
+													? 100 - collapsedPercent
+													: tallLayout.side[0]}
+											minSize={timelinePaneVisible ? 20 : 100}
+											class="flex flex-col overflow-hidden"
+										>
+											{@render markerArea(true)}
+										</Pane>
+									{/if}
+									{#if timelinePaneVisible}
+										<Pane
+											size={!isMarkerVisible ? 100 : (collapsedPercent ?? tallLayout.side[1])}
+											minSize={!isMarkerVisible ? 100 : (collapsedPercent ?? 10)}
+											maxSize={!isMarkerVisible ? 100 : (collapsedPercent ?? 80)}
+											class="flex flex-col overflow-hidden"
+										>
+											{#if sideMenuBarShown}
+												<div
+													class="shrink-0 border-b border-base-300"
+													bind:clientHeight={sideMenuBarHeight}
+												>
+													{@render menuBar()}
+												</div>
+											{/if}
+											<div class="min-h-0 flex-1">{@render timelineArea()}</div>
+										</Pane>
+									{/if}
+								</Splitpanes>
+								{#if sideMenuBarShown && !timelinePaneVisible}
+									<!-- No timeline to sit on: at the bottom, under the markers -->
+									{@render menuBar()}
+								{/if}
+							</div>
+						</Pane>
+					{/if}
+				</Splitpanes>
+				{#if isTimelineVisible && timelineMode === "hidden"}
+					<!-- Not shown, but still mounted: the keyboard shortcuts step through cuts and frames with it -->
+					<div class="hidden">{@render timelineArea()}</div>
 				{/if}
 			</div>
 		{:else}

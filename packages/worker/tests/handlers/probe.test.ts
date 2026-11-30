@@ -4,10 +4,14 @@ import { ffmpegLib, prisma, resetMocks, storage } from "./mocks.ts";
 
 vi.mock("../../src/lib/database.ts", async () => (await import("./mocks.ts")).database);
 vi.mock("../../src/lib/storage.ts", async () => (await import("./mocks.ts")).storage);
-vi.mock("../../src/lib/ffmpeg.ts", async (importOriginal) => ({
-	...(await import("./mocks.ts")).ffmpegLib,
-	probedTimecode: (await importOriginal<typeof import("../../src/lib/ffmpeg.ts")>()).probedTimecode,
-}));
+vi.mock("../../src/lib/ffmpeg.ts", async (importOriginal) => {
+	const original = await importOriginal<typeof import("../../src/lib/ffmpeg.ts")>();
+	return {
+		...(await import("./mocks.ts")).ffmpegLib,
+		probedTimecode: original.probedTimecode,
+		probedRotation: original.probedRotation,
+	};
+});
 
 import { probe } from "../../src/handlers/probe.ts";
 import { webUploadSnapshot } from "@postpin-io/shared/logic/web-upload";
@@ -59,6 +63,7 @@ describe("probe", () => {
 						videoCodec: "prores",
 						width: 3840,
 						height: 2160,
+						rotation: 0,
 						frameRate: 25,
 						// the first audio stream wins
 						audioCodec: "pcm_s24le",
@@ -86,10 +91,33 @@ describe("probe", () => {
 			videoCodec: null,
 			width: 100,
 			height: 100,
+			rotation: 0,
 			frameRate: null,
 			audioCodec: null,
 			sampleRate: null,
 			channels: null,
+		});
+	});
+
+	it("stores the rotation of phone videos, so the review knows they're vertical", async () => {
+		ffmpegLib.ffprobe.mockResolvedValue({
+			streams: [
+				{
+					index: 0,
+					codec_type: "video",
+					width: 1920,
+					height: 1080,
+					avg_frame_rate: 30,
+					side_data_list: [{ side_data_type: "Display Matrix", rotation: -90 }],
+				},
+			],
+			format: { format_name: "mov,mp4" },
+		});
+		await probe(job());
+		expect(prisma.media.update.mock.calls[0]![0].data.original.update).toMatchObject({
+			width: 1920,
+			height: 1080,
+			rotation: -90,
 		});
 	});
 

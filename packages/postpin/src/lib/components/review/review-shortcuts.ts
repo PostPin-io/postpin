@@ -15,6 +15,8 @@ export type ReviewShortcutTargets = {
 	togglePlayback(): void;
 	/** Opens the list of all shortcuts */
 	showShortcuts?(): void;
+	/** Switches between video on top and video on the left (desktop) */
+	toggleLayout?(): void;
 };
 
 /**
@@ -23,7 +25,7 @@ export type ReviewShortcutTargets = {
  */
 export function handleReviewShortcut(
 	event: KeyboardEvent,
-	{ timeline, player, togglePlayback, showShortcuts }: ReviewShortcutTargets,
+	{ timeline, player, togglePlayback, showShortcuts, toggleLayout }: ReviewShortcutTargets,
 	{ apple = isApplePlatform() } = {},
 ) {
 	if (event.defaultPrevented || event.altKey) return;
@@ -92,6 +94,12 @@ export function handleReviewShortcut(
 		case "?":
 			if (cmd || event.repeat) return;
 			showShortcuts?.();
+			break;
+		case "l":
+		case "L":
+			// phones have no layouts to switch: leave the key alone there
+			if (cmd || event.repeat || !toggleLayout) return;
+			toggleLayout();
 			break;
 		default:
 			return;

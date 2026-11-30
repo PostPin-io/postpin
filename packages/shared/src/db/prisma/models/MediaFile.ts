@@ -31,6 +31,7 @@ export type MediaFileAvgAggregateOutputType = {
 	bitrate: number | null;
 	width: number | null;
 	height: number | null;
+	rotation: number | null;
 	frameRate: number | null;
 	sampleRate: number | null;
 	channels: number | null;
@@ -42,6 +43,7 @@ export type MediaFileSumAggregateOutputType = {
 	bitrate: number | null;
 	width: number | null;
 	height: number | null;
+	rotation: number | null;
 	frameRate: number | null;
 	sampleRate: number | null;
 	channels: number | null;
@@ -60,6 +62,7 @@ export type MediaFileMinAggregateOutputType = {
 	videoCodec: string | null;
 	width: number | null;
 	height: number | null;
+	rotation: number | null;
 	frameRate: number | null;
 	codecs: string | null;
 	audioCodec: string | null;
@@ -80,6 +83,7 @@ export type MediaFileMaxAggregateOutputType = {
 	videoCodec: string | null;
 	width: number | null;
 	height: number | null;
+	rotation: number | null;
 	frameRate: number | null;
 	codecs: string | null;
 	audioCodec: string | null;
@@ -100,6 +104,7 @@ export type MediaFileCountAggregateOutputType = {
 	videoCodec: number;
 	width: number;
 	height: number;
+	rotation: number;
 	frameRate: number;
 	codecs: number;
 	hls: number;
@@ -115,6 +120,7 @@ export type MediaFileAvgAggregateInputType = {
 	bitrate?: true;
 	width?: true;
 	height?: true;
+	rotation?: true;
 	frameRate?: true;
 	sampleRate?: true;
 	channels?: true;
@@ -126,6 +132,7 @@ export type MediaFileSumAggregateInputType = {
 	bitrate?: true;
 	width?: true;
 	height?: true;
+	rotation?: true;
 	frameRate?: true;
 	sampleRate?: true;
 	channels?: true;
@@ -144,6 +151,7 @@ export type MediaFileMinAggregateInputType = {
 	videoCodec?: true;
 	width?: true;
 	height?: true;
+	rotation?: true;
 	frameRate?: true;
 	codecs?: true;
 	audioCodec?: true;
@@ -164,6 +172,7 @@ export type MediaFileMaxAggregateInputType = {
 	videoCodec?: true;
 	width?: true;
 	height?: true;
+	rotation?: true;
 	frameRate?: true;
 	codecs?: true;
 	audioCodec?: true;
@@ -184,6 +193,7 @@ export type MediaFileCountAggregateInputType = {
 	videoCodec?: true;
 	width?: true;
 	height?: true;
+	rotation?: true;
 	frameRate?: true;
 	codecs?: true;
 	hls?: true;
@@ -294,6 +304,7 @@ export type MediaFileGroupByOutputType = {
 	videoCodec: string | null;
 	width: number | null;
 	height: number | null;
+	rotation: number | null;
 	frameRate: number | null;
 	codecs: string | null;
 	hls: runtime.JsonValue | null;
@@ -335,6 +346,7 @@ export type MediaFileWhereInput = {
 	videoCodec?: Prisma.StringNullableFilter<"MediaFile"> | string | null;
 	width?: Prisma.IntNullableFilter<"MediaFile"> | number | null;
 	height?: Prisma.IntNullableFilter<"MediaFile"> | number | null;
+	rotation?: Prisma.IntNullableFilter<"MediaFile"> | number | null;
 	frameRate?: Prisma.FloatNullableFilter<"MediaFile"> | number | null;
 	codecs?: Prisma.StringNullableFilter<"MediaFile"> | string | null;
 	hls?: Prisma.JsonNullableFilter<"MediaFile">;
@@ -358,6 +370,7 @@ export type MediaFileOrderByWithRelationInput = {
 	videoCodec?: Prisma.SortOrderInput | Prisma.SortOrder;
 	width?: Prisma.SortOrderInput | Prisma.SortOrder;
 	height?: Prisma.SortOrderInput | Prisma.SortOrder;
+	rotation?: Prisma.SortOrderInput | Prisma.SortOrder;
 	frameRate?: Prisma.SortOrderInput | Prisma.SortOrder;
 	codecs?: Prisma.SortOrderInput | Prisma.SortOrder;
 	hls?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -386,6 +399,7 @@ export type MediaFileWhereUniqueInput = Prisma.AtLeast<
 		videoCodec?: Prisma.StringNullableFilter<"MediaFile"> | string | null;
 		width?: Prisma.IntNullableFilter<"MediaFile"> | number | null;
 		height?: Prisma.IntNullableFilter<"MediaFile"> | number | null;
+		rotation?: Prisma.IntNullableFilter<"MediaFile"> | number | null;
 		frameRate?: Prisma.FloatNullableFilter<"MediaFile"> | number | null;
 		codecs?: Prisma.StringNullableFilter<"MediaFile"> | string | null;
 		hls?: Prisma.JsonNullableFilter<"MediaFile">;
@@ -414,6 +428,7 @@ export type MediaFileOrderByWithAggregationInput = {
 	videoCodec?: Prisma.SortOrderInput | Prisma.SortOrder;
 	width?: Prisma.SortOrderInput | Prisma.SortOrder;
 	height?: Prisma.SortOrderInput | Prisma.SortOrder;
+	rotation?: Prisma.SortOrderInput | Prisma.SortOrder;
 	frameRate?: Prisma.SortOrderInput | Prisma.SortOrder;
 	codecs?: Prisma.SortOrderInput | Prisma.SortOrder;
 	hls?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -447,6 +462,7 @@ export type MediaFileScalarWhereWithAggregatesInput = {
 	videoCodec?: Prisma.StringNullableWithAggregatesFilter<"MediaFile"> | string | null;
 	width?: Prisma.IntNullableWithAggregatesFilter<"MediaFile"> | number | null;
 	height?: Prisma.IntNullableWithAggregatesFilter<"MediaFile"> | number | null;
+	rotation?: Prisma.IntNullableWithAggregatesFilter<"MediaFile"> | number | null;
 	frameRate?: Prisma.FloatNullableWithAggregatesFilter<"MediaFile"> | number | null;
 	codecs?: Prisma.StringNullableWithAggregatesFilter<"MediaFile"> | string | null;
 	hls?: Prisma.JsonNullableWithAggregatesFilter<"MediaFile">;
@@ -467,6 +483,7 @@ export type MediaFileCreateInput = {
 	videoCodec?: string | null;
 	width?: number | null;
 	height?: number | null;
+	rotation?: number | null;
 	frameRate?: number | null;
 	codecs?: string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -490,6 +507,7 @@ export type MediaFileUncheckedCreateInput = {
 	videoCodec?: string | null;
 	width?: number | null;
 	height?: number | null;
+	rotation?: number | null;
 	frameRate?: number | null;
 	codecs?: string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -511,6 +529,7 @@ export type MediaFileUpdateInput = {
 	videoCodec?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+	rotation?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	frameRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null;
 	codecs?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -534,6 +553,7 @@ export type MediaFileUncheckedUpdateInput = {
 	videoCodec?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+	rotation?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	frameRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null;
 	codecs?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -556,6 +576,7 @@ export type MediaFileCreateManyInput = {
 	videoCodec?: string | null;
 	width?: number | null;
 	height?: number | null;
+	rotation?: number | null;
 	frameRate?: number | null;
 	codecs?: string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -576,6 +597,7 @@ export type MediaFileUpdateManyMutationInput = {
 	videoCodec?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+	rotation?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	frameRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null;
 	codecs?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -597,6 +619,7 @@ export type MediaFileUncheckedUpdateManyInput = {
 	videoCodec?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+	rotation?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	frameRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null;
 	codecs?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -640,6 +663,7 @@ export type MediaFileCountOrderByAggregateInput = {
 	videoCodec?: Prisma.SortOrder;
 	width?: Prisma.SortOrder;
 	height?: Prisma.SortOrder;
+	rotation?: Prisma.SortOrder;
 	frameRate?: Prisma.SortOrder;
 	codecs?: Prisma.SortOrder;
 	hls?: Prisma.SortOrder;
@@ -654,6 +678,7 @@ export type MediaFileAvgOrderByAggregateInput = {
 	bitrate?: Prisma.SortOrder;
 	width?: Prisma.SortOrder;
 	height?: Prisma.SortOrder;
+	rotation?: Prisma.SortOrder;
 	frameRate?: Prisma.SortOrder;
 	sampleRate?: Prisma.SortOrder;
 	channels?: Prisma.SortOrder;
@@ -672,6 +697,7 @@ export type MediaFileMaxOrderByAggregateInput = {
 	videoCodec?: Prisma.SortOrder;
 	width?: Prisma.SortOrder;
 	height?: Prisma.SortOrder;
+	rotation?: Prisma.SortOrder;
 	frameRate?: Prisma.SortOrder;
 	codecs?: Prisma.SortOrder;
 	audioCodec?: Prisma.SortOrder;
@@ -692,6 +718,7 @@ export type MediaFileMinOrderByAggregateInput = {
 	videoCodec?: Prisma.SortOrder;
 	width?: Prisma.SortOrder;
 	height?: Prisma.SortOrder;
+	rotation?: Prisma.SortOrder;
 	frameRate?: Prisma.SortOrder;
 	codecs?: Prisma.SortOrder;
 	audioCodec?: Prisma.SortOrder;
@@ -705,6 +732,7 @@ export type MediaFileSumOrderByAggregateInput = {
 	bitrate?: Prisma.SortOrder;
 	width?: Prisma.SortOrder;
 	height?: Prisma.SortOrder;
+	rotation?: Prisma.SortOrder;
 	frameRate?: Prisma.SortOrder;
 	sampleRate?: Prisma.SortOrder;
 	channels?: Prisma.SortOrder;
@@ -834,6 +862,7 @@ export type MediaFileCreateWithoutOriginalOfInput = {
 	videoCodec?: string | null;
 	width?: number | null;
 	height?: number | null;
+	rotation?: number | null;
 	frameRate?: number | null;
 	codecs?: string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -856,6 +885,7 @@ export type MediaFileUncheckedCreateWithoutOriginalOfInput = {
 	videoCodec?: string | null;
 	width?: number | null;
 	height?: number | null;
+	rotation?: number | null;
 	frameRate?: number | null;
 	codecs?: string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -884,6 +914,7 @@ export type MediaFileCreateWithoutProxyOfInput = {
 	videoCodec?: string | null;
 	width?: number | null;
 	height?: number | null;
+	rotation?: number | null;
 	frameRate?: number | null;
 	codecs?: string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -905,6 +936,7 @@ export type MediaFileUncheckedCreateWithoutProxyOfInput = {
 	videoCodec?: string | null;
 	width?: number | null;
 	height?: number | null;
+	rotation?: number | null;
 	frameRate?: number | null;
 	codecs?: string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -959,6 +991,7 @@ export type MediaFileUpdateWithoutOriginalOfInput = {
 	videoCodec?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+	rotation?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	frameRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null;
 	codecs?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -981,6 +1014,7 @@ export type MediaFileUncheckedUpdateWithoutOriginalOfInput = {
 	videoCodec?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+	rotation?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	frameRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null;
 	codecs?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1033,6 +1067,7 @@ export type MediaFileScalarWhereInput = {
 	videoCodec?: Prisma.StringNullableFilter<"MediaFile"> | string | null;
 	width?: Prisma.IntNullableFilter<"MediaFile"> | number | null;
 	height?: Prisma.IntNullableFilter<"MediaFile"> | number | null;
+	rotation?: Prisma.IntNullableFilter<"MediaFile"> | number | null;
 	frameRate?: Prisma.FloatNullableFilter<"MediaFile"> | number | null;
 	codecs?: Prisma.StringNullableFilter<"MediaFile"> | string | null;
 	hls?: Prisma.JsonNullableFilter<"MediaFile">;
@@ -1053,6 +1088,7 @@ export type MediaFileCreateManyProxyOfInput = {
 	videoCodec?: string | null;
 	width?: number | null;
 	height?: number | null;
+	rotation?: number | null;
 	frameRate?: number | null;
 	codecs?: string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1073,6 +1109,7 @@ export type MediaFileUpdateWithoutProxyOfInput = {
 	videoCodec?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+	rotation?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	frameRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null;
 	codecs?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1094,6 +1131,7 @@ export type MediaFileUncheckedUpdateWithoutProxyOfInput = {
 	videoCodec?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+	rotation?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	frameRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null;
 	codecs?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1115,6 +1153,7 @@ export type MediaFileUncheckedUpdateManyWithoutProxyOfInput = {
 	videoCodec?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	width?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	height?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
+	rotation?: Prisma.NullableIntFieldUpdateOperationsInput | number | null;
 	frameRate?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null;
 	codecs?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	hls?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1139,6 +1178,7 @@ export type MediaFileSelect<
 		videoCodec?: boolean;
 		width?: boolean;
 		height?: boolean;
+		rotation?: boolean;
 		frameRate?: boolean;
 		codecs?: boolean;
 		hls?: boolean;
@@ -1167,6 +1207,7 @@ export type MediaFileSelectCreateManyAndReturn<
 		videoCodec?: boolean;
 		width?: boolean;
 		height?: boolean;
+		rotation?: boolean;
 		frameRate?: boolean;
 		codecs?: boolean;
 		hls?: boolean;
@@ -1194,6 +1235,7 @@ export type MediaFileSelectUpdateManyAndReturn<
 		videoCodec?: boolean;
 		width?: boolean;
 		height?: boolean;
+		rotation?: boolean;
 		frameRate?: boolean;
 		codecs?: boolean;
 		hls?: boolean;
@@ -1218,6 +1260,7 @@ export type MediaFileSelectScalar = {
 	videoCodec?: boolean;
 	width?: boolean;
 	height?: boolean;
+	rotation?: boolean;
 	frameRate?: boolean;
 	codecs?: boolean;
 	hls?: boolean;
@@ -1241,6 +1284,7 @@ export type MediaFileOmit<
 	| "videoCodec"
 	| "width"
 	| "height"
+	| "rotation"
 	| "frameRate"
 	| "codecs"
 	| "hls"
@@ -1291,6 +1335,10 @@ export type $MediaFilePayload<
 			videoCodec: string | null;
 			width: number | null;
 			height: number | null;
+			/**
+			 * Originals: degrees from the display matrix (phone videos), see displaySize(); null without
+			 */
+			rotation: number | null;
 			frameRate: number | null;
 			/**
 			 * RFC 6381, e.g. "avc1.64002a,mp4a.40.2"
@@ -1907,6 +1955,7 @@ export interface MediaFileFieldRefs {
 	readonly videoCodec: Prisma.FieldRef<"MediaFile", "String">;
 	readonly width: Prisma.FieldRef<"MediaFile", "Int">;
 	readonly height: Prisma.FieldRef<"MediaFile", "Int">;
+	readonly rotation: Prisma.FieldRef<"MediaFile", "Int">;
 	readonly frameRate: Prisma.FieldRef<"MediaFile", "Float">;
 	readonly codecs: Prisma.FieldRef<"MediaFile", "String">;
 	readonly hls: Prisma.FieldRef<"MediaFile", "Json">;

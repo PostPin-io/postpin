@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ExportThumbnail from "#lib/components/exports/ExportThumbnail.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import { onMount } from "svelte";
 	import { getProjects } from "./project.remote.ts";
@@ -410,11 +411,10 @@
 												class="group relative block size-full"
 												aria-label="Open {project.name}"
 											>
-												<img
+												<ExportThumbnail
 													src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 													alt="Thumbnail of {project.name}"
-													loading="lazy"
-													class="size-full object-cover transition duration-300 group-hover:scale-105"
+													aspect={latest.media.aspect}
 												/>
 											</a>
 										{:else}
@@ -474,11 +474,10 @@
 						<figure class="group relative aspect-video overflow-hidden bg-base-300">
 							{#if latest?.media}
 								<a href={projectHref} class="block size-full" aria-label="Open {project.name}">
-									<img
+									<ExportThumbnail
 										src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 										alt="Thumbnail of {project.name}"
-										loading="lazy"
-										class="size-full object-cover transition duration-300 group-hover:scale-105"
+										aspect={latest.media.aspect}
 									/>
 								</a>
 							{:else}

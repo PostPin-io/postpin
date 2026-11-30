@@ -9,7 +9,10 @@ import { ffmpeg } from "../lib/ffmpeg.ts";
 import { splitJPEGs } from "../lib/image.ts";
 import { s3Client } from "../lib/storage.ts";
 import { env } from "../lib/env.ts";
+import { orientBox } from "@postpin-io/shared/media/hls";
+import { displayedPicture } from "../lib/picture.ts";
 
+/** The tiles' long side: 160x90 for 16:9, 90x160 for 9:16 */
 const TILE_WIDTH = 160;
 const COLUMNS = 10;
 const ROWS = 10;
@@ -28,8 +31,27 @@ export async function seekSprites(job: TypedJob<typeof Queues.light, "seekSprite
 			});
 	const hls = v.parse(hlsInfo, proxy.hls);
 
-	// width/height are the rendition's 16:9 box; tiles keep that shape and letterbox other aspect ratios
-	const tileHeight = Math.round((TILE_WIDTH * proxy.height!) / proxy.width! / 2) * 2;
+	// width/height are the rendition's 16:9 box; tiles keep that shape and letterbox other aspect
+	// ratios. Portrait video gets them turned, also when its proxies sit in landscape boxes (plugins
+	// from before portrait boxes). The probe may not be done yet: then the original is asked
+	const original = await prisma.mediaFile.findFirst({
+		where: { originalOf: { id: mediaId } },
+		select: { width: true, height: true, rotation: true },
+	});
+	const picture = (await displayedPicture(original, () =>
+		getPresignedUrl(s3Client, env, { mediaId, type: "original" }),
+	)) ?? { width: proxy.width!, height: proxy.height! };
+	const landscapeBox =
+		proxy.width! >= proxy.height!
+			? { width: proxy.width!, height: proxy.height! }
+			: { width: proxy.height!, height: proxy.width! };
+	const tile = orientBox(
+		{
+			width: TILE_WIDTH,
+			height: Math.round((TILE_WIDTH * landscapeBox.height) / landscapeBox.width / 2) * 2,
+		},
+		picture,
+	);
 	const proxyUrl = await getPresignedUrl(s3Client, env, {
 		mediaId,
 		type: "proxy",
@@ -43,8 +65,8 @@ export async function seekSprites(job: TypedJob<typeof Queues.light, "seekSprite
 		"-i",
 		proxyUrl,
 		"-vf",
-		`scale=${TILE_WIDTH}:${tileHeight}:force_original_aspect_ratio=decrease,` +
-			`pad=${TILE_WIDTH}:${tileHeight}:(ow-iw)/2:(oh-ih)/2,tile=${COLUMNS}x${ROWS}`,
+		`scale=${tile.width}:${tile.height}:force_original_aspect_ratio=decrease,` +
+			`pad=${tile.width}:${tile.height}:(ow-iw)/2:(oh-ih)/2,tile=${COLUMNS}x${ROWS}`,
 		"-fps_mode",
 		"passthrough",
 		"-c:v",
@@ -86,8 +108,8 @@ export async function seekSprites(job: TypedJob<typeof Queues.light, "seekSprite
 			seekSprites: {
 				// 2.002s at 23.976: tile i shows the keyframe at the start of segment i
 				interval: hls.segments[0]!.duration,
-				tileWidth: TILE_WIDTH,
-				tileHeight,
+				tileWidth: tile.width,
+				tileHeight: tile.height,
 				columns: COLUMNS,
 				rows: ROWS,
 				count,

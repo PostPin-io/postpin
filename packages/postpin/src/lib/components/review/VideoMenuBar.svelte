@@ -179,7 +179,8 @@
 	}
 </script>
 
-<div class="w-full shrink-0 border-t border-base-300">
+<!-- A container: in a narrow video column the bar packs its controls tighter -->
+<div class="@container w-full shrink-0 border-t border-base-300">
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class="w-full cursor-pointer touch-none {mobile ? 'py-3' : 'py-1'}"
@@ -219,7 +220,14 @@
 			{/if}
 		</div>
 	</div>
-	<div class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 p-1">
+	<!-- Below 48rem the centered play would push the add-marker button over the speed: play leaves
+	the middle, below 42rem the quality becomes an icon. Phones have
+	fewer buttons and keep it centered -->
+	<div
+		class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 p-1 {mobile
+			? ''
+			: '@max-3xl:flex @max-3xl:justify-between'}"
+	>
 		<div class="flex items-center gap-2 justify-self-start">
 			<Timecode
 				bind:frame={() => frame, (f) => (currentTime = secondsAtFrame(f, timing))}
@@ -245,7 +253,9 @@
 		<div class="relative flex items-center justify-center">
 			{#if onCreateMarker}
 				<button
-					class="btn absolute right-full btn-square btn-ghost {btnSize} {markerColor
+					class="btn absolute right-full btn-square btn-ghost {mobile
+						? ''
+						: '@max-3xl:static'} {btnSize} {markerColor
 						? 'hover:border-(--marker-color) hover:bg-(--marker-color) hover:text-(--marker-contrast)'
 						: ''}"
 					style:--marker-color={markerColor}
@@ -312,22 +322,27 @@
 			{/if}
 			{#if playerAvailable}
 				{#if qualities.length > 0}
-					{#if mobile}
-						<label class="btn relative btn-square btn-ghost {btnSize}" title="Video quality">
-							<Settings2 size={iconSize} />
-							<select
-								aria-label="Video quality"
-								class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-								bind:value={quality}
-							>
-								<option value="auto">Auto</option>
-								{#each qualities as height (height)}
-									<option value={height}>{height}p</option>
-								{/each}
-							</select>
-						</label>
-					{:else}
-						<select class="select w-24 select-xs" bind:value={quality}>
+					<!-- Phones and narrow bars: an icon that opens the native picker -->
+					<label
+						class="btn relative btn-square btn-ghost {btnSize} {mobile
+							? ''
+							: 'hidden @max-2xl:inline-flex'}"
+						title="Video quality"
+					>
+						<Settings2 size={iconSize} />
+						<select
+							aria-label="Video quality"
+							class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+							bind:value={quality}
+						>
+							<option value="auto">Auto</option>
+							{#each qualities as height (height)}
+								<option value={height}>{height}p</option>
+							{/each}
+						</select>
+					</label>
+					{#if !mobile}
+						<select class="select w-24 select-xs @max-2xl:hidden" bind:value={quality}>
 							<option value="auto">Auto</option>
 							{#each qualities as height (height)}
 								<option value={height}>{height}p</option>

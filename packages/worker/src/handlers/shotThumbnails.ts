@@ -3,6 +3,7 @@ import type { TypedJob } from "../lib/worker.ts";
 import { prisma } from "../lib/database.ts";
 import { deleteShotThumbnails, getPresignedUrl, getS3ObjectPath } from "@postpin-io/shared/storage";
 import { ffmpeg } from "../lib/ffmpeg.ts";
+import { displayedPicture } from "../lib/picture.ts";
 import { s3Client } from "../lib/storage.ts";
 import { env } from "../lib/env.ts";
 import { storeImageSizes } from "../lib/image-sizes.ts";
@@ -12,6 +13,7 @@ import { Upload } from "@aws-sdk/lib-storage";
 import { secondsAtFrame } from "@postpin-io/shared/logic/timecode";
 import type { ShotThumbnails } from "@postpin-io/shared/types/ShotThumbnails";
 import type { Readable } from "node:stream";
+import { orientBox } from "@postpin-io/shared/media/hls";
 
 const WIDTH = 320;
 const HEIGHT = 180;
@@ -41,7 +43,7 @@ const jpegOutput = (pipe: string) => [
 
 /**
  * Two JPEGs per shot of the export's timeline snapshot, a small and a large one, letterboxed into
- * fixed 16:9 boxes.
+ * 16:9 boxes, or 9:16 ones for portrait video.
  *
  * Changing the cuts queues a new render while older ones may still run. Each render is a
  * generation with its own S3 keys, and only the media's current shotThumbnailsGeneration
@@ -55,7 +57,15 @@ export async function shotThumbnails(job: TypedJob<typeof Queues.light, "shotThu
 	const generation: string | null = job.data.generation ?? null;
 	const exprt = await prisma.export.findUniqueOrThrow({
 		where: { mediaId },
-		select: { timelineSnapshot: true, media: { select: { shotThumbnailsGeneration: true } } },
+		select: {
+			timelineSnapshot: true,
+			media: {
+				select: {
+					shotThumbnailsGeneration: true,
+					original: { select: { width: true, height: true, rotation: true } },
+				},
+			},
+		},
 	});
 	if ((exprt.media?.shotThumbnailsGeneration ?? null) !== generation) {
 		console.log(`Shot thumbnails ${generation} of ${mediaId} were overtaken, skipped`);
@@ -65,6 +75,16 @@ export async function shotThumbnails(job: TypedJob<typeof Queues.light, "shotThu
 	const snapshot = exprt.timelineSnapshot as unknown as TimelineSnapshot;
 	const shots = getShots(snapshot);
 	const presignedSourceUrl = await getPresignedUrl(s3Client, env, { mediaId, type: "original" });
+	// landscape boxes when even the original can't tell
+	const picture = (await displayedPicture(
+		exprt.media?.original,
+		async () => presignedSourceUrl,
+	)) ?? {
+		width: 16,
+		height: 9,
+	};
+	const small = orientBox({ width: WIDTH, height: HEIGHT }, picture);
+	const large = orientBox({ width: LARGE_WIDTH, height: LARGE_HEIGHT }, picture);
 
 	async function render(shot: Shot) {
 		// One seek and decode for both sizes: the frame is split, the large one goes to fd 3
@@ -77,8 +97,8 @@ export async function shotThumbnails(job: TypedJob<typeof Queues.light, "shotThu
 				"-i",
 				presignedSourceUrl,
 				"-filter_complex",
-				`[0:v]split=2[a][b];[a]${letterbox(WIDTH, HEIGHT)}[small];` +
-					`[b]${letterbox(LARGE_WIDTH, LARGE_HEIGHT)}[large]`,
+				`[0:v]split=2[a][b];[a]${letterbox(small.width, small.height)}[small];` +
+					`[b]${letterbox(large.width, large.height)}[large]`,
 				"-map",
 				"[small]",
 				...jpegOutput("pipe:1"),
@@ -123,9 +143,9 @@ export async function shotThumbnails(job: TypedJob<typeof Queues.light, "shotThu
 			data: {
 				shotThumbnails: {
 					count: shots.length,
-					width: WIDTH,
-					height: HEIGHT,
-					large: { width: LARGE_WIDTH, height: LARGE_HEIGHT },
+					width: small.width,
+					height: small.height,
+					large,
 					...(generation && { generation }),
 					...(ready !== undefined && { ready }),
 				} satisfies ShotThumbnails,

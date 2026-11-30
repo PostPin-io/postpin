@@ -28,6 +28,7 @@ export function reviewShortcutGroups({
 				{ keys: [["Space"]], label: "Play / pause" },
 				{ keys: [["+"], ["-"]], label: "Faster / slower" },
 				{ keys: [["F"]], label: "Fullscreen" },
+				{ keys: [["L"]], label: "Video on top / on the left" },
 			],
 		},
 		{

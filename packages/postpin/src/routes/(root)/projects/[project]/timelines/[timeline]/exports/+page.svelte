@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ExportThumbnail from "#lib/components/exports/ExportThumbnail.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import { page } from "$app/state";
 	import { onMount } from "svelte";
@@ -425,11 +426,10 @@
 												class="group relative block size-full"
 												aria-label="Open {singleExport.name}"
 											>
-												<img
+												<ExportThumbnail
 													src={await getUrl({ mediaId: singleExport.media.id, type: "thumbnail" })}
 													alt="Thumbnail of {singleExport.name}"
-													loading="lazy"
-													class="size-full object-cover transition duration-300 group-hover:scale-105"
+													aspect={singleExport.media.aspect}
 												/>
 											</a>
 										{:else}
@@ -488,11 +488,10 @@
 						<figure class="group relative aspect-video overflow-hidden bg-base-300">
 							{#if singleExport.media?.status === "COMPLETED"}
 								<a href={exportHref} class="block size-full" aria-label="Open {singleExport.name}">
-									<img
+									<ExportThumbnail
 										src={await getUrl({ mediaId: singleExport.media.id, type: "thumbnail" })}
 										alt="Thumbnail of {singleExport.name}"
-										loading="lazy"
-										class="size-full object-cover transition duration-300 group-hover:scale-105"
+										aspect={singleExport.media.aspect}
 									/>
 								</a>
 							{:else}

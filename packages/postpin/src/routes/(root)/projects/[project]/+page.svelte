@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ExportThumbnail from "#lib/components/exports/ExportThumbnail.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import { page } from "$app/state";
 	import { onMount } from "svelte";
@@ -411,11 +412,10 @@
 												class="group relative block size-full"
 												aria-label={uploadHere ? "Upload here" : `Exports of ${timeline.name}`}
 											>
-												<img
+												<ExportThumbnail
 													src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 													alt="Thumbnail of {timeline.name}"
-													loading="lazy"
-													class="size-full object-cover transition duration-300 group-hover:scale-105"
+													aspect={latest.media.aspect}
 												/>
 											</a>
 										{:else}
@@ -491,11 +491,10 @@
 									class="block size-full"
 									aria-label={uploadHere ? "Upload here" : `Exports of ${timeline.name}`}
 								>
-									<img
+									<ExportThumbnail
 										src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 										alt="Thumbnail of {timeline.name}"
-										loading="lazy"
-										class="size-full object-cover transition duration-300 group-hover:scale-105"
+										aspect={latest.media.aspect}
 									/>
 								</a>
 							{:else}

@@ -6,6 +6,7 @@ import {
 	getActiveMember,
 } from "#lib/server/org-access.ts";
 import { query } from "$app/server";
+import { latestExportsWithAspect, PICTURE_SIZE } from "#lib/server/export-aspect.ts";
 
 export const getProjects = query(async () => {
 	const member = await getActiveMember();
@@ -21,7 +22,7 @@ export const getProjects = query(async () => {
 				include: {
 					exports: {
 						include: {
-							media: true,
+							media: { include: { original: { select: PICTURE_SIZE } } },
 						},
 						orderBy: {
 							createdAt: "desc",
@@ -37,6 +38,7 @@ export const getProjects = query(async () => {
 		canCreate: allowed("project", "create", { projectId: null }),
 		projects: projects.map((p) => ({
 			...p,
+			timelines: p.timelines.map(latestExportsWithAspect),
 			canRename: allowed("project", "rename", { projectId: p.id }),
 			canDelete: allowed("project", "delete", { projectId: p.id }),
 			canShare: allowed("grant", "create", { projectId: p.id }),

@@ -38,6 +38,7 @@ import {
 	checkHlsSize,
 	hlsDuration,
 	isProxyRendition,
+	renditionQuality,
 	PROXY_AUDIO,
 	PROXY_VIDEO_CODEC,
 	proxyCodecs,
@@ -573,7 +574,8 @@ function validateProxyRequests(proxies: ProxyUploadRequest[]) {
 			error(422, "Proxy fileSize must be a positive integer");
 		}
 	}
-	if (new Set(proxies.map((proxy) => proxy.height)).size !== proxies.length) {
+	// 1920x1080 and 1080x1920 are the same rendition, turned
+	if (new Set(proxies.map(renditionQuality)).size !== proxies.length) {
 		error(422, "Every proxy rendition can only be uploaded once");
 	}
 }

@@ -8,7 +8,12 @@ import {
 	type TimelineSnapshot,
 } from "@postpin-io/api-client-ts";
 import type { Client } from "@postpin-io/api-client-ts/client";
-import { displaySize, selectRenditions, type Rendition } from "@postpin-io/shared/media/hls";
+import {
+	displaySize,
+	renditionQuality,
+	selectRenditions,
+	type Rendition,
+} from "@postpin-io/shared/media/hls";
 
 import type {
 	DiskRenderOptions,
@@ -71,7 +76,9 @@ async function encodeProxies(
 	try {
 		const probe = await host.probe(renderedPath);
 		const selected = selectRenditions(displaySize(probe), renditions);
-		onStep(`Encoding review versions (${selected.map((r) => `${r.height}p`).join(", ")})...`);
+		onStep(
+			`Encoding review versions (${selected.map((r) => `${renditionQuality(r)}p`).join(", ")})...`,
+		);
 		const results = await host.transcode(renderedPath, selected, probe.hasAudio, onProgress);
 		if (results.length !== selected.length) {
 			throw new Error(`expected ${selected.length} review versions, got ${results.length}`);

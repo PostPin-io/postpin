@@ -2,6 +2,8 @@ import { prisma } from "#lib/server/database.ts";
 import { getMediaJobs } from "#lib/server/media.ts";
 import { accessChecker, accessibleExports, authorize } from "#lib/server/org-access.ts";
 import { query } from "$app/server";
+import { displayAspect, renditionQuality } from "@postpin-io/shared/media/hls";
+import { PICTURE_SIZE } from "#lib/server/export-aspect.ts";
 
 import * as valibot from "valibot";
 
@@ -28,8 +30,11 @@ export const getExportList = query(valibot.string(), async (timelineId) => {
 		include: {
 			media: {
 				include: {
-					original: { select: { size: true } },
-					proxies: { select: { height: true, size: true }, orderBy: { height: "desc" } },
+					original: { select: { size: true, ...PICTURE_SIZE } },
+					proxies: {
+						select: { width: true, height: true, size: true },
+						orderBy: { height: "desc" },
+					},
 				},
 			},
 		},
@@ -43,7 +48,11 @@ export const getExportList = query(valibot.string(), async (timelineId) => {
 		exports: await Promise.all(
 			exports.map(async ({ media, ...e }) => ({
 				...e,
-				media: media && { id: media.id, status: media.status },
+				media: media && {
+					id: media.id,
+					status: media.status,
+					aspect: displayAspect(media.original),
+				},
 				storage: media && storageOf(media),
 				processingStep: media?.status === "PROCESSING" ? await processingStep(media.id) : null,
 				canRename: allowed("export", "rename", scope),
@@ -65,7 +74,7 @@ async function processingStep(mediaId: string): Promise<"processing" | "detectin
 
 type StoredMedia = {
 	original: { size: bigint | null };
-	proxies: { height: number | null; size: bigint | null }[];
+	proxies: { width: number | null; height: number | null; size: bigint | null }[];
 	thumbnailSize: bigint | null;
 	seekSpritesSize: bigint | null;
 	shotThumbnailsSize: bigint | null;
@@ -77,7 +86,13 @@ function storageOf(media: StoredMedia) {
 		(media.thumbnailSize ?? 0n) + (media.seekSpritesSize ?? 0n) + (media.shotThumbnailsSize ?? 0n);
 	const files = [
 		{ label: "Original", size: media.original.size ?? 0n },
-		...media.proxies.map((p) => ({ label: `Proxy ${p.height ?? "?"}p`, size: p.size ?? 0n })),
+		...media.proxies.map((p) => ({
+			// portrait proxies (1080x1920) are 1080p too
+			label: p.height
+				? `Proxy ${renditionQuality({ width: p.width ?? 0, height: p.height })}p`
+				: "Proxy ?p",
+			size: p.size ?? 0n,
+		})),
 		{ label: "Images", size: images },
 	];
 	return { files, total: files.reduce((sum, f) => sum + f.size, 0n) };

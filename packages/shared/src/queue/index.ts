@@ -14,6 +14,7 @@ import type {
 	CleanupMessage,
 	MovieBarcodeMessage,
 	ProbeMessage,
+	ReorientMessage,
 	SceneDetectMessage,
 	CutListMessage,
 	SeekSpritesMessage,
@@ -38,6 +39,7 @@ export const JobWeights: {
 	movieBarcode: 50,
 	sceneDetect: 50,
 	cutList: 10,
+	reorient: 10,
 };
 
 // media jobs only: these feed the processing progress shown for a video
@@ -54,6 +56,7 @@ export const JobLabels: {
 	movieBarcode: "Movie Barcode",
 	sceneDetect: "Detecting cuts",
 	cutList: "Reading the timeline data",
+	reorient: "Checking the orientation",
 };
 
 export const Queues = {
@@ -76,6 +79,7 @@ export interface QueueJobs {
 		movieBarcode: MovieBarcodeMessage;
 		sceneDetect: SceneDetectMessage;
 		cutList: CutListMessage;
+		reorient: ReorientMessage;
 	};
 	[Queues.maintenance]: { cleanup: CleanupMessage };
 }

@@ -392,6 +392,7 @@ export const MediaFileScalarFieldEnum = {
 	videoCodec: "videoCodec",
 	width: "width",
 	height: "height",
+	rotation: "rotation",
 	frameRate: "frameRate",
 	codecs: "codecs",
 	hls: "hls",

@@ -37,6 +37,13 @@ const VideoStream = v.object({
 
 export type VideoStream = v.InferOutput<typeof VideoStream>;
 
+/** Degrees from the stream's display matrix (phone videos), 0 without one */
+export function probedRotation(stream: {
+	side_data_list?: { rotation?: number }[] | undefined;
+}): number {
+	return stream.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0;
+}
+
 const AudioStream = v.object({
 	...base.entries,
 	codec_type: v.literal("audio"),

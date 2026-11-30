@@ -9,6 +9,7 @@ import { requireMediaAccess } from "#lib/server/org-access.ts";
 import { readExport, readMedia, requireTimeline, urlLifetime } from "#lib/server/review-access.ts";
 import * as v from "valibot";
 import { getPresignedUrl } from "@postpin-io/shared/storage";
+import { displayAspect } from "@postpin-io/shared/media/hls";
 import { seekSpriteUrls, shotThumbnailUrls } from "#lib/server/media-assets.ts";
 import type { MovieBarcode } from "@postpin-io/shared/types/MovieBarcode";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
@@ -67,6 +68,8 @@ export const getExport = query(
 			proxies: fields.proxies.map(({ hls, ...proxy }) => ({ ...proxy, hasHls: hls !== null })),
 			/** Web uploads: the cut sensitivity can be changed (setCutSensitivity) */
 			hasSceneScores: sceneScores != null,
+			/** width / height as displayed (phone videos turned), picks the review layout */
+			aspect: displayAspect(fields.original),
 		});
 		const media = exp.media && withoutScores(exp.media);
 		const hideClips = reader.kind === "guest" && !reader.link.timelinePanelVisible;

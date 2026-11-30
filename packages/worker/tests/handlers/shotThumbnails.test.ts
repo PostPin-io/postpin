@@ -13,7 +13,10 @@ import {
 vi.mock("../../src/lib/database.ts", async () => (await import("./mocks.ts")).database);
 vi.mock("../../src/lib/storage.ts", async () => (await import("./mocks.ts")).storage);
 vi.mock("../../src/lib/env.ts", async () => (await import("./mocks.ts")).env);
-vi.mock("../../src/lib/ffmpeg.ts", async () => (await import("./mocks.ts")).ffmpegLib);
+vi.mock("../../src/lib/ffmpeg.ts", async (importOriginal) => ({
+	...(await import("./mocks.ts")).ffmpegLib,
+	probedRotation: (await importOriginal<typeof import("../../src/lib/ffmpeg.ts")>()).probedRotation,
+}));
 vi.mock("@postpin-io/shared/storage", async () => (await import("./mocks.ts")).sharedStorage);
 vi.mock("@aws-sdk/lib-storage", async () => (await import("./mocks.ts")).libStorage);
 const storeImageSizes = vi.hoisted(() => vi.fn(async () => {}));
@@ -59,6 +62,23 @@ const exportRow = (shotCount: number | null, generation = "g2") => ({
 	media: { shotThumbnailsGeneration: generation },
 });
 
+const probeOf = (width: number, height: number, rotation?: number) => ({
+	streams: [
+		{
+			codec_type: "video",
+			width,
+			height,
+			...(rotation !== undefined && { side_data_list: [{ rotation }] }),
+		},
+	],
+	format: {},
+});
+
+const filterOf = () => {
+	const args: string[] = ffmpegLib.ffmpeg.mock.calls[0]![0];
+	return args[args.indexOf("-filter_complex") + 1];
+};
+
 const seekArgs = () =>
 	ffmpegLib.ffmpeg.mock.calls.map(([args]: [string[]]) => args[args.indexOf("-ss") + 1]);
 
@@ -68,6 +88,8 @@ beforeEach(() => {
 	prisma.export.findUniqueOrThrow.mockResolvedValue(exportRow(3));
 	prisma.media.updateMany.mockResolvedValue({ count: 1 });
 	ffmpegLib.ffmpeg.mockImplementation(() => fakeFfmpegRun([Buffer.from("jpg")], undefined, 1));
+	// the probe hasn't stored the size yet: the job asks the original
+	ffmpegLib.ffprobe.mockResolvedValue(probeOf(1920, 1080));
 });
 
 afterEach(() => {
@@ -209,7 +231,52 @@ describe("shotThumbnails", () => {
 		);
 		expect(prisma.export.findUniqueOrThrow).toHaveBeenCalledWith({
 			where: { mediaId: "m1" },
-			select: { timelineSnapshot: true, media: { select: { shotThumbnailsGeneration: true } } },
+			select: {
+				timelineSnapshot: true,
+				media: {
+					select: {
+						shotThumbnailsGeneration: true,
+						original: { select: { width: true, height: true, rotation: true } },
+					},
+				},
+			},
+		});
+	});
+
+	it("asks the original when the probe hasn't stored its size yet", async () => {
+		ffmpegLib.ffprobe.mockResolvedValue(probeOf(1920, 1080, 90));
+		await shotThumbnails(job() as never);
+		expect(ffmpegLib.ffprobe).toHaveBeenCalledWith("https://s3/m1/original");
+		expect(filterOf()).toContain("scale=180:320:");
+	});
+
+	it("stays landscape when even the original can't tell", async () => {
+		ffmpegLib.ffprobe.mockRejectedValue(new Error("no"));
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		await shotThumbnails(job() as never);
+		expect(filterOf()).toContain("scale=320:180:");
+	});
+
+	it.each([
+		["vertical video", { width: 1080, height: 1920, rotation: 0 }],
+		["a phone video turned by its display matrix", { width: 1920, height: 1080, rotation: 90 }],
+	])("renders %s into portrait boxes", async (_name, original) => {
+		const row = exportRow(3);
+		prisma.export.findUniqueOrThrow.mockResolvedValue({
+			...row,
+			media: { ...row.media, original },
+		});
+		await shotThumbnails(job() as never);
+		const args: string[] = ffmpegLib.ffmpeg.mock.calls[0]![0];
+		expect(args[args.indexOf("-filter_complex") + 1]).toBe(
+			"[0:v]split=2[a][b];" +
+				"[a]scale=180:320:force_original_aspect_ratio=decrease,pad=180:320:(ow-iw)/2:(oh-ih)/2[small];" +
+				"[b]scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2[large]",
+		);
+		expect(prisma.media.updateMany.mock.calls.at(-1)![0].data.shotThumbnails).toMatchObject({
+			width: 180,
+			height: 320,
+			large: { width: 720, height: 1280 },
 		});
 	});
 
