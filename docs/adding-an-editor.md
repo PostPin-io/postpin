@@ -13,7 +13,7 @@ the texts themselves or the docs site, so go through the list below anyway.
 
 ### The plugin
 
-- **A PostPin Desktop program** (like Pro Tools, FilmCraft, EffectCraft, REAPER, Baselight): an adapter in
+- **A PostPin Desktop program** (like Pro Tools, FilmCraft, EffectCraft, SoundCraft, REAPER, Baselight): an adapter in
   `packages/desktop/src/adapters/<id>/`, registered in `ADAPTERS` in
   `packages/desktop/src/adapters/index.ts`. Its `getCapabilities().hostName` is the short name
   stored with every marker set ("REAPER"). Add the program to `description` in

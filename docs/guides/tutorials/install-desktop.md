@@ -6,7 +6,7 @@ status: implemented
 minRole: member
 permission: plugin.use
 trigger: automatic
-starts: on the first visit to the export list of a timeline, when the user answers the plugin question with Pro Tools, FilmCraft, EffectCraft, REAPER or Baselight (see [plugin-workflow](plugin-workflow.md#the-plugin-question)) · from the PostPin Guides page; one in progress goes on on the dashboard
+starts: on the first visit to the export list of a timeline, when the user answers the plugin question with Pro Tools, FilmCraft, EffectCraft, SoundCraft, REAPER or Baselight (see [plugin-workflow](plugin-workflow.md#the-plugin-question)) · from the PostPin Guides page; one in progress goes on on the dashboard
 prerequisites: [may use the plugins (`permission`)]
 code:
   - packages/postpin/src/lib/components/guides/tutorials/InstallDesktopTutorial.svelte
@@ -17,6 +17,7 @@ code:
   - packages/desktop/src/adapters/pro-tools/ptsl.ts
   - packages/desktop/src/adapters/craft/control.ts
   - packages/desktop/src/adapters/effectcraft/index.ts
+  - packages/desktop/src/adapters/soundcraft/index.ts
   - packages/desktop/src/adapters/reaper/setup.ts
   - packages/desktop/src/adapters/baselight/setup.ts
   - packages/postpin/src/lib/plugin-programs.ts
@@ -26,7 +27,8 @@ code:
 # Installing PostPin Desktop
 
 **Goal:** PostPin Desktop is installed, signed in to the user's PostPin account and next to a
-running Pro Tools, ready to start FilmCraft or EffectCraft, or ready to set up REAPER or Baselight.
+running Pro Tools, ready to start FilmCraft, EffectCraft or SoundCraft, or ready to set up REAPER or
+Baselight.
 
 ## Steps
 
@@ -35,7 +37,7 @@ full screen, "Installing on: macOS | Windows" at the top of the card, "Back" / "
 outside the browser, progress stored on every step.
 
 PostPin Desktop works with several programs, so the card also has "Working in: Pro Tools |
-FilmCraft | EffectCraft | REAPER | Baselight" above the OS switch, one per PostPin Desktop program in
+FilmCraft | EffectCraft | SoundCraft | REAPER | Baselight" above the OS switch, one per PostPin Desktop program in
 `PLUGIN_PROGRAMS`, stored as `program` in the context. The plugin question's answer
 picks it; otherwise it is where the tutorial left off, or Pro Tools. The texts of `download`,
 `open-in-nle` and `done` follow it; further programs get their variant here instead of a new
@@ -44,7 +46,9 @@ tutorial.
 1. `download`: What PostPin Desktop does. Pro Tools: bounces of the session up, markers back as
    memory locations; requires **Pro Tools 2025.10 or newer**. FilmCraft: exports of the sequence
    up, markers back onto it; requires FilmCraft in its usual place. EffectCraft: the same with
-   renders of the composition. REAPER: renders of the project up, markers back as markers and
+   renders of the composition. SoundCraft: the session's video with the mix up, markers back as
+   markers in the session; requires SoundCraft in its usual place and the video in the session.
+   REAPER: renders of the project up, markers back as markers and
    regions; requires REAPER on this computer, started at least once. Baselight: renders of the
    scene up, markers back as marks on its timeline; requires Baselight on this Mac, and on
    Windows a warning that Baselight runs on macOS and Linux, so PostPin Desktop goes on the Mac
@@ -68,8 +72,8 @@ tutorial.
    - **FilmCraft** ("Quit FilmCraft"): FilmCraft only takes remote control when PostPin Desktop
      starts it, and the app's Program menu only shows after the sign-in. So: quit FilmCraft if
      it's open and keep PostPin Desktop open; choosing FilmCraft comes on the completion screen.
-   - **EffectCraft** ("Quit EffectCraft"): the same as FilmCraft. The two share the texts, only
-     the name and "composition" instead of "sequence" differ.
+   - **EffectCraft** ("Quit EffectCraft"), **SoundCraft** ("Quit SoundCraft"): the same as
+     FilmCraft. The three share the texts, only the name and what they upload differ.
    - **REAPER** ("Quit REAPER"): PostPin Desktop sets REAPER up by itself once (a script and a
      web interface of its own), which needs REAPER closed. So: quit REAPER if it's open and keep
      PostPin Desktop open; choosing REAPER comes on the completion screen.
@@ -83,7 +87,7 @@ tutorial.
    PostPin Guides. FilmCraft: choose FilmCraft under Program in PostPin Desktop, it opens
    FilmCraft; "PostPin Desktop can't reach FilmCraft?" explains its two errors ("FilmCraft is
    running without remote control", "FilmCraft isn't installed"). EffectCraft the same, with "a
-   composition" to open. REAPER: choose REAPER under Program, which sets it up, then start
+   composition" to open; SoundCraft the same, with the session to open. REAPER: choose REAPER under Program, which sets it up, then start
    REAPER and open the project; "PostPin Desktop can't reach REAPER?" explains its three errors
    ("PostPin needs to set up REAPER once", "REAPER isn't set up on this computer yet", "REAPER
    doesn't answer"). Baselight: choose Baselight under Program, which sets it up, then start

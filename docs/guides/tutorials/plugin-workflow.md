@@ -16,15 +16,15 @@ code:
 # Working from your NLE
 
 **Goal:** The plugin is installed and signed in, and the user rendered and uploaded an export from
-the NLE (DaVinci Resolve, Premiere Pro, After Effects, or Pro Tools, FilmCraft, EffectCraft, REAPER and Baselight via the desktop app).
+the NLE (DaVinci Resolve, Premiere Pro, After Effects, or Pro Tools, FilmCraft, EffectCraft, SoundCraft, REAPER and Baselight via the desktop app).
 
 ## Steps
 
-1. `choose-nle`: Pick the NLE: DaVinci Resolve, Premiere Pro, After Effects, Pro Tools, FilmCraft, EffectCraft, REAPER or Baselight. **Done when:** an NLE is
+1. `choose-nle`: Pick the NLE: DaVinci Resolve, Premiere Pro, After Effects, Pro Tools, FilmCraft, EffectCraft, SoundCraft, REAPER or Baselight. **Done when:** an NLE is
    selected.
 2. `install`: Hands over to the install tutorial of that NLE:
    [install-resolve](install-resolve.md), [install-premiere](install-premiere.md),
-   [install-aftereffects](install-aftereffects.md) or [install-desktop](install-desktop.md) (Pro Tools, FilmCraft, EffectCraft, REAPER, Baselight). Left out when a plugin for that NLE is
+   [install-aftereffects](install-aftereffects.md) or [install-desktop](install-desktop.md) (Pro Tools, FilmCraft, EffectCraft, SoundCraft, REAPER, Baselight). Left out when a plugin for that NLE is
    already connected for this user. **Done when:** that install tutorial is completed; its
    completion screen says "Continue" and comes back here.
 3. `create-project-timeline`: Create or pick a project and timeline from the plugin.
@@ -44,7 +44,7 @@ the NLE (DaVinci Resolve, Premiere Pro, After Effects, or Pro Tools, FilmCraft, 
 
 One install tutorial per plugin, not per operating system: the plugins differ far more from each
 other than macOS from Windows (Resolve: `.pkg` / `.exe`; Premiere and After Effects: the same `.ccx` on both;
-Pro Tools, FilmCraft, EffectCraft, REAPER and Baselight: the PostPin Desktop app). All three share the same step ids, so they can be built as one
+Pro Tools, FilmCraft, EffectCraft, SoundCraft, REAPER and Baselight: the PostPin Desktop app). All three share the same step ids, so they can be built as one
 tutorial component with data per NLE and OS. The security prompt comes as soon as the installer
 is opened, so `os-security` goes before `install`:
 
@@ -100,9 +100,9 @@ of one timeline): the user is about to upload there, and the plugin is the other
      the PostPin Guides page.
    - **"Yes":** goes to `choose`.
 2. `choose`: "Which program do you work in?" with one button per program (plain buttons in
-   the tutorial style): DaVinci Resolve, Premiere Pro, After Effects, Pro Tools, FilmCraft, EffectCraft, REAPER, Baselight, and "Back" to `ask`.
+   the tutorial style): DaVinci Resolve, Premiere Pro, After Effects, Pro Tools, FilmCraft, EffectCraft, SoundCraft, REAPER, Baselight, and "Back" to `ask`.
    The buttons come from `PLUGIN_PROGRAMS` (`lib/plugin-programs.ts`). Pro Tools, FilmCraft,
-   EffectCraft, REAPER and Baselight all start [install-desktop](install-desktop.md), for that program. A choice starts
+   EffectCraft, SoundCraft, REAPER and Baselight all start [install-desktop](install-desktop.md), for that program. A choice starts
    that install tutorial right there, as if started by hand ([install-resolve](install-resolve.md),
    [install-premiere](install-premiere.md), [install-aftereffects](install-aftereffects.md),
    [install-desktop](install-desktop.md)); the card is

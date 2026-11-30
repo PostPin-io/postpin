@@ -9,12 +9,13 @@ describe("hostInfo", () => {
 		expect(info.logo as string).toMatch(/davinci-resolve.*\.png|^data:image\/png/);
 	});
 
-	it("returns app icon URLs for Pro Tools, Premiere Pro, REAPER and Baselight", () => {
+	it("returns app icon URLs for Pro Tools, Premiere Pro, REAPER, Baselight and SoundCraft", () => {
 		for (const [name, file] of [
 			["Pro Tools", "pro-tools"],
 			["Premiere Pro", "premiere-pro"],
 			["REAPER", "reaper"],
 			["Baselight", "baselight"],
+			["SoundCraft", "soundcraft"],
 		]) {
 			const { displayName, logo } = hostInfo(name);
 			expect(displayName).toBe(name);

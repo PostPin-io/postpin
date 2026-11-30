@@ -108,6 +108,19 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		install: { guide: "install-desktop", program: "effectcraft" },
 	},
 	{
+		hostName: "SoundCraft",
+		name: "SoundCraft",
+		clientId: "io.postpin.desktop",
+		plugin: "PostPin Desktop",
+		/** memory locations: markers, and selections for ranges */
+		marker: { one: "marker", many: "markers" },
+		renderToDisk: false,
+		productName: "SoundCraft",
+		icon: "soundcraft",
+		docs: "/plugins/soundcraft",
+		install: { guide: "install-desktop", program: "soundcraft" },
+	},
+	{
 		hostName: "REAPER",
 		name: "REAPER",
 		clientId: "io.postpin.desktop",
@@ -140,7 +153,7 @@ export const programByHost = (hostName: string | null | undefined) =>
 
 /**
  * null also for a client that serves several programs: PostPin Desktop works with Pro Tools,
- * FilmCraft, EffectCraft, REAPER and Baselight
+ * FilmCraft, EffectCraft, SoundCraft, REAPER and Baselight
  */
 export function programByClient(clientId: string | null | undefined) {
 	const matches = PLUGIN_PROGRAMS.filter((p) => p.clientId === clientId);

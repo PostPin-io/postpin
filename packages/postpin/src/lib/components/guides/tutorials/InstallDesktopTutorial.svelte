@@ -31,12 +31,29 @@
 	let program = $state<string>(initial ?? "pro-tools");
 
 	// The ArtCraft apps work the same way: PostPin Desktop starts them with remote control
-	const CRAFT_APPS: Record<string, { name: string; uploads: string; open: string }> = {
-		filmcraft: { name: "FilmCraft", uploads: "exports of your sequence", open: "a sequence" },
+	const CRAFT_APPS: Record<
+		string,
+		{ name: string; uploads: string; back: string; open: string; needs?: string }
+	> = {
+		filmcraft: {
+			name: "FilmCraft",
+			uploads: "exports of your sequence",
+			back: "onto it",
+			open: "your project and a sequence",
+		},
 		effectcraft: {
 			name: "EffectCraft",
 			uploads: "renders of your composition",
-			open: "a composition",
+			back: "onto it",
+			open: "your project and a composition",
+		},
+		// SoundCraft bounces audio only: PostPin uploads the session's video with the mix
+		soundcraft: {
+			name: "SoundCraft",
+			uploads: "your session's video with the mix",
+			back: "as markers in the session",
+			open: "your session",
+			needs: "The session needs its video: import it with File > Import > Video.",
 		},
 	};
 	const craft = $derived(CRAFT_APPS[program]);
@@ -51,10 +68,11 @@
 	{#if craft}
 		<p class="text-base-content/70">
 			PostPin Desktop connects PostPin to {craft.name}: it uploads {craft.uploads} and brings your reviewers'
-			markers back onto it.
+			markers back {craft.back}.
 		</p>
 		<div class="alert text-sm alert-info" role="note">
 			It needs <strong>{craft.name}</strong> installed in its usual place on this computer.
+			{craft.needs}
 		</div>
 	{:else if reaper}
 		<p class="text-base-content/70">
@@ -185,8 +203,7 @@
 	{#if craft}
 		<p class="text-base-content/70">
 			In PostPin Desktop, choose <strong>{craft.name}</strong> under <strong>Program</strong>. It
-			opens {craft.name}: open your project and {craft.open}, then upload and pull markers from
-			there.
+			opens {craft.name}: open {craft.open}, then upload and pull markers from there.
 		</p>
 		<details class="collapse-arrow collapse bg-base-200 text-left">
 			<summary class="collapse-title text-sm font-semibold"
