@@ -5,6 +5,7 @@ import { app, BrowserWindow } from "electron";
 import path from "path";
 import { ADAPTERS, createSwitchBridge, getSelectedHost } from "../adapters";
 import { DesktopAPI } from "../ipc/browser/PostPinDesktop";
+import { bundledFfmpegDir } from "./ffmpeg";
 import { restoreSelectedHost, selectAndSaveHost } from "./hostSelection";
 import { exposeUpdater } from "./updater";
 
@@ -30,9 +31,7 @@ function openWindow() {
 	exposeHostBridge(win, {
 		clientId: CLIENT_ID,
 		defaultServerUrl: DEFAULT_SERVER_URL,
-		ffmpegDir: app.isPackaged
-			? path.join(process.resourcesPath, "bin")
-			: path.join(__dirname, "../bin", process.platform === "darwin" ? "mac" : "win"),
+		ffmpegDir: bundledFfmpegDir(),
 	});
 	exposeNleBridge(win, nle);
 	exposeUpdater(win);

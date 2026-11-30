@@ -79,33 +79,8 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		renderToDisk: false,
 		productName: "Avid Pro Tools",
 		icon: "pro-tools",
-		docs: "/plugins/desktop",
+		docs: "/plugins/protools",
 		install: { guide: "install-desktop", program: "pro-tools" },
-	},
-	{
-		hostName: "FilmCraft",
-		name: "FilmCraft",
-		clientId: "io.postpin.desktop",
-		plugin: "PostPin Desktop",
-		marker: { one: "marker", many: "markers" },
-		renderToDisk: false,
-		productName: "FilmCraft",
-		icon: "filmcraft",
-		docs: "/plugins/filmcraft",
-		install: { guide: "install-desktop", program: "filmcraft" },
-	},
-	{
-		hostName: "EffectCraft",
-		name: "EffectCraft",
-		clientId: "io.postpin.desktop",
-		plugin: "PostPin Desktop",
-		/** composition markers */
-		marker: { one: "marker", many: "markers" },
-		renderToDisk: true,
-		productName: "EffectCraft",
-		icon: "effectcraft",
-		docs: "/plugins/effectcraft",
-		install: { guide: "install-desktop", program: "effectcraft" },
 	},
 	{
 		hostName: "REAPER",
@@ -133,6 +108,44 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		docs: "/plugins/baselight",
 		install: { guide: "install-desktop", program: "baselight" },
 	},
+	{
+		hostName: "FilmCraft",
+		name: "FilmCraft",
+		clientId: "io.postpin.desktop",
+		plugin: "PostPin Desktop",
+		marker: { one: "marker", many: "markers" },
+		renderToDisk: false,
+		productName: "FilmCraft",
+		icon: "filmcraft",
+		docs: "/plugins/filmcraft",
+		install: { guide: "install-desktop", program: "filmcraft" },
+	},
+	{
+		hostName: "EffectCraft",
+		name: "EffectCraft",
+		clientId: "io.postpin.desktop",
+		plugin: "PostPin Desktop",
+		/** composition markers */
+		marker: { one: "marker", many: "markers" },
+		renderToDisk: true,
+		productName: "EffectCraft",
+		icon: "effectcraft",
+		docs: "/plugins/effectcraft",
+		install: { guide: "install-desktop", program: "effectcraft" },
+	},
+	{
+		hostName: "SoundCraft",
+		name: "SoundCraft",
+		clientId: "io.postpin.desktop",
+		plugin: "PostPin Desktop",
+		/** memory locations: markers, and selections for ranges */
+		marker: { one: "marker", many: "markers" },
+		renderToDisk: false,
+		productName: "SoundCraft",
+		icon: "soundcraft",
+		docs: "/plugins/soundcraft",
+		install: { guide: "install-desktop", program: "soundcraft" },
+	},
 ];
 
 export const programByHost = (hostName: string | null | undefined) =>
@@ -140,7 +153,7 @@ export const programByHost = (hostName: string | null | undefined) =>
 
 /**
  * null also for a client that serves several programs: PostPin Desktop works with Pro Tools,
- * FilmCraft, EffectCraft, REAPER and Baselight
+ * REAPER, Baselight, FilmCraft, EffectCraft and SoundCraft
  */
 export function programByClient(clientId: string | null | undefined) {
 	const matches = PLUGIN_PROGRAMS.filter((p) => p.clientId === clientId);

@@ -404,7 +404,7 @@ describe("plugin tutorial", () => {
 		expect((await getPluginTutorial()).program).toBe("Premiere Pro");
 	});
 
-	it("doesn't guess the program from PostPin Desktop alone: it works with Pro Tools, FilmCraft, EffectCraft, REAPER and Baselight", async () => {
+	it("doesn't guess the program from PostPin Desktop alone: it works with Pro Tools, REAPER, Baselight, FilmCraft, EffectCraft and SoundCraft", async () => {
 		const { timeline, me } = await setup(Role.OWNER);
 		const exp = await f.createExport(timeline);
 		await prisma.session.create({

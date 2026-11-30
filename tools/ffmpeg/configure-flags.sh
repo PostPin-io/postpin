@@ -13,7 +13,8 @@ COMMON_FLAGS=(
   # wrapped_avframe: needed by "-f null" (scene detection), otherwise ffmpeg exits with "Encoder not found"
   --enable-encoder=libx264,aac,mjpeg,png,rawvideo,wrapped_avframe,pcm_s16le
   --enable-muxer=hls,mp4,mov,null,image2pipe,rawvideo
-  --enable-filter=split,scale,pad,format,aformat,aresample,atrim,asetpts,null,anull,select,metadata,scdet,tile,fps,crop,hflip,vflip,transpose,rotate,setsar
+  # color, overlay, setpts: a picture put together from clips (media/composite.ts, SoundCraft)
+  --enable-filter=split,scale,pad,format,aformat,aresample,atrim,asetpts,null,anull,select,metadata,scdet,tile,fps,crop,hflip,vflip,transpose,rotate,setsar,color,overlay,setpts
   --enable-bsf=h264_mp4toannexb,aac_adtstoasc,extract_extradata
 )
 
