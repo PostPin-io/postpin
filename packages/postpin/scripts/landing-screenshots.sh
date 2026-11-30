@@ -43,7 +43,9 @@ done
 # big images, which the PNG (~500 KB) gets close to.
 magick "$docs/static/img/social-app.png" -quality 85 "$out/social.jpg"
 
-# The editors' app icons, the same the plugins show
-cp ../plugin-core/src/ui/logos/{davinci-resolve,premiere-pro,pro-tools,filmcraft}.png "$out/"
+# The editors' app icons, the same the plugins show: one per PLUGIN_PROGRAMS entry (its `icon`)
+for icon in $(sed -n 's/^\t\ticon: "\(.*\)",$/\1/p' src/lib/plugin-programs.ts); do
+	cp "../plugin-core/src/ui/logos/$icon.png" "$out/"
+done
 
 ls -l "$out"
