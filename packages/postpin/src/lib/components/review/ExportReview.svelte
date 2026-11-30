@@ -28,6 +28,14 @@
 	} from "#lib/components/review/markers/marker-history.svelte.ts";
 	import { signalGuide } from "#lib/components/guides/guide-signals.svelte.ts";
 	import PointerOverlay from "#lib/components/review/PointerOverlay.svelte";
+	import SafeZoneOverlay from "#lib/components/review/SafeZoneOverlay.svelte";
+	import {
+		nextSafeZone,
+		parseSafeZone,
+		safeZoneAvailable,
+		SCREEN_ASPECT,
+		type SafeZone,
+	} from "#lib/components/review/safe-zones.ts";
 	import {
 		PointerSession,
 		setPointerSession,
@@ -542,6 +550,31 @@
 	const layoutSwitchable = $derived(!isMobile.current && !session);
 	const toggleLayout = () => setReviewLayout(currentLayout === "tall" ? "wide" : "tall");
 
+	// ─── Safe zones: a platform's UI over a vertical video, remembered per browser ───
+	const SAFE_ZONE_KEY = "postpin:safe-zone";
+	let safeZone = $state<SafeZone>(loadSafeZone());
+	function loadSafeZone(): SafeZone {
+		try {
+			return parseSafeZone(localStorage.getItem(SAFE_ZONE_KEY));
+		} catch {
+			return "off";
+		}
+	}
+	$effect(() => {
+		const zone = safeZone;
+		try {
+			localStorage.setItem(SAFE_ZONE_KEY, zone);
+		} catch {
+			// private mode or blocked storage: the choice just isn't remembered
+		}
+	});
+	// A screening shows the picture elsewhere: no local player to draw on
+	const safeZoneOffered = $derived(safeZoneAvailable(pictureAspect) && !session && !following);
+	// Landscape exports keep the choice for the next vertical one, without drawing it
+	const shownSafeZone = $derived(safeZoneOffered ? safeZone : "off");
+	// With an overlay the picture sits in a 9:16 phone screen: the panes size for that shape
+	const screenAspect = $derived(shownSafeZone !== "off" ? SCREEN_ASPECT : undefined);
+	const displayAspect = $derived(screenAspect ?? pictureAspect);
 	// The screening belongs to this view. A reload keeps it: the window plays on and the view
 	// finds it again. Leaving the view or switching the export ends it, after asking.
 	$effect(() => {
@@ -651,6 +684,10 @@
 			},
 			showShortcuts: () => shortcutsModal?.open(),
 			toggleLayout: layoutSwitchable ? toggleLayout : undefined,
+			cycleSafeZone:
+				safeZoneOffered && viewMode === "timeline"
+					? () => (safeZone = nextSafeZone(safeZone))
+					: undefined,
 		});
 	}
 
@@ -739,7 +776,7 @@
 	const tallVideoSize = $derived(
 		tallLayout.main?.[0] ??
 			tallVideoPercent(
-				pictureAspect,
+				displayAspect,
 				{ width: tallAreaWidth, height: tallAreaHeight },
 				tallSideVisible ? 0 : MENU_BAR_HEIGHT,
 			),
@@ -805,6 +842,8 @@
 		bind:quality={videoQuality}
 		bind:viewMode
 		bind:timelineMode
+		bind:safeZone
+		safeZoneAvailable={safeZoneOffered}
 		timelineControls={showTimeline}
 		timelineHidden={timelineMode === "hidden"}
 		mobile={isMobile.current}
@@ -865,6 +904,7 @@
 			<p>Nothing uploaded yet.</p>
 		{:else}
 			{#snippet overlay()}
+				{#if shownSafeZone !== "off"}<SafeZoneOverlay zone={shownSafeZone} />{/if}
 				<PointerOverlay markers={pointerMarkers} scope={{ exportId, shareToken }} {videoSize} />
 				{#if share?.note && noteVisible}
 					<NoteOverlay note={share.note} onclose={() => (noteVisible = false)} />
@@ -879,7 +919,7 @@
 						? "w-full"
 						: "max-h-[60dvh] w-full overflow-hidden"
 					: "min-h-0 flex-1 overflow-hidden"}
-				style:aspect-ratio={compact && !following ? (pictureAspect ?? 16 / 9) : undefined}
+				style:aspect-ratio={compact && !following ? (displayAspect ?? 16 / 9) : undefined}
 			>
 				{#if following && snapshot}
 					<ScreeningFollowView
@@ -936,6 +976,7 @@
 							bind:videoSize
 							fullscreenControls={menuBar}
 							{overlay}
+							{screenAspect}
 						/>
 					{/key}
 				{:else if viewMode !== "shot-grid" && media.status !== "FAILED"}

@@ -16,6 +16,8 @@
 	import Diamond from "@lucide/svelte/icons/diamond";
 	import DiamondPlus from "@lucide/svelte/icons/diamond-plus";
 	import Settings2 from "@lucide/svelte/icons/settings-2";
+	import Smartphone from "@lucide/svelte/icons/smartphone";
+	import { SAFE_ZONES, type SafeZone } from "./safe-zones.ts";
 	import { contrastColor } from "../categories/category-color.ts";
 	import {
 		nextPlaybackRate,
@@ -40,6 +42,8 @@
 		quality = $bindable<number | "auto">("auto"),
 		viewMode = $bindable<"shot-grid" | "timeline">("timeline"),
 		timelineMode = $bindable<TimelineMode>("full"),
+		safeZone = $bindable<SafeZone>("off"),
+		safeZoneAvailable = false,
 		qualities = [],
 		muted = false,
 		playerAvailable = false,
@@ -72,6 +76,10 @@
 		quality?: number | "auto";
 		viewMode?: "shot-grid" | "timeline";
 		timelineMode?: TimelineMode;
+		/** Platform UI drawn over a vertical video */
+		safeZone?: SafeZone;
+		/** Shows the safe-zone picker: only for portrait pictures */
+		safeZoneAvailable?: boolean;
 		qualities?: number[];
 		muted?: boolean;
 		/** Whether a video element is mounted; mute, quality and fullscreen need one */
@@ -321,6 +329,26 @@
 				</button>
 			{/if}
 			{#if playerAvailable}
+				{#if safeZoneAvailable}
+					<!-- An icon that opens the native picker; tinted while an overlay is on -->
+					<label
+						class="btn relative btn-square btn-ghost {btnSize} {safeZone !== 'off'
+							? 'text-primary'
+							: ''}"
+						title="Safe zones for Reels and TikTok (S)"
+					>
+						<Smartphone size={iconSize} />
+						<select
+							aria-label="Safe-zone overlay"
+							class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+							bind:value={safeZone}
+						>
+							{#each SAFE_ZONES as zone (zone.value)}
+								<option value={zone.value}>{zone.label}</option>
+							{/each}
+						</select>
+					</label>
+				{/if}
 				{#if qualities.length > 0}
 					<!-- Phones and narrow bars: an icon that opens the native picker -->
 					<label

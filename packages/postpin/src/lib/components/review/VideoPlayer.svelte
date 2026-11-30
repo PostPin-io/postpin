@@ -33,6 +33,7 @@
 		cssFullscreen = false,
 		fullscreenControls,
 		overlay,
+		screenAspect,
 	}: {
 		source: VideoSource;
 		poster?: string;
@@ -54,6 +55,11 @@
 		fullscreenControls?: Snippet;
 		/** Drawn over the video (also in fullscreen), e.g. the share-link note */
 		overlay?: Snippet;
+		/**
+		 * Width / height of a phone screen to fit the picture into, as the platform would (safe-zone
+		 * overlays): the video and the overlay then share that box, letterboxed in black
+		 */
+		screenAspect?: number;
 	} = $props();
 
 	let container = $state<HTMLElement>();
@@ -331,13 +337,21 @@
 	onpointermove={wakeControls}
 	onfocusin={wakeControls}
 >
-	<div class="relative min-h-0 flex-1">
-		<hlsjs-video
-			bind:this={element}
-			playsinline
-			class="absolute inset-0 block"
-			onclick={onVideoClick}
-		></hlsjs-video>
+	<!-- A size container: the screen box below fits itself into it with cqw/cqh -->
+	<div class="relative min-h-0 flex-1" style:container-type={screenAspect ? "size" : undefined}>
+		<div
+			class="absolute inset-0"
+			class:screen={!!screenAspect}
+			style:--screen-aspect={screenAspect}
+		>
+			<hlsjs-video
+				bind:this={element}
+				playsinline
+				class="absolute inset-0 block"
+				onclick={onVideoClick}
+			></hlsjs-video>
+			{#if overlay}{@render overlay()}{/if}
+		</div>
 
 		{#if !ready}
 			<div
@@ -362,7 +376,6 @@
 				</div>
 			{/key}
 		{/if}
-		{#if overlay}{@render overlay()}{/if}
 	</div>
 
 	{#if fullscreenView && fullscreenControls}
@@ -377,6 +390,13 @@
 </div>
 
 <style>
+	/* The largest box of the screen's shape, centred */
+	.screen {
+		margin: auto;
+		width: min(100cqw, 100cqh * var(--screen-aspect));
+		height: min(100cqh, 100cqw / var(--screen-aspect));
+		background: black;
+	}
 	.css-fullscreen {
 		position: fixed;
 		inset: 0;
