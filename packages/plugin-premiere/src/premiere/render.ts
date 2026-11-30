@@ -1,24 +1,15 @@
 import type { Sequence } from "@adobe/premierepro";
 import type { RenderProgress } from "@postpin-io/plugin-core/bridge";
-import { settingsStore } from "../bridges/settings";
-import { isMac, os, ppro, sep, uxp } from "../host";
+import { outputFolder } from "@postpin-io/plugin-uxp/output";
+import { settingsStore } from "@postpin-io/plugin-uxp/settings";
+import { sep, uxp } from "@postpin-io/plugin-uxp/host";
+import { ppro } from "../host";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function presetPath() {
 	const folder = await uxp.storage.localFileSystem.getPluginFolder();
 	return `${folder.nativePath.replace(/[\\/]$/, "")}${sep}presets${sep}postpin-preview.epr`;
-}
-
-// Media Encoder can't write into UXP's data folder, so renders go to the user's movies folder
-async function outputFolder(): Promise<string> {
-	const movies = `${os.homedir()}${sep}${isMac ? "Movies" : "Videos"}`;
-	const parent = await uxp.storage.localFileSystem.getEntryWithUrl(`file:${movies}`);
-	try {
-		return (await parent.getEntry("PostPin")).nativePath;
-	} catch {
-		return (await parent.createFolder("PostPin")).nativePath;
-	}
 }
 
 // Encoder events only fire for Media Encoder jobs, and their jobID isn't unique,

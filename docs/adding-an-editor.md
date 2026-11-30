@@ -18,11 +18,18 @@ the texts themselves or the docs site, so go through the list below anyway.
   `packages/desktop/src/adapters/index.ts`. Its `getCapabilities().hostName` is the short name
   stored with every marker set ("REAPER"). Add the program to `description` in
   `packages/desktop/package.json`.
-- **A plugin of its own** (like Resolve, Premiere Pro): a new `packages/plugin-<name>/` on
-  `plugin-core`, its device-flow client in `DEVICE_CLIENTS` (`packages/postpin/src/lib/device-clients.ts`), its release assets in
-  `.github/workflows/release.yml` and `packages/postpin/src/lib/downloads.ts`, and an install
-  tutorial of its own (`docs/guides/tutorials/install-<name>.md`, an `Install<Name>Tutorial.svelte`,
-  an entry in `packages/postpin/src/lib/guides.ts`).
+- **A plugin of its own** (like Resolve, Premiere Pro, After Effects): a new
+  `packages/plugin-<name>/` on `plugin-core`, its device-flow client in `DEVICE_CLIENTS`
+  (`packages/postpin/src/lib/device-clients.ts`), its release job and assets in
+  `.github/workflows/release.yml` and `packages/postpin/src/lib/downloads.ts`, its changelog in
+  `scripts/release-notes.mjs`, and an install tutorial of its own
+  (`docs/guides/tutorials/install-<name>.md`, an `Install<Name>Tutorial.svelte` registered in
+  `GuideHost.svelte`, an icon on the PostPin Guides page, an entry in
+  `packages/postpin/src/lib/guides.ts`).
+  - An Adobe app with UXP: build on `packages/plugin-uxp` (panel, webview UI, sign-in, upload)
+    like `plugin-premiere` and `plugin-aftereffects`; the package only brings its NleBridge.
+  - A compositor with After Effects' model (comps, comp markers, layers): the conversions are in
+    `packages/plugin-core/src/comp.ts`, shared by After Effects and EffectCraft.
 
 ### plugin-core
 

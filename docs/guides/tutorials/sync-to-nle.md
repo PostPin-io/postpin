@@ -207,8 +207,9 @@ version mismatch screen), so there is no case of syncs without sets.
   connected, the first sync corrects it. `hostName` is the plugin's short name ("Resolve",
   "Premiere Pro", "Pro Tools"); the tutorial shows the display name like the plugin does
   (`plugin-core/src/ui/hosts.ts`: "Resolve" → "DaVinci Resolve").
-- **Render to disk** (`render-to-disk`): only DaVinci Resolve can (`capabilities.renderToDisk` is
-  `true` in the Resolve plugin, `false` in Premiere Pro and Pro Tools). The web app has no
+- **Render to disk** (`render-to-disk`): only some plugins can (`capabilities.renderToDisk` is
+  `true` in the Resolve and After Effects plugins and for EffectCraft, `false` in Premiere Pro and
+  Pro Tools). The web app has no
   `capabilities`, so it is a flag per program in `PLUGIN_PROGRAMS` (`lib/plugin-programs.ts`,
   also the display names and "memory location" for Pro Tools); whoever enables render to disk in
   another plugin sets it there too.
@@ -266,6 +267,7 @@ version mismatch screen), so there is no case of syncs without sets.
   Desktop's program picker above it. Demo names only (Harbor Lights, Reel 1): the images are
   public.
 - Continues from the install tutorials ([install-resolve](install-resolve.md),
-  [install-premiere](install-premiere.md), [install-desktop](install-desktop.md)) and
+  [install-premiere](install-premiere.md), [install-aftereffects](install-aftereffects.md),
+  [install-desktop](install-desktop.md)) and
   [plugin-workflow](plugin-workflow.md).
 - The id stays `sync-to-nle` (internal; planned guides could still be renamed, e.g. `plugin-tour`).

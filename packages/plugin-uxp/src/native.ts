@@ -1,6 +1,6 @@
-// The native addon (native/, Rust): starts processes, which UXP alone can't. Missing when the addon
-// doesn't load (Premiere before 26.2, a blocked signature, a missing file); then Premiere doesn't
-// encode and the server does.
+// The native addon (plugin-premiere/native/, Rust): starts processes, which UXP alone can't. Missing
+// when the addon doesn't load (Premiere before 26.2, a host without hybrid plugins like After Effects
+// 27.1, a blocked signature, a missing file); then the host app doesn't encode and the server does.
 declare const require: (id: string) => unknown;
 
 export interface ProcessOutput {

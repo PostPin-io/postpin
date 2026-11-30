@@ -61,6 +61,7 @@
 		"first-review": DiamondPlus,
 		"install-resolve": Unplug,
 		"install-premiere": Unplug,
+		"install-aftereffects": Unplug,
 		"install-desktop": Unplug,
 		"sync-to-nle": ArrowLeftRight,
 		"postpin-guides": GraduationCap,

@@ -1,4 +1,4 @@
-import { settingsStore } from "./bridges/settings";
+import { settingsStore } from "./settings";
 import { uxp } from "./host";
 
 const PANEL_ID = "postpin.panel";

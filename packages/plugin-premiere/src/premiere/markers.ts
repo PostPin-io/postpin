@@ -1,6 +1,6 @@
 import type { Action, Marker, Project, Sequence } from "@adobe/premierepro";
 import type { NleMarker, SetMarkerResult } from "@postpin-io/plugin-core/bridge";
-import { createStore } from "../bridges/store";
+import { createStore } from "@postpin-io/plugin-uxp/store";
 import { ppro } from "../host";
 import { framesToTickTime, ticksToFrames, toFrame, toTickTime, type Timing } from "./time";
 

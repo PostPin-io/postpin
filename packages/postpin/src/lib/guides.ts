@@ -93,6 +93,17 @@ export const GUIDES = [
 		permission: ["plugin", "use"],
 	},
 	{
+		id: "install-aftereffects",
+		type: "tutorial",
+		trigger: "automatic",
+		title: "Installing the After Effects plugin",
+		description: "Install the PostPin panel in After Effects on macOS or Windows and sign it in.",
+		restartHint: "Starts right here.",
+		startFrom: "here",
+		minRole: Role.MEMBER,
+		permission: ["plugin", "use"],
+	},
+	{
 		id: "install-desktop",
 		type: "tutorial",
 		trigger: "automatic",

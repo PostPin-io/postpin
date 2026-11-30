@@ -1,5 +1,5 @@
 import type { HostBridge } from "@postpin-io/plugin-core/bridge";
-import { uxp } from "../host";
+import { uxp } from "./host";
 import * as auth from "./auth";
 import { settingsStore } from "./settings";
 import { getFileSize, uploadFile } from "./upload";

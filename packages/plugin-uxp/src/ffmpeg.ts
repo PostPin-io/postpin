@@ -1,5 +1,5 @@
-import { isMac, sep, uxp } from "../host";
-import type { ProcessAddon } from "../native";
+import { isMac, sep, uxp } from "./host";
+import type { ProcessAddon } from "./native";
 
 export interface FfmpegPaths {
 	ffmpeg: string;

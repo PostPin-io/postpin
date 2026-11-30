@@ -20,6 +20,7 @@
 		"@adobe/premierepro": "^27.0.0",
 		"@postpin-io/api-client-ts": "workspace:*",
 		"@postpin-io/plugin-core": "workspace:*",
+		"@postpin-io/plugin-uxp": "workspace:*",
 		"@postpin-io/shared": "workspace:*",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tailwindcss/vite": "^4.3.5",

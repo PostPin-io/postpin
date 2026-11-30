@@ -1,11 +1,10 @@
 import type { LoginCode } from "@postpin-io/plugin-core/bridge";
-import { os, uxp } from "../host";
+import { pluginConfig } from "./config";
+import { os, uxp } from "./host";
 import { createStore, deleteSecret, getSecret, setSecret } from "./store";
 
 declare const DEFAULT_SERVER_URL: string;
 
-// must be listed in DEVICE_CLIENTS on the server
-const CLIENT_ID = "io.postpin.plugin.premiere";
 const TOKEN_KEY = "postpin-token";
 
 // serverUrl is only stored for a self-hosted server, see plugin-electron's auth.ts
@@ -26,9 +25,9 @@ async function setServerUrl(url: string) {
 // shown on the approval page and in the profile's session list
 function deviceName() {
 	try {
-		return String(os.hostname()).replace(/\.local$/, "") || "Premiere Pro";
+		return String(os.hostname()).replace(/\.local$/, "") || pluginConfig().appName;
 	} catch {
-		return "Premiere Pro";
+		return pluginConfig().appName;
 	}
 }
 
@@ -47,7 +46,7 @@ async function authFetch(path: string, body?: unknown) {
 
 export async function login(serverUrl: string, onCode: (code: LoginCode) => void) {
 	await setServerUrl(serverUrl);
-	const res = await authFetch("/device/code", { client_id: CLIENT_ID });
+	const res = await authFetch("/device/code", { client_id: pluginConfig().clientId });
 	if (!res.ok) throw new Error(`Login failed (${res.status}): ${await res.text()}`);
 	const data = await res.json();
 
@@ -61,7 +60,7 @@ export async function login(serverUrl: string, onCode: (code: LoginCode) => void
 		const tokenRes = await authFetch("/device/token", {
 			grant_type: "urn:ietf:params:oauth:grant-type:device_code",
 			device_code: data.device_code,
-			client_id: CLIENT_ID,
+			client_id: pluginConfig().clientId,
 		});
 		const body = await tokenRes.json().catch(() => ({}));
 		if (body.access_token) {
