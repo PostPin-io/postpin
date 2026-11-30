@@ -17,10 +17,7 @@ export const ADAPTERS: HostAdapter[] = [
 	{ id: "filmcraft", name: "FilmCraft", create: createFilmCraftAdapter },
 	{ id: "effectcraft", name: "EffectCraft", create: createEffectCraftAdapter },
 	{ id: "reaper", name: "REAPER", create: createReaperAdapter },
-	// tried against Baselight LOOK 7.0.3 only, see adapters/baselight; POSTPIN_BASELIGHT=1 shows it
-	...(process.env.POSTPIN_BASELIGHT === "1"
-		? [{ id: "baselight", name: "Baselight", create: createBaselightAdapter }]
-		: []),
+	{ id: "baselight", name: "Baselight", create: createBaselightAdapter },
 ];
 
 // One bridge per host, created on first selection. Adapters keep connection state

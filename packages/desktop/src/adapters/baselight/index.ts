@@ -3,8 +3,8 @@
 // marks are the markers, their categories the palette (see convert.ts).
 //
 // Tried live against Baselight LOOK 7.0.3 on macOS: scene info, snapshot, adding, replacing and
-// deleting marks with their custom data, and a preview render. Still only offered with
-// POSTPIN_BASELIGHT=1 (adapters/index.ts). What came out of that:
+// deleting marks with their custom data, and a preview render. Not tried yet with the full
+// Baselight, Daylight or on Linux. What came out of that:
 // - the scene from Application.get_current_scene is read-only for FLAPI; plain deltas are ignored
 //   without an error, edits need transient write-lock deltas (inDelta)
 // - category colours come as 0..1; marks' record frames are relative to the scene start

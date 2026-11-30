@@ -115,6 +115,6 @@ export async function findApplication(): Promise<Announcement> {
 	throw new BaselightError(
 		installed === "installed"
 			? "PostPin has set Baselight up. Quit Baselight and start it again."
-			: "Baselight hasn't loaded PostPin's script. Quit Baselight and start it again, or reload the scripts (Views > Scripts > Reload Scripts).",
+			: "Baselight hasn't loaded PostPin's script. Quit Baselight and start it again.",
 	);
 }
