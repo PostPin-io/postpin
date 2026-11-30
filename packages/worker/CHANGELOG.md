@@ -1,5 +1,16 @@
 # @postpin-io/worker
 
+## 0.9.0
+
+### Minor Changes
+
+- The worker runs data migrations when it starts: changes to the data that need code, not only SQL. Each runs once, however many workers start; a failed one stores its error in `data_migration` and runs again on the next start. The first one computes the blurhashes of the thumbnails and shot thumbnails from before, from their images in the bucket
+- Thumbnails show a blurred preview of their picture while they load (blurhash): in the project, timeline and export lists, the shot grid and as the player's poster. The worker computes it from the frame it renders the image from; thumbnails from before have none and load as before
+
+### Patch Changes
+
+- Works with S3 providers that allow only 1000 parts per multipart upload, like Scaleway: uploads larger than 32 GiB get bigger parts, and the worker uploads proxies in 32 MiB parts instead of 5 MiB. `compose.yml` now takes `S3_ENDPOINT` from `.env` and only falls back to the bundled rustfs
+
 ## 0.8.0
 
 ### Minor Changes
