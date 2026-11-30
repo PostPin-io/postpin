@@ -87,8 +87,10 @@ jobs:
         with: { name: ffmpeg-windows-x64, path: ffmpeg-bin }
       - run: node tools/ffmpeg/test/run.mjs ffmpeg-bin
         shell: bash
-      # what desktop-win does in release.yml: fetch.mjs in Git Bash, from the pinned release
+      # what desktop-win does in release.yml: fetch.mjs in Git Bash, from the pinned release.
+      # Not for a tag: versions.json pins the release this run is about to publish
       - name: fetch.mjs unpacks the pinned release
+        if: github.ref_type != 'tag'
         shell: bash
         run: |
           node tools/ffmpeg/fetch.mjs host "$RUNNER_TEMP/fetched"

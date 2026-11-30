@@ -20,6 +20,7 @@ import {
 	sceneDetectArgs,
 } from "../../../packages/shared/src/media/scene-detect.ts";
 import { ffprobeArgs, parseProbe } from "../../../packages/shared/src/media/probe.ts";
+import { compositeArgs } from "../../../packages/shared/src/media/composite.ts";
 
 const [binDir, ...flags] = process.argv.slice(2);
 if (!binDir) {
@@ -221,6 +222,86 @@ check("scene detection: finds the cut at 2 s", () => {
 	assert(
 		scores.some(([frame]) => Math.abs(frame - 50) <= 1),
 		`scores ${JSON.stringify(scores)}`,
+	);
+});
+
+// ─── a picture from clips, for hosts that only bounce audio (SoundCraft) ────
+
+check("composite: clips placed on black, with the audio", () => {
+	const out = path.join(tmp, "composite.mp4");
+	const cuts = path.join(FIXTURES, "cuts.mp4");
+	// cuts.mp4 cuts at 2 s; 4 s of output: black, clip, black, clip
+	run(FFMPEG, [
+		"-v",
+		"error",
+		...compositeArgs({
+			width: 320,
+			height: 180,
+			fps: "25",
+			duration: 4,
+			clips: [
+				{ path: cuts, in: 0.4, at: 1, duration: 1 },
+				{ path: cuts, in: 2.2, at: 2.6, duration: 0.6 },
+			],
+			audio: path.join(FIXTURES, "pcm_s24le.wav"),
+			output: out,
+			timecode: "01:00:00:00",
+		}),
+	]);
+	const streams = probe(out).streams;
+	const video = streams.find((s) => s.codec_type === "video");
+	assert(video?.codec_name === "h264", `video ${video?.codec_name}`);
+	assert(
+		streams.some((s) => s.codec_name === "aac"),
+		"no AAC audio",
+	);
+	// ffprobe prints the stream again in its stream group
+	const frames = run(FFPROBE, [
+		"-v",
+		"error",
+		"-count_frames",
+		"-select_streams",
+		"v:0",
+		"-show_entries",
+		"stream=nb_read_frames",
+		"-of",
+		"csv=p=0",
+		out,
+	])
+		.stdout.trim()
+		.split(/\s+/)[0];
+	assert(frames === "100", `${frames} frames instead of 100`);
+	// mean luma of the frame at a time: black is 0
+	const luma = (time) => {
+		const res = spawnSync(
+			ARCH && process.platform === "darwin" ? "arch" : FFMPEG,
+			[
+				...(ARCH && process.platform === "darwin" ? [`-${ARCH}`, FFMPEG] : []),
+				"-v",
+				"error",
+				"-ss",
+				String(time),
+				"-i",
+				out,
+				"-frames:v",
+				"1",
+				"-vf",
+				"format=gray",
+				"-f",
+				"rawvideo",
+				"-",
+			],
+			{ maxBuffer: 16 * 1024 * 1024 },
+		);
+		assert(res.status === 0 && res.stdout.length > 0, `no frame at ${time} s`);
+		return res.stdout.reduce((sum, v) => sum + v, 0) / res.stdout.length;
+	};
+	const at = [0.5, 1.5, 2.3, 3]; // black, clip, black, clip
+	const values = at.map(luma);
+	const black = (v) => v < 20;
+	assert(
+		black(values[0]) && !black(values[1]) && black(values[2]) && !black(values[3]),
+		`luma at ${at.join(", ")} s: ${values.map((v) => v.toFixed(1)).join(", ")}`,
 	);
 });
 
