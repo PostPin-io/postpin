@@ -5,6 +5,7 @@
 	import { untrack } from "svelte";
 	import type { GuideStatus } from "@postpin-io/shared/db/enums";
 	import type { DesktopOs } from "#lib/downloads.ts";
+	import { PLUGIN_PROGRAMS } from "#lib/plugin-programs.ts";
 	import { guideState } from "../guide-state.svelte.ts";
 	import type { GuideProgressEntry } from "../guides.remote.ts";
 	import InstallTutorial from "./InstallTutorial.svelte";
@@ -15,13 +16,12 @@
 	}
 	let { progress, save }: Props = $props();
 
-	const PROGRAMS = [
-		{ value: "pro-tools", label: "Pro Tools" },
-		{ value: "filmcraft", label: "FilmCraft" },
-		{ value: "effectcraft", label: "EffectCraft" },
-	] as const;
-	type Program = (typeof PROGRAMS)[number]["value"];
-	const isProgram = (value: string | undefined): value is Program =>
+	// Every program of PostPin Desktop. A new one also needs its texts below, otherwise it gets
+	// Pro Tools'
+	const PROGRAMS = PLUGIN_PROGRAMS.flatMap(({ name, install }) =>
+		install.guide === "install-desktop" ? [{ value: install.program, label: name }] : [],
+	);
+	const isProgram = (value: string | undefined): value is string =>
 		PROGRAMS.some((p) => p.value === value);
 
 	// The answer to the plugin question first, then where the tutorial left off
@@ -40,6 +40,8 @@
 		},
 	};
 	const craft = $derived(CRAFT_APPS[program]);
+	// PostPin Desktop sets REAPER up itself, once, while REAPER is closed
+	const reaper = $derived(program === "reaper");
 </script>
 
 {#snippet download()}
@@ -51,6 +53,14 @@
 		</p>
 		<div class="alert text-sm alert-info" role="note">
 			It needs <strong>{craft.name}</strong> installed in its usual place on this computer.
+		</div>
+	{:else if reaper}
+		<p class="text-base-content/70">
+			PostPin Desktop connects PostPin to REAPER: it uploads renders of your project and brings your
+			reviewers' markers back as markers and regions.
+		</p>
+		<div class="alert text-sm alert-info" role="note">
+			It needs <strong>REAPER</strong> on this computer, started at least once.
 		</div>
 	{:else}
 		<p class="text-base-content/70">
@@ -110,6 +120,16 @@
 			<li>Quit <strong>{craft.name}</strong> if it's open.</li>
 			<li>Keep <strong>PostPin Desktop</strong> open.</li>
 		</ol>
+	{:else if reaper}
+		<h2 class="text-2xl font-bold">Quit REAPER</h2>
+		<p class="text-base-content/70">
+			PostPin Desktop sets REAPER up by itself the first time: it adds a script and a web interface
+			of its own. REAPER has to be closed for that.
+		</p>
+		<ol class="list-decimal space-y-2 pl-6">
+			<li>Quit <strong>REAPER</strong> if it's open.</li>
+			<li>Keep <strong>PostPin Desktop</strong> open.</li>
+		</ol>
 	{:else}
 		<h2 class="text-2xl font-bold">Open Pro Tools</h2>
 		<ol class="list-decimal space-y-2 pl-6">
@@ -156,6 +176,30 @@
 				</p>
 			</div>
 		</details>
+	{:else if reaper}
+		<p class="text-base-content/70">
+			In PostPin Desktop, choose <strong>REAPER</strong> under <strong>Program</strong>, which sets
+			REAPER up. Then start REAPER and open your project: upload and pull markers from PostPin
+			Desktop.
+		</p>
+		<details class="collapse-arrow collapse bg-base-200 text-left">
+			<summary class="collapse-title text-sm font-semibold"
+				>PostPin Desktop can't reach REAPER?</summary
+			>
+			<div class="collapse-content space-y-2 text-sm text-base-content/70">
+				<p>
+					“PostPin needs to set up REAPER once”: quit REAPER, then start it again once PostPin
+					Desktop has set it up.
+				</p>
+				<p>
+					“REAPER isn't set up on this computer yet”: start REAPER once, quit it, then try again.
+				</p>
+				<p>
+					“REAPER doesn't answer”: close any open window in REAPER, like the render window or the
+					evaluation reminder, then try again.
+				</p>
+			</div>
+		</details>
 	{:else}
 		<p class="text-base-content/70">
 			You can now create projects and timelines from PostPin Desktop, upload bounces of your Pro
@@ -173,7 +217,7 @@
 	securityOn={["windows"]}
 	programs={PROGRAMS}
 	bind:program
-	openLabel={craft ? `Quit ${craft.name}` : "Open Pro Tools"}
+	openLabel={craft ? `Quit ${craft.name}` : reaper ? "Quit REAPER" : "Open Pro Tools"}
 	connectedFeedback="PostPin Desktop connected"
 	{download}
 	{security}
