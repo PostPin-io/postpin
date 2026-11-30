@@ -56,6 +56,20 @@ describe("signed out", () => {
 		expect(locals.session).toBeNull();
 	});
 
+	it("robots.txt is answered before the session, without a login redirect", async () => {
+		const { res, resolve } = await run("/robots.txt");
+		expect(resolve).not.toHaveBeenCalled();
+		expect(res.status).toBe(200);
+		expect(await res.text()).toContain("Disallow: /");
+	});
+
+	it("pages carry noindex on a self-hosted instance", async () => {
+		const { res } = await run("/");
+		expect(res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+		const redirect = await run("/projects/abc");
+		expect(redirect.res.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+	});
+
 	it("auth pages are public", async () => {
 		const { resolve } = await run("/auth/login");
 		expect(resolve).toHaveBeenCalledOnce();

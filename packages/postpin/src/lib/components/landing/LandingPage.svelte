@@ -1,14 +1,14 @@
 <!--
-	The landing page as it was before the slides: one long scroll page (/landing/1). Only kept to
-	compare the versions. /landing/4 swaps in its own first screen through the hero snippet and
-	keeps everything below it.
+	The landing page on / (only with LANDING_PAGE=true): one long scroll page with the big logo as
+	its first screen and the animation standing left of the steps of "How it works".
 -->
 <script lang="ts">
-	import type { Snippet } from "svelte";
 	import Logo from "#lib/components/layout/Logo.svelte";
 	import LegalLinks from "#lib/components/layout/LegalLinks.svelte";
 	import LandingNav from "#lib/components/landing/LandingNav.svelte";
 	import Shot from "#lib/components/landing/Shot.svelte";
+	import FlowHero from "#lib/components/landing/FlowHero.svelte";
+	import PipelineRail from "#lib/components/landing/PipelineRail.svelte";
 
 	import Projector from "@lucide/svelte/icons/projector";
 	import LayoutGrid from "@lucide/svelte/icons/layout-grid";
@@ -109,15 +109,8 @@
 		{ name: "FilmCraft", icon: "filmcraft", docs: "/plugins/filmcraft" },
 	];
 
-	// hero replaces the default first screen below. rail is a narrow column left of the steps of "How
-	// it works", as tall as they are; it also pulls that section up so the first step is
-	// in the first screen.
-	let {
-		hero,
-		rail,
-		wideNav = false,
-		brandHidden = false,
-	}: { hero?: Snippet; rail?: Snippet; wideNav?: boolean; brandHidden?: boolean } = $props();
+	// whether the big logo of the first screen is on screen; the navbar shows its brand after
+	let logoInView = $state(true);
 </script>
 
 {#snippet bullets(points: string[])}
@@ -131,68 +124,25 @@
 	</ul>
 {/snippet}
 
-<LandingNav wide={wideNav} {brandHidden} />
+<LandingNav brandHidden={logoInView} />
 
 <main>
-	{#if hero}
-		{@render hero()}
-	{:else}
-		<!-- Hero -->
-		<section class="px-4 pt-16 pb-12 sm:pt-24">
-			<div class="mx-auto max-w-3xl text-center">
-				<span class="badge badge-soft badge-primary">Free while in early access</span>
-				<h1 class="mt-6 text-4xl font-bold tracking-tight text-balance sm:text-6xl">
-					From your timeline to your client and back
-				</h1>
-				<p class="mx-auto mt-6 max-w-2xl text-lg text-pretty text-base-content/70">
-					Upload a cut straight from your favorite editing software. Your team and your clients
-					leave notes in the browser, and the notes come back to your timeline as markers.
-				</p>
-				<div class="mt-8 flex flex-wrap justify-center gap-2">
-					<a href="/auth/signup" class="btn btn-lg btn-primary">Create an account</a>
-					<a href="#how-it-works" class="btn btn-lg">How it works</a>
-				</div>
-				<p class="mt-4 text-sm text-base-content/60">
-					<a class="link" href="#editors">Supported editors</a> · Cloud or self-hosted · Open source
-				</p>
-			</div>
-			<div class="mx-auto mt-12 max-w-6xl">
-				<Shot
-					name="review"
-					alt="The PostPin review page with the player, the timeline from the editor and the notes"
-					width={2000}
-					height={1250}
-					themed
-					eager
-					fullWidth
-				/>
-			</div>
-		</section>
-	{/if}
+	<FlowHero bind:logoInView />
 
 	<!-- How it works -->
-	<section
-		id="how-it-works"
-		class="scroll-mt-20 bg-base-200 px-4 {rail ? 'pt-8 pb-16 sm:pt-10 sm:pb-24' : 'py-16 sm:py-24'}"
-	>
+	<section id="how-it-works" class="scroll-mt-20 bg-base-200 px-4 pt-8 pb-16 sm:pt-10 sm:pb-24">
 		<!--
-			With a rail, the heading and the steps share a grid with a narrow column on the left: the
-			rail sits in the row of the steps, as tall as they are, and lines its stations up with them
+			The heading and the steps share a grid with a narrow column on the left: the rail sits in
+			the row of the steps, as tall as they are, and lines its stations up with them
 		-->
 		<div
-			class="mx-auto max-w-6xl {rail
-				? 'grid grid-cols-[2.75rem_minmax(0,1fr)] [grid-template-rows:auto_1fr] gap-x-3 sm:grid-cols-[3.5rem_minmax(0,1fr)] sm:gap-x-4 lg:grid-cols-[4rem_minmax(0,1fr)] lg:gap-x-6'
-				: ''}"
+			class="mx-auto grid max-w-6xl grid-cols-[2.75rem_minmax(0,1fr)] [grid-template-rows:auto_1fr] gap-x-3 sm:grid-cols-[3.5rem_minmax(0,1fr)] sm:gap-x-4 lg:grid-cols-[4rem_minmax(0,1fr)] lg:gap-x-6"
 		>
-			<h2 class="text-3xl font-bold tracking-tight sm:text-4xl {rail ? 'col-start-2' : ''}">
-				How it works
-			</h2>
-			{#if rail}
-				<div class="relative col-start-1 row-start-2">
-					{@render rail()}
-				</div>
-			{/if}
-			<ol class="{rail ? 'col-start-2 row-start-2 mt-8' : 'mt-12'} space-y-16">
+			<h2 class="col-start-2 text-3xl font-bold tracking-tight sm:text-4xl">How it works</h2>
+			<div class="relative col-start-1 row-start-2">
+				<PipelineRail />
+			</div>
+			<ol class="col-start-2 row-start-2 mt-8 space-y-16">
 				{#each steps as step, i (step.title)}
 					<li class="grid grid-cols-1 items-center gap-8 md:grid-cols-5">
 						<div class="md:col-span-2 {i % 2 ? 'md:order-2' : ''}">
@@ -203,7 +153,7 @@
 							<h3 class="mt-4 text-2xl font-semibold">{step.title}</h3>
 							<p class="mt-3 text-base-content/70">{step.text}</p>
 						</div>
-						<Shot {...step.shot} fullWidth class="md:col-span-3" />
+						<Shot {...step.shot} class="md:col-span-3" />
 					</li>
 				{/each}
 			</ol>

@@ -1,6 +1,6 @@
 <!--
-	The first screen of /landing/4: the first screen of /landing/2 (big logo, name and slogan) with
-	the start button added, 70% of the screen high. The animation is not here but left of the steps
+	The first screen of the landing page: big logo, name, slogan and the start button, 70% of the
+	screen high. The animation is not here but left of the steps
 	of "How it works" (PipelineRail), on every screen size.
 -->
 <script lang="ts">
