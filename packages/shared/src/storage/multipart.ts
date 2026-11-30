@@ -13,9 +13,10 @@ import type { S3Env } from "../env/index.ts";
 import { getS3ObjectPath, type S3Object } from "./paths.ts";
 
 const MiB = 1024 * 1024;
-// S3 requires every part except the last to be at least 5 MiB, and allows at most 10000 parts.
+// S3 requires every part except the last to be at least 5 MiB. AWS allows 10000 parts, but some
+// providers (Scaleway) only 1000; files up to 1000 × 32 MiB keep 32 MiB parts either way.
 const MIN_PART_SIZE = 32 * MiB;
-const MAX_PART_COUNT = 10000;
+const MAX_PART_COUNT = 1000;
 
 export interface MultipartUploadPartUrl {
 	partNumber: number;

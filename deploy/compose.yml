@@ -14,7 +14,8 @@ x-postpin-env: &postpin-env
   DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
   REDIS_HOST: redis
   REDIS_PORT: "6379"
-  S3_ENDPOINT: http://rustfs:9000
+  # set S3_ENDPOINT in .env to use an external S3 provider instead of the bundled rustfs
+  S3_ENDPOINT: ${S3_ENDPOINT:-http://rustfs:9000}
   S3_FORCE_PATH_STYLE: "true"
 
 x-postpin-depends-on: &postpin-depends-on

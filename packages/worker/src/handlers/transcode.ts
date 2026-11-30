@@ -9,6 +9,9 @@ import { prisma } from "../lib/database.ts";
 import { ffprobe } from "../lib/ffmpeg.ts";
 import { displaySize, hlsDuration, selectRenditions } from "@postpin-io/shared/media/hls";
 
+/** Caps a proxy at ~31 GiB with 1000 parts; lib-storage buffers 4 parts per upload (128 MiB). */
+const PROXY_PART_SIZE = 32 * 1024 * 1024;
+
 /**
  * Encodes the renditions of a media in one ffmpeg run, which decodes the original only once.
  * Renditions larger than the original are skipped, so a 720p export gets 720p and 480p only.
@@ -69,6 +72,9 @@ export async function transcode(job: TypedJob<typeof Queues.heavy, "transcode">)
 					Body: body,
 					ContentType: "video/mp4",
 				},
+				// the stream's length is unknown, so lib-storage can't grow its 5 MiB default parts;
+				// some providers (Scaleway) allow only 1000 parts, which would cap proxies at 5 GB
+				partSize: PROXY_PART_SIZE,
 			}).done(),
 		(progress) => {
 			const now = Date.now();
