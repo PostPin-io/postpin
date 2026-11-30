@@ -1,5 +1,5 @@
 // Panel side of the webview's API requests, see netWire.ts
-import type { NetBridge, WireRequest, WireResponse } from "../netWire";
+import type { NetBridge, WireRequest, WireResponse } from "./netWire";
 import { getServerUrl } from "./auth";
 
 export function createNetBridge(): NetBridge {

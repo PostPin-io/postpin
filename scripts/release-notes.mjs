@@ -20,6 +20,7 @@ const PRODUCTS = [
 	["PostPin Desktop", "packages/desktop"],
 	["DaVinci Resolve plugin", "packages/plugin-resolve"],
 	["Premiere Pro plugin", "packages/plugin-premiere"],
+	["After Effects plugin", "packages/plugin-aftereffects"],
 	["Media processing", "packages/worker"],
 	["Self-hosting", "deploy"],
 ];

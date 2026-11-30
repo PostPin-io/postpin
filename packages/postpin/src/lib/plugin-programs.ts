@@ -28,7 +28,7 @@ export interface PluginProgram {
 	 * `program` is its adapter id (packages/desktop/src/adapters/index.ts) and picks the variant.
 	 */
 	install:
-		| { guide: "install-resolve" | "install-premiere" }
+		| { guide: "install-resolve" | "install-premiere" | "install-aftereffects" }
 		| { guide: "install-desktop"; program: string };
 }
 
@@ -56,6 +56,19 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		icon: "premiere-pro",
 		docs: "/plugins/premiere",
 		install: { guide: "install-premiere" },
+	},
+	{
+		hostName: "After Effects",
+		name: "After Effects",
+		clientId: "io.postpin.plugin.aftereffects",
+		plugin: "the PostPin plugin",
+		/** composition markers */
+		marker: { one: "marker", many: "markers" },
+		renderToDisk: true,
+		productName: "Adobe After Effects",
+		icon: "after-effects",
+		docs: "/plugins/aftereffects",
+		install: { guide: "install-aftereffects" },
 	},
 	{
 		hostName: "Pro Tools",

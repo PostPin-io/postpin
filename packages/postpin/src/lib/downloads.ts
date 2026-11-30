@@ -17,13 +17,14 @@ export type DesktopOs = "mac" | "windows";
 
 export const OS_LABEL: Record<DesktopOs, string> = { mac: "macOS", windows: "Windows" };
 
-export type Plugin = "resolve" | "premiere" | "desktop";
+export type Plugin = "resolve" | "premiere" | "aftereffects" | "desktop";
 
 /** Release asset names, as packages/*\/scripts and electron-builder.yml build them */
 const ASSET: Record<Plugin, (version: string, os: DesktopOs) => string> = {
 	resolve: (v, os) => `PostPin-Resolve-${v}.${os === "mac" ? "pkg" : "exe"}`,
 	// one .ccx for both
 	premiere: (v) => `PostPin-Premiere-${v}.ccx`,
+	aftereffects: (v) => `PostPin-AfterEffects-${v}.ccx`,
 	desktop: (v, os) =>
 		os === "mac" ? `PostPin-Desktop-${v}-universal.dmg` : `PostPin-Desktop-${v}-x64.exe`,
 };

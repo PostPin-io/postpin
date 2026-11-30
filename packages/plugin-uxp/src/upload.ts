@@ -1,5 +1,5 @@
 import type { UploadedPart, UploadPartUrl, UploadProgress } from "@postpin-io/plugin-core/bridge";
-import { fs } from "../host";
+import { fs } from "./host";
 
 const UPLOAD_CONCURRENCY = 4;
 const UPLOAD_PART_ATTEMPTS = 3;

@@ -1,4 +1,4 @@
-// Encodes the review proxies in Premiere: the same as plugin-electron/src/main/transcode.ts, with the
+// Encodes the review proxies in the host app: the same as plugin-electron/src/main/transcode.ts, with the
 // native addon instead of child_process and UXP's file system instead of node:fs.
 import type { EncodedProxy, HostBridge } from "@postpin-io/plugin-core/bridge";
 import { checkHlsSize, hlsArgs, parseHlsPlaylist } from "@postpin-io/shared/media/hls";
@@ -8,8 +8,8 @@ import {
 	PROGRESS_ARGS,
 	progressReader,
 } from "@postpin-io/shared/media/probe";
-import { fs, sep, uxp } from "../host";
-import { loadAddon, runProcess, type ProcessAddon } from "../native";
+import { fs, sep, uxp } from "./host";
+import { loadAddon, runProcess, type ProcessAddon } from "./native";
 import { findFfmpeg, type FfmpegPaths } from "./ffmpeg";
 
 export type TranscodeBridge = Required<Pick<HostBridge, "probe" | "transcode" | "removeFile">>;
