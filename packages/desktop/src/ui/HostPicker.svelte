@@ -5,6 +5,7 @@
 		type HostOption,
 		type IDesktopAPIRenderer,
 	} from "../ipc/renderer/PostPinDesktop";
+	import ProgramSelect from "./ProgramSelect.svelte";
 
 	// The preload exposes every method, Partial only reflects that eipc can't prove it
 	if (!DesktopAPI) throw new Error("DesktopAPI is not exposed, is the desktop preload loaded?");
@@ -12,6 +13,7 @@
 
 	let hosts = $state<HostOption[]>([]);
 	let selected = $state("");
+	let switching = $state(false);
 	let error = $state<string | null>(null);
 
 	Promise.all([api.listHosts(), api.getSelectedHost()]).then(([list, id]) => {
@@ -20,28 +22,24 @@
 	});
 
 	// The UI reloads, so every component starts over with the new host
-	async function change(event: Event & { currentTarget: HTMLSelectElement }) {
-		const select = event.currentTarget;
+	async function change(id: string) {
 		error = null;
+		switching = true;
 		try {
-			await api.selectHost(select.value);
+			await api.selectHost(id);
 			window.location.reload();
 		} catch (err) {
 			// Electron prefixes errors from the main process, keep only the message
 			error = errorMessage(err).replace(/^Error invoking remote method '[^']*': (Error: )?/, "");
-			select.value = selected;
+			switching = false;
 		}
 	}
 </script>
 
-<label class="flex flex-col gap-1 pr-8">
-	<span class="text-sm text-base-content/60">Program</span>
-	<select class="select select-sm w-full" value={selected} onchange={change}>
-		{#each hosts as host (host.id)}
-			<option value={host.id}>{host.name}</option>
-		{/each}
-	</select>
+<div class="flex flex-col gap-1 pr-8">
+	<span class="text-sm text-base-content/60" aria-hidden="true">Program</span>
+	<ProgramSelect {hosts} {selected} disabled={switching} onselect={change} />
 	{#if error}
 		<span class="text-sm text-error">{error}</span>
 	{/if}
-</label>
+</div>

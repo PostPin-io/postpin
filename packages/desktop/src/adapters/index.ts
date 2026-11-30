@@ -8,7 +8,7 @@ import { createSoundCraftAdapter } from "./soundcraft";
 
 export interface HostAdapter {
 	id: string;
-	// shown in the host picker
+	// shown in the host picker, and its hostName (for the logo)
 	name: string;
 	create(): NleBridge;
 }
