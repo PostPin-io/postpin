@@ -13,12 +13,15 @@
 	import { untrack, type Snippet } from "svelte";
 	import LoadingAnimation from "#lib/components/layout/LoadingAnimation.svelte";
 	import { isBuffered, once } from "./video-seek.ts";
+	import { blurhashDataUrl } from "#lib/components/media/blurhash.ts";
 	import type { HlsJsVideoElement } from "@videojs/html/media/hlsjs-video";
 	import type { FrameTiming } from "@postpin-io/shared/logic/timecode";
 
 	let {
 		source,
 		poster,
+		posterBlurhash,
+		aspectRatio,
 		timing,
 		currentTime = $bindable(0),
 		paused = $bindable(true),
@@ -35,6 +38,10 @@
 	}: {
 		source: VideoSource;
 		poster?: string;
+		/** Blurhash of the poster: shown until the poster or a frame of the video is there */
+		posterBlurhash?: string | null;
+		/** Width / height of the picture, so the placeholder is letterboxed like the video */
+		aspectRatio?: number;
 		timing: FrameTiming;
 		currentTime?: number;
 		paused?: boolean;
@@ -280,8 +287,34 @@
 		if (media && media.muted !== muted) media.muted = muted;
 	});
 
+	// The poster goes onto the video only once it has loaded: the video would draw it line by line
+	// over the placeholder while it loads
+	let posterLoaded = $state(false);
 	$effect(() => {
-		if (media) media.poster = poster ?? "";
+		posterLoaded = false;
+		if (!poster) return;
+		// the browser caches it, so the video element doesn't load it a second time
+		const image = new Image();
+		image.onload = () => (posterLoaded = true);
+		image.src = poster;
+		return () => (image.onload = null);
+	});
+
+	$effect(() => {
+		if (media) media.poster = poster && posterLoaded ? poster : "";
+	});
+	/** Once the video played or seeked, it shows its own frame instead of the poster */
+	let showsFrame = $state(false);
+	$effect(() => {
+		if (!paused || currentTime > 0) showsFrame = true;
+	});
+	const placeholder = $derived.by(() => {
+		if (!posterBlurhash || posterLoaded || showsFrame) return null;
+		const ratio = videoSize ? videoSize.width / videoSize.height : aspectRatio;
+		if (!ratio || !Number.isFinite(ratio)) return null;
+		// in the picture's aspect ratio, so background-size: contain letterboxes it like the video
+		const width = 16;
+		return blurhashDataUrl(posterBlurhash, width, Math.max(1, Math.round(width / ratio)));
 	});
 
 	$effect(() => {
@@ -322,6 +355,13 @@
 	onfocusin={wakeControls}
 >
 	<div class="relative min-h-0 flex-1">
+		{#if placeholder}
+			<div
+				class="pointer-events-none absolute inset-0 bg-contain bg-center bg-no-repeat"
+				style:background-image="url({placeholder})"
+				aria-hidden="true"
+			></div>
+		{/if}
 		<hlsjs-video
 			bind:this={element}
 			playsinline

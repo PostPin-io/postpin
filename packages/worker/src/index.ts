@@ -40,6 +40,14 @@ await maintenanceQueue.upsertJobScheduler(
 	{ name: "cleanup", data: {}, opts: { removeOnComplete: 30, removeOnFail: 100 } },
 );
 
+// One job however many workers start (same id); it skips the migrations that finished. Removed
+// when done or failed, so the next start queues it again: a failed one is then retried
+await maintenanceQueue.add(
+	"dataMigrations",
+	{},
+	{ jobId: "dataMigrations", removeOnComplete: true, removeOnFail: true },
+);
+
 registerShutdown({
 	workers: [heavyWorker, lightWorker, maintenanceWorker],
 	timeoutMs: SHUTDOWN_TIMEOUT_MS,

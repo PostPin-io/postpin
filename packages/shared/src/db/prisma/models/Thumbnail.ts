@@ -41,6 +41,7 @@ export type ThumbnailMinAggregateOutputType = {
 	mediaId: string | null;
 	contentType: string | null;
 	frame: number | null;
+	blurhash: string | null;
 };
 
 export type ThumbnailMaxAggregateOutputType = {
@@ -51,6 +52,7 @@ export type ThumbnailMaxAggregateOutputType = {
 	mediaId: string | null;
 	contentType: string | null;
 	frame: number | null;
+	blurhash: string | null;
 };
 
 export type ThumbnailCountAggregateOutputType = {
@@ -61,6 +63,7 @@ export type ThumbnailCountAggregateOutputType = {
 	mediaId: number;
 	contentType: number;
 	frame: number;
+	blurhash: number;
 	_all: number;
 };
 
@@ -80,6 +83,7 @@ export type ThumbnailMinAggregateInputType = {
 	mediaId?: true;
 	contentType?: true;
 	frame?: true;
+	blurhash?: true;
 };
 
 export type ThumbnailMaxAggregateInputType = {
@@ -90,6 +94,7 @@ export type ThumbnailMaxAggregateInputType = {
 	mediaId?: true;
 	contentType?: true;
 	frame?: true;
+	blurhash?: true;
 };
 
 export type ThumbnailCountAggregateInputType = {
@@ -100,6 +105,7 @@ export type ThumbnailCountAggregateInputType = {
 	mediaId?: true;
 	contentType?: true;
 	frame?: true;
+	blurhash?: true;
 	_all?: true;
 };
 
@@ -199,6 +205,7 @@ export type ThumbnailGroupByOutputType = {
 	mediaId: string;
 	contentType: string;
 	frame: number;
+	blurhash: string | null;
 	_count: ThumbnailCountAggregateOutputType | null;
 	_avg: ThumbnailAvgAggregateOutputType | null;
 	_sum: ThumbnailSumAggregateOutputType | null;
@@ -229,6 +236,7 @@ export type ThumbnailWhereInput = {
 	mediaId?: Prisma.StringFilter<"Thumbnail"> | string;
 	contentType?: Prisma.StringFilter<"Thumbnail"> | string;
 	frame?: Prisma.IntFilter<"Thumbnail"> | number;
+	blurhash?: Prisma.StringNullableFilter<"Thumbnail"> | string | null;
 	media?: Prisma.XOR<Prisma.MediaScalarRelationFilter, Prisma.MediaWhereInput>;
 };
 
@@ -240,6 +248,7 @@ export type ThumbnailOrderByWithRelationInput = {
 	mediaId?: Prisma.SortOrder;
 	contentType?: Prisma.SortOrder;
 	frame?: Prisma.SortOrder;
+	blurhash?: Prisma.SortOrderInput | Prisma.SortOrder;
 	media?: Prisma.MediaOrderByWithRelationInput;
 };
 
@@ -255,6 +264,7 @@ export type ThumbnailWhereUniqueInput = Prisma.AtLeast<
 		status?: Prisma.EnumMediaStatusFilter<"Thumbnail"> | $Enums.MediaStatus;
 		contentType?: Prisma.StringFilter<"Thumbnail"> | string;
 		frame?: Prisma.IntFilter<"Thumbnail"> | number;
+		blurhash?: Prisma.StringNullableFilter<"Thumbnail"> | string | null;
 		media?: Prisma.XOR<Prisma.MediaScalarRelationFilter, Prisma.MediaWhereInput>;
 	},
 	"id" | "mediaId"
@@ -268,6 +278,7 @@ export type ThumbnailOrderByWithAggregationInput = {
 	mediaId?: Prisma.SortOrder;
 	contentType?: Prisma.SortOrder;
 	frame?: Prisma.SortOrder;
+	blurhash?: Prisma.SortOrderInput | Prisma.SortOrder;
 	_count?: Prisma.ThumbnailCountOrderByAggregateInput;
 	_avg?: Prisma.ThumbnailAvgOrderByAggregateInput;
 	_max?: Prisma.ThumbnailMaxOrderByAggregateInput;
@@ -290,6 +301,7 @@ export type ThumbnailScalarWhereWithAggregatesInput = {
 	mediaId?: Prisma.StringWithAggregatesFilter<"Thumbnail"> | string;
 	contentType?: Prisma.StringWithAggregatesFilter<"Thumbnail"> | string;
 	frame?: Prisma.IntWithAggregatesFilter<"Thumbnail"> | number;
+	blurhash?: Prisma.StringNullableWithAggregatesFilter<"Thumbnail"> | string | null;
 };
 
 export type ThumbnailCreateInput = {
@@ -299,6 +311,7 @@ export type ThumbnailCreateInput = {
 	status?: $Enums.MediaStatus;
 	contentType: string;
 	frame: number;
+	blurhash?: string | null;
 	media: Prisma.MediaCreateNestedOneWithoutThumbnailInput;
 };
 
@@ -310,6 +323,7 @@ export type ThumbnailUncheckedCreateInput = {
 	mediaId: string;
 	contentType: string;
 	frame: number;
+	blurhash?: string | null;
 };
 
 export type ThumbnailUpdateInput = {
@@ -319,6 +333,7 @@ export type ThumbnailUpdateInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	contentType?: Prisma.StringFieldUpdateOperationsInput | string;
 	frame?: Prisma.IntFieldUpdateOperationsInput | number;
+	blurhash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	media?: Prisma.MediaUpdateOneRequiredWithoutThumbnailNestedInput;
 };
 
@@ -330,6 +345,7 @@ export type ThumbnailUncheckedUpdateInput = {
 	mediaId?: Prisma.StringFieldUpdateOperationsInput | string;
 	contentType?: Prisma.StringFieldUpdateOperationsInput | string;
 	frame?: Prisma.IntFieldUpdateOperationsInput | number;
+	blurhash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
 export type ThumbnailCreateManyInput = {
@@ -340,6 +356,7 @@ export type ThumbnailCreateManyInput = {
 	mediaId: string;
 	contentType: string;
 	frame: number;
+	blurhash?: string | null;
 };
 
 export type ThumbnailUpdateManyMutationInput = {
@@ -349,6 +366,7 @@ export type ThumbnailUpdateManyMutationInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	contentType?: Prisma.StringFieldUpdateOperationsInput | string;
 	frame?: Prisma.IntFieldUpdateOperationsInput | number;
+	blurhash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
 export type ThumbnailUncheckedUpdateManyInput = {
@@ -359,6 +377,7 @@ export type ThumbnailUncheckedUpdateManyInput = {
 	mediaId?: Prisma.StringFieldUpdateOperationsInput | string;
 	contentType?: Prisma.StringFieldUpdateOperationsInput | string;
 	frame?: Prisma.IntFieldUpdateOperationsInput | number;
+	blurhash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
 export type ThumbnailNullableScalarRelationFilter = {
@@ -374,6 +393,7 @@ export type ThumbnailCountOrderByAggregateInput = {
 	mediaId?: Prisma.SortOrder;
 	contentType?: Prisma.SortOrder;
 	frame?: Prisma.SortOrder;
+	blurhash?: Prisma.SortOrder;
 };
 
 export type ThumbnailAvgOrderByAggregateInput = {
@@ -388,6 +408,7 @@ export type ThumbnailMaxOrderByAggregateInput = {
 	mediaId?: Prisma.SortOrder;
 	contentType?: Prisma.SortOrder;
 	frame?: Prisma.SortOrder;
+	blurhash?: Prisma.SortOrder;
 };
 
 export type ThumbnailMinOrderByAggregateInput = {
@@ -398,6 +419,7 @@ export type ThumbnailMinOrderByAggregateInput = {
 	mediaId?: Prisma.SortOrder;
 	contentType?: Prisma.SortOrder;
 	frame?: Prisma.SortOrder;
+	blurhash?: Prisma.SortOrder;
 };
 
 export type ThumbnailSumOrderByAggregateInput = {
@@ -467,6 +489,7 @@ export type ThumbnailCreateWithoutMediaInput = {
 	status?: $Enums.MediaStatus;
 	contentType: string;
 	frame: number;
+	blurhash?: string | null;
 };
 
 export type ThumbnailUncheckedCreateWithoutMediaInput = {
@@ -476,6 +499,7 @@ export type ThumbnailUncheckedCreateWithoutMediaInput = {
 	status?: $Enums.MediaStatus;
 	contentType: string;
 	frame: number;
+	blurhash?: string | null;
 };
 
 export type ThumbnailCreateOrConnectWithoutMediaInput = {
@@ -513,6 +537,7 @@ export type ThumbnailUpdateWithoutMediaInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	contentType?: Prisma.StringFieldUpdateOperationsInput | string;
 	frame?: Prisma.IntFieldUpdateOperationsInput | number;
+	blurhash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
 export type ThumbnailUncheckedUpdateWithoutMediaInput = {
@@ -522,6 +547,7 @@ export type ThumbnailUncheckedUpdateWithoutMediaInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	contentType?: Prisma.StringFieldUpdateOperationsInput | string;
 	frame?: Prisma.IntFieldUpdateOperationsInput | number;
+	blurhash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 };
 
 export type ThumbnailSelect<
@@ -535,6 +561,7 @@ export type ThumbnailSelect<
 		mediaId?: boolean;
 		contentType?: boolean;
 		frame?: boolean;
+		blurhash?: boolean;
 		media?: boolean | Prisma.MediaDefaultArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["thumbnail"]
@@ -551,6 +578,7 @@ export type ThumbnailSelectCreateManyAndReturn<
 		mediaId?: boolean;
 		contentType?: boolean;
 		frame?: boolean;
+		blurhash?: boolean;
 		media?: boolean | Prisma.MediaDefaultArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["thumbnail"]
@@ -567,6 +595,7 @@ export type ThumbnailSelectUpdateManyAndReturn<
 		mediaId?: boolean;
 		contentType?: boolean;
 		frame?: boolean;
+		blurhash?: boolean;
 		media?: boolean | Prisma.MediaDefaultArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["thumbnail"]
@@ -580,12 +609,13 @@ export type ThumbnailSelectScalar = {
 	mediaId?: boolean;
 	contentType?: boolean;
 	frame?: boolean;
+	blurhash?: boolean;
 };
 
 export type ThumbnailOmit<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-	"id" | "createdAt" | "updatedAt" | "status" | "mediaId" | "contentType" | "frame",
+	"id" | "createdAt" | "updatedAt" | "status" | "mediaId" | "contentType" | "frame" | "blurhash",
 	ExtArgs["result"]["thumbnail"]
 >;
 export type ThumbnailInclude<
@@ -620,6 +650,10 @@ export type $ThumbnailPayload<
 			mediaId: string;
 			contentType: string;
 			frame: number;
+			/**
+			 * Placeholder shown while the image loads, see https://blurha.sh. Null for older thumbnails
+			 */
+			blurhash: string | null;
 		},
 		ExtArgs["result"]["thumbnail"]
 	>;
@@ -1210,6 +1244,7 @@ export interface ThumbnailFieldRefs {
 	readonly mediaId: Prisma.FieldRef<"Thumbnail", "String">;
 	readonly contentType: Prisma.FieldRef<"Thumbnail", "String">;
 	readonly frame: Prisma.FieldRef<"Thumbnail", "Int">;
+	readonly blurhash: Prisma.FieldRef<"Thumbnail", "String">;
 }
 
 // Custom InputTypes

@@ -7,6 +7,7 @@
 	import type { MovieBarcode } from "@postpin-io/shared/types/MovieBarcode";
 	import { tick } from "svelte";
 	import BarcodeOverview from "./BarcodeOverview.svelte";
+	import BlurhashImage from "#lib/components/media/BlurhashImage.svelte";
 
 	interface Props {
 		snapshot: TimelineSnapshot;
@@ -14,6 +15,8 @@
 		thumbnailUrls: (string | null)[] | undefined;
 		/** The same for the large images; undefined if the render has none */
 		largeThumbnailUrls?: (string | null)[] | undefined;
+		/** Placeholders while the images load, by shot index like the URLs */
+		blurhashes?: (string | null)[] | undefined;
 		/** Pixel widths of both images, so the browser can pick the one a tile needs */
 		thumbnailWidth?: number;
 		largeThumbnailWidth?: number;
@@ -27,6 +30,7 @@
 		snapshot,
 		thumbnailUrls,
 		largeThumbnailUrls,
+		blurhashes,
 		thumbnailWidth = 320,
 		largeThumbnailWidth = 1280,
 		currentFrame,
@@ -246,7 +250,9 @@
 						onclick={() => onSeek(shot.startFrameIndex)}
 					>
 						{#if url}
-							<img
+							<BlurhashImage
+								blurhash={blurhashes?.[shot.thumbnailIndex]}
+								frameClass="aspect-video w-full overflow-hidden rounded"
 								src={url}
 								srcset={largeUrl
 									? `${url} ${thumbnailWidth}w, ${largeUrl} ${largeThumbnailWidth}w`
@@ -254,7 +260,7 @@
 								sizes={largeUrl ? `${imageWidth}px` : undefined}
 								alt={shot.name}
 								loading="lazy"
-								class="aspect-video w-full rounded bg-black object-contain"
+								class="size-full bg-black object-contain"
 							/>
 						{:else}
 							<div class="aspect-video w-full animate-pulse rounded bg-base-300"></div>

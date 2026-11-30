@@ -5,6 +5,7 @@ import { sequence, type Handle } from "@sveltejs/kit/hooks";
 import { handleApiRequest } from "./api";
 import { prisma } from "#lib/server/database.ts";
 import { healthHandler } from "#lib/server/health.ts";
+import { seoHandler } from "#lib/server/seo.ts";
 
 const authHandler: Handle = async ({ event, resolve }) => {
 	return svelteKitHandler({ event, resolve, auth, building });
@@ -37,10 +38,8 @@ const sessionHandler: Handle = async ({ event, resolve }) => {
 	// /media/: HLS playlists, for guests too (`?share=<token>`); each route checks via readMedia.
 	// /live/: SSE streams for live markers (guests too, `?share=<token>`) and for a share link's
 	// guests (deleted link, a screening's playhead); each route checks access
-	// /landing/1-4: versions of the landing page side by side, to compare them
 	const publicPaths = [
 		"/",
-		/^\/landing\/[1234]$/,
 		/^\/auth\//,
 		/^\/api\//,
 		/^\/s\//,
@@ -118,4 +117,4 @@ async function syncActiveOrganization(
 	}
 }
 
-export const handle = sequence(healthHandler, authHandler, sessionHandler, apiHandler);
+export const handle = sequence(healthHandler, seoHandler, authHandler, sessionHandler, apiHandler);

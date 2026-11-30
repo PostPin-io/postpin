@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BlurhashImage from "#lib/components/media/BlurhashImage.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import { page } from "$app/state";
 	import { onMount } from "svelte";
@@ -425,7 +426,8 @@
 												class="group relative block size-full"
 												aria-label="Open {singleExport.name}"
 											>
-												<img
+												<BlurhashImage
+													blurhash={singleExport.media.thumbnail?.blurhash}
 													src={await getUrl({ mediaId: singleExport.media.id, type: "thumbnail" })}
 													alt="Thumbnail of {singleExport.name}"
 													loading="lazy"
@@ -488,7 +490,8 @@
 						<figure class="group relative aspect-video overflow-hidden bg-base-300">
 							{#if singleExport.media?.status === "COMPLETED"}
 								<a href={exportHref} class="block size-full" aria-label="Open {singleExport.name}">
-									<img
+									<BlurhashImage
+										blurhash={singleExport.media.thumbnail?.blurhash}
 										src={await getUrl({ mediaId: singleExport.media.id, type: "thumbnail" })}
 										alt="Thumbnail of {singleExport.name}"
 										loading="lazy"
