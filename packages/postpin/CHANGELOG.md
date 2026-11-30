@@ -1,5 +1,11 @@
 # @postpin-io/postpin
 
+## 0.9.1
+
+### Patch Changes
+
+- Pages with thumbnails (such as the dashboard) failed with an error since 0.9.0, because the Docker image was missing the blurhash package
+
 ## 0.9.0
 
 ### Minor Changes
