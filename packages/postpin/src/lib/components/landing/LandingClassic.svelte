@@ -107,6 +107,7 @@
 		{ name: "Adobe Premiere Pro", icon: "premiere-pro", docs: "/plugins/premiere" },
 		{ name: "Avid Pro Tools", icon: "pro-tools", docs: "/plugins/desktop" },
 		{ name: "FilmCraft", icon: "filmcraft", docs: "/plugins/filmcraft" },
+		{ name: "EffectCraft", icon: "effectcraft", docs: "/plugins/effectcraft" },
 	];
 
 	// hero replaces the default first screen below. rail is a narrow column left of the steps of "How
