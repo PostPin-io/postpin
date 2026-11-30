@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isInTimeline, lastFrameOf, timelineBounds } from "../../src/logic/ranges.ts";
+import {
+	isInTimeline,
+	lastFrameOf,
+	timelineBounds,
+	withPlayableLength,
+} from "../../src/logic/ranges.ts";
 
 // 100 frames from 86400: 86400 … 86499
 const timeline = { startFrameIndex: 86400, durationFrameCount: 100 };
@@ -46,5 +51,37 @@ describe("isInTimeline", () => {
 		[86450, 51],
 	])("frame %i with duration %i doesn't", (frame, duration) => {
 		expect(isInTimeline({ frame, duration }, timeline)).toBe(false);
+	});
+});
+
+describe("withPlayableLength", () => {
+	const frameRate = { fpsNumerator: 30000, fpsDenominator: 1001, dropFrame: false };
+
+	it("leaves a timeline with a length alone", () => {
+		const given = { startFrameIndex: 0, durationFrameCount: 120, frameRate };
+		expect(withPlayableLength(given, 99)).toBe(given);
+	});
+
+	it("takes the video's length for a timeline without frames", () => {
+		const fixed = withPlayableLength(
+			{ startFrameIndex: 0, durationFrameCount: 0, frameRate },
+			10.01,
+		);
+		expect(fixed.durationFrameCount).toBe(300);
+	});
+
+	it("falls back to one frame without a usable video length", () => {
+		for (const seconds of [null, undefined, 0, Number.NaN]) {
+			const fixed = withPlayableLength(
+				{ startFrameIndex: 5, durationFrameCount: 0, frameRate },
+				seconds,
+			);
+			expect(fixed.durationFrameCount).toBe(1);
+		}
+		const negative = withPlayableLength(
+			{ startFrameIndex: 5, durationFrameCount: -3, frameRate },
+			null,
+		);
+		expect(negative.durationFrameCount).toBe(1);
 	});
 });

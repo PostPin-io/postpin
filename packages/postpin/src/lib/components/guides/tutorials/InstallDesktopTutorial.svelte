@@ -18,6 +18,7 @@
 	const PROGRAMS = [
 		{ value: "pro-tools", label: "Pro Tools" },
 		{ value: "filmcraft", label: "FilmCraft" },
+		{ value: "effectcraft", label: "EffectCraft" },
 	] as const;
 	type Program = (typeof PROGRAMS)[number]["value"];
 	const isProgram = (value: string | undefined): value is Program =>
@@ -28,17 +29,28 @@
 		[guideState.requestedWith?.program, progress?.context?.program].find(isProgram),
 	);
 	let program = $state<string>(initial ?? "pro-tools");
+
+	// The ArtCraft apps work the same way: PostPin Desktop starts them with remote control
+	const CRAFT_APPS: Record<string, { name: string; uploads: string; open: string }> = {
+		filmcraft: { name: "FilmCraft", uploads: "exports of your sequence", open: "a sequence" },
+		effectcraft: {
+			name: "EffectCraft",
+			uploads: "renders of your composition",
+			open: "a composition",
+		},
+	};
+	const craft = $derived(CRAFT_APPS[program]);
 </script>
 
 {#snippet download()}
 	<h2 class="text-2xl font-bold">Get PostPin Desktop</h2>
-	{#if program === "filmcraft"}
+	{#if craft}
 		<p class="text-base-content/70">
-			PostPin Desktop connects PostPin to FilmCraft: it uploads exports of your sequence and brings
-			your reviewers' markers back onto it.
+			PostPin Desktop connects PostPin to {craft.name}: it uploads {craft.uploads} and brings your reviewers'
+			markers back onto it.
 		</p>
 		<div class="alert text-sm alert-info" role="note">
-			It needs <strong>FilmCraft</strong> installed in its usual place on this computer.
+			It needs <strong>{craft.name}</strong> installed in its usual place on this computer.
 		</div>
 	{:else}
 		<p class="text-base-content/70">
@@ -88,14 +100,14 @@
 {/snippet}
 
 {#snippet open()}
-	{#if program === "filmcraft"}
-		<h2 class="text-2xl font-bold">Quit FilmCraft</h2>
+	{#if craft}
+		<h2 class="text-2xl font-bold">Quit {craft.name}</h2>
 		<p class="text-base-content/70">
-			FilmCraft only lets PostPin in when PostPin Desktop starts it. You pick FilmCraft in PostPin
-			Desktop once you're signed in, and it opens FilmCraft for you.
+			{craft.name} only lets PostPin in when PostPin Desktop starts it. You pick {craft.name} in PostPin
+			Desktop once you're signed in, and it opens {craft.name} for you.
 		</p>
 		<ol class="list-decimal space-y-2 pl-6">
-			<li>Quit <strong>FilmCraft</strong> if it's open.</li>
+			<li>Quit <strong>{craft.name}</strong> if it's open.</li>
 			<li>Keep <strong>PostPin Desktop</strong> open.</li>
 		</ol>
 	{:else}
@@ -124,21 +136,24 @@
 
 {#snippet done()}
 	<h2 class="text-2xl font-bold">PostPin Desktop is connected</h2>
-	{#if program === "filmcraft"}
+	{#if craft}
 		<p class="text-base-content/70">
-			In PostPin Desktop, choose <strong>FilmCraft</strong> under <strong>Program</strong>. It opens
-			FilmCraft: open your project and a sequence, then upload and pull markers from there.
+			In PostPin Desktop, choose <strong>{craft.name}</strong> under <strong>Program</strong>. It
+			opens {craft.name}: open your project and {craft.open}, then upload and pull markers from
+			there.
 		</p>
 		<details class="collapse-arrow collapse bg-base-200 text-left">
 			<summary class="collapse-title text-sm font-semibold"
-				>PostPin Desktop can't reach FilmCraft?</summary
+				>PostPin Desktop can't reach {craft.name}?</summary
 			>
 			<div class="collapse-content space-y-2 text-sm text-base-content/70">
 				<p>
-					“FilmCraft is running without remote control”: quit FilmCraft, then PostPin Desktop starts
-					it again.
+					“{craft.name} is running without remote control”: quit {craft.name}, then PostPin Desktop
+					starts it again.
 				</p>
-				<p>“FilmCraft isn't installed”: install FilmCraft in its usual place, then try again.</p>
+				<p>
+					“{craft.name} isn't installed”: install {craft.name} in its usual place, then try again.
+				</p>
 			</div>
 		</details>
 	{:else}
@@ -158,7 +173,7 @@
 	securityOn={["windows"]}
 	programs={PROGRAMS}
 	bind:program
-	openLabel={program === "filmcraft" ? "Quit FilmCraft" : "Open Pro Tools"}
+	openLabel={craft ? `Quit ${craft.name}` : "Open Pro Tools"}
 	connectedFeedback="PostPin Desktop connected"
 	{download}
 	{security}

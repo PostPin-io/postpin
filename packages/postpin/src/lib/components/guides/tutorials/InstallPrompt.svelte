@@ -24,6 +24,7 @@
 		{ id: "install-premiere", name: "Premiere Pro" },
 		{ id: "install-desktop", name: "Pro Tools", startWith: { program: "pro-tools" } },
 		{ id: "install-desktop", name: "FilmCraft", startWith: { program: "filmcraft" } },
+		{ id: "install-desktop", name: "EffectCraft", startWith: { program: "effectcraft" } },
 	];
 
 	let step = $state<"ask" | "confirm" | "choose">("ask");

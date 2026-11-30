@@ -49,14 +49,23 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		marker: { one: "marker", many: "markers" },
 		renderToDisk: false,
 	},
+	{
+		hostName: "EffectCraft",
+		name: "EffectCraft",
+		clientId: "io.postpin.desktop",
+		plugin: "PostPin Desktop",
+		/** composition markers */
+		marker: { one: "marker", many: "markers" },
+		renderToDisk: true,
+	},
 ];
 
 export const programByHost = (hostName: string | null | undefined) =>
 	PLUGIN_PROGRAMS.find((p) => p.hostName === hostName) ?? null;
 
 /**
- * null also for a client that serves several programs: PostPin Desktop works with Pro Tools and
- * FilmCraft
+ * null also for a client that serves several programs: PostPin Desktop works with Pro Tools,
+ * FilmCraft and EffectCraft
  */
 export function programByClient(clientId: string | null | undefined) {
 	const matches = PLUGIN_PROGRAMS.filter((p) => p.clientId === clientId);
