@@ -18,6 +18,7 @@
 	import MoveHorizontal from "@lucide/svelte/icons/move-horizontal";
 	import Diamond from "@lucide/svelte/icons/diamond";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
+	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import { useShare } from "../share-context.ts";
 	import PointerSelector from "./PointerSelector.svelte";
 	import { usePointerSession } from "./pointer-session.svelte.ts";
@@ -31,6 +32,7 @@
 		frameCount,
 		onclose,
 		oncollapse,
+		foldsSideways = false,
 		mobile = false,
 		mobileHeaderAction,
 	}: Props = $props();
@@ -41,6 +43,8 @@
 		onclose?: () => void;
 		/** Folds the editor down to a bar, the marker stays selected (only to read it) */
 		oncollapse?: () => void;
+		/** Beside the list, the editor folds away to the right: the arrow points there */
+		foldsSideways?: boolean;
 		marker: ReviewMarker;
 		startFrame: number;
 		frameRate: FrameRate;
@@ -328,7 +332,7 @@
 								aria-expanded="true"
 								onclick={() => oncollapse()}
 							>
-								<ChevronDown size={18} />
+								{#if foldsSideways}<ChevronRight size={18} />{:else}<ChevronDown size={18} />{/if}
 								{marker.canUpdate ? "Edit Marker" : "View Marker"}
 							</button>
 						{:else if marker.canUpdate}

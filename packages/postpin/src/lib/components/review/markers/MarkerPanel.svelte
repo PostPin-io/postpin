@@ -55,6 +55,7 @@
 	import Eye from "@lucide/svelte/icons/eye";
 	import Layers from "@lucide/svelte/icons/layers";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
+	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import { isInTimeline, lastFrameOf, type FrameRange } from "@postpin-io/shared/logic/ranges";
 	import { rangeFromMarks, type InOut } from "../timeline-view.ts";
 
@@ -901,6 +902,7 @@
 							expanded={selectedMarkers.some((m) => isExpanded(m.id))}
 							onexpand={(expanded) => setExpanded(selectedMarkerIds, expanded)}
 							oncollapse={() => setEditorFolded(true)}
+							foldsSideways={sideBySide}
 							onclose={() => (selectedMarkerIds = [])}
 						/>
 					</div>
@@ -921,7 +923,7 @@
 									aria-expanded="true"
 									onclick={() => setEditorFolded(true)}
 								>
-									<ChevronDown size={18} />
+									{#if sideBySide}<ChevronRight size={18} />{:else}<ChevronDown size={18} />{/if}
 									No marker selected
 								</button>
 							</h2>
@@ -950,6 +952,7 @@
 									marker={selectedMarker}
 									onclose={() => (selectedMarkerIds = [])}
 									oncollapse={() => setEditorFolded(true)}
+									foldsSideways={sideBySide}
 									{startFrame}
 									{frameRate}
 									{frameCount}
@@ -973,11 +976,11 @@
 						: "Marker details"}
 			{@const detail = showBatch ? "" : selectedMarker ? selectedMarker.name : "No marker selected"}
 			{#if sideBySide}
-				<!-- Icons instead of turned text: what the editor holds, the selected marker's color.
-				The words are in the tooltip -->
+				<!-- A card like the open editor, so it reads as the editor folded away: its icon and the
+				selected marker's color, no turned text. The words are in the tooltip -->
 				<button
 					type="button"
-					class="my-1 mr-1 ml-2 flex w-9 shrink-0 flex-col items-center gap-3 rounded-box border border-base-300 bg-base-200 py-3 transition-[border-color] hover:border-primary/60"
+					class="my-1 mr-1 ml-2 flex w-9 shrink-0 flex-col items-center gap-3 rounded-box border border-base-content/15 bg-base-200 py-3 shadow-sm transition-colors hover:border-primary/60 hover:bg-base-300"
 					title={detail ? `${title}: ${detail} (E)` : `${title} (E)`}
 					aria-label={detail ? `Open the editor, ${title}: ${detail}` : `Open the editor, ${title}`}
 					aria-expanded="false"
@@ -999,7 +1002,6 @@
 					{:else}
 						<SquarePen size={16} class="opacity-40" />
 					{/if}
-					<kbd class="mt-auto kbd shrink-0 kbd-xs">E</kbd>
 				</button>
 			{:else}
 				<button
@@ -1016,7 +1018,6 @@
 					<ChevronUp size={18} class="shrink-0" />
 					<span class="shrink-0 font-semibold">{title}</span>
 					<span class="min-w-0 flex-1 truncate text-base-content/60">{detail}</span>
-					<kbd class="kbd shrink-0 kbd-xs">E</kbd>
 				</button>
 			{/if}
 		{/if}
