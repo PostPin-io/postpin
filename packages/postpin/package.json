@@ -52,6 +52,7 @@
 		"@videojs/html": "10.1.0",
 		"@vitest/coverage-v8": "5.1.0",
 		"better-auth": "^1.7.18",
+		"blurhash": "^2.0.5",
 		"bullmq": "^6.7.2",
 		"concurrently": "^10.0.7",
 		"daisyui": "^5.7.50",
@@ -86,8 +87,5 @@
 	"imports": {
 		"#lib": "./src/lib/index.js",
 		"#lib/*": "./src/lib/*"
-	},
-	"dependencies": {
-		"blurhash": "^2.0.5"
 	}
 }
