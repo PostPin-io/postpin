@@ -13,6 +13,8 @@ import { version } from "$app/env";
 
 const heavyQueue = getQueue(Queues.heavy, env);
 const lightQueue = getQueue(Queues.light, env);
+// cleanup and data migrations
+const maintenanceQueue = getQueue(Queues.maintenance, env);
 
 function withTimeout<T>(promise: Promise<T>, ms = 3000): Promise<T> {
 	return Promise.race([
@@ -38,10 +40,11 @@ export const getJobs = query(
 	async ({ state, limit }) => {
 		requireSystemAdmin();
 		const types = state ? [state] : [...JOB_STATES];
-		const [heavy, light] = await withTimeout(
+		const [heavy, light, maintenance] = await withTimeout(
 			Promise.all([
 				heavyQueue.getJobs(types, 0, limit - 1),
 				lightQueue.getJobs(types, 0, limit - 1),
+				maintenanceQueue.getJobs(types, 0, limit - 1),
 			]),
 		);
 		return (
@@ -49,6 +52,7 @@ export const getJobs = query(
 				[
 					...heavy.map((job) => ({ job, queue: "heavy" as const })),
 					...light.map((job) => ({ job, queue: "light" as const })),
+					...maintenance.map((job) => ({ job, queue: "maintenance" as const })),
 				].map(async ({ job: j, queue }) => ({
 					key: `${queue}:${j.id}`,
 					id: j.id,
@@ -83,8 +87,11 @@ export const getJobs = query(
 	},
 );
 
-const JobRef = v.object({ queue: v.picklist(["heavy", "light"]), id: v.string() });
-const queues = { heavy: heavyQueue, light: lightQueue };
+const JobRef = v.object({
+	queue: v.picklist(["heavy", "light", "maintenance"]),
+	id: v.string(),
+});
+const queues = { heavy: heavyQueue, light: lightQueue, maintenance: maintenanceQueue };
 
 export const retryJob = command(JobRef, async ({ queue, id }) => {
 	requireSystemAdmin();
@@ -111,6 +118,7 @@ export const getQueueOverview = query(async () => {
 				[
 					["heavy", heavyQueue],
 					["light", lightQueue],
+					["maintenance", maintenanceQueue],
 				] as const
 			).map(async ([name, q]) => ({
 				name,
