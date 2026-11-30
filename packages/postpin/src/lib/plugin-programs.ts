@@ -83,6 +83,32 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		install: { guide: "install-desktop", program: "pro-tools" },
 	},
 	{
+		hostName: "REAPER",
+		name: "REAPER",
+		clientId: "io.postpin.desktop",
+		plugin: "PostPin Desktop",
+		/** ranges become regions, but REAPER calls both markers in its marker list */
+		marker: { one: "marker", many: "markers" },
+		renderToDisk: false,
+		productName: "REAPER",
+		icon: "reaper",
+		docs: "/plugins/reaper",
+		install: { guide: "install-desktop", program: "reaper" },
+	},
+	{
+		hostName: "Baselight",
+		name: "Baselight",
+		clientId: "io.postpin.desktop",
+		plugin: "PostPin Desktop",
+		/** timeline marks */
+		marker: { one: "mark", many: "marks" },
+		renderToDisk: false,
+		productName: "FilmLight Baselight",
+		icon: "baselight",
+		docs: "/plugins/baselight",
+		install: { guide: "install-desktop", program: "baselight" },
+	},
+	{
 		hostName: "FilmCraft",
 		name: "FilmCraft",
 		clientId: "io.postpin.desktop",
@@ -120,32 +146,6 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		docs: "/plugins/soundcraft",
 		install: { guide: "install-desktop", program: "soundcraft" },
 	},
-	{
-		hostName: "REAPER",
-		name: "REAPER",
-		clientId: "io.postpin.desktop",
-		plugin: "PostPin Desktop",
-		/** ranges become regions, but REAPER calls both markers in its marker list */
-		marker: { one: "marker", many: "markers" },
-		renderToDisk: false,
-		productName: "REAPER",
-		icon: "reaper",
-		docs: "/plugins/reaper",
-		install: { guide: "install-desktop", program: "reaper" },
-	},
-	{
-		hostName: "Baselight",
-		name: "Baselight",
-		clientId: "io.postpin.desktop",
-		plugin: "PostPin Desktop",
-		/** timeline marks */
-		marker: { one: "mark", many: "marks" },
-		renderToDisk: false,
-		productName: "FilmLight Baselight",
-		icon: "baselight",
-		docs: "/plugins/baselight",
-		install: { guide: "install-desktop", program: "baselight" },
-	},
 ];
 
 export const programByHost = (hostName: string | null | undefined) =>
@@ -153,7 +153,7 @@ export const programByHost = (hostName: string | null | undefined) =>
 
 /**
  * null also for a client that serves several programs: PostPin Desktop works with Pro Tools,
- * FilmCraft, EffectCraft, SoundCraft, REAPER and Baselight
+ * REAPER, Baselight, FilmCraft, EffectCraft and SoundCraft
  */
 export function programByClient(clientId: string | null | undefined) {
 	const matches = PLUGIN_PROGRAMS.filter((p) => p.clientId === clientId);

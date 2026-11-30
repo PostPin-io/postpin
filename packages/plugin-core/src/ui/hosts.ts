@@ -1,5 +1,5 @@
 // Official app icons, scaled down to 128px: Resolve from Blackmagic Design's press kit,
-// Premiere Pro, Pro Tools, FilmCraft, EffectCraft, SoundCraft, REAPER and Baselight from their app
+// Premiere Pro, Pro Tools, REAPER, Baselight, FilmCraft, EffectCraft and SoundCraft from their app
 // bundles (pr_app_icons.icns, ProTools.icns, FilmCraft.icns, EffectCraft.icns, SoundCraft.icns of
 // SoundCraft 0.21, main-mac.icns, ae_app_stable.icns, BaselightLOOK.icns of Baselight LOOK 7.0.3)
 import afterEffectsIcon from "./logos/after-effects.png";
@@ -32,11 +32,11 @@ const HOSTS: Record<string, HostInfo> = {
 	"Pro Tools": { displayName: "Pro Tools", logo: proToolsIcon },
 	"Premiere Pro": { displayName: "Premiere Pro", logo: premiereIcon },
 	"After Effects": { displayName: "After Effects", logo: afterEffectsIcon },
+	REAPER: { displayName: "REAPER", logo: reaperIcon },
+	Baselight: { displayName: "Baselight", logo: baselightIcon },
 	FilmCraft: { displayName: "FilmCraft", logo: filmCraftIcon },
 	EffectCraft: { displayName: "EffectCraft", logo: effectCraftIcon },
 	SoundCraft: { displayName: "SoundCraft", logo: soundCraftIcon },
-	REAPER: { displayName: "REAPER", logo: reaperIcon },
-	Baselight: { displayName: "Baselight", logo: baselightIcon },
 };
 
 export function hostInfo(hostName: string): HostInfo {

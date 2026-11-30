@@ -15,11 +15,11 @@ export interface HostAdapter {
 
 export const ADAPTERS: HostAdapter[] = [
 	{ id: "pro-tools", name: "Pro Tools", create: createProToolsAdapter },
+	{ id: "reaper", name: "REAPER", create: createReaperAdapter },
+	{ id: "baselight", name: "Baselight", create: createBaselightAdapter },
 	{ id: "filmcraft", name: "FilmCraft", create: createFilmCraftAdapter },
 	{ id: "effectcraft", name: "EffectCraft", create: createEffectCraftAdapter },
 	{ id: "soundcraft", name: "SoundCraft", create: createSoundCraftAdapter },
-	{ id: "reaper", name: "REAPER", create: createReaperAdapter },
-	{ id: "baselight", name: "Baselight", create: createBaselightAdapter },
 ];
 
 // One bridge per host, created on first selection. Adapters keep connection state
