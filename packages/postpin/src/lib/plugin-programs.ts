@@ -79,7 +79,7 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		renderToDisk: false,
 		productName: "Avid Pro Tools",
 		icon: "pro-tools",
-		docs: "/plugins/desktop",
+		docs: "/plugins/protools",
 		install: { guide: "install-desktop", program: "pro-tools" },
 	},
 	{
