@@ -30,6 +30,7 @@ const fieldsOf = (m: MarkerStateEntry) => ({
 	frame: m.frame,
 	duration: m.duration,
 	categoryId: m.categoryId,
+	resolvedAt: m.resolvedAt ?? null,
 });
 
 const extrasOf = (m: MarkerStateEntry) => ({
@@ -63,6 +64,13 @@ export function conflictingMarkers(
 	});
 }
 
+/** Whether only the closed state differs between the two, nothing else of the marker */
+export function onlyResolutionChanged(a: MarkerStateEntry, b: MarkerStateEntry) {
+	const { resolvedAt: x, ...restA } = fieldsOf(a);
+	const { resolvedAt: y, ...restB } = fieldsOf(b);
+	return x !== y && same(restA, restB);
+}
+
 /** Whether the action changed anything at all; a step without changes isn't stored */
 export function changedState(scope: string[], before: MarkerState, after: MarkerState) {
 	return conflictingMarkers(scope, after, before, after).length > 0;
@@ -91,7 +99,12 @@ export function stepLabel(action: UndoAction, count: number) {
 			return `Paste ${markers}`;
 		case "CUT":
 			return `Move ${markers}`;
+		case "RESOLVE":
+			return `Close ${markers}`;
+		case "REOPEN":
+			return `Reopen ${markers}`;
 	}
 }
 
-export type UndoAction = "CREATE" | "UPDATE" | "BATCH_UPDATE" | "DELETE" | "PASTE" | "CUT";
+export type UndoAction =
+	"CREATE" | "UPDATE" | "BATCH_UPDATE" | "DELETE" | "PASTE" | "CUT" | "RESOLVE" | "REOPEN";

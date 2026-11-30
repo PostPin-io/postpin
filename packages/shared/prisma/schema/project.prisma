@@ -123,6 +123,7 @@ model ShareGuest {
   lastViewedAt     DateTime?
 
   markers         Marker[]
+  resolvedMarkers Marker[]        @relation("MarkerResolvedByGuest")
   markerUndoSteps MarkerUndoStep[]
   markerClipboard MarkerClipboard?
 

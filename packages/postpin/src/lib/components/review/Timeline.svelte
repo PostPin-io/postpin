@@ -552,17 +552,19 @@
 						{@const range = rangeOf(marker)}
 						{@const width = range.duration * pixelsPerFrame}
 						{@const guided = marker.canUpdate && marker.id === selectedMarkerId}
+						<!-- Closed markers (only here when shown) stay visible, but step back -->
+						{@const faded = marker.resolvedAt ? "opacity-40" : ""}
 						<!-- The lane lines reach up under the icons, the icons' rounded tips stop short of the edge -->
 						{#if range.duration > 0}
 							{#each [toX(range.frame), toX(range.frame) + width - 1] as left, i (i)}
 								<div
-									class="pointer-events-none absolute bottom-0 h-2 border-l"
+									class="pointer-events-none absolute bottom-0 h-2 border-l {faded}"
 									style="left: {left}px; border-color: {marker.category.color}"
 								></div>
 							{/each}
 						{:else}
 							<div
-								class="pointer-events-none absolute bottom-0 h-2 border border-l-2"
+								class="pointer-events-none absolute bottom-0 h-2 border border-l-2 {faded}"
 								style="left: {toX(range.frame)}px; border-color: {marker.category.color}"
 							></div>
 						{/if}
@@ -570,7 +572,7 @@
 							<!-- Range bar, centered on the icons: dragging it moves the range, its edges resize it -->
 							<!-- svelte-ignore a11y_no_static_element_interactions -->
 							<div
-								class="absolute bottom-1 h-2 touch-none rounded-sm {marker.canUpdate
+								class="absolute bottom-1 h-2 touch-none rounded-sm {faded} {marker.canUpdate
 									? markerDrag?.id === marker.id
 										? 'cursor-grabbing'
 										: 'cursor-grab'
@@ -604,7 +606,7 @@
 							than the timeline) -->
 							{#each ["start", "end"] as const as edge (edge)}
 								<div
-									class="absolute bottom-0 z-10 touch-none {edge === 'end'
+									class="absolute bottom-0 z-10 touch-none {faded} {edge === 'end'
 										? '-translate-x-full'
 										: ''} {marker.canUpdate &&
 									(markerDrag?.id === marker.id ? markerDrag.mode === edge : altHeld && !markerDrag)
@@ -626,7 +628,7 @@
 							{/each}
 						{:else}
 							<div
-								class="absolute bottom-0 z-10 -translate-x-1/2 touch-none {markerDrag?.id ===
+								class="absolute bottom-0 z-10 -translate-x-1/2 touch-none {faded} {markerDrag?.id ===
 								marker.id
 									? 'cursor-grabbing'
 									: 'cursor-grab'}"
@@ -685,7 +687,9 @@
 					{#if range.duration > 0}
 						<!-- Range over the lanes: only shown, clicks go through to the clips -->
 						<div
-							class="pointer-events-none absolute top-0 z-19 h-full border-r"
+							class="pointer-events-none absolute top-0 z-19 h-full border-r {marker.resolvedAt
+								? 'opacity-40'
+								: ''}"
 							style="left: {toX(range.frame)}px; width: {range.duration *
 								pixelsPerFrame}px; background-color: color-mix(in srgb, {marker.category
 								.color} 10%, transparent); border-color: {marker.category.color}"
@@ -696,7 +700,7 @@
 					<div
 						class="absolute top-0 z-19 h-full cursor-pointer {range.duration > 0
 							? 'border-l'
-							: 'border border-l-2'}"
+							: 'border border-l-2'} {marker.resolvedAt ? 'opacity-40' : ''}"
 						style="left: {toX(range.frame)}px; border-color: {marker.category.color}"
 						title={marker.name}
 						onclick={() => {

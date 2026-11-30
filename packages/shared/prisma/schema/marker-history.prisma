@@ -5,6 +5,8 @@ enum MarkerUndoAction {
   DELETE
   PASTE
   CUT
+  RESOLVE
+  REOPEN
 }
 
 /// One step of a user's (or share guest's) undo history in the web app: what a marker action

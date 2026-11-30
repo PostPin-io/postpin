@@ -6,6 +6,7 @@ const COLUMNS: [header: string, key: keyof ExportRow][] = [
 	["TC Out", "tcOut"],
 	["Duration", "duration"],
 	["Category", "category"],
+	["Status", "status"],
 	["Title", "title"],
 	["Description", "description"],
 	["Author", "author"],

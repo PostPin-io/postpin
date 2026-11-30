@@ -4,7 +4,8 @@
 // @ts-nocheck
 export interface $DbEnums {
 	GuideStatus: "STARTED" | "COMPLETED" | "SKIPPED";
-	MarkerUndoAction: "CREATE" | "UPDATE" | "BATCH_UPDATE" | "DELETE" | "PASTE" | "CUT";
+	MarkerUndoAction:
+		"CREATE" | "UPDATE" | "BATCH_UPDATE" | "DELETE" | "PASTE" | "CUT" | "RESOLVE" | "REOPEN";
 	PointerKind: "ARROW" | "RECT";
 	MarkerSetAction: "PUSH" | "PULL" | "CLEAR" | "RESTORE";
 	MediaStatus: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";

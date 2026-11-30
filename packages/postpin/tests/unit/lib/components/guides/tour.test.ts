@@ -121,16 +121,17 @@ describe("first-review tutorial", () => {
 		}
 	});
 
-	it("goes play/pause, marker, title, category, jump, then the conversation", () => {
+	it("goes play/pause, marker, title, category, jump, the conversation, then closing it", () => {
 		expect(firstReviewTour.steps.map((s) => s.id)).toEqual([
 			"play",
 			"add-marker",
 			"title",
 			"category",
 			"jump",
-			"expand",
+			"open",
 			"open-responses",
 			"reply",
+			"close",
 			"done",
 		]);
 	});

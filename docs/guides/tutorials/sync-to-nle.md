@@ -178,6 +178,11 @@ version mismatch screen), so there is no case of syncs without sets.
 
 ## Notes
 
+- **Closed markers** carry a second tag, #Done, in the same first line ("#VFX #Done", or just
+  "#Done" without a category tag). Typing it in the program closes the marker in PostPin on the next
+  sync, removing it opens it again (`parseMarkerTags`). So no category may be called "Done"
+  (`isReservedCategoryName`). `see-markers` doesn't mention it: one tag is enough to learn in this
+  tutorial.
 - **When it starts** (rule 3): right after the plugin is connected, that's when the user is at the
   plugin anyway. From an install tutorial: its "Done" hands over to this tutorial at once, in the
   same full-screen frame, if an export with markers exists. A plugin signed in without an install

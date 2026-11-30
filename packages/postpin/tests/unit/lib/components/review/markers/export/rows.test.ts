@@ -27,7 +27,13 @@ describe("toExportRow", () => {
 			title: "Color shift",
 			description: "Too warm",
 			author: "Alex",
+			status: "Open",
 		});
+	});
+
+	it("a closed marker says so", () => {
+		const row = toExportRow(marker({ resolvedAt: new Date("2026-11-29T12:00:00Z") }), fps25);
+		expect(row.status).toBe("Closed");
 	});
 
 	it("a range ends after its last frame, like in the NLEs", () => {

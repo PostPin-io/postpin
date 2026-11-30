@@ -19,6 +19,8 @@
 		onclose: () => void;
 		/** Swipe left/right: -1 for the previous marker, 1 for the next one */
 		onnavigate: (direction: -1 | 1) => void;
+		/** Closes the marker as done, or opens it again */
+		onresolve: (marker: ReviewMarker) => void;
 	}
 	let {
 		marker,
@@ -30,6 +32,7 @@
 		frameRate,
 		onclose,
 		onnavigate,
+		onresolve,
 	}: Props = $props();
 	let positionModal: MarkerPositionModal | null = $state(null);
 
@@ -200,7 +203,10 @@
 			{#each slots as slot (slot.marker.id)}
 				<!-- Neighbors are the same full card, inert: visible, but only the current one reacts -->
 				<div
-					class="absolute inset-0 flex flex-col overflow-hidden rounded-box border-[3px] bg-base-100 {snapping
+					class="absolute inset-0 flex flex-col overflow-hidden rounded-box border-[3px] {slot
+						.marker.resolvedAt
+						? 'bg-[color-mix(in_oklab,var(--color-success)_6%,var(--color-base-100))]'
+						: 'bg-base-100'} {snapping
 						? 'transition-[transform,border-color] duration-220 ease-out'
 						: ''}"
 					style:border-color={frameColor(slot.marker.category.color, strength(slot.offset))}
@@ -215,6 +221,7 @@
 						{frameCount}
 						onclose={() => dialog?.close()}
 						onchangeposition={() => positionModal?.open(slot.marker.frame)}
+						onresolve={() => onresolve(slot.marker)}
 					/>
 				</div>
 			{/each}

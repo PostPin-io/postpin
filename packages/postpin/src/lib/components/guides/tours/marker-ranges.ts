@@ -67,7 +67,7 @@ export const markerRangesTour: TourDefinition = {
 		{
 			id: "expand",
 			title: "Open your marker",
-			text: `Open your marker with ${icon("chevron-down")}. Its start and end are in there.`,
+			text: "Click your selected marker in the list once more. It opens, with its start and end.",
 			advance: "click",
 			// open already: its start timecode is in the list
 			skipIf: () => shows("timecode"),

@@ -332,6 +332,7 @@
 			<span>&copy; 2026 PostPin Team</span>
 		</div>
 		<nav aria-label="Resources" class="flex flex-wrap justify-center gap-x-4 gap-y-1">
+			<a class="link link-hover" href="{DOCS}/about">About us</a>
 			<a class="link link-hover" href={DOCS}>Docs</a>
 			<a class="link link-hover" href="{DOCS}/downloads">Downloads</a>
 			<a class="link link-hover" href={GITHUB}>GitHub</a>

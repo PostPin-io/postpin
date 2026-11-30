@@ -8,12 +8,22 @@ export interface SyncState {
 	frame: number;
 	duration: number;
 	categoryName: string;
+	/** closed as done: "#Done" in the NLE */
+	resolved: boolean;
 }
 
-export function syncHash({ name, description, frame, duration, categoryName }: SyncState) {
-	return cyrb53(
-		JSON.stringify([name, description ?? "", frame, duration, categoryName.toLowerCase()]),
-	);
+export function syncHash({
+	name,
+	description,
+	frame,
+	duration,
+	categoryName,
+	resolved,
+}: SyncState) {
+	const fields: unknown[] = [name, description ?? "", frame, duration, categoryName.toLowerCase()];
+	// Only closed markers add it, so open markers keep the hashes stored before markers could close
+	if (resolved) fields.push(true);
+	return cyrb53(JSON.stringify(fields));
 }
 
 // A fast 53-bit string hash; collisions only make a sync see a change that isn't there

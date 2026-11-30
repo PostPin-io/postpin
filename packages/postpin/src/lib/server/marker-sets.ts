@@ -69,6 +69,9 @@ export function toSnapshotEntry(m: SnapshotMarker): PostPinMarkerSnapshotEntry {
 		syncHash: m.syncHash,
 		authorId: m.authorId,
 		guestId: m.guestId,
+		resolvedAt: m.resolvedAt?.toISOString() ?? null,
+		resolvedById: m.resolvedById,
+		resolvedByGuestId: m.resolvedByGuestId,
 		createdAt: m.createdAt.toISOString(),
 		responses: m.responses.map((r) => ({
 			id: r.id,
@@ -196,11 +199,15 @@ export async function restoreExportMarkers(
 
 	const categoryOf = await categoryResolver(tx, projectId);
 	const existingUsers = await existingIds(
-		snapshot.markers.flatMap((m) => [m.authorId, ...m.responses.map((r) => r.authorId)]),
+		snapshot.markers.flatMap((m) => [
+			m.authorId,
+			m.resolvedById ?? null,
+			...m.responses.map((r) => r.authorId),
+		]),
 		(ids) => tx.user.findMany({ where: { id: { in: ids } }, select: { id: true } }),
 	);
 	const existingGuests = await existingIds(
-		snapshot.markers.map((m) => m.guestId),
+		snapshot.markers.flatMap((m) => [m.guestId, m.resolvedByGuestId ?? null]),
 		(ids) => tx.shareGuest.findMany({ where: { id: { in: ids } }, select: { id: true } }),
 	);
 	const user = (id: string | null) => (id && existingUsers.has(id) ? id : null);
@@ -218,6 +225,7 @@ export async function restoreExportMarkers(
 			nleId: m.nleId,
 			nleTimelineId: m.nleTimelineId,
 			syncHash: m.syncHash,
+			...resolutionOf(m, existingUsers, existingGuests),
 		};
 		const existing = currentById.get(m.id);
 		if (existing) {
@@ -261,6 +269,27 @@ export async function restoreExportMarkers(
 	await tx.deletedMarker.deleteMany({ where: { markerId: { in: [...wanted] } } });
 
 	return { added, updated, removed: removed.length };
+}
+
+/**
+ * A snapshot's closed state as marker fields; none for snapshots taken before markers could be
+ * closed, which leaves the marker as it is. Who closed it is dropped once they're deleted.
+ */
+export function resolutionOf(
+	m: PostPinMarkerSnapshotEntry,
+	users: Set<string>,
+	guests: Set<string>,
+) {
+	if (m.resolvedAt === undefined) return {};
+	const resolved = m.resolvedAt !== null;
+	return {
+		resolvedAt: resolved ? new Date(m.resolvedAt!) : null,
+		resolvedById: resolved && m.resolvedById && users.has(m.resolvedById) ? m.resolvedById : null,
+		resolvedByGuestId:
+			resolved && m.resolvedByGuestId && guests.has(m.resolvedByGuestId)
+				? m.resolvedByGuestId
+				: null,
+	};
 }
 
 export async function existingIds(

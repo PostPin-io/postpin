@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseCategoryTag, withCategoryTag } from "../src/categoryTag.ts";
+import {
+	parseCategoryTag,
+	parseMarkerTags,
+	withCategoryTag,
+	withMarkerTags,
+} from "../src/categoryTag.ts";
 
 const KNOWN = ["VFX", "Color Grade"];
 
@@ -90,4 +95,62 @@ describe("withCategoryTag", () => {
 			});
 		},
 	);
+});
+
+describe("parseMarkerTags / withMarkerTags", () => {
+	it("reads #Done alone, after a category, and in any case", () => {
+		expect(parseMarkerTags("#Done\n\nFix", KNOWN)).toEqual({
+			categoryName: null,
+			description: "Fix",
+			resolved: true,
+		});
+		expect(parseMarkerTags("#VFX #done\n\nFix", KNOWN)).toEqual({
+			categoryName: "VFX",
+			description: "Fix",
+			resolved: true,
+		});
+		expect(parseMarkerTags("#Color Grade #Done", KNOWN)).toEqual({
+			categoryName: "Color Grade",
+			description: "",
+			resolved: true,
+		});
+	});
+
+	it("leaves markers without the tag open, and #Done elsewhere is just text", () => {
+		expect(parseMarkerTags("#VFX\n\nFix", KNOWN)).toMatchObject({ resolved: false });
+		expect(parseMarkerTags("Fix it #Done", KNOWN)).toMatchObject({
+			resolved: false,
+			description: "Fix it #Done",
+		});
+	});
+
+	it("never reads Done as a category, PostPin doesn't allow the name", () => {
+		expect(parseMarkerTags("#Done #Done\n\nFix", KNOWN)).toEqual({
+			categoryName: null,
+			description: "Fix",
+			resolved: true,
+		});
+		expect(parseMarkerTags("#done #Done", ["Done"])).toEqual({
+			categoryName: null,
+			description: "",
+			resolved: true,
+		});
+	});
+
+	it("writes what it reads back", () => {
+		for (const [category, resolved, description] of [
+			["VFX", true, "Fix"],
+			[null, true, "Fix"],
+			[null, true, null],
+			["VFX", false, null],
+			[null, false, "Fix"],
+		] as const) {
+			const text = withMarkerTags(category, resolved, description);
+			expect(parseMarkerTags(text, KNOWN)).toEqual({
+				categoryName: category,
+				description: description ?? "",
+				resolved,
+			});
+		}
+	});
 });
