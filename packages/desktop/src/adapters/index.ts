@@ -15,7 +15,7 @@ export const ADAPTERS: HostAdapter[] = [
 	{ id: "pro-tools", name: "Pro Tools", create: createProToolsAdapter },
 	{ id: "filmcraft", name: "FilmCraft", create: createFilmCraftAdapter },
 	{ id: "reaper", name: "REAPER", create: createReaperAdapter },
-	// not tested against Baselight yet, see adapters/baselight; POSTPIN_BASELIGHT=1 shows it
+	// tried against Baselight LOOK 7.0.3 only, see adapters/baselight; POSTPIN_BASELIGHT=1 shows it
 	...(process.env.POSTPIN_BASELIGHT === "1"
 		? [{ id: "baselight", name: "Baselight", create: createBaselightAdapter }]
 		: []),

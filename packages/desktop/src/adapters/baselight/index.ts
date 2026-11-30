@@ -2,13 +2,14 @@
 // control.ts). The scene open in Baselight's UI is the timeline, its job the project; timeline
 // marks are the markers, their categories the palette (see convert.ts).
 //
-// Prepared from the FLAPI docs of Baselight LOOK 7.0.3 without a Baselight to test against, so
-// it's only offered with POSTPIN_BASELIGHT=1 (adapters/index.ts). To check live:
-// - the scripts folder and postpin.json (setup.ts), and whether the in-app server takes the token
-// - Application.get_current_scene from a client that Baselight didn't start
-// - marks: get_record_frame vs. the record timecode, category colours 0..1 or 0..255
-// - writing through transient write-lock deltas while the scene is open in the UI
-// - render: movie type/codec keys, and whether the scene's first deliverable is a usable template
+// Tried live against Baselight LOOK 7.0.3 on macOS: scene info, snapshot, adding, replacing and
+// deleting marks with their custom data, and a preview render. Still only offered with
+// POSTPIN_BASELIGHT=1 (adapters/index.ts). What came out of that:
+// - the scene from Application.get_current_scene is read-only for FLAPI; plain deltas are ignored
+//   without an error, edits need transient write-lock deltas (inDelta)
+// - category colours come as 0..1; marks' record frames are relative to the scene start
+// - LOOK only offers QuickTime ("lqtmov") with "h264hw"/"x264" and AAC; a new scene's first
+//   deliverable is JPEG at PAL 720x576, so previews come out at that size
 
 import type { NleBridge, NleMarker, SetMarkerResult } from "@postpin-io/plugin-core/bridge";
 import { randomUUID } from "node:crypto";
@@ -235,7 +236,8 @@ interface OpStatus {
 	Status: string;
 	Progress: number;
 	ProgressText?: string;
-	TimeRemaining?: string;
+	TimeRemaining?: number;
+	Errors?: number;
 }
 
 const FAILED = new Set(["Crashed", "Stopped", "Too New", "Failed"]);
@@ -301,10 +303,13 @@ async function renderPreview(
 						MovieCodec: codec.Key,
 						AudioCodec: audio?.Key ?? null,
 						FastStart: 1,
-						Container: container,
-						OutputDirectory: "",
+						// Baselight LOOK 7.0.3 ignores Container for this and writes to "/" (read-only),
+						// an absolute OutputDirectory is honoured
+						Container: "",
+						OutputDirectory: container,
 						FileNamePrefix: name,
-						FileNameExtension: null,
+						// Baselight builds the file name as prefix + extension and fails on null
+						FileNameExtension: movieType.Extensions?.[0] ?? ".mov",
 					},
 				},
 				setup,
@@ -333,12 +338,13 @@ async function renderPreview(
 					{ id: op.ID },
 					queue,
 				);
-				if (status.Status === "Done") break;
-				if (FAILED.has(status.Status)) {
+				// a failed render can still end as "Done", with Errors counted and the reason in ProgressText
+				if (FAILED.has(status.Status) || (status.Status === "Done" && status.Errors)) {
 					throw new BaselightError(
 						`Baselight's render ${status.Status.toLowerCase()}${status.ProgressText ? `: ${status.ProgressText}` : ""}`,
 					);
 				}
+				if (status.Status === "Done") break;
 				onProgress({
 					percent: Math.round((status.Progress ?? 0) * 100),
 					estimatedTimeRemainingMs: Math.round(Number(status.TimeRemaining ?? 0) * 1000) || 0,

@@ -6,8 +6,9 @@
 // postpin_baselight.py there; on every Baselight start it writes the port into postpin.json
 // next to the user's FLAPI token. PostPin connects to that port with the token.
 //
-// Paths from the FLAPI docs of Baselight LOOK 7.0.3 (doc/flapi/python.html) and the scripts
-// folder from FilmLight's examples (/vol/.support/scripts). Not tried against Baselight yet.
+// Tried with Baselight LOOK 7.0.3 on macOS: the app serves FLAPI on 1985 (flapid on 1984 returns
+// no current scene) and its script host loads *.py from /Library/Application Support/FilmLight/
+// scripts, ~/Library/Application Support/FilmLight/scripts and the app's own scripts folder.
 
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";

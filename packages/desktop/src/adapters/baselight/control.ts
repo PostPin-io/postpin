@@ -4,8 +4,14 @@
 // "target"; objects come back as { _handle: "Scene", _id: 12 } and are released with "forget".
 // Message shapes follow FilmLight's own Node.js client (share/flapi/nodejs/flapi/index.js,
 // Baselight LOOK 7.0.3).
+//
+// Uses the ws package, not Node's built-in WebSocket: the built-in one sends its header names in
+// lower case, and the FLAPI server inside Baselight (WebSocket++ 0.8.2, LOOK 7.0.3) then accepts
+// the upgrade but never answers when the request has "host" instead of "Host". flapid on port 1984
+// doesn't mind.
 
 import os from "node:os";
+import WebSocket from "ws";
 import { BaselightError, findApplication, readToken } from "./setup";
 
 export { BaselightError };
@@ -43,13 +49,11 @@ export class Connection {
 	closed = false;
 
 	private constructor(private socket: WebSocket) {
-		socket.addEventListener("message", (event) => this.onMessage(event.data));
-		socket.addEventListener("close", () =>
-			this.fail(new BaselightError("The connection to Baselight closed")),
-		);
-		socket.addEventListener("error", () =>
-			this.fail(new BaselightError("The connection to Baselight failed")),
-		);
+		socket.on("message", (data, isBinary) => {
+			if (!isBinary) this.onMessage(data.toString());
+		});
+		socket.on("close", () => this.fail(new BaselightError("The connection to Baselight closed")));
+		socket.on("error", () => this.fail(new BaselightError("The connection to Baselight failed")));
 	}
 
 	static async open(port: number): Promise<Connection> {
@@ -59,11 +63,11 @@ export class Connection {
 				ws.close();
 				reject(new BaselightError("Baselight doesn't answer"));
 			}, CONNECT_TIMEOUT_MS);
-			ws.addEventListener("open", () => {
+			ws.once("open", () => {
 				clearTimeout(timer);
 				resolve(ws);
 			});
-			ws.addEventListener("error", () => {
+			ws.once("error", () => {
 				clearTimeout(timer);
 				reject(new BaselightError("Baselight is not running"));
 			});
