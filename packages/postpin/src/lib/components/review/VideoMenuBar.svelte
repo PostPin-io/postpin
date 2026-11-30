@@ -44,6 +44,8 @@
 		safeZone = $bindable<SafeZone>("off"),
 		safeZoneAvailable = false,
 		safeZoneUnavailable,
+		subtitleTracks = [],
+		subtitleTrack = $bindable<string | null>(null),
 		qualities = [],
 		muted = false,
 		volume = $bindable(1),
@@ -85,6 +87,10 @@
 		safeZoneAvailable?: boolean;
 		/** Why the overlays can't be picked, when it isn't a landscape picture */
 		safeZoneUnavailable?: string;
+		/** The export's subtitle tracks, picked in the settings */
+		subtitleTracks?: { id: string; name: string }[];
+		/** The subtitle track shown over the video, or none */
+		subtitleTrack?: string | null;
 		qualities?: number[];
 		muted?: boolean;
 		volume?: number;
@@ -356,6 +362,8 @@
 					safeZoneUnavailable={safeZoneAvailable
 						? undefined
 						: (safeZoneUnavailable ?? "Only for vertical video")}
+					{subtitleTracks}
+					bind:subtitleTrack
 					bind:volume
 					volumeUnavailable={mobile
 						? "Use your phone's buttons"

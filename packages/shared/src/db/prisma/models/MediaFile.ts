@@ -1336,7 +1336,8 @@ export type $MediaFilePayload<
 			width: number | null;
 			height: number | null;
 			/**
-			 * Originals: degrees from the display matrix (phone videos), see displaySize(); null without
+			 * Originals: degrees from the display matrix (phone videos), see displaySize(); 0 without one.
+			 * null: probed before the rotation was stored, the reorient job reads it
 			 */
 			rotation: number | null;
 			frameRate: number | null;

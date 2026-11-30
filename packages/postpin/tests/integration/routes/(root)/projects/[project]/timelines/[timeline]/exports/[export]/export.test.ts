@@ -55,7 +55,11 @@ describe("getExport", () => {
 
 	it("counts the markers imported from timeline data, by format", async () => {
 		signIn(w.owner.user, w.org.id);
-		expect((await getExport(ids())).importedMarkers).toEqual({ edl: 0, fcpxml: 0 });
+		expect((await getExport(ids())).importedMarkers).toEqual({
+			edl: 0,
+			fcpxml: 0,
+			subtitles: 0,
+		});
 		const category = await prisma.category.create({
 			data: { projectId: w.projectA.id, name: "Resolve Blue", color: "#008feb" },
 		});
@@ -71,11 +75,16 @@ describe("getExport", () => {
 				marker("cutList:edl:1"),
 				marker("cutList:edl:2"),
 				marker("cutList:fcpxml:3"),
+				marker("cutList:subtitles:4"),
 				marker(null),
 				marker("ptx:7"),
 			],
 		});
-		expect((await getExport(ids())).importedMarkers).toEqual({ edl: 2, fcpxml: 1 });
+		expect((await getExport(ids())).importedMarkers).toEqual({
+			edl: 2,
+			fcpxml: 1,
+			subtitles: 1,
+		});
 	});
 
 	it("names the organization, project and timeline it lies in", async () => {

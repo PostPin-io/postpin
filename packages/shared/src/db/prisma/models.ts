@@ -38,4 +38,5 @@ export type * from "./models/Export.ts";
 export type * from "./models/ShareLink.ts";
 export type * from "./models/ShareGuest.ts";
 export type * from "./models/ShareLinkMail.ts";
+export type * from "./models/SubtitleTrack.ts";
 export type * from "./commonInputTypes.ts";

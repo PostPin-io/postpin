@@ -227,6 +227,7 @@ export type ExportWhereInput = {
 	markers?: Prisma.MarkerListRelationFilter;
 	deletedMarkers?: Prisma.DeletedMarkerListRelationFilter;
 	markerSets?: Prisma.MarkerSetListRelationFilter;
+	subtitleTracks?: Prisma.SubtitleTrackListRelationFilter;
 	shareLinks?: Prisma.ShareLinkListRelationFilter;
 	uploadedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null;
 };
@@ -248,6 +249,7 @@ export type ExportOrderByWithRelationInput = {
 	markers?: Prisma.MarkerOrderByRelationAggregateInput;
 	deletedMarkers?: Prisma.DeletedMarkerOrderByRelationAggregateInput;
 	markerSets?: Prisma.MarkerSetOrderByRelationAggregateInput;
+	subtitleTracks?: Prisma.SubtitleTrackOrderByRelationAggregateInput;
 	shareLinks?: Prisma.ShareLinkOrderByRelationAggregateInput;
 	uploadedBy?: Prisma.UserOrderByWithRelationInput;
 };
@@ -273,6 +275,7 @@ export type ExportWhereUniqueInput = Prisma.AtLeast<
 		markers?: Prisma.MarkerListRelationFilter;
 		deletedMarkers?: Prisma.DeletedMarkerListRelationFilter;
 		markerSets?: Prisma.MarkerSetListRelationFilter;
+		subtitleTracks?: Prisma.SubtitleTrackListRelationFilter;
 		shareLinks?: Prisma.ShareLinkListRelationFilter;
 		uploadedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null;
 	},
@@ -327,6 +330,7 @@ export type ExportCreateInput = {
 	markers?: Prisma.MarkerCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutExportInput;
 	uploadedBy?: Prisma.UserCreateNestedOneWithoutUploadedExportsInput;
 };
@@ -346,6 +350,7 @@ export type ExportUncheckedCreateInput = {
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutExportInput;
 };
 
@@ -363,6 +368,7 @@ export type ExportUpdateInput = {
 	markers?: Prisma.MarkerUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUpdateManyWithoutExportNestedInput;
 	uploadedBy?: Prisma.UserUpdateOneWithoutUploadedExportsNestedInput;
 };
@@ -382,6 +388,7 @@ export type ExportUncheckedUpdateInput = {
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutExportNestedInput;
 };
 
@@ -818,6 +825,32 @@ export type ExportUpdateOneRequiredWithoutShareLinksNestedInput = {
 	>;
 };
 
+export type ExportCreateNestedOneWithoutSubtitleTracksInput = {
+	create?: Prisma.XOR<
+		Prisma.ExportCreateWithoutSubtitleTracksInput,
+		Prisma.ExportUncheckedCreateWithoutSubtitleTracksInput
+	>;
+	connectOrCreate?: Prisma.ExportCreateOrConnectWithoutSubtitleTracksInput;
+	connect?: Prisma.ExportWhereUniqueInput;
+};
+
+export type ExportUpdateOneRequiredWithoutSubtitleTracksNestedInput = {
+	create?: Prisma.XOR<
+		Prisma.ExportCreateWithoutSubtitleTracksInput,
+		Prisma.ExportUncheckedCreateWithoutSubtitleTracksInput
+	>;
+	connectOrCreate?: Prisma.ExportCreateOrConnectWithoutSubtitleTracksInput;
+	upsert?: Prisma.ExportUpsertWithoutSubtitleTracksInput;
+	connect?: Prisma.ExportWhereUniqueInput;
+	update?: Prisma.XOR<
+		Prisma.XOR<
+			Prisma.ExportUpdateToOneWithWhereWithoutSubtitleTracksInput,
+			Prisma.ExportUpdateWithoutSubtitleTracksInput
+		>,
+		Prisma.ExportUncheckedUpdateWithoutSubtitleTracksInput
+	>;
+};
+
 export type ExportCreateWithoutUploadedByInput = {
 	id?: string;
 	name: string;
@@ -832,6 +865,7 @@ export type ExportCreateWithoutUploadedByInput = {
 	markers?: Prisma.MarkerCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutExportInput;
 };
 
@@ -849,6 +883,7 @@ export type ExportUncheckedCreateWithoutUploadedByInput = {
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutExportInput;
 };
 
@@ -923,6 +958,7 @@ export type ExportCreateWithoutMarkersInput = {
 	media?: Prisma.MediaCreateNestedOneWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutExportInput;
 	uploadedBy?: Prisma.UserCreateNestedOneWithoutUploadedExportsInput;
 };
@@ -941,6 +977,7 @@ export type ExportUncheckedCreateWithoutMarkersInput = {
 	uploadedById?: string | null;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutExportInput;
 };
 
@@ -985,6 +1022,7 @@ export type ExportUpdateWithoutMarkersInput = {
 	media?: Prisma.MediaUpdateOneWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUpdateManyWithoutExportNestedInput;
 	uploadedBy?: Prisma.UserUpdateOneWithoutUploadedExportsNestedInput;
 };
@@ -1003,6 +1041,7 @@ export type ExportUncheckedUpdateWithoutMarkersInput = {
 	uploadedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutExportNestedInput;
 };
 
@@ -1019,6 +1058,7 @@ export type ExportCreateWithoutDeletedMarkersInput = {
 	media?: Prisma.MediaCreateNestedOneWithoutExportInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutExportInput;
 	uploadedBy?: Prisma.UserCreateNestedOneWithoutUploadedExportsInput;
 };
@@ -1037,6 +1077,7 @@ export type ExportUncheckedCreateWithoutDeletedMarkersInput = {
 	uploadedById?: string | null;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutExportInput;
 };
 
@@ -1081,6 +1122,7 @@ export type ExportUpdateWithoutDeletedMarkersInput = {
 	media?: Prisma.MediaUpdateOneWithoutExportNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUpdateManyWithoutExportNestedInput;
 	uploadedBy?: Prisma.UserUpdateOneWithoutUploadedExportsNestedInput;
 };
@@ -1099,6 +1141,7 @@ export type ExportUncheckedUpdateWithoutDeletedMarkersInput = {
 	uploadedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutExportNestedInput;
 };
 
@@ -1115,6 +1158,7 @@ export type ExportCreateWithoutMarkerSetsInput = {
 	media?: Prisma.MediaCreateNestedOneWithoutExportInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutExportInput;
 	uploadedBy?: Prisma.UserCreateNestedOneWithoutUploadedExportsInput;
 };
@@ -1133,6 +1177,7 @@ export type ExportUncheckedCreateWithoutMarkerSetsInput = {
 	uploadedById?: string | null;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutExportInput;
 };
 
@@ -1177,6 +1222,7 @@ export type ExportUpdateWithoutMarkerSetsInput = {
 	media?: Prisma.MediaUpdateOneWithoutExportNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUpdateManyWithoutExportNestedInput;
 	uploadedBy?: Prisma.UserUpdateOneWithoutUploadedExportsNestedInput;
 };
@@ -1195,6 +1241,7 @@ export type ExportUncheckedUpdateWithoutMarkerSetsInput = {
 	uploadedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutExportNestedInput;
 };
 
@@ -1211,6 +1258,7 @@ export type ExportCreateWithoutMediaInput = {
 	markers?: Prisma.MarkerCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutExportInput;
 	uploadedBy?: Prisma.UserCreateNestedOneWithoutUploadedExportsInput;
 };
@@ -1229,6 +1277,7 @@ export type ExportUncheckedCreateWithoutMediaInput = {
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutExportInput;
 };
 
@@ -1273,6 +1322,7 @@ export type ExportUpdateWithoutMediaInput = {
 	markers?: Prisma.MarkerUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUpdateManyWithoutExportNestedInput;
 	uploadedBy?: Prisma.UserUpdateOneWithoutUploadedExportsNestedInput;
 };
@@ -1291,6 +1341,7 @@ export type ExportUncheckedUpdateWithoutMediaInput = {
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutExportNestedInput;
 };
 
@@ -1307,6 +1358,7 @@ export type ExportCreateWithoutTimelineInput = {
 	markers?: Prisma.MarkerCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutExportInput;
 	uploadedBy?: Prisma.UserCreateNestedOneWithoutUploadedExportsInput;
 };
@@ -1325,6 +1377,7 @@ export type ExportUncheckedCreateWithoutTimelineInput = {
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedCreateNestedManyWithoutExportInput;
 	shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutExportInput;
 };
 
@@ -1383,6 +1436,7 @@ export type ExportCreateWithoutShareLinksInput = {
 	markers?: Prisma.MarkerCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackCreateNestedManyWithoutExportInput;
 	uploadedBy?: Prisma.UserCreateNestedOneWithoutUploadedExportsInput;
 };
 
@@ -1401,6 +1455,7 @@ export type ExportUncheckedCreateWithoutShareLinksInput = {
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutExportInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedCreateNestedManyWithoutExportInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutExportInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedCreateNestedManyWithoutExportInput;
 };
 
 export type ExportCreateOrConnectWithoutShareLinksInput = {
@@ -1445,6 +1500,7 @@ export type ExportUpdateWithoutShareLinksInput = {
 	markers?: Prisma.MarkerUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUpdateManyWithoutExportNestedInput;
 	uploadedBy?: Prisma.UserUpdateOneWithoutUploadedExportsNestedInput;
 };
 
@@ -1463,6 +1519,107 @@ export type ExportUncheckedUpdateWithoutShareLinksInput = {
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedUpdateManyWithoutExportNestedInput;
+};
+
+export type ExportCreateWithoutSubtitleTracksInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	timelineSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	timelineSnapshotHash?: string | null;
+	cutListKey?: string | null;
+	cutListError?: string | null;
+	timeline: Prisma.TimelineCreateNestedOneWithoutExportsInput;
+	media?: Prisma.MediaCreateNestedOneWithoutExportInput;
+	markers?: Prisma.MarkerCreateNestedManyWithoutExportInput;
+	deletedMarkers?: Prisma.DeletedMarkerCreateNestedManyWithoutExportInput;
+	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutExportInput;
+	shareLinks?: Prisma.ShareLinkCreateNestedManyWithoutExportInput;
+	uploadedBy?: Prisma.UserCreateNestedOneWithoutUploadedExportsInput;
+};
+
+export type ExportUncheckedCreateWithoutSubtitleTracksInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	timelineId: string;
+	mediaId?: string | null;
+	timelineSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	timelineSnapshotHash?: string | null;
+	cutListKey?: string | null;
+	cutListError?: string | null;
+	uploadedById?: string | null;
+	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutExportInput;
+	deletedMarkers?: Prisma.DeletedMarkerUncheckedCreateNestedManyWithoutExportInput;
+	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutExportInput;
+	shareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutExportInput;
+};
+
+export type ExportCreateOrConnectWithoutSubtitleTracksInput = {
+	where: Prisma.ExportWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.ExportCreateWithoutSubtitleTracksInput,
+		Prisma.ExportUncheckedCreateWithoutSubtitleTracksInput
+	>;
+};
+
+export type ExportUpsertWithoutSubtitleTracksInput = {
+	update: Prisma.XOR<
+		Prisma.ExportUpdateWithoutSubtitleTracksInput,
+		Prisma.ExportUncheckedUpdateWithoutSubtitleTracksInput
+	>;
+	create: Prisma.XOR<
+		Prisma.ExportCreateWithoutSubtitleTracksInput,
+		Prisma.ExportUncheckedCreateWithoutSubtitleTracksInput
+	>;
+	where?: Prisma.ExportWhereInput;
+};
+
+export type ExportUpdateToOneWithWhereWithoutSubtitleTracksInput = {
+	where?: Prisma.ExportWhereInput;
+	data: Prisma.XOR<
+		Prisma.ExportUpdateWithoutSubtitleTracksInput,
+		Prisma.ExportUncheckedUpdateWithoutSubtitleTracksInput
+	>;
+};
+
+export type ExportUpdateWithoutSubtitleTracksInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	timelineSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	timelineSnapshotHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	cutListKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	cutListError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	timeline?: Prisma.TimelineUpdateOneRequiredWithoutExportsNestedInput;
+	media?: Prisma.MediaUpdateOneWithoutExportNestedInput;
+	markers?: Prisma.MarkerUpdateManyWithoutExportNestedInput;
+	deletedMarkers?: Prisma.DeletedMarkerUpdateManyWithoutExportNestedInput;
+	markerSets?: Prisma.MarkerSetUpdateManyWithoutExportNestedInput;
+	shareLinks?: Prisma.ShareLinkUpdateManyWithoutExportNestedInput;
+	uploadedBy?: Prisma.UserUpdateOneWithoutUploadedExportsNestedInput;
+};
+
+export type ExportUncheckedUpdateWithoutSubtitleTracksInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	timelineId?: Prisma.StringFieldUpdateOperationsInput | string;
+	mediaId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	timelineSnapshot?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	timelineSnapshotHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	cutListKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	cutListError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	uploadedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	markers?: Prisma.MarkerUncheckedUpdateManyWithoutExportNestedInput;
+	deletedMarkers?: Prisma.DeletedMarkerUncheckedUpdateManyWithoutExportNestedInput;
+	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutExportNestedInput;
+	shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutExportNestedInput;
 };
 
 export type ExportCreateManyUploadedByInput = {
@@ -1492,6 +1649,7 @@ export type ExportUpdateWithoutUploadedByInput = {
 	markers?: Prisma.MarkerUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUpdateManyWithoutExportNestedInput;
 };
 
@@ -1509,6 +1667,7 @@ export type ExportUncheckedUpdateWithoutUploadedByInput = {
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutExportNestedInput;
 };
 
@@ -1551,6 +1710,7 @@ export type ExportUpdateWithoutTimelineInput = {
 	markers?: Prisma.MarkerUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUpdateManyWithoutExportNestedInput;
 	uploadedBy?: Prisma.UserUpdateOneWithoutUploadedExportsNestedInput;
 };
@@ -1569,6 +1729,7 @@ export type ExportUncheckedUpdateWithoutTimelineInput = {
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutExportNestedInput;
 	deletedMarkers?: Prisma.DeletedMarkerUncheckedUpdateManyWithoutExportNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutExportNestedInput;
+	subtitleTracks?: Prisma.SubtitleTrackUncheckedUpdateManyWithoutExportNestedInput;
 	shareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutExportNestedInput;
 };
 
@@ -1593,6 +1754,7 @@ export type ExportCountOutputType = {
 	markers: number;
 	deletedMarkers: number;
 	markerSets: number;
+	subtitleTracks: number;
 	shareLinks: number;
 };
 
@@ -1602,6 +1764,7 @@ export type ExportCountOutputTypeSelect<
 	markers?: boolean | ExportCountOutputTypeCountMarkersArgs;
 	deletedMarkers?: boolean | ExportCountOutputTypeCountDeletedMarkersArgs;
 	markerSets?: boolean | ExportCountOutputTypeCountMarkerSetsArgs;
+	subtitleTracks?: boolean | ExportCountOutputTypeCountSubtitleTracksArgs;
 	shareLinks?: boolean | ExportCountOutputTypeCountShareLinksArgs;
 };
 
@@ -1647,6 +1810,15 @@ export type ExportCountOutputTypeCountMarkerSetsArgs<
 /**
  * ExportCountOutputType without action
  */
+export type ExportCountOutputTypeCountSubtitleTracksArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	where?: Prisma.SubtitleTrackWhereInput;
+};
+
+/**
+ * ExportCountOutputType without action
+ */
 export type ExportCountOutputTypeCountShareLinksArgs<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
@@ -1673,6 +1845,7 @@ export type ExportSelect<
 		markers?: boolean | Prisma.Export$markersArgs<ExtArgs>;
 		deletedMarkers?: boolean | Prisma.Export$deletedMarkersArgs<ExtArgs>;
 		markerSets?: boolean | Prisma.Export$markerSetsArgs<ExtArgs>;
+		subtitleTracks?: boolean | Prisma.Export$subtitleTracksArgs<ExtArgs>;
 		shareLinks?: boolean | Prisma.Export$shareLinksArgs<ExtArgs>;
 		uploadedBy?: boolean | Prisma.Export$uploadedByArgs<ExtArgs>;
 		_count?: boolean | Prisma.ExportCountOutputTypeDefaultArgs<ExtArgs>;
@@ -1762,6 +1935,7 @@ export type ExportInclude<
 	markers?: boolean | Prisma.Export$markersArgs<ExtArgs>;
 	deletedMarkers?: boolean | Prisma.Export$deletedMarkersArgs<ExtArgs>;
 	markerSets?: boolean | Prisma.Export$markerSetsArgs<ExtArgs>;
+	subtitleTracks?: boolean | Prisma.Export$subtitleTracksArgs<ExtArgs>;
 	shareLinks?: boolean | Prisma.Export$shareLinksArgs<ExtArgs>;
 	uploadedBy?: boolean | Prisma.Export$uploadedByArgs<ExtArgs>;
 	_count?: boolean | Prisma.ExportCountOutputTypeDefaultArgs<ExtArgs>;
@@ -1791,6 +1965,7 @@ export type $ExportPayload<
 		markers: Prisma.$MarkerPayload<ExtArgs>[];
 		deletedMarkers: Prisma.$DeletedMarkerPayload<ExtArgs>[];
 		markerSets: Prisma.$MarkerSetPayload<ExtArgs>[];
+		subtitleTracks: Prisma.$SubtitleTrackPayload<ExtArgs>[];
 		shareLinks: Prisma.$ShareLinkPayload<ExtArgs>[];
 		uploadedBy: Prisma.$UserPayload<ExtArgs> | null;
 	};
@@ -2379,6 +2554,17 @@ export interface Prisma__ExportClient<
 	): Prisma.PrismaPromise<
 		| runtime.Types.Result.GetResult<
 				Prisma.$MarkerSetPayload<ExtArgs>,
+				T,
+				"findMany",
+				GlobalOmitOptions
+		  >
+		| Null
+	>;
+	subtitleTracks<T extends Prisma.Export$subtitleTracksArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.Export$subtitleTracksArgs<ExtArgs>>,
+	): Prisma.PrismaPromise<
+		| runtime.Types.Result.GetResult<
+				Prisma.$SubtitleTrackPayload<ExtArgs>,
 				T,
 				"findMany",
 				GlobalOmitOptions
@@ -2976,6 +3162,33 @@ export type Export$markerSetsArgs<
 	take?: number;
 	skip?: number;
 	distinct?: Prisma.MarkerSetScalarFieldEnum | Prisma.MarkerSetScalarFieldEnum[];
+};
+
+/**
+ * Export.subtitleTracks
+ */
+export type Export$subtitleTracksArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	/**
+	 * Select specific fields to fetch from the SubtitleTrack
+	 */
+	select?: Prisma.SubtitleTrackSelect<ExtArgs> | null;
+	/**
+	 * Omit specific fields from the SubtitleTrack
+	 */
+	omit?: Prisma.SubtitleTrackOmit<ExtArgs> | null;
+	/**
+	 * Choose, which related nodes to fetch as well
+	 */
+	include?: Prisma.SubtitleTrackInclude<ExtArgs> | null;
+	where?: Prisma.SubtitleTrackWhereInput;
+	orderBy?:
+		Prisma.SubtitleTrackOrderByWithRelationInput | Prisma.SubtitleTrackOrderByWithRelationInput[];
+	cursor?: Prisma.SubtitleTrackWhereUniqueInput;
+	take?: number;
+	skip?: number;
+	distinct?: Prisma.SubtitleTrackScalarFieldEnum | Prisma.SubtitleTrackScalarFieldEnum[];
 };
 
 /**

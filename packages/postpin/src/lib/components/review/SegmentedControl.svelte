@@ -32,14 +32,14 @@
 			type="button"
 			role="radio"
 			aria-checked={value === option.value}
-			class="btn join-item flex-1 px-1 {size}"
+			class="btn join-item min-w-0 flex-1 flex-nowrap px-1 {size}"
 			class:btn-primary={value === option.value}
 			disabled={disabled || option.disabled}
 			title={option.title}
 			onclick={() => onselect(option.value)}
 		>
 			{#if option.busy}<span class="loading loading-xs loading-spinner"></span>{/if}
-			{option.label}
+			<span class="truncate">{option.label}</span>
 		</button>
 	{/each}
 </div>

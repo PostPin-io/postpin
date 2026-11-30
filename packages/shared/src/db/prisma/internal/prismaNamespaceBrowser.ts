@@ -79,6 +79,7 @@ export const ModelName = {
 	ShareLink: "ShareLink",
 	ShareGuest: "ShareGuest",
 	ShareLinkMail: "ShareLinkMail",
+	SubtitleTrack: "SubtitleTrack",
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -571,6 +572,17 @@ export const ShareLinkMailScalarFieldEnum = {
 
 export type ShareLinkMailScalarFieldEnum =
 	(typeof ShareLinkMailScalarFieldEnum)[keyof typeof ShareLinkMailScalarFieldEnum];
+
+export const SubtitleTrackScalarFieldEnum = {
+	id: "id",
+	name: "name",
+	cues: "cues",
+	createdAt: "createdAt",
+	exportId: "exportId",
+} as const;
+
+export type SubtitleTrackScalarFieldEnum =
+	(typeof SubtitleTrackScalarFieldEnum)[keyof typeof SubtitleTrackScalarFieldEnum];
 
 export const SortOrder = {
 	asc: "asc",

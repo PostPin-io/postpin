@@ -9,6 +9,7 @@ import {
 	cutListTracks,
 	hasVideoClips,
 	type CutList,
+	type TimelineDataFormat,
 	type CutListMarkerAt,
 } from "./cut-list.ts";
 import { markerCategory } from "./marker-categories.ts";
@@ -134,7 +135,7 @@ export type WebUploadMetadata = {
 	cutLevel: CutLevel;
 	fileName: string;
 	/** The tracks come from the cut list uploaded with the video, not from the cut detection */
-	cutsFrom?: CutList["format"];
+	cutsFrom?: TimelineDataFormat;
 };
 
 export const isWebUpload = (
@@ -460,9 +461,11 @@ export function applyCutList(
 	if (!hasClips && markers.length === 0) {
 		throw new CutListError("No marker of the list is inside the video");
 	}
+	// clips only come from timeline data: subtitles have none
+	const cutsFrom = list.format as TimelineDataFormat;
 	return {
 		snapshot: hasClips
-			? { ...snapshot, tracks: fitted, metadata: { ...snapshot.metadata, cutsFrom: list.format } }
+			? { ...snapshot, tracks: fitted, metadata: { ...snapshot.metadata, cutsFrom } }
 			: snapshot,
 		markers,
 	};

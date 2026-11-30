@@ -7,6 +7,7 @@
 	import Settings2 from "@lucide/svelte/icons/settings-2";
 	import MonitorPlay from "@lucide/svelte/icons/monitor-play";
 	import Smartphone from "@lucide/svelte/icons/smartphone";
+	import Captions from "@lucide/svelte/icons/captions";
 	import Volume2 from "@lucide/svelte/icons/volume-2";
 	import VolumeX from "@lucide/svelte/icons/volume-x";
 	import { SAFE_ZONES, type SafeZone } from "./safe-zones.ts";
@@ -18,6 +19,8 @@
 		qualities = [],
 		safeZone = $bindable<SafeZone>("off"),
 		safeZoneUnavailable,
+		subtitleTracks = [],
+		subtitleTrack = $bindable<string | null>(null),
 		volume = $bindable(1),
 		volumeUnavailable,
 		muted = false,
@@ -32,6 +35,10 @@
 		safeZone?: SafeZone;
 		/** Why the overlays are off, e.g. a landscape video; unset when they can be picked */
 		safeZoneUnavailable?: string;
+		/** The export's subtitle tracks, to pick one to show over the video */
+		subtitleTracks?: { id: string; name: string }[];
+		/** The one shown, or none */
+		subtitleTrack?: string | null;
 		volume?: number;
 		/** Why the volume can't be set here, e.g. on phones; unset when it can */
 		volumeUnavailable?: string;
@@ -49,7 +56,9 @@
 	);
 	// Something isn't on its default: the gear is tinted, as nothing else on the bar shows it
 	const changed = $derived(
-		(!qualityUnavailable && quality !== "auto") || (!safeZoneUnavailable && safeZone !== "off"),
+		(!qualityUnavailable && quality !== "auto") ||
+			(!safeZoneUnavailable && safeZone !== "off") ||
+			subtitleTrack !== null,
 	);
 
 	// Turning the volume up while muted means to hear it
@@ -118,6 +127,28 @@
 				value={qualityUnavailable ? undefined : quality}
 				disabled={!!qualityUnavailable}
 				onselect={(option) => (quality = option)}
+				{size}
+			/>
+		</PopoverSection>
+		<PopoverSection
+			label="Subtitles"
+			icon={Captions}
+			unavailable={subtitleTracks.length === 0 ? "None on this export" : undefined}
+		>
+			<SegmentedControl
+				label="Subtitles"
+				options={[
+					{ value: "", label: "Off" },
+					...subtitleTracks.map((track) => ({
+						value: track.id,
+						// One track is just on; between several, the name says which
+						label: subtitleTracks.length === 1 ? "On" : track.name,
+						title: track.name,
+					})),
+				]}
+				value={subtitleTracks.length === 0 ? undefined : (subtitleTrack ?? "")}
+				disabled={subtitleTracks.length === 0}
+				onselect={(id) => (subtitleTrack = id || null)}
 				{size}
 			/>
 		</PopoverSection>

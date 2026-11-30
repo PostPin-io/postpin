@@ -42,6 +42,37 @@ describe("readCutListFile", () => {
 		});
 	});
 
+	it("subtitles, with the timeline's frame rate: markers named after the file, and the text", async () => {
+		const srt = "1\r\n00:00:01,000 --> 00:00:02,000\r\nHallo\r\n";
+		expect(await readCutListFile(file(srt, "Film.srt"), FPS_25)).toMatchObject({
+			ok: true,
+			list: {
+				format: "subtitles",
+				title: "Film",
+				markers: [{ name: "Hallo", at: "00:00:01:00", duration: 0 }],
+			},
+			subtitles: { text: srt },
+		});
+	});
+
+	it("subtitles without a frame rate (the upload form) are refused", async () => {
+		const srt = "1\n00:00:01,000 --> 00:00:02,000\nHallo\n";
+		expect(await readCutListFile(file(srt, "Film.srt"))).toMatchObject({
+			ok: false,
+			error: expect.stringMatching(/once the video is uploaded/),
+		});
+	});
+
+	it("subtitles in Windows-1252 keep their umlauts", async () => {
+		const bytes = new Uint8Array([
+			...new TextEncoder().encode("1\n00:00:01,000 --> 00:00:02,000\nGr"),
+			0xfc, // ü in Windows-1252, no UTF-8
+			...new TextEncoder().encode("n\n"),
+		]);
+		const read = await readCutListFile(file(bytes, "alt.srt"), FPS_25);
+		expect(read).toMatchObject({ ok: true, list: { markers: [{ name: "Grün" }] } });
+	});
+
 	it("text that is neither says why", async () => {
 		expect(await readCutListFile(file("hello", "notes.txt"))).toMatchObject({
 			ok: false,
@@ -133,18 +164,18 @@ describe("checkCutListAt and cutListSummaryText", () => {
 describe("importedMarkersText", () => {
 	it.each([
 		[
-			{ edl: 3, fcpxml: 0 },
+			{ edl: 3, fcpxml: 0, subtitles: 0 },
 			{ title: "Marker Import", count: "3 markers" },
 		],
 		[
-			{ edl: 0, fcpxml: 1 },
+			{ edl: 0, fcpxml: 1, subtitles: 0 },
 			{ title: "Marker Import", count: "1 marker" },
 		],
 		[
-			{ edl: 2, fcpxml: 2 },
+			{ edl: 2, fcpxml: 2, subtitles: 5 },
 			{ title: "Marker Import", count: "4 markers" },
 		],
-		[{ edl: 0, fcpxml: 0 }, null],
+		[{ edl: 0, fcpxml: 0, subtitles: 2 }, null],
 		[null, null],
 	])("%j", (counts, expected) => {
 		expect(importedMarkersText(counts)).toEqual(expected);

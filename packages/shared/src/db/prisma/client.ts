@@ -209,3 +209,10 @@ export type ShareGuest = Prisma.ShareGuestModel;
  * One "send by e-mail" of a share link. Counts toward the sender's daily limit per link.
  */
 export type ShareLinkMail = Prisma.ShareLinkMailModel;
+/**
+ * Model SubtitleTrack
+ * Subtitles of an export, shown over the video and switched on and off in the player: imported
+ * from an SRT or WebVTT (see logic/subtitles.ts). Unlike markers they are no review notes, so
+ * they don't sync to the editing software.
+ */
+export type SubtitleTrack = Prisma.SubtitleTrackModel;

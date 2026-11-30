@@ -29,8 +29,12 @@ export async function importedMarkerCounts(
 ): Promise<Record<CutList["format"], number>> {
 	const count = (format: CutList["format"]) =>
 		db.marker.count({ where: { exportId, nleId: { startsWith: `cutList:${format}:` } } });
-	const [edl, fcpxml] = await Promise.all([count("edl"), count("fcpxml")]);
-	return { edl, fcpxml };
+	const [edl, fcpxml, subtitles] = await Promise.all([
+		count("edl"),
+		count("fcpxml"),
+		count("subtitles"),
+	]);
+	return { edl, fcpxml, subtitles };
 }
 
 /**

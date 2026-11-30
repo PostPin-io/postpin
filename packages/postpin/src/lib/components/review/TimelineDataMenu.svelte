@@ -5,9 +5,11 @@
 	// Web uploads: the team picks how sensitive the cut detection splits the video into shots, or
 	// imports timeline data (EDL, FCPXML) as a new timeline or markers. Plugin exports: their
 	// timeline is the editing software's, only markers can be imported (e.g. from a colleague who
-	// works without the plugin).
+	// works without the plugin). Subtitles (SRT, WebVTT), for any export: as a subtitle track shown
+	// over the video, or as markers.
 	import Ellipsis from "@lucide/svelte/icons/ellipsis";
 	import Clapperboard from "@lucide/svelte/icons/clapperboard";
+	import Captions from "@lucide/svelte/icons/captions";
 	import Diamond from "@lucide/svelte/icons/diamond";
 	import Scissors from "@lucide/svelte/icons/scissors";
 	import FileUp from "@lucide/svelte/icons/file-up";
@@ -19,6 +21,9 @@
 	import { tick } from "svelte";
 	import { CUT_LIST_FORMATS, iconDrop, importedMarkersText } from "#lib/upload/cut-list-file.ts";
 	import { setCutSensitivity } from "./cuts.remote.ts";
+	import Trash2 from "@lucide/svelte/icons/trash-2";
+	import SubtitleImport from "./SubtitleImport.svelte";
+	import { deleteSubtitleTrack } from "./subtitles.remote.ts";
 	import TimelineDataImport, {
 		type ImportMode,
 		type ImportResult,
@@ -45,10 +50,14 @@
 		canImportMarkers: boolean;
 		/** The video is processed: a web upload's timeline can only change after that */
 		ready: boolean;
+		/** May add and remove subtitle tracks: they change the export for everyone (upload right) */
+		canEditSubtitles: boolean;
+		/** The export's subtitle tracks */
+		subtitleTracks: { id: string; name: string; cues: unknown[] }[];
 		/** The timeline's, to check imported timeline data against before it is sent */
 		frameRate: FrameRate;
 		/** Markers imported from timeline data, by format */
-		importedMarkers: Record<"edl" | "fcpxml", number> | null;
+		importedMarkers: Record<"edl" | "fcpxml" | "subtitles", number> | null;
 		/** Called after the shots or markers changed; shot thumbnails follow a moment later */
 		onchanged: () => void | Promise<void>;
 		btnSize: string;
@@ -61,6 +70,8 @@
 		cuts,
 		canImportMarkers,
 		ready,
+		canEditSubtitles,
+		subtitleTracks,
 		frameRate,
 		importedMarkers,
 		onchanged,
@@ -96,6 +107,17 @@
 					? "Once the video is processed"
 					: undefined,
 	);
+	const trackUnavailable = $derived(
+		mobile
+			? "On a computer"
+			: !canEditSubtitles
+				? "Needs the upload right"
+				: cuts && !ready
+					? "Once the video is processed"
+					: undefined,
+	);
+	// subtitles go in as a track or as markers: the entry is there while either may be added
+	const subtitlesUnavailable = $derived(trackUnavailable && markersUnavailable);
 	const droppableModes = $derived<ImportMode[]>([
 		...(timelineUnavailable ? [] : (["tracks"] as const)),
 		...(markersUnavailable ? [] : (["markers"] as const)),
@@ -115,34 +137,56 @@
 	let menu = $state<HTMLElement>();
 	let dialog = $state<HTMLDialogElement>();
 	/** "dropped": a file on the ⋯, where what it brings decides */
-	let importKind = $state<"timeline" | "markers" | "dropped">("timeline");
+	let importKind = $state<"timeline" | "markers" | "subtitles" | "dropped">("timeline");
 	const importModes = $derived<ImportMode[]>(
 		importKind === "timeline"
 			? ["tracks"]
-			: importKind === "markers"
-				? ["markers"]
-				: droppableModes,
+			: importKind === "dropped"
+				? droppableModes
+				: ["markers"],
 	);
+	// every opening starts the import over: no subtitles left waiting from the last time
+	let importSession = $state(0);
 
 	async function openImport(kind: typeof importKind) {
 		menu?.hidePopover();
 		importKind = kind;
+		importSession++;
 		dialog?.showModal();
 		await tick();
 	}
 
-	// A file dropped on the ⋯ opens the import and is imported right away
+	// A file dropped on the ⋯ opens the import and is imported right away; subtitles open their
+	// own import, which shows them and asks how first
 	let importer: ReturnType<typeof TimelineDataImport> | null = $state(null);
+	let subtitleImporter: ReturnType<typeof SubtitleImport> | null = $state(null);
 	let iconDragging = $state(false);
 	const onIcon = iconDrop({
-		enabled: () => droppableModes.length > 0,
+		enabled: () => droppableModes.length > 0 || !subtitlesUnavailable,
+		frameRate: () => frameRate,
 		ondragging: (d) => (iconDragging = d),
-		ondropped: async (read) => {
+		ondropped: async (pending) => {
 			imported = null;
+			const read = await pending;
+			if (read?.ok && read.subtitles && !subtitlesUnavailable) {
+				await openImport("subtitles");
+				subtitleImporter?.importFrom(read);
+				return;
+			}
 			await openImport("dropped");
-			await importer?.importFrom(read);
+			await importer?.importFrom(Promise.resolve(read));
 		},
 	});
+
+	let deleting = $state<string | null>(null);
+	async function removeTrack(id: string) {
+		deleting = id;
+		try {
+			await deleteSubtitleTrack({ exportId, trackId: id });
+		} finally {
+			deleting = null;
+		}
+	}
 
 	/** After an import the dialog only says so; it starts over once it is opened again */
 	let imported = $state<ImportResult | null>(null);
@@ -211,7 +255,7 @@
 			{/if}
 			{@render levelPicker(cutsUnavailable ? null : cuts)}
 		</PopoverSection>
-		<PopoverSection label="Import from an EDL or FCPXML" icon={FileUp}>
+		<PopoverSection label="Import from a file" icon={FileUp}>
 			<ul class="menu -mx-2 -mb-1 w-auto p-0">
 				<li class:menu-disabled={!!timelineUnavailable}>
 					<button
@@ -220,7 +264,7 @@
 						onclick={() => void openImport("timeline")}
 					>
 						<Clapperboard size={16} />
-						<span class="flex-1">Timeline…</span>
+						<span class="flex-1">Timeline</span>
 						{#if timelineUnavailable}<span class="text-xs">{timelineUnavailable}</span>{/if}
 					</button>
 				</li>
@@ -231,12 +275,20 @@
 						onclick={() => void openImport("markers")}
 					>
 						<Diamond size={16} />
-						<span class="flex-1">Markers…</span>
-						{#if markersUnavailable}
-							<span class="text-xs">{markersUnavailable}</span>
-						{:else if markersText}
-							<span class="text-xs text-base-content/50">{markersText.count} imported</span>
-						{/if}
+						<span class="flex-1">Markers</span>
+						{#if markersUnavailable}<span class="text-xs">{markersUnavailable}</span>{/if}
+					</button>
+				</li>
+				<!-- Subtitles: a track over the video, or markers -->
+				<li class:menu-disabled={!!subtitlesUnavailable}>
+					<button
+						type="button"
+						disabled={!!subtitlesUnavailable}
+						onclick={() => void openImport("subtitles")}
+					>
+						<Captions size={16} />
+						<span class="flex-1">Subtitles</span>
+						{#if subtitlesUnavailable}<span class="text-xs">{subtitlesUnavailable}</span>{/if}
 					</button>
 				</li>
 			</ul>
@@ -245,7 +297,7 @@
 </div>
 
 <dialog class="modal" bind:this={dialog} onclose={() => (imported = null)}>
-	<div class="modal-box max-w-md text-sm">
+	<div class="modal-box max-w-lg text-sm">
 		{#if imported}
 			<div class="flex flex-col items-center gap-2 py-3 text-center" role="status">
 				<CircleCheck size={32} class="text-success" />
@@ -261,31 +313,77 @@
 					? "Import timeline"
 					: importKind === "markers"
 						? "Import markers"
-						: "Import timeline data"}
+						: importKind === "subtitles"
+							? "Import subtitles"
+							: "Import timeline data"}
 			</h3>
-			<p class="mt-1 mb-4 text-base-content/60">
-				{#if importKind === "timeline"}
-					The clips of an EDL or FCPXML {cuts?.from ? "replace" : "become"} the timeline: exact cuts instead
-					of estimated ones. Its markers come along.
-				{:else if importKind === "markers"}
-					The markers of an EDL or FCPXML are added to this export; its clips are left out.
-					{#if markersText}{markersText.count} imported so far.{/if}
-				{:else if importModes.includes("tracks")}
-					An EDL or FCPXML with clips {cuts?.from ? "replaces" : "becomes"} the timeline, its markers
-					come along. A file with only markers adds them.
+			{#if importKind === "subtitles"}<div class="mb-4"></div>{:else}
+				<p class="mt-1 mb-4 text-base-content/60">
+					{#if importKind === "timeline"}
+						The clips of an EDL or FCPXML {cuts?.from ? "replace" : "become"} the timeline: exact cuts
+						instead of estimated ones. Its markers come along.
+					{:else if importKind === "markers"}
+						The markers of an EDL or FCPXML are added to this export; its clips are left out.
+						{#if markersText}{markersText.count} imported so far.{/if}
+					{:else if importModes.includes("tracks")}
+						An EDL or FCPXML with clips {cuts?.from ? "replaces" : "becomes"} the timeline, its markers
+						come along. A file with only markers adds them.
+					{:else}
+						The markers of an EDL or FCPXML are added to this export.
+					{/if}
+				</p>
+			{/if}
+			{#key importSession}
+				{#if importKind === "subtitles"}
+					<SubtitleImport
+						bind:this={subtitleImporter}
+						{exportId}
+						{frameRate}
+						{trackUnavailable}
+						{markersUnavailable}
+						{onchanged}
+						onimported={(result) => (imported = result)}
+					/>
 				{:else}
-					The markers of an EDL or FCPXML are added to this export.
+					<TimelineDataImport
+						bind:this={importer}
+						{exportId}
+						{frameRate}
+						modes={importModes}
+						replaces={!!cuts?.from}
+						{onchanged}
+						onimported={(result) => (imported = result)}
+					/>
 				{/if}
-			</p>
-			<TimelineDataImport
-				bind:this={importer}
-				{exportId}
-				{frameRate}
-				modes={importModes}
-				replaces={!!cuts?.from}
-				{onchanged}
-				onimported={(result) => (imported = result)}
-			/>
+			{/key}
+			{#if importKind === "subtitles" && subtitleTracks.length > 0}
+				<!-- The tracks there are; removing one takes it off the video for everyone -->
+				<div class="mt-4 border-t border-base-300 pt-3">
+					<p class="mb-1 text-xs font-semibold text-base-content/70">Subtitles on this export</p>
+					<ul class="flex flex-col">
+						{#each subtitleTracks as track (track.id)}
+							<li class="flex items-center gap-2 py-1 text-xs">
+								<Captions size={14} class="shrink-0 text-base-content/60" />
+								<span class="min-w-0 flex-1 truncate">{track.name}</span>
+								<span class="text-base-content/50">{plural(track.cues.length, "subtitle")}</span>
+								{#if canEditSubtitles}
+									<button
+										type="button"
+										class="btn btn-square btn-ghost btn-xs"
+										title="Remove these subtitles"
+										aria-label="Remove {track.name}"
+										disabled={deleting === track.id}
+										onclick={() => void removeTrack(track.id)}
+									>
+										{#if deleting === track.id}<span class="loading loading-xs loading-spinner"
+											></span>{:else}<Trash2 size={14} />{/if}
+									</button>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
 			<div class="modal-action">
 				<button type="button" class="btn btn-sm" onclick={() => dialog?.close()}>Cancel</button>
 			</div>

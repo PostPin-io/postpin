@@ -59,6 +59,7 @@ model Export {
   markers              Marker[]
   deletedMarkers       DeletedMarker[]
   markerSets           MarkerSet[]
+  subtitleTracks       SubtitleTrack[]
   shareLinks           ShareLink[]
   uploadedBy           User?       @relation("ExportUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
   uploadedById         String?
@@ -143,4 +144,21 @@ model ShareLinkMail {
 
   @@index([shareLinkId, senderId, createdAt])
   @@map("share_link_mail")
+}
+
+/// Subtitles of an export, shown over the video and switched on and off in the player: imported
+/// from an SRT or WebVTT (see logic/subtitles.ts). Unlike markers they are no review notes, so
+/// they don't sync to the editing software.
+model SubtitleTrack {
+  id        String   @id @default(cuid())
+  /// The file's name without its extension, picked in the player settings
+  name      String
+  /// [{ start, end, text }]: seconds of the video, sorted by start (SubtitleCue)
+  cues      Json
+  createdAt DateTime @default(now())
+  export    Export   @relation(fields: [exportId], references: [id], onDelete: Cascade)
+  exportId  String
+
+  @@index([exportId])
+  @@map("subtitle_track")
 }

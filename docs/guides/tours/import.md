@@ -15,12 +15,13 @@ code:
 
 # Importing markers
 
-**Goal:** The user can bring existing markers and timeline data into PostPin.
+**Goal:** The user can bring existing markers, subtitles and timeline data into PostPin.
 
 ## Steps
 
 1. `marker-import`: **Highlights:** the marker import. **Text:** "Import markers from a file."
-2. `timeline-data`: **Highlights:** the timeline data import. **Text:** "Import timeline data, e.g. for exact cuts."
+2. `subtitles`: **Highlights:** the subtitle import. **Text:** "Import subtitles (SRT, WebVTT): shown over the video, or as markers."
+3. `timeline-data`: **Highlights:** the timeline data import. **Text:** "Import timeline data, e.g. for exact cuts."
 
 ## Success feedback
 
@@ -32,4 +33,5 @@ code:
 - Roles: `marker-import` creates markers (`marker.create`, a Reviewer right). `timeline-data` is
   **optional**: replacing the timeline's tracks counts as a new version and needs `export.upload` (Member and
   up, see `importCutList`), so it is left out for a reviewer. Importing only the markers of a cut
-  list is `marker.create`, like `marker-import`.
+  list is `marker.create`, like `marker-import`. `subtitles` as markers is `marker.create` too; as subtitles over the video it changes the
+  export for everyone and needs `export.upload` (`importSubtitleTrack`).

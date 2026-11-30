@@ -28,6 +28,8 @@
 	} from "#lib/components/review/markers/marker-history.svelte.ts";
 	import { signalGuide } from "#lib/components/guides/guide-signals.svelte.ts";
 	import PointerOverlay from "#lib/components/review/PointerOverlay.svelte";
+	import SubtitleOverlay from "#lib/components/review/SubtitleOverlay.svelte";
+	import { getSubtitleTracks } from "#lib/components/review/subtitles.remote.ts";
 	import SafeZoneOverlay from "#lib/components/review/SafeZoneOverlay.svelte";
 	import {
 		nextSafeZone,
@@ -739,6 +741,46 @@
 	const spriteInfo = $derived(
 		mediaId && hasSeekSprites ? await getSeekSprites({ mediaId, shareToken }) : null,
 	);
+	// ─── Subtitles: a track over the video, picked in the player settings ───
+	// The same argument as the server's refresh after an import ({ exportId } for members): an
+	// undefined shareToken would make it another query, which the refresh never reaches
+	const subtitleTracks = $derived(
+		media ? await getSubtitleTracks(shareToken ? { exportId, shareToken } : { exportId }) : [],
+	);
+	// Remembered per browser: on or off, and the name of the track, so the next export with a track
+	// of that name (or with any, if not) shows its subtitles as well
+	const SUBTITLES_KEY = "postpin:subtitles";
+	let subtitleChoice = $state<{ on: boolean; name: string | null }>(loadSubtitleChoice());
+	function loadSubtitleChoice(): { on: boolean; name: string | null } {
+		try {
+			const raw = JSON.parse(localStorage.getItem(SUBTITLES_KEY) ?? "null") as unknown;
+			if (raw && typeof raw === "object" && "on" in raw) {
+				const { on, name } = raw as { on: unknown; name: unknown };
+				return { on: on === true, name: typeof name === "string" ? name : null };
+			}
+		} catch {
+			// unreadable or blocked: subtitles start off
+		}
+		return { on: false, name: null };
+	}
+	$effect(() => {
+		const choice = JSON.stringify(subtitleChoice);
+		try {
+			localStorage.setItem(SUBTITLES_KEY, choice);
+		} catch {
+			// private mode or blocked storage: the choice just isn't remembered
+		}
+	});
+	const subtitleTrack = $derived(
+		subtitleChoice.on
+			? (subtitleTracks.find((t) => t.name === subtitleChoice.name) ?? subtitleTracks[0] ?? null)
+			: null,
+	);
+	function pickSubtitleTrack(id: string | null) {
+		const track = subtitleTracks.find((t) => t.id === id);
+		subtitleChoice = track ? { on: true, name: track.name } : { ...subtitleChoice, on: false };
+	}
+
 	const seekThumbnails = $derived(
 		spriteInfo?.seekSprites ? seekThumbnailTiles(spriteInfo.seekSprites, spriteInfo.urls) : [],
 	);
@@ -865,6 +907,8 @@
 		bind:safeZone
 		safeZoneAvailable={safeZoneOffered}
 		safeZoneUnavailable={session || following ? "Not during a screening" : undefined}
+		subtitleTracks={session || following ? [] : subtitleTracks}
+		bind:subtitleTrack={() => subtitleTrack?.id ?? null, pickSubtitleTrack}
 		timelineControls={showTimeline}
 		timelineHidden={timelineMode === "hidden"}
 		mobile={isMobile.current}
@@ -916,6 +960,8 @@
 					}
 				: null}
 			canImportMarkers={!!exp?.canImportMarkers}
+			canEditSubtitles={!!exp?.canUpload}
+			{subtitleTracks}
 			ready={media.status === "COMPLETED"}
 			frameRate={snapshot.frameRate}
 			importedMarkers={exp?.importedMarkers ?? null}
@@ -937,6 +983,7 @@
 		{:else}
 			{#snippet overlay()}
 				{#if shownSafeZone !== "off"}<SafeZoneOverlay zone={shownSafeZone} />{/if}
+				{#if subtitleTrack}<SubtitleOverlay cues={subtitleTrack.cues} time={videoPosition} />{/if}
 				<PointerOverlay markers={pointerMarkers} scope={{ exportId, shareToken }} {videoSize} />
 				{#if share?.note && noteVisible}
 					<NoteOverlay note={share.note} onclose={() => (noteVisible = false)} />
@@ -1042,6 +1089,7 @@
 			onCollapsedHeight={(height) => (timelineCollapsedHeight = height)}
 			onmarkerclick={(id) => markerPanel?.setSelectedMarkerId(id)}
 			selectedMarkerId={selectedMarkerIds.length === 1 ? selectedMarkerIds[0] : null}
+			{subtitleTracks}
 			bind:videoPositionSeconds={videoPosition}
 			bind:paused={videoPaused}
 			bind:playbackRate={videoPlaybackRate}
