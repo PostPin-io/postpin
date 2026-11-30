@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BlurhashImage from "#lib/components/media/BlurhashImage.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import { onMount } from "svelte";
 	import { getProjects } from "./project.remote.ts";
@@ -410,7 +411,8 @@
 												class="group relative block size-full"
 												aria-label="Open {project.name}"
 											>
-												<img
+												<BlurhashImage
+													blurhash={latest.media.thumbnail?.blurhash}
 													src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 													alt="Thumbnail of {project.name}"
 													loading="lazy"
@@ -474,7 +476,8 @@
 						<figure class="group relative aspect-video overflow-hidden bg-base-300">
 							{#if latest?.media}
 								<a href={projectHref} class="block size-full" aria-label="Open {project.name}">
-									<img
+									<BlurhashImage
+										blurhash={latest.media.thumbnail?.blurhash}
 										src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 										alt="Thumbnail of {project.name}"
 										loading="lazy"

@@ -29,6 +29,7 @@ export const getExportList = query(valibot.string(), async (timelineId) => {
 			media: {
 				include: {
 					original: { select: { size: true } },
+					thumbnail: { select: { blurhash: true } },
 					proxies: { select: { height: true, size: true }, orderBy: { height: "desc" } },
 				},
 			},
@@ -43,7 +44,7 @@ export const getExportList = query(valibot.string(), async (timelineId) => {
 		exports: await Promise.all(
 			exports.map(async ({ media, ...e }) => ({
 				...e,
-				media: media && { id: media.id, status: media.status },
+				media: media && { id: media.id, status: media.status, thumbnail: media.thumbnail },
 				storage: media && storageOf(media),
 				processingStep: media?.status === "PROCESSING" ? await processingStep(media.id) : null,
 				canRename: allowed("export", "rename", scope),

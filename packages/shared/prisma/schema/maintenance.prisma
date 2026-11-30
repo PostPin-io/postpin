@@ -1,0 +1,12 @@
+/// Migrations of the data that need code, not only SQL: images to compute, files to move. The worker
+/// runs the ones without finishedAt when it starts, in order (packages/worker/src/migrations).
+model DataMigration {
+  name       String    @id
+  /// Of the last run
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  /// Why the last run failed; it runs again on the next start
+  error      String?
+
+  @@map("data_migration")
+}

@@ -10,6 +10,7 @@
 		retryJob,
 		sendTestEmail,
 	} from "./admin.remote";
+	import { getDataMigrations } from "./data-migrations.remote";
 
 	let stateFilter = $state<Filter>("failed");
 	let jobsQuery = $derived(getJobs({ state: stateFilter }));
@@ -46,6 +47,7 @@
 		const interval = setInterval(() => {
 			getQueueOverview().refresh();
 			jobsQuery.refresh();
+			getDataMigrations().refresh();
 		}, 2000);
 		return () => clearInterval(interval);
 	});
@@ -70,6 +72,22 @@
 		} catch (e) {
 			alert(e instanceof Error ? e.message : String(e));
 		}
+	}
+
+	const MIGRATION_BADGES = {
+		done: "badge-success",
+		running: "badge-info",
+		failed: "badge-error",
+	} as const;
+	let expandedMigration = $state<string | null>(null);
+
+	function duration(from: Date, to: Date) {
+		const s = Math.round((to.getTime() - from.getTime()) / 1000);
+		return s < 60
+			? `${s} s`
+			: s < 3600
+				? `${Math.round(s / 60)} min`
+				: `${(s / 3600).toFixed(1)} h`;
 	}
 
 	function formatDate(ms: number | undefined) {
@@ -288,5 +306,61 @@
 				{/each}
 			</tbody>
 		</table>
+	</section>
+
+	<!-- Data migrations -->
+	<section class="space-y-3">
+		<h2 class="text-lg font-semibold">Data migrations</h2>
+		<svelte:boundary>
+			<table class="table table-sm">
+				<tbody>
+					{#each await getDataMigrations() as m (m.name)}
+						<tr
+							class={m.error ? "cursor-pointer hover:bg-base-200" : ""}
+							onclick={() =>
+								m.error && (expandedMigration = expandedMigration === m.name ? null : m.name)}
+						>
+							<td class="font-mono text-sm">{m.name}</td>
+							<td>
+								<span class="badge badge-soft badge-xs {MIGRATION_BADGES[m.state]}">{m.state}</span>
+							</td>
+							<td class="max-w-sm">
+								{#if m.error && m.state === "failed"}
+									<span class="line-clamp-1 text-sm text-error" title={m.error}
+										>{m.error.split("\n")[0]}</span
+									>
+								{/if}
+							</td>
+							<td
+								class="text-right text-xs whitespace-nowrap opacity-60"
+								title={formatDate(m.startedAt.getTime())}
+							>
+								{ago(m.startedAt.getTime())}
+								{#if m.finishedAt}· took {duration(m.startedAt, m.finishedAt)}{/if}
+							</td>
+						</tr>
+						{#if expandedMigration === m.name && m.error}
+							<tr>
+								<td colspan="4" class="bg-base-200">
+									<pre
+										class="overflow-x-auto text-xs whitespace-pre-wrap text-error">{m.error}</pre>
+								</td>
+							</tr>
+						{/if}
+					{:else}
+						<tr><td class="py-8 text-center text-sm opacity-50">None ran yet</td></tr>
+					{/each}
+				</tbody>
+			</table>
+			<p class="text-xs opacity-50">
+				The worker runs them when it starts; a failed one runs again on its next start. Its progress
+				shows as the <span class="font-mono">dataMigrations</span> job below.
+			</p>
+			{#snippet failed(e)}
+				<p class="text-sm text-error">
+					Data migrations unavailable: {e instanceof Error ? e.message : e}
+				</p>
+			{/snippet}
+		</svelte:boundary>
 	</section>
 </div>

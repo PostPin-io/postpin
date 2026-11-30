@@ -8,6 +8,8 @@ export const prisma = {
 	// array form only, like the handlers use it
 	$transaction: vi.fn(),
 	$disconnect: vi.fn(),
+	$queryRaw: vi.fn(),
+	$executeRaw: vi.fn(),
 	media: { update: vi.fn(), updateMany: vi.fn() },
 	mediaFile: {
 		findUniqueOrThrow: vi.fn(),
@@ -18,7 +20,8 @@ export const prisma = {
 		update: vi.fn(),
 	},
 	export: { findUniqueOrThrow: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
-	thumbnail: { upsert: vi.fn() },
+	thumbnail: { upsert: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
+	dataMigration: { findMany: vi.fn(), upsert: vi.fn(), update: vi.fn() },
 	category: { upsert: vi.fn() },
 	marker: { createMany: vi.fn() },
 	session: { deleteMany: vi.fn() },
@@ -84,11 +87,13 @@ export const libStorage = {
 export function resetMocks() {
 	vi.clearAllMocks();
 	uploads.length = 0;
-	const { $transaction, $disconnect, ...models } = prisma;
+	const { $transaction, $disconnect, $queryRaw, $executeRaw, ...models } = prisma;
 	for (const model of Object.values(models)) {
 		for (const fn of Object.values(model)) fn.mockReset().mockResolvedValue({});
 	}
 	$disconnect.mockReset().mockResolvedValue(undefined);
+	$queryRaw.mockReset().mockResolvedValue([]);
+	$executeRaw.mockReset().mockResolvedValue(1);
 	$transaction
 		.mockReset()
 		.mockImplementation((operations: Promise<unknown>[]) => Promise.all(operations));
