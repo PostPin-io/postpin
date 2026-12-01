@@ -1,5 +1,5 @@
 {
-	"build": "2",
+	"build": "3",
 	"ffmpeg": {
 		"version": "9.0.2",
 		"url": "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz",
@@ -16,15 +16,19 @@
 		"sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
 	},
 	"release": {
-		"tag": "ffmpeg-v9.0.2-2",
+		"tag": "ffmpeg-v9.0.2-3",
 		"assets": {
 			"macos-universal": {
-				"file": "ffmpeg-9.0.2-2-macos-universal.tar.xz",
-				"sha256": "e9af52ff16b9aa731938a322a5ab8f0eabd7576874a4d03308c5d914754dfc75"
+				"file": "ffmpeg-9.0.2-3-macos-universal.tar.xz",
+				"sha256": ""
 			},
 			"windows-x64": {
-				"file": "ffmpeg-9.0.2-2-windows-x64.zip",
-				"sha256": "7d99030525be6e685fb720fbe0ad76851e74044fdb018aa678701f70410d734f"
+				"file": "ffmpeg-9.0.2-3-windows-x64.zip",
+				"sha256": ""
+			},
+			"linux-x64": {
+				"file": "ffmpeg-9.0.2-3-linux-x64.tar.xz",
+				"sha256": ""
 			}
 		}
 	}

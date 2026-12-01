@@ -123,6 +123,16 @@ if (process.platform === "darwin") {
 	}
 }
 
+if (process.platform === "linux") {
+	for (const bin of [FFMPEG, FFPROBE]) {
+		// static: a shared glibc would tie the binary to the build machine's version
+		check(`${path.basename(bin)}: statically linked`, () => {
+			const dynamic = run("readelf", ["-d", bin]).stdout;
+			assert(!dynamic.includes("(NEEDED)"), `needs ${dynamic.match(/\[.*?\]/g)?.join(", ")}`);
+		});
+	}
+}
+
 // ─── every codec a plugin may get from an NLE ───────────────────────────────
 
 if (ARCH) console.log(`running ffmpeg as ${ARCH}`);

@@ -96,22 +96,45 @@ jobs:
           node tools/ffmpeg/fetch.mjs host "$RUNNER_TEMP/fetched"
           node tools/ffmpeg/test/run.mjs "$RUNNER_TEMP/fetched"
 
+  # Native on the runner, fully static, so it runs on any distro (run.mjs checks the linking)
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: sudo apt-get update && sudo apt-get install -y nasm pkg-config
+      - uses: actions/cache@v4
+        with:
+          path: tools/ffmpeg/.work/src
+          key: ffmpeg-src-${{ hashFiles('tools/ffmpeg/versions.json') }}
+      - run: tools/ffmpeg/build.sh linux-x64
+      - run: node tools/ffmpeg/test/run.mjs tools/ffmpeg/out/linux-x64
+      # what desktop-linux does in release.yml. Not for a tag, see windows-test
+      - name: fetch.mjs unpacks the pinned release
+        if: github.ref_type != 'tag'
+        run: |
+          node tools/ffmpeg/fetch.mjs host "$RUNNER_TEMP/fetched"
+          node tools/ffmpeg/test/run.mjs "$RUNNER_TEMP/fetched"
+      - uses: actions/upload-artifact@v7
+        with: { name: ffmpeg-linux-x64, path: tools/ffmpeg/out/linux-x64 }
+
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [macos-sign, windows-test]
+    needs: [macos-sign, windows-test, linux]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: { path: dist, pattern: "ffmpeg-{macos-universal,windows-x64}" }
+        with: { path: dist, pattern: "ffmpeg-{macos-universal,windows-x64,linux-x64}" }
       - name: Package, checksums, sources
         run: |
           tag=${GITHUB_REF_NAME}                 # ffmpeg-v9.0.2-1
           base=ffmpeg-${tag#ffmpeg-v}            # ffmpeg-9.0.2-1
-          cp tools/ffmpeg/LICENSE.md dist/ffmpeg-macos-universal/ && cp tools/ffmpeg/LICENSE.md dist/ffmpeg-windows-x64/
-          chmod +x dist/ffmpeg-macos-universal/ff*   # artifacts lose the executable bit
+          for d in dist/ffmpeg-*/; do cp tools/ffmpeg/LICENSE.md "$d"; done
+          chmod +x dist/ffmpeg-macos-universal/ff* dist/ffmpeg-linux-x64/ff*   # artifacts lose the executable bit
           tar -C dist/ffmpeg-macos-universal -cJf "$base-macos-universal.tar.xz" .
+          tar -C dist/ffmpeg-linux-x64 -cJf "$base-linux-x64.tar.xz" .
           (cd dist/ffmpeg-windows-x64 && zip -9 -r "../../$base-windows-x64.zip" .)
           # GPL: the exact sources next to the binaries
           for s in ffmpeg x264 zlib; do curl -fsSLo "source-$s.$(node -p "require('./tools/ffmpeg/versions.json').$s.url.split('.').slice(-2).join('.')")" "$(node -p "require('./tools/ffmpeg/versions.json').$s.url")"; done
