@@ -45,6 +45,9 @@
 	import { pointersVisibleAt } from "@postpin-io/shared/logic/pointers";
 	import { markerFilter } from "#lib/components/review/markers/marker-filter.svelte.ts";
 	import VideoMenuBar from "#lib/components/review/VideoMenuBar.svelte";
+	import VerticalReview from "#lib/components/review/VerticalReview.svelte";
+	import PlaybackSettings from "#lib/components/review/PlaybackSettings.svelte";
+	import { isVerticalLayout } from "#lib/components/review/vertical-view.ts";
 	import LayoutToggle from "#lib/components/review/LayoutToggle.svelte";
 	import VideoPlayer, { HLS, type VideoSource } from "#lib/components/review/VideoPlayer.svelte";
 	import { Pane, Splitpanes } from "svelte-splitpanes";
@@ -315,7 +318,6 @@
 		media?.aspect ?? (videoSize?.height ? videoSize.width / videoSize.height : null),
 	);
 	const currentLayout = $derived(reviewLayout(pictureAspect, layoutPreferences));
-
 	// Drawing ends when its marker can't be drawn on any more: deselected, playhead elsewhere, playing
 	$effect(() => {
 		const id = pointerSession.drawingMarkerId;
@@ -706,6 +708,15 @@
 				)
 			: 0,
 	);
+	// Phones held upright with a vertical video: the picture fills the screen, controls over it
+	const vertical = $derived(
+		!!snapshot &&
+			isVerticalLayout({
+				phonePortrait: isMobile.current && !isPhoneLandscape.current,
+				aspect: pictureAspect,
+				screening: !!session || following,
+			}),
+	);
 	const seekToFrame = (frame: number) => {
 		if (snapshot && !following) videoPosition = secondsAtFrame(frame, snapshot);
 	};
@@ -991,8 +1002,16 @@
 			<p>Nothing uploaded yet.</p>
 		{:else}
 			{#snippet overlay()}
-				{#if shownSafeZone !== "off"}<SafeZoneOverlay zone={shownSafeZone} />{/if}
-				{#if subtitleTrack}<SubtitleOverlay cues={subtitleTrack.cues} time={videoPosition} />{/if}
+				<!-- The vertical layout's own buttons stand where the app's would: only the safe area -->
+				{#if shownSafeZone !== "off"}<SafeZoneOverlay
+						zone={shownSafeZone}
+						minimal={vertical}
+					/>{/if}
+				{#if subtitleTrack}<SubtitleOverlay
+						cues={subtitleTrack.cues}
+						time={videoPosition}
+						raised={vertical}
+					/>{/if}
 				<PointerOverlay markers={pointerMarkers} scope={{ exportId, shareToken }} {videoSize} />
 				{#if share?.note && noteVisible}
 					<NoteOverlay note={share.note} onclose={() => (noteVisible = false)} />
@@ -1113,6 +1132,11 @@
 		{exportId}
 		mobile={isMobile.current}
 		{columns}
+		addButtonPlace={vertical
+			? "at the bottom right"
+			: columns
+				? "above the timeline"
+				: "under the video"}
 		{currentFrame}
 		{inOut}
 		onrangeused={() => (inOut = { in: null, out: null })}
@@ -1126,19 +1150,52 @@
 	/>
 {/snippet}
 
+<!-- The vertical layout's parts: the page header over the picture, the player without its bar -->
+{#snippet verticalHeader()}
+	{#if share}
+		{@render shareHeader(share, true)}
+	{:else}
+		<Header overlay />
+	{/if}
+{/snippet}
+{#snippet verticalVideo()}
+	{@render videoArea(false, false)}
+{/snippet}
+{#snippet verticalMarkers()}
+	{@render markerArea()}
+{/snippet}
+{#snippet verticalSettings({ btnSize, iconSize }: { btnSize: string; iconSize: number })}
+	<PlaybackSettings
+		bind:quality={videoQuality}
+		qualities={videoQualities}
+		bind:safeZone
+		safeZoneUnavailable={safeZoneOffered ? undefined : "Only for vertical video"}
+		{subtitleTracks}
+		bind:subtitleTrack={() => subtitleTrack?.id ?? null, pickSubtitleTrack}
+		bind:volume={videoVolume}
+		volumeUnavailable="Use your phone's buttons"
+		muted={videoMuted}
+		onToggleMute={() => player?.toggleMute()}
+		{btnSize}
+		{iconSize}
+		mobile
+	/>
+{/snippet}
+
 {#snippet layoutToggle()}
 	{#if layoutSwitchable && hasExport}
 		<LayoutToggle layout={currentLayout} onchange={setReviewLayout} />
 	{/if}
 {/snippet}
 
-{#snippet shareHeader(share: ShareContext)}
+{#snippet shareHeader(share: ShareContext, overlay = false)}
 	<ShareHeader
 		exportName={share.exportName}
 		guestName={share.guestName}
 		hasNote={!!share.note}
 		bind:noteVisible
 		actions={layoutToggle}
+		{overlay}
 	/>
 {/snippet}
 
@@ -1171,7 +1228,9 @@
 	</div>
 {:else}
 	<div class="flex h-full min-h-0 flex-col overflow-hidden">
-		{#if share}
+		{#if vertical}
+			<!-- the vertical layout lays the header over the picture -->
+		{:else if share}
 			{@render shareHeader(share)}
 		{:else}
 			<Header onshowshortcuts={() => shortcutsModal?.open()}>
@@ -1186,7 +1245,32 @@
 				{/snippet}
 			</Header>
 		{/if}
-		{#if isMobile.current}
+		{#if vertical && snapshot}
+			<div class="min-h-0 flex-1">
+				<VerticalReview
+					header={verticalHeader}
+					video={verticalVideo}
+					markerList={isMarkerVisible ? verticalMarkers : undefined}
+					settings={verticalSettings}
+					status={jobStatus}
+					{markers}
+					timing={snapshot}
+					durationFrames={snapshot.durationFrameCount}
+					bind:currentTime={videoPosition}
+					bind:paused={videoPaused}
+					thumbnails={seekThumbnails}
+					playerAvailable={!!player}
+					onCreateMarker={isMarkerVisible ? () => void markerPanel?.createQuickMarker() : undefined}
+					onCreateMarkerWithNote={isMarkerVisible
+						? () => void markerPanel?.createMarkerWithNote()
+						: undefined}
+					markerColor={newMarkerColor}
+					onOpenMarker={(id) => markerPanel?.openMarker(id)}
+					onFullscreen={toggleFullscreen}
+					fullscreenActive={videoFullscreen}
+				/>
+			</div>
+		{:else if isMobile.current}
 			<!-- Phones: the video stays on top, the marker panel below scrolls on its own -->
 			<div class="flex min-h-0 flex-1 flex-col">
 				<div class="shrink-0">

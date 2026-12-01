@@ -75,6 +75,8 @@
 		mobile?: boolean;
 		/** Tall review layout: list and editor side by side, as long as both get enough room */
 		columns?: boolean;
+		/** Where the add-marker button is, for the hint in the empty list */
+		addButtonPlace?: string;
 		/** The review shows the selected markers' pointers on the picture */
 		selectedMarkerIds?: string[];
 		/** For the marker export: its heading and file name */
@@ -95,6 +97,7 @@
 		frameCount,
 		mobile = false,
 		columns = false,
+		addButtonPlace = "under the video",
 		selectedMarkerIds = $bindable([]),
 		exportName = "",
 		location = null,
@@ -556,7 +559,10 @@
 		void addAndSelectMarker();
 	}
 
-	async function addAndSelectMarker() {
+	// Phones: the marker whose title gets the cursor once the modal shows it
+	let focusTitleFor = $state<string | null>(null);
+
+	async function addAndSelectMarker(withNote = false) {
 		const marker = await addMarkerAtPlayhead();
 		if (!marker) return;
 		// a new one, or the user's own that is there already: the guides go on with it either way
@@ -571,6 +577,7 @@
 		// Phones: a new marker opens straight in the modal, ready for its title
 		if (mobile) {
 			editingMarkerId = marker.id;
+			if (withNote) focusTitleFor = marker.id;
 			return;
 		}
 		if (typing) {
@@ -582,9 +589,18 @@
 	export function createMarkerAtPlayhead() {
 		return addAndSelectMarker();
 	}
+	/** Adds a marker and opens it with the cursor in its title, to write the note right away */
+	export function createMarkerWithNote() {
+		return addAndSelectMarker(true);
+	}
 	/** Only sets the marker: nothing is selected or opened, so the next one can follow at once */
 	export function createQuickMarker() {
 		return addMarkerAtPlayhead();
+	}
+	/** Phones: opens the marker in the modal, e.g. from the chip over the vertical video */
+	export function openMarker(id: string) {
+		if (mobile) editingMarkerId = id;
+		else setSelectedMarkerId(id);
 	}
 	export function setSelectedMarkerId(id: string | null) {
 		selectedMarkerIds = id ? [id] : [];
@@ -856,8 +872,7 @@
 								</span>
 								<span class="pointer-fine:hidden">Tap</span>
 								<DiamondPlus class="inline size-3.5" />
-								<!-- the tall layout has the menu bar above the timeline -->
-								{columns ? "above the timeline" : "under the video"} to add one.
+								{addButtonPlace} to add one.
 							</p>
 						</div>
 					{:else if shownMarkers.length === 0}
@@ -1049,6 +1064,8 @@
 		onnavigate={navigateEditingMarker}
 		onresolve={(marker) => resolveMarkers([marker.id], !marker.resolvedAt)}
 		onclose={() => (editingMarkerId = null)}
+		focusTitleOf={focusTitleFor}
+		onfocused={() => (focusTitleFor = null)}
 	/>
 {/if}
 

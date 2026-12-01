@@ -69,9 +69,11 @@
 		actions?: Snippet;
 		/** Pages with keyboard shortcuts get an account menu entry that lists them */
 		onshowshortcuts?: () => void;
+		/** Over a picture (the vertical review): no bar of its own, light text, until the menu opens */
+		overlay?: boolean;
 	}
 
-	let { children, actions, onshowshortcuts }: Props = $props();
+	let { children, actions, onshowshortcuts, overlay = false }: Props = $props();
 </script>
 
 {#snippet accountItems(mobile: boolean)}
@@ -169,7 +171,11 @@
 	`collapse` isolates the header into its own stacking context, so without a z-index its
 	dropdowns would open behind any positioned page content below it.
 -->
-<header class="w-full rounded-md bg-base-200 shadow-sm max-lg:collapse max-lg:z-50">
+<header
+	class="w-full rounded-md max-lg:collapse max-lg:z-50 {overlay && !menuOpen
+		? 'header-overlay bg-transparent'
+		: 'bg-base-200 shadow-sm'}"
+>
 	<input id="navbar-1-toggle" class="peer hidden" type="checkbox" bind:checked={menuOpen} />
 	<label for="navbar-1-toggle" class="fixed inset-0 hidden max-lg:peer-checked:block"></label>
 
@@ -248,3 +254,26 @@
 </header>
 
 <SharingSetupModal bind:this={invitationsModal} />
+
+<style>
+	/* Light text over the picture; the menus that open from it keep the theme's colors */
+	.header-overlay {
+		--theme-content: var(--color-base-content);
+	}
+	.header-overlay > nav {
+		--color-base-content: white;
+		color: white;
+		text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+	}
+	.header-overlay > nav :global(svg) {
+		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
+	}
+	.header-overlay :global(.dropdown-content) {
+		--color-base-content: var(--theme-content);
+		color: var(--color-base-content);
+		text-shadow: none;
+	}
+	.header-overlay :global(.dropdown-content svg) {
+		filter: none;
+	}
+</style>

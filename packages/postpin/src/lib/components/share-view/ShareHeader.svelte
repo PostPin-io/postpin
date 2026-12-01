@@ -10,11 +10,24 @@
 		noteVisible?: boolean;
 		/** Shown before the note button, e.g. the layout toggle */
 		actions?: Snippet;
+		/** Over a picture (the vertical review): no bar of its own, light text */
+		overlay?: boolean;
 	}
-	let { exportName, guestName, hasNote, noteVisible = $bindable(false), actions }: Props = $props();
+	let {
+		exportName,
+		guestName,
+		hasNote,
+		noteVisible = $bindable(false),
+		actions,
+		overlay = false,
+	}: Props = $props();
 </script>
 
-<header class="navbar min-h-12 gap-3 border-b border-base-300 bg-base-100 px-3">
+<header
+	class="navbar min-h-12 gap-3 px-3 {overlay
+		? 'text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]'
+		: 'border-b border-base-300 bg-base-100'}"
+>
 	<Logo class="size-6 shrink-0" />
 	<h1 class="min-w-0 flex-1 truncate font-semibold">{exportName}</h1>
 	{#if actions}{@render actions()}{/if}
@@ -30,6 +43,8 @@
 		</button>
 	{/if}
 	{#if guestName}
-		<span class="hidden text-sm text-base-content/60 sm:inline">{guestName}</span>
+		<span class="hidden text-sm sm:inline {overlay ? 'text-white/70' : 'text-base-content/60'}"
+			>{guestName}</span
+		>
 	{/if}
 </header>

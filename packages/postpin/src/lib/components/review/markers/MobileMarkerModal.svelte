@@ -21,6 +21,10 @@
 		onnavigate: (direction: -1 | 1) => void;
 		/** Closes the marker as done, or opens it again */
 		onresolve: (marker: ReviewMarker) => void;
+		/** Once this marker is shown, the cursor goes into its title (a marker added to write in) */
+		focusTitleOf?: string | null;
+		/** The title has the cursor: focusTitleOf is used up */
+		onfocused?: () => void;
 	}
 	let {
 		marker,
@@ -33,6 +37,8 @@
 		onclose,
 		onnavigate,
 		onresolve,
+		focusTitleOf = null,
+		onfocused,
 	}: Props = $props();
 	let positionModal: MarkerPositionModal | null = $state(null);
 
@@ -55,6 +61,17 @@
 		if (!dialog) return;
 		if (marker && !dialog.open) dialog.showModal();
 		else if (!marker && dialog.open) dialog.close();
+	});
+
+	// After showModal, which focuses the first button: the card only binds once it rendered
+	$effect(() => {
+		const id = focusTitleOf;
+		if (!id || marker?.id !== id) return;
+		const timer = setTimeout(() => {
+			cards[id]?.focusTitle();
+			onfocused?.();
+		}, 50);
+		return () => clearTimeout(timer);
 	});
 
 	// ── Swipe: cards side by side, the finger drags them 1:1 ──
