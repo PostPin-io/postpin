@@ -68,11 +68,14 @@ const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerC
 /**
  * The category of a marker from `host` with this color or type. Subtitles name theirs ("[Grading]"
  * before the title, see subtitles.ts) or go to the Subtitles category; a category the project has
- * already keeps its color, a new one gets the quiet color of subtitles.
+ * already keeps its color, a new one gets the quiet color of subtitles. A reserved name ("Done",
+ * which the browser's parser drops already, but a request may send) goes to Subtitles as well.
  */
 export function markerCategory(host: MarkerHost, label: string): { name: string; color: string } {
 	if (host === "Subtitles") {
-		return label ? { name: label, color: SUBTITLES_CATEGORY.color } : { ...SUBTITLES_CATEGORY };
+		return label.trim() && !isReservedCategoryName(label)
+			? { name: label, color: SUBTITLES_CATEGORY.color }
+			: { ...SUBTITLES_CATEGORY };
 	}
 	const table: Record<string, string> =
 		host === "Resolve" ? RESOLVE_MARKER_COLORS : host === "Avid" ? AVID_COLORS : FINAL_CUT_TYPES;
