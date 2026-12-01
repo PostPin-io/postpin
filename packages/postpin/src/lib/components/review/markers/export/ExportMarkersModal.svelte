@@ -3,11 +3,13 @@
 	import type { VideoSource } from "../../VideoPlayer.svelte";
 	import type { ReviewMarker } from "../types.ts";
 	import { sortMarkers } from "../marker-list.ts";
-	import { FORMATS, type ExportFormat } from "./document.ts";
+	import { FORMAT_GROUPS, FORMATS, type ExportFormat } from "./document.ts";
 	import { downloadBlob, safeFileName } from "./download.ts";
+	import { edlMarkers } from "./edl.ts";
 	import { openFrameGrabber, type FrameGrabber, type Thumbnail } from "./frame-grabber.ts";
 	import { THUMBNAIL_PRESETS, type ThumbnailSize } from "./presets.ts";
 	import { toExportRow } from "./rows.ts";
+	import { markersToCues } from "./subtitles.ts";
 
 	interface Props {
 		/** Every marker of the export */
@@ -20,6 +22,8 @@
 		location?: { organization: string; project: string; timeline: string } | null;
 		frameRate: FrameRate;
 		startFrame: number;
+		/** Length of the video in frames, where subtitles end; 0 when unknown */
+		frameCount?: number;
 		/** What the review plays; without it there are no thumbnails */
 		videoSource?: VideoSource;
 	}
@@ -31,6 +35,7 @@
 		location = null,
 		frameRate,
 		startFrame,
+		frameCount = 0,
 		videoSource,
 	}: Props = $props();
 
@@ -82,7 +87,16 @@
 	const list = $derived(
 		onlySelected && canChooseSelected ? selected : scope === "all" ? byTimecode : panelMarkers,
 	);
-	// CSV is text only: the choice stays for the next PDF or Excel
+	// As subtitles, by time from 00:00:00 of the video; markers without text or outside it drop out
+	const cues = $derived(
+		FORMATS[format].subtitles ? markersToCues(list, { frameRate, startFrame, frameCount }) : null,
+	);
+	// As Resolve markers, by timecode; markers past 24 hours have none and drop out
+	const edlList = $derived(format === "edl" ? edlMarkers(list, frameRate) : null);
+	const exportCount = $derived(cues ? cues.length : edlList ? edlList.length : list.length);
+	const leftOut = $derived(exportCount < list.length ? list.length - exportCount : 0);
+	const exportNoun = $derived(cues ? "subtitle" : "marker");
+	// CSV and subtitles are text only: the choice stays for the next PDF or Excel
 	const canHaveThumbnails = $derived(FORMATS[format].pictures && !!videoSource);
 	const withThumbnails = $derived(thumbnails && canHaveThumbnails);
 
@@ -112,12 +126,14 @@
 
 	async function run(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy || list.length === 0) return;
+		if (busy || exportCount === 0) return;
 		savePreferences();
 
 		const controller = new AbortController();
 		abort = controller;
 		const markersToExport = list;
+		const cuesToExport = cues;
+		const edlToExport = edlList;
 		const preset = THUMBNAIL_PRESETS[size];
 		let grabber: FrameGrabber | null = null;
 		try {
@@ -149,12 +165,18 @@
 				thumbnails: grabbed,
 				size,
 			};
-			const blob =
-				format === "pdf"
-					? await (await import("./pdf.ts")).buildPdf(exportDocument)
-					: format === "xlsx"
-						? await (await import("./xlsx.ts")).buildXlsx(exportDocument)
-						: (await import("./csv.ts")).buildCsv(exportDocument);
+			const blob = edlToExport
+				? (await import("./edl.ts")).buildMarkerEdl(exportName, edlToExport, frameRate)
+				: cuesToExport
+					? (await import("./subtitles.ts")).buildSubtitles(
+							cuesToExport,
+							format === "vtt" ? "vtt" : "srt",
+						)
+					: format === "pdf"
+						? await (await import("./pdf.ts")).buildPdf(exportDocument)
+						: format === "xlsx"
+							? await (await import("./xlsx.ts")).buildXlsx(exportDocument)
+							: (await import("./csv.ts")).buildCsv(exportDocument);
 			if (controller.signal.aborted) return;
 
 			downloadBlob(blob, `${safeFileName(exportName)} - Markers.${FORMATS[format].extension}`);
@@ -177,18 +199,29 @@
 
 		<fieldset class="fieldset" disabled={busy}>
 			<legend class="fieldset-legend">Format</legend>
-			<div class="join">
-				{#each Object.entries(FORMATS) as [value, { label }] (value)}
-					<input
-						type="radio"
-						name="format"
-						class="btn join-item btn-sm"
-						aria-label={label}
-						{value}
-						bind:group={format}
-					/>
+			<div class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
+				{#each Object.entries(FORMAT_GROUPS) as [group, groupLabel] (group)}
+					<span class="text-xs text-base-content/70">{groupLabel}</span>
+					<div class="join" role="group" aria-label={groupLabel}>
+						{#each Object.entries(FORMATS).filter(([, f]) => f.group === group) as [value, { label }] (value)}
+							<input
+								type="radio"
+								name="format"
+								class="btn join-item btn-sm"
+								aria-label={label}
+								{value}
+								bind:group={format}
+							/>
+						{/each}
+					</div>
 				{/each}
 			</div>
+			{#if format === "edl"}
+				<p class="label text-xs whitespace-normal">
+					Timeline markers for DaVinci Resolve: in the Media Pool, right-click the timeline →
+					Timelines → Import → Timeline Markers from EDL
+				</p>
+			{/if}
 		</fieldset>
 
 		<fieldset class="fieldset" disabled={busy}>
@@ -248,7 +281,7 @@
 					checked={!onlySelected && scope === "panel"}
 					onchange={() => ((scope = "panel"), (onlySelected = false))}
 				/>
-				As in the panel: its filters and sorting ({panelMarkers.length})
+				As in the panel: its filters{FORMATS[format].byTime ? "" : " and sorting"} ({panelMarkers.length})
 			</label>
 			{#if canChooseSelected}
 				<label class="label">
@@ -261,6 +294,19 @@
 					/>
 					Only selected ({selected.length})
 				</label>
+			{/if}
+			{#if edlList && leftOut > 0}
+				<p class="label text-xs whitespace-normal">
+					{leftOut} past 24 hours of timecode {leftOut === 1 ? "is" : "are"} left out.
+				</p>
+			{/if}
+			{#if cues}
+				<p class="label text-xs whitespace-normal">
+					Subtitles run by time from 00:00:00, point markers for a second.
+					{#if leftOut > 0}
+						{leftOut} without text or outside the video {leftOut === 1 ? "is" : "are"} left out.
+					{/if}
+				</p>
 			{/if}
 		</fieldset>
 
@@ -282,8 +328,9 @@
 
 		<div class="modal-action">
 			<button type="button" class="btn" onclick={() => dialog?.close()}>Cancel</button>
-			<button type="submit" class="btn btn-primary" disabled={busy || list.length === 0}>
-				Export {list.length} marker{list.length === 1 ? "" : "s"}
+			<button type="submit" class="btn btn-primary" disabled={busy || exportCount === 0}>
+				Export {exportCount}
+				{exportNoun}{exportCount === 1 ? "" : "s"}
 			</button>
 		</div>
 	</form>

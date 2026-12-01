@@ -4,6 +4,8 @@ import { Role } from "@postpin-io/shared/db/enums";
 import { webUploadSnapshot } from "@postpin-io/shared/logic/web-upload";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import type { CutList } from "@postpin-io/shared/logic/cut-list";
+import { parseSubtitles } from "@postpin-io/shared/logic/subtitles";
+import { importedMarkerCounts } from "@postpin-io/shared/db/cut-list-markers";
 import { importCutList, setCutSensitivity } from "#lib/components/review/cuts.remote.ts";
 import { contentWorld, signInAs, type ContentWorld } from "../../../../helpers/content-world.ts";
 import { prisma } from "../../../../helpers/db.ts";
@@ -399,6 +401,43 @@ describe("importCutList", () => {
 				await importCutList({ exportId: w.exp1.id, cutList: pluginList(), replaceTracks: false }),
 			).toEqual({ markers: 1, clips: null });
 			expect((await markersOf()).map((m) => [m.name, m.frame])).toEqual([["Fix the grade", 86424]]);
+		});
+
+		it("subtitles from 0:00 become markers at the start of the timeline, once", async () => {
+			await pluginExport();
+			await signInAs(w.org, MEMBER, [{ timelineId: w.tl1.id }]);
+			const subtitles = parseSubtitles(
+				"1\n00:00:00,000 --> 00:00:01,500\nHallo\n\n2\n00:00:02,000 --> 00:00:03,000\nWelt\n",
+				FPS_24,
+				"Film",
+				{ ranges: true },
+			);
+			const run = () =>
+				importCutList({ exportId: w.exp1.id, cutList: subtitles, replaceTracks: false });
+			expect(await run()).toEqual({ markers: 2, clips: null });
+			expect(await run()).toEqual({ markers: 0, clips: null });
+			expect(
+				(await markersOf()).map((m) => [m.name, m.frame, m.duration, m.category.name]),
+			).toEqual([
+				["Hallo", 86400, 36, "Subtitles"],
+				["Welt", 86448, 24, "Subtitles"],
+			]);
+			expect(await importedMarkerCounts(prisma, w.exp1.id)).toEqual({
+				edl: 0,
+				fcpxml: 0,
+				subtitles: 2,
+			});
+		});
+
+		it("subtitles never replace a timeline", async () => {
+			await webUpload();
+			signIn(w.owner.user, w.org.id);
+			const subtitles = parseSubtitles("1\n00:00:00,000 --> 00:00:01,000\nX\n", FPS_24);
+			const res = await expectStatus(
+				importCutList({ exportId: w.exp1.id, cutList: subtitles, replaceTracks: true }),
+				400,
+			);
+			expect(res.body.message).toMatch(/Subtitles can't replace/);
 		});
 
 		it("the timeline can't be replaced: it is the editing software's", async () => {

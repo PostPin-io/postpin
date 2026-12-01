@@ -105,11 +105,16 @@ describe("saveCutListMarkers", () => {
 describe("importedMarkerCounts", () => {
 	it("counts the export's markers by the format in their nleId", async () => {
 		const count = vi.fn(async ({ where }: { where: { nleId: { startsWith: string } } }) =>
-			where.nleId.startsWith === "cutList:edl:" ? 3 : 0,
+			where.nleId.startsWith === "cutList:edl:"
+				? 3
+				: where.nleId.startsWith === "cutList:subtitles:"
+					? 2
+					: 0,
 		);
 		expect(await importedMarkerCounts({ marker: { count } } as never, "e1")).toEqual({
 			edl: 3,
 			fcpxml: 0,
+			subtitles: 2,
 		});
 		expect(count).toHaveBeenCalledWith({
 			where: { exportId: "e1", nleId: { startsWith: "cutList:edl:" } },

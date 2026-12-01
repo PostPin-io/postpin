@@ -37,6 +37,104 @@ export function parsePaneLayout(raw: string | null): PaneLayout {
 	}
 }
 
+// ─── Tall layout: for vertical video, the picture gets the full height on the left ───
+
+/** "wide": video over the timeline, markers on the right. "tall": video on the left, the rest beside it */
+export type ReviewLayout = "wide" | "tall";
+
+/** Below this width / height the picture is portrait enough for the tall layout: 9:16 and 4:5, not 1:1 */
+export const TALL_LAYOUT_MAX_ASPECT = 0.9;
+
+/**
+ * The layout someone picked, per kind of picture: wanting the wide layout for a vertical video
+ * says nothing about landscape ones
+ */
+export type LayoutPreferences = { portrait?: ReviewLayout; landscape?: ReviewLayout };
+
+const pictureKind = (aspect: number | null | undefined) =>
+	aspect != null && aspect < TALL_LAYOUT_MAX_ASPECT ? "portrait" : "landscape";
+
+/** The layout for a picture of this width / height; unknown sizes get the wide one */
+export function reviewLayout(
+	aspect: number | null | undefined,
+	preferences: LayoutPreferences = {},
+): ReviewLayout {
+	const kind = pictureKind(aspect);
+	return preferences[kind] ?? (kind === "portrait" ? "tall" : "wide");
+}
+
+/** Switching the layout: remembered for this kind of picture, forgotten again when it's the automatic one */
+export function withLayout(
+	preferences: LayoutPreferences,
+	aspect: number | null | undefined,
+	layout: ReviewLayout,
+): LayoutPreferences {
+	const kind = pictureKind(aspect);
+	const next = { ...preferences };
+	if (layout === reviewLayout(aspect)) delete next[kind];
+	else next[kind] = layout;
+	return next;
+}
+
+export function parseLayoutPreferences(raw: string | null): LayoutPreferences {
+	try {
+		const saved = JSON.parse(raw ?? "null");
+		const valid = (layout: unknown): layout is ReviewLayout =>
+			layout === "wide" || layout === "tall";
+		const preferences: LayoutPreferences = {};
+		if (valid(saved?.portrait)) preferences.portrait = saved.portrait;
+		if (valid(saved?.landscape)) preferences.landscape = saved.landscape;
+		return preferences;
+	} catch {
+		return {};
+	}
+}
+
+/**
+ * Pane sizes of the tall layout in percent: main = [video, side column], side = [markers, timeline].
+ * main is null until someone drags it: the video column then fits the picture's width.
+ */
+export type TallPaneLayout = {
+	main: number[] | null;
+	side: number[];
+};
+
+export const DEFAULT_TALL_LAYOUT = { side: [65, 35] } as const;
+
+export const defaultTallLayout = (): TallPaneLayout => ({
+	main: null,
+	side: [...DEFAULT_TALL_LAYOUT.side],
+});
+
+export function parseTallPaneLayout(raw: string | null): TallPaneLayout {
+	try {
+		const saved = JSON.parse(raw ?? "null");
+		return {
+			main: validSizes(saved?.main, 2) ? [...saved.main] : null,
+			side: validSizes(saved?.side, 2) ? [...saved.side] : [...DEFAULT_TALL_LAYOUT.side],
+		};
+	} catch {
+		return defaultTallLayout();
+	}
+}
+
+/**
+ * Width of the tall layout's video column in percent: as wide as the picture at the column's
+ * full height, leaving at least half of the page to markers and timeline
+ */
+export function tallVideoPercent(
+	aspect: number | null | undefined,
+	area: { width: number; height: number },
+	/** below the picture: the menu bar */
+	chromeHeight: number,
+): number {
+	const MIN = 20;
+	const MAX = 50;
+	if (!aspect || area.width <= 0 || area.height <= chromeHeight) return 35;
+	const pictureWidth = (area.height - chromeHeight) * aspect;
+	return Math.min(MAX, Math.max(MIN, (pictureWidth / area.width) * 100));
+}
+
 /** Scales sizes so they add up to 100; all-zero becomes an even split. */
 export function normalizeSizes(sizes: number[]): number[] {
 	const total = sizes.reduce((sum, size) => sum + size, 0);

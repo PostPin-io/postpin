@@ -432,6 +432,7 @@ export const createMarker = command(
 								name: data.name,
 								description: data.description,
 								frame: data.frame,
+								duration: data.duration,
 								exportId: data.exportId,
 								categoryId: await shareLinkCategory(
 									tx,

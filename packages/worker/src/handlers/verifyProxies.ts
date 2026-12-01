@@ -4,6 +4,7 @@ import {
 	displaySize,
 	h264Level,
 	proxyTranscodeMessage,
+	renditionQuality,
 	selectRenditions,
 } from "@postpin-io/shared/media/hls";
 import { deleteObject, getPresignedUrl } from "@postpin-io/shared/storage";
@@ -81,7 +82,7 @@ async function transcodeResult(job: TypedJob<typeof Queues.light, "verifyProxies
 
 /** What doesn't fit, one line per problem; empty when the proxy checks out */
 export async function checkProxy(mediaId: string, proxy: Proxy, original: ProbeResult) {
-	const name = `${proxy.height}p`;
+	const name = `${renditionQuality({ width: proxy.width ?? 0, height: proxy.height ?? 0 })}p`;
 	const box = { width: proxy.width ?? 0, height: proxy.height ?? 0 };
 	const url = await getPresignedUrl(s3Client, env, { mediaId, type: "proxy", proxyId: proxy.id });
 	let probe: ProbeResult;
@@ -142,9 +143,11 @@ export async function checkProxy(mediaId: string, proxy: Proxy, original: ProbeR
 			height: source.height,
 			rotation: source.side_data_list?.find((d) => d.rotation !== undefined)?.rotation,
 		});
-		const allowed = selectRenditions(size).some(
-			(r) => r.width === box.width && r.height === box.height,
-		);
+		// plugins from before portrait boxes encode vertical video into the landscape ones
+		const allowed = [
+			...selectRenditions(size),
+			...selectRenditions(size, undefined, { orient: false }),
+		].some((r) => r.width === box.width && r.height === box.height);
 		expect(allowed, `rendition larger than the ${size.width}x${size.height} original`);
 	}
 	return problems;

@@ -20,6 +20,8 @@
 		/** Pixel widths of both images, so the browser can pick the one a tile needs */
 		thumbnailWidth?: number;
 		largeThumbnailWidth?: number;
+		/** Width / height of the images: 16:9, or 9:16 for vertical video */
+		thumbnailAspect?: number;
 		currentFrame: number;
 		/** Background of the overview below the grid */
 		barcode?: MovieBarcode | null;
@@ -33,6 +35,7 @@
 		blurhashes,
 		thumbnailWidth = 320,
 		largeThumbnailWidth = 1280,
+		thumbnailAspect = 16 / 9,
 		currentFrame,
 		barcode,
 		onSeek,
@@ -64,12 +67,12 @@
 	const maxCols = $derived(Math.max(1, Math.floor(gridWidth / 100)));
 	const columns = $derived(Math.max(1, maxCols - Math.min(cols, maxCols) + 1));
 	// A tile never gets taller than the grid's view, so a whole shot is always in sight: its
-	// 16:9 image plus what's below it (tile padding 8, two gaps 8, name and timecode 2 × 16)
+	// image plus what's below it (tile padding 8, two gaps 8, name and timecode 2 × 16)
 	// and the scroller's padding (16). With few columns the tiles stop growing and center.
 	const TILE_EXTRA_HEIGHT = 48;
 	let scrollerHeight = $state(0);
 	const maxTileWidth = $derived(
-		Math.max(((scrollerHeight - 16 - TILE_EXTRA_HEIGHT) * 16) / 9 + 8, 100),
+		Math.max((scrollerHeight - 16 - TILE_EXTRA_HEIGHT) * thumbnailAspect + 8, 100),
 	);
 	// The image's width in CSS pixels: grid minus its padding and gaps, minus the tile's padding.
 	// With srcset the browser loads the large image only for tiles (and screens) that need it.
@@ -252,7 +255,8 @@
 						{#if url}
 							<BlurhashImage
 								blurhash={blurhashes?.[shot.thumbnailIndex]}
-								frameClass="aspect-video w-full overflow-hidden rounded"
+								frameClass="w-full overflow-hidden rounded"
+								frameAspect={thumbnailAspect}
 								src={url}
 								srcset={largeUrl
 									? `${url} ${thumbnailWidth}w, ${largeUrl} ${largeThumbnailWidth}w`
@@ -263,7 +267,10 @@
 								class="size-full bg-black object-contain"
 							/>
 						{:else}
-							<div class="aspect-video w-full animate-pulse rounded bg-base-300"></div>
+							<div
+								class="w-full animate-pulse rounded bg-base-300"
+								style:aspect-ratio={thumbnailAspect}
+							></div>
 						{/if}
 						<span class="truncate text-xs">{shot.name}</span>
 						<span class="truncate font-mono text-xs text-base-content/60">

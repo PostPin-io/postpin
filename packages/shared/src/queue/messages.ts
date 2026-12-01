@@ -53,6 +53,11 @@ export interface ShotThumbnailsMessage {
 	generation: string;
 }
 
+/** Media from before the probe stored the rotation: reads it, renders vertical video's images again */
+export interface ReorientMessage {
+	mediaId: string;
+}
+
 export interface MovieBarcodeMessage {
 	mediaId: string;
 }

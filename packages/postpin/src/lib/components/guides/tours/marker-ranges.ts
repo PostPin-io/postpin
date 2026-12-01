@@ -46,8 +46,9 @@ export const markerRangesTour: TourDefinition = {
 		{
 			id: "make-range",
 			title: "Make it a range",
-			text: `Turn it into a range with ${icon("move-horizontal")}.`,
-			advance: "click",
+			text: `Turn it into a range with ${icon("move-horizontal")} and give it a length in seconds.`,
+			// a click only opens the length: done once the range is made
+			advance: "signal",
 			// a range already: its end is on the timeline (⌥-dragged, or made from in and out points)
 			skipIf: () => shows("end"),
 			// the editor shows the marker after its save

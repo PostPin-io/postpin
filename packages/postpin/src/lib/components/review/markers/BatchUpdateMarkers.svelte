@@ -40,6 +40,8 @@
 		onexpand: (expanded: boolean) => void;
 		/** Folds the panel to a bar, like the marker editor; the markers stay selected */
 		oncollapse: () => void;
+		/** Beside the list, the panel folds away to the right: the arrow points there */
+		foldsSideways?: boolean;
 		onclose: () => void;
 	}
 	let {
@@ -54,6 +56,7 @@
 		expanded,
 		onexpand,
 		oncollapse,
+		foldsSideways = false,
 		onclose,
 	}: Props = $props();
 
@@ -172,7 +175,7 @@
 						aria-expanded="true"
 						onclick={oncollapse}
 					>
-						<ChevronDown size={18} />
+						{#if foldsSideways}<ChevronRight size={18} />{:else}<ChevronDown size={18} />{/if}
 						{markers.length} markers selected
 					</button>
 				</h2>

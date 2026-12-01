@@ -361,10 +361,9 @@ describe("marker-ranges tour", () => {
 	});
 
 	it("waits for the real drag, typing and click on the steps that do something", () => {
-		for (const id of ["add-marker", "move", "end", "timecode"]) {
+		for (const id of ["add-marker", "move", "make-range", "end", "timecode"]) {
 			expect(byId(id).advance, id).toBe("signal");
 		}
-		expect(byId("make-range").advance).toBe("click");
 		expect(byId("expand").advance).toBe("click");
 	});
 

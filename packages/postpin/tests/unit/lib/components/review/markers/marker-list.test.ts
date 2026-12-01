@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
 	filterMarkers,
+	initials,
+	markerAuthorName,
 	markerDateFormat,
 	ownMarkerAt,
 	searchMarkers,
@@ -194,5 +196,21 @@ describe("ownMarkerAt", () => {
 
 	it("is none on a frame without a marker", () => {
 		expect(ownMarkerAt([marker("a", 10, 0, true)], { frame: 11, duration: 0 })).toBeUndefined();
+	});
+});
+
+describe("initials", () => {
+	it("takes the first letters of the first two names, or two of a single one", () => {
+		expect(initials("Laurenz Jänsch")).toBe("LJ");
+		expect(initials("  anna  maria  berg ")).toBe("AM");
+		expect(initials("Laurenz")).toBe("LA");
+	});
+});
+
+describe("markerAuthorName", () => {
+	it("prefers the guest's name, then the author's", () => {
+		expect(markerAuthorName({ guest: { name: "Gast" }, author: { name: "A" } })).toBe("Gast");
+		expect(markerAuthorName({ author: { name: "A" } })).toBe("A");
+		expect(markerAuthorName({ author: null })).toBe("Deleted User");
 	});
 });

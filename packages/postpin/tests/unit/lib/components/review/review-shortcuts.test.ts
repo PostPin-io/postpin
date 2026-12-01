@@ -82,6 +82,33 @@ describe("handleReviewShortcut", () => {
 		expect(t.player.toggleFullscreen).toHaveBeenCalledOnce();
 	});
 
+	it("l switches the layout, not with Cmd and not where there's none to switch", () => {
+		const toggleLayout = vi.fn();
+		const t = { ...targets(), toggleLayout };
+		const e = key("l");
+		handle(e, t);
+		handle(key("L", { metaKey: true }), t);
+		expect(toggleLayout).toHaveBeenCalledOnce();
+		expect(e.preventDefault).toHaveBeenCalled();
+		const without = key("l");
+		handle(without, targets());
+		expect(without.preventDefault).not.toHaveBeenCalled();
+	});
+
+	it("s steps through the safe zones, not with Cmd and not for landscape video", () => {
+		const cycleSafeZone = vi.fn();
+		const t = { ...targets(), cycleSafeZone };
+		const e = key("s");
+		handle(e, t);
+		handle(key("S", { metaKey: true }), t);
+		handle(key("s", { repeat: true }), t);
+		expect(cycleSafeZone).toHaveBeenCalledOnce();
+		expect(e.preventDefault).toHaveBeenCalled();
+		const without = key("s");
+		handle(without, targets());
+		expect(without.preventDefault).not.toHaveBeenCalled();
+	});
+
 	it("without a timeline (share link without timeline panel) arrows do nothing, space still works", () => {
 		const t = { ...targets(), timeline: undefined };
 		expect(() => handle(key("ArrowLeft"), t)).not.toThrow();

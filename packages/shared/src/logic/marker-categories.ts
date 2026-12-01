@@ -57,14 +57,26 @@ export const FINAL_CUT_TYPES: Record<string, string> = {
 	Chapter: "#f97316",
 };
 
-export type MarkerHost = "Resolve" | "Avid" | "Final Cut";
+export type MarkerHost = "Resolve" | "Avid" | "Final Cut" | "Subtitles";
+/** Imported subtitles all go to one category, in a quiet color: there are many of them */
+export const SUBTITLES_CATEGORY = { name: "Subtitles", color: "#94a3b8" } as const;
 const FALLBACK = "#3b82f6";
 
 /** "red", "RED" → "Red" */
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 
-/** The category of a marker from `host` with this color or type */
+/**
+ * The category of a marker from `host` with this color or type. Subtitles name theirs ("[Grading]"
+ * before the title, see subtitles.ts) or go to the Subtitles category; a category the project has
+ * already keeps its color, a new one gets the quiet color of subtitles. A reserved name ("Done",
+ * which the browser's parser drops already, but a request may send) goes to Subtitles as well.
+ */
 export function markerCategory(host: MarkerHost, label: string): { name: string; color: string } {
+	if (host === "Subtitles") {
+		return label.trim() && !isReservedCategoryName(label)
+			? { name: label, color: SUBTITLES_CATEGORY.color }
+			: { ...SUBTITLES_CATEGORY };
+	}
 	const table: Record<string, string> =
 		host === "Resolve" ? RESOLVE_MARKER_COLORS : host === "Avid" ? AVID_COLORS : FINAL_CUT_TYPES;
 	const key = host === "Final Cut" ? label : titleCase(label);

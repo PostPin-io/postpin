@@ -3,8 +3,6 @@
 	import Pause from "@lucide/svelte/icons/pause";
 	import Maximize from "@lucide/svelte/icons/maximize";
 	import Minimize from "@lucide/svelte/icons/minimize";
-	import Volume2 from "@lucide/svelte/icons/volume-2";
-	import VolumeX from "@lucide/svelte/icons/volume-x";
 	import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 	import ArrowRight from "@lucide/svelte/icons/arrow-right";
 	import LayoutGrid from "@lucide/svelte/icons/layout-grid";
@@ -13,9 +11,12 @@
 	import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 	import Timecode from "./Timecode.svelte";
 	import FoldVertical from "@lucide/svelte/icons/fold-vertical";
-	import Diamond from "@lucide/svelte/icons/diamond";
 	import DiamondPlus from "@lucide/svelte/icons/diamond-plus";
-	import Settings2 from "@lucide/svelte/icons/settings-2";
+	import PlaybackSettings from "./PlaybackSettings.svelte";
+	import ScrubBar from "./ScrubBar.svelte";
+	import Volume2 from "@lucide/svelte/icons/volume-2";
+	import VolumeX from "@lucide/svelte/icons/volume-x";
+	import type { SafeZone } from "./safe-zones.ts";
 	import { contrastColor } from "../categories/category-color.ts";
 	import {
 		nextPlaybackRate,
@@ -40,8 +41,15 @@
 		quality = $bindable<number | "auto">("auto"),
 		viewMode = $bindable<"shot-grid" | "timeline">("timeline"),
 		timelineMode = $bindable<TimelineMode>("full"),
+		safeZone = $bindable<SafeZone>("off"),
+		safeZoneAvailable = false,
+		safeZoneUnavailable,
+		subtitleTracks = [],
+		subtitleTrack = $bindable<string | null>(null),
 		qualities = [],
 		muted = false,
+		volume = $bindable(1),
+		volumeAvailable = false,
 		playerAvailable = false,
 		fullscreen = false,
 		fullscreenActive = false,
@@ -52,6 +60,7 @@
 		timelineControls = true,
 		timelineHidden = false,
 		status,
+		menu,
 		mobile = false,
 		mobileLandscape = false,
 	}: {
@@ -72,8 +81,21 @@
 		quality?: number | "auto";
 		viewMode?: "shot-grid" | "timeline";
 		timelineMode?: TimelineMode;
+		/** Platform UI drawn over a vertical video */
+		safeZone?: SafeZone;
+		/** Offers the safe-zone overlays in the settings: only for portrait pictures */
+		safeZoneAvailable?: boolean;
+		/** Why the overlays can't be picked, when it isn't a landscape picture */
+		safeZoneUnavailable?: string;
+		/** The export's subtitle tracks, picked in the settings */
+		subtitleTracks?: { id: string; name: string }[];
+		/** The subtitle track shown over the video, or none */
+		subtitleTrack?: string | null;
 		qualities?: number[];
 		muted?: boolean;
+		volume?: number;
+		/** The volume is the local player's: a screening only shares mute */
+		volumeAvailable?: boolean;
 		/** Whether a video element is mounted; mute, quality and fullscreen need one */
 		playerAvailable?: boolean;
 		/** Fullscreen hides the buttons that would leave the video */
@@ -93,12 +115,15 @@
 		timelineHidden?: boolean;
 		/** Shown first in the right-hand group, e.g. the processing jobs */
 		status?: Snippet;
+		/** The rarely needed actions on the export, next to the settings; gets the bar's button size */
+		menu?: Snippet<[{ btnSize: string; iconSize: number; mobile: boolean }]>;
 		mobile?: boolean;
 		mobileLandscape?: boolean;
 	} = $props();
 
 	// Phones: finger-sized buttons (40px instead of 24px). Speed, previous/next marker and mute
-	// are left out there, so everything fits in one row
+	// are left out there, so everything fits in one row. Rarely used settings sit behind the gear
+	// and the ⋯, so the bar only shows what is needed all the time
 	const btnSize = $derived(mobile ? "btn-md" : "btn-xs");
 	const iconSize = $derived(mobile ? 22 : 16);
 
@@ -110,56 +135,22 @@
 		if (markerFrame !== undefined) currentTime = secondsAtFrame(markerFrame, timing);
 	}
 
-	// Position of a frame on the scrub bar, 0 to 1 (the middle of the frame)
-	const barPosition = (f: number) =>
-		Math.min(1, Math.max(0, (f - timing.startFrameIndex + 0.5) / durationFrames));
-	const progress = $derived(barPosition(frame));
-
 	// Without the timeline (phones, share links without it, hidden, fullscreen) the markers go on the scrub bar
 	const showMarkers = $derived(!timelineControls || timelineHidden || fullscreen);
-	// A tap this close to a marker lands on it: a diamond is hard to hit exactly with a finger
-	const SNAP_PX = 8;
 
-	let scrubbing = false;
-	let resumeAfterScrub = false;
-
-	function scrubTo(event: PointerEvent & { currentTarget: HTMLElement }) {
-		const rect = event.currentTarget.getBoundingClientRect();
-		const x = event.clientX - rect.left;
-		const fraction = Math.min(1, Math.max(0, x / rect.width));
-		const offset = Math.min(durationFrames - 1, Math.floor(fraction * durationFrames));
-		let target = timing.startFrameIndex + offset;
-
-		if (showMarkers) {
-			let nearest = SNAP_PX;
-			for (const marker of markers) {
-				const distance = Math.abs(barPosition(marker.frame) * rect.width - x);
-				if (distance <= nearest) {
-					nearest = distance;
-					target = marker.frame;
-				}
-			}
+	// A volume dragged down to 0 is silent like mute: the speaker then brings the sound back at the
+	// last volume that could be heard, instead of only flipping mute underneath
+	let audibleVolume = 1;
+	$effect(() => {
+		if (volume > 0) audibleVolume = volume;
+	});
+	function toggleSound() {
+		if (volumeAvailable && volume === 0) {
+			volume = audibleVolume;
+			if (muted) onToggleMute?.();
+			return;
 		}
-		currentTime = secondsAtFrame(target, timing);
-	}
-
-	function startScrub(event: PointerEvent & { currentTarget: HTMLElement }) {
-		if (event.button !== 0 || durationFrames <= 0) return;
-		event.currentTarget.setPointerCapture(event.pointerId);
-		scrubbing = true;
-		resumeAfterScrub = !paused;
-		paused = true;
-		scrubTo(event);
-	}
-
-	function moveScrub(event: PointerEvent & { currentTarget: HTMLElement }) {
-		if (scrubbing) scrubTo(event);
-	}
-
-	function endScrub() {
-		if (!scrubbing) return;
-		scrubbing = false;
-		if (resumeAfterScrub) paused = false;
+		onToggleMute?.();
 	}
 
 	function toggleViewMode() {
@@ -179,47 +170,24 @@
 	}
 </script>
 
-<div class="w-full shrink-0 border-t border-base-300">
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
+<!-- A container: in a narrow video column the bar packs its controls tighter -->
+<div class="@container w-full shrink-0 border-t border-base-300">
+	<ScrubBar
+		{markers}
+		{timing}
+		{durationFrames}
+		bind:currentTime
+		bind:paused
+		{showMarkers}
+		{mobile}
+	/>
+	<!-- Below 48rem the centered play would push the add-marker button over the speed: play leaves
+	the middle. Phones have fewer buttons and keep it centered -->
 	<div
-		class="w-full cursor-pointer touch-none {mobile ? 'py-3' : 'py-1'}"
-		onpointerdown={startScrub}
-		onpointermove={moveScrub}
-		onpointerup={endScrub}
-		onpointercancel={endScrub}
+		class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 p-1 {mobile
+			? ''
+			: '@max-3xl:flex @max-3xl:justify-between'}"
 	>
-		<div class="relative h-1 w-full bg-base-content/20">
-			<div class="h-full bg-primary" style:width="{progress * 100}%"></div>
-			{#if showMarkers}
-				{#each markers as marker (marker.id)}
-					{#if marker.duration > 0}
-						<span
-							class="pointer-events-none absolute inset-y-0 {marker.resolvedAt ? 'opacity-40' : ''}"
-							style:left="{((marker.frame - timing.startFrameIndex) / durationFrames) * 100}%"
-							style:width="{(marker.duration / durationFrames) * 100}%"
-							style:background-color="color-mix(in srgb, {marker.category.color} 60%, transparent)"
-							aria-hidden="true"
-						></span>
-					{/if}
-					<span
-						class="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 {marker.resolvedAt
-							? 'opacity-40'
-							: ''}"
-						style:left="{barPosition(marker.frame) * 100}%"
-						aria-hidden="true"
-					>
-						<Diamond
-							class="size-2.5"
-							fill={marker.category.color}
-							stroke="rgb(0 0 0 / 0.4)"
-							strokeWidth={1.5}
-						/>
-					</span>
-				{/each}
-			{/if}
-		</div>
-	</div>
-	<div class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-1 p-1">
 		<div class="flex items-center gap-2 justify-self-start">
 			<Timecode
 				bind:frame={() => frame, (f) => (currentTime = secondsAtFrame(f, timing))}
@@ -245,7 +213,9 @@
 		<div class="relative flex items-center justify-center">
 			{#if onCreateMarker}
 				<button
-					class="btn absolute right-full btn-square btn-ghost {btnSize} {markerColor
+					class="btn absolute right-full btn-square btn-ghost {mobile
+						? ''
+						: '@max-3xl:static'} {btnSize} {markerColor
 						? 'hover:border-(--marker-color) hover:bg-(--marker-color) hover:text-(--marker-contrast)'
 						: ''}"
 					style:--marker-color={markerColor}
@@ -290,9 +260,56 @@
 				</button>
 			{/if}
 		</div>
+		<!-- Playback first, then what changes the layout around the video -->
 		<div class="flex items-center gap-1 justify-self-end">
 			{#if status && !fullscreen}{@render status()}{/if}
+			{#if playerAvailable}
+				{#if !mobile}
+					<!-- Only mutes: the volume is in the settings -->
+					<button
+						class="btn btn-square btn-ghost {btnSize}"
+						title={muted ? "Unmute" : "Mute"}
+						onclick={toggleSound}
+					>
+						{#if muted || (volumeAvailable && volume === 0)}<VolumeX
+								size={iconSize}
+							/>{:else}<Volume2 size={iconSize} />{/if}
+					</button>
+				{/if}
+				<PlaybackSettings
+					bind:quality
+					{qualities}
+					bind:safeZone
+					safeZoneUnavailable={safeZoneAvailable
+						? undefined
+						: (safeZoneUnavailable ?? "Only for vertical video")}
+					{subtitleTracks}
+					bind:subtitleTrack
+					bind:volume
+					volumeUnavailable={mobile
+						? "Use your phone's buttons"
+						: volumeAvailable
+							? undefined
+							: "Not during a screening"}
+					{muted}
+					onToggleMute={toggleSound}
+					{btnSize}
+					{iconSize}
+					{mobile}
+				/>
+			{/if}
+			{#if menu && !fullscreen}{@render menu({ btnSize, iconSize, mobile })}{/if}
+			{#if playerAvailable && onFullscreen}
+				<button
+					class="btn btn-square btn-ghost {btnSize}"
+					title={fullscreenActive ? "Exit Fullscreen (F)" : "Fullscreen (F)"}
+					onclick={() => onFullscreen()}
+				>
+					{#if fullscreenActive}<Minimize size={iconSize} />{:else}<Maximize size={iconSize} />{/if}
+				</button>
+			{/if}
 			{#if !fullscreen && timelineControls}
+				<span class="mx-0.5 h-4 w-px bg-base-content/20" aria-hidden="true"></span>
 				<button
 					class="btn btn-square btn-ghost {btnSize}"
 					title={timelineMode === "full"
@@ -309,51 +326,6 @@
 							size={iconSize}
 						/>{:else}<ChevronsUpDown size={iconSize} />{/if}
 				</button>
-			{/if}
-			{#if playerAvailable}
-				{#if qualities.length > 0}
-					{#if mobile}
-						<label class="btn relative btn-square btn-ghost {btnSize}" title="Video quality">
-							<Settings2 size={iconSize} />
-							<select
-								aria-label="Video quality"
-								class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-								bind:value={quality}
-							>
-								<option value="auto">Auto</option>
-								{#each qualities as height (height)}
-									<option value={height}>{height}p</option>
-								{/each}
-							</select>
-						</label>
-					{:else}
-						<select class="select w-24 select-xs" bind:value={quality}>
-							<option value="auto">Auto</option>
-							{#each qualities as height (height)}
-								<option value={height}>{height}p</option>
-							{/each}
-						</select>
-					{/if}
-				{/if}
-				{#if !mobile}
-					<button class="btn btn-square btn-ghost {btnSize}" onclick={() => onToggleMute?.()}>
-						{#if muted}<VolumeX size={iconSize} />{:else}<Volume2 size={iconSize} />{/if}
-					</button>
-				{/if}
-				{#if onFullscreen}
-					<button
-						class="btn btn-square btn-ghost {btnSize}"
-						title={fullscreenActive ? "Exit Fullscreen (F)" : "Fullscreen (F)"}
-						onclick={() => onFullscreen()}
-					>
-						{#if fullscreenActive}<Minimize size={iconSize} />{:else}<Maximize
-								size={iconSize}
-							/>{/if}
-					</button>
-				{/if}
-			{/if}
-
-			{#if !fullscreen && timelineControls}
 				<button
 					class="btn btn-square btn-ghost {btnSize}"
 					title={viewMode === "timeline" ? "Show Shot Grid" : "Show Video"}

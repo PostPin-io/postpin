@@ -4,7 +4,7 @@ import { withPlayableLength } from "@postpin-io/shared/logic/ranges";
 import { applyProbe, isWebUpload } from "@postpin-io/shared/logic/web-upload";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import type { TypedJob } from "../lib/worker.ts";
-import { ffprobe, probedTimecode, type ProbeResult } from "../lib/ffmpeg.ts";
+import { ffprobe, probedRotation, probedTimecode, type ProbeResult } from "../lib/ffmpeg.ts";
 import { getOriginalUrl } from "../lib/storage.ts";
 import { prisma } from "../lib/database.ts";
 
@@ -27,6 +27,9 @@ export async function probe(job: TypedJob<typeof Queues.light, "probe">) {
 					videoCodec: videoStream?.codec_name ?? null,
 					width: videoStream?.width ?? null,
 					height: videoStream?.height ?? null,
+					// phone videos: the player turns the picture, so the review layout needs it too
+					// 0 without a display matrix: null is left for media probed before (see reorient)
+					rotation: videoStream ? probedRotation(videoStream) : null,
 					frameRate: videoStream?.avg_frame_rate || null,
 					audioCodec: audioStream?.codec_name ?? null,
 					sampleRate: audioStream?.sample_rate ?? null,

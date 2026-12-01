@@ -15,9 +15,11 @@
 	import type { FrameRate } from "@postpin-io/shared/types/TimelineSnapshot";
 	import { timecodeFormat } from "../timecode-format.svelte.ts";
 	import { lastFrameOf } from "@postpin-io/shared/logic/ranges";
+	import { framesFromSecondsInput } from "@postpin-io/shared/logic/timecode";
 	import MoveHorizontal from "@lucide/svelte/icons/move-horizontal";
 	import Diamond from "@lucide/svelte/icons/diamond";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
+	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import { useShare } from "../share-context.ts";
 	import PointerSelector from "./PointerSelector.svelte";
 	import { usePointerSession } from "./pointer-session.svelte.ts";
@@ -31,6 +33,7 @@
 		frameCount,
 		onclose,
 		oncollapse,
+		foldsSideways = false,
 		mobile = false,
 		mobileHeaderAction,
 	}: Props = $props();
@@ -41,6 +44,8 @@
 		onclose?: () => void;
 		/** Folds the editor down to a bar, the marker stays selected (only to read it) */
 		oncollapse?: () => void;
+		/** Beside the list, the editor folds away to the right: the arrow points there */
+		foldsSideways?: boolean;
 		marker: ReviewMarker;
 		startFrame: number;
 		frameRate: FrameRate;
@@ -227,12 +232,52 @@
 		}
 	}
 
-	// A new range is one second long, or shorter when the timeline ends earlier
+	// A range becomes a point marker right away; a point marker asks how long the range should be
+	const rangeUid = $props.id();
+	let rangePopover = $state<HTMLElement>();
+	let rangeInput = $state<HTMLInputElement>();
+	// The length typed last, offered again for the next range
+	const RANGE_SECONDS_KEY = "postpin:range-seconds";
+	let rangeSeconds = $state("1");
+	let rangeError = $state(false);
+
 	function toggleRange() {
-		const fps = Math.round(frameRate.fpsNumerator / frameRate.fpsDenominator);
+		if (marker.duration > 0) {
+			changedDuration = 0;
+			void persist();
+			return;
+		}
+		try {
+			rangeSeconds = localStorage.getItem(RANGE_SECONDS_KEY) ?? "1";
+		} catch {
+			rangeSeconds = "1";
+		}
+		rangeError = false;
+		rangePopover?.showPopover();
+		rangeInput?.focus();
+		rangeInput?.select();
+	}
+
+	function applyRange(event: SubmitEvent) {
+		event.preventDefault();
+		const frames = framesFromSecondsInput(rangeSeconds, frameRate);
+		if (frames === null) {
+			rangeError = true;
+			rangeInput?.focus();
+			return;
+		}
+		try {
+			localStorage.setItem(RANGE_SECONDS_KEY, rangeSeconds.trim());
+		} catch {
+			// private mode or blocked storage: the length just isn't remembered
+		}
+		rangePopover?.hidePopover();
+		// Before the save: the button the tour points at goes once it's a range
+		signalGuide("marker-ranges", "make-range");
+		// Stops at the end of the timeline, instead of the server refusing it
 		const frame = movedFrame ?? marker.frame;
 		const timelineEnd = startFrame + Math.max(frameCount, 1);
-		changedDuration = marker.duration > 0 ? 0 : Math.max(Math.min(fps, timelineEnd - frame), 1);
+		changedDuration = Math.max(1, Math.min(frames, timelineEnd - frame));
 		void persist();
 	}
 
@@ -328,7 +373,7 @@
 								aria-expanded="true"
 								onclick={() => oncollapse()}
 							>
-								<ChevronDown size={18} />
+								{#if foldsSideways}<ChevronRight size={18} />{:else}<ChevronDown size={18} />{/if}
 								{marker.canUpdate ? "Edit Marker" : "View Marker"}
 							</button>
 						{:else if marker.canUpdate}
@@ -375,17 +420,58 @@
 						{/if}
 					{/if}
 					{#if marker.canUpdate}
-						<button
-							type="button"
-							class="btn btn-square btn-ghost"
-							title={marker.duration > 0 ? "Make it a point marker" : "Make it a range"}
-							aria-label={marker.duration > 0 ? "Make it a point marker" : "Make it a range"}
+						<!-- The length popover is inside, so a tour on the button lets it be used too -->
+						<span
+							class="inline-flex"
 							data-guide={marker.duration === 0 && !mobile ? "marker-ranges/make-range" : undefined}
-							disabled={saving}
-							onclick={toggleRange}
 						>
-							{#if marker.duration > 0}<Diamond size={20} />{:else}<MoveHorizontal size={20} />{/if}
-						</button>
+							<button
+								type="button"
+								class="btn btn-square btn-ghost"
+								title={marker.duration > 0 ? "Make it a point marker" : "Make it a range"}
+								aria-label={marker.duration > 0 ? "Make it a point marker" : "Make it a range"}
+								style:anchor-name="--range-length-{rangeUid}"
+								disabled={saving}
+								onclick={toggleRange}
+							>
+								{#if marker.duration > 0}<Diamond size={20} />{:else}<MoveHorizontal
+										size={20}
+									/>{/if}
+							</button>
+							<div
+								bind:this={rangePopover}
+								popover="auto"
+								style:position-anchor="--range-length-{rangeUid}"
+								class="m-auto w-64 max-w-[calc(100vw-2rem)] rounded-box bg-base-100 p-3 text-sm text-base-content shadow-lg {mobile
+									? ''
+									: 'range-popover'}"
+							>
+								<form class="flex flex-col gap-2" onsubmit={applyRange}>
+									<label class="font-semibold" for="range-length-{rangeUid}"
+										>Length of the range</label
+									>
+									<div class="flex items-center gap-2">
+										<label class="input flex-1 input-sm" class:input-error={rangeError}>
+											<input
+												bind:this={rangeInput}
+												id="range-length-{rangeUid}"
+												class="min-w-0 grow border-0 bg-transparent p-0 shadow-none focus:ring-0"
+												type="text"
+												inputmode="decimal"
+												autocomplete="off"
+												bind:value={rangeSeconds}
+												oninput={() => (rangeError = false)}
+											/>
+											<span class="text-base-content/60">sec</span>
+										</label>
+										<button type="submit" class="btn btn-primary btn-sm">Make range</button>
+									</div>
+									{#if rangeError}
+										<p class="text-xs text-error">Enter a length in seconds, e.g. 2 or 1.5.</p>
+									{/if}
+								</form>
+							</div>
+						</span>
 					{/if}
 					{#if pointerSession && (marker.canUpdate || marker.pointers.length > 0)}
 						<PointerSelector {marker} scope={pointerScope} />
@@ -491,3 +577,15 @@
 {#if !share}
 	<EditCategoriesModal bind:this={editCategoriesModal} />
 {/if}
+
+<style>
+	/* Under the button, left-aligned to it; above it where there's no room below */
+	.range-popover {
+		position: fixed;
+		inset: auto;
+		top: anchor(bottom);
+		left: anchor(left);
+		margin: 0.25rem 0 0;
+		position-try-fallbacks: flip-block, flip-inline;
+	}
+</style>

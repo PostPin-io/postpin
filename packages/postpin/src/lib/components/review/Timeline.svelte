@@ -2,6 +2,8 @@
 	import { tick } from "svelte";
 	import Diamond from "@lucide/svelte/icons/diamond";
 	import ZoomIn from "@lucide/svelte/icons/zoom-in";
+	import Captions from "@lucide/svelte/icons/captions";
+	import type { SubtitleCue } from "@postpin-io/shared/logic/subtitles";
 	import RangeEdgeIcon from "#lib/components/review/RangeEdgeIcon.svelte";
 	import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 	import { onMount } from "svelte";
@@ -54,6 +56,8 @@
 		onmarkerclick?: (markerId: string) => void;
 		/** The one selected marker, if any: the marker-ranges tour points at it */
 		selectedMarkerId?: string | null;
+		/** The export's subtitle tracks: a lane each above the video, in the full timeline only */
+		subtitleTracks?: { id: string; name: string; cues: SubtitleCue[] }[];
 	}
 
 	const getShare = useShare();
@@ -72,6 +76,7 @@
 		onCollapsedHeight,
 		onmarkerclick,
 		selectedMarkerId = null,
+		subtitleTracks = [],
 	}: Props = $props();
 
 	let hover = $state<{ time: number; x: number; y: number } | null>(null);
@@ -100,6 +105,11 @@
 	const collapsed = $derived(mode !== "full");
 
 	let tracks = $derived(buildLanes(snapshot.tracks, mode));
+	// Subtitles only in the full timeline: compact keeps its two lanes, its height is fixed
+	const subtitleLanes = $derived(mode === "full" ? subtitleTracks : []);
+	/** The last subtitle lane gets the stronger line where the video lanes start */
+	const subtitleLaneClass = (index: number) =>
+		`border-b ${index === subtitleLanes.length - 1 ? "border-base-content/40" : "border-base-content/10"}`;
 	const laneHeight = $derived(collapsed ? "h-7" : "h-12");
 
 	let headers = $state<HTMLDivElement>();
@@ -433,6 +443,12 @@
 		if (preview && thumbnailReady && hover) preview.time = hover.time;
 	});
 
+	// 160x90, or 90x160 for vertical video: centered over the pointer, 8px above the ruler
+	const previewSize = $derived({
+		width: seekThumbnails?.[0]?.width ?? 160,
+		height: seekThumbnails?.[0]?.height ?? 90,
+	});
+
 	function showPreview(event: PointerEvent & { currentTarget: HTMLElement }) {
 		if (!seekThumbnails || seekThumbnails.length === 0) return;
 		const frame = clampFrame(frameAtClientX(event.clientX));
@@ -474,6 +490,17 @@
 					aria-label="Zoom"
 				/>
 			</div>
+			{#each subtitleLanes as track, index (track.id)}
+				<div
+					class="flex {laneHeight} items-center gap-1.5 truncate px-2 text-sm {subtitleLaneClass(
+						index,
+					)}"
+					title="Subtitles: {track.name}"
+				>
+					<Captions size={14} class="shrink-0 text-base-content/60" />
+					<span class="truncate">{track.name}</span>
+				</div>
+			{/each}
 			{#each tracks as track, index (track.id)}
 				<div
 					class="flex {laneHeight} items-center truncate px-2 text-sm {laneClass(tracks, index)}"
@@ -660,6 +687,25 @@
 				ruler still covers them when the lanes scroll up -->
 				<div class="pointer-events-none sticky top-[calc(2rem-1px)] z-18 h-px bg-base-300"></div>
 
+				{#each subtitleLanes as track, index (track.id)}
+					<div class="relative {laneHeight} {subtitleLaneClass(index)}">
+						{#each track.cues as cue, i (i)}
+							{@const frame = firstFrame + Math.round(cue.start * fps)}
+							<button
+								type="button"
+								class="absolute inset-y-1 cursor-pointer overflow-hidden rounded-sm border border-base-content/25 bg-base-content/10 px-1 text-left text-xs text-ellipsis whitespace-nowrap hover:bg-base-content/20"
+								style="left: {toX(frame)}px; width: {Math.max(
+									1,
+									(cue.end - cue.start) * fps * pixelsPerFrame,
+								)}px"
+								title={cue.text}
+								onclick={() => seek(frame)}
+							>
+								{cue.text.replace(/\n/g, " ")}
+							</button>
+						{/each}
+					</div>
+				{/each}
 				{#each tracks as track, index (track.id)}
 					<div class="relative {laneHeight} {laneClass(tracks, index)}">
 						{#each track.clips as clip (clip.id)}
@@ -717,7 +763,7 @@
 		with a reactive style attribute would overwrite those, so only this wrapper is positioned. -->
 		<div
 			class="pointer-events-none fixed z-50"
-			style="left: {hover.x - 80}px; top: {hover.y - 98}px"
+			style="left: {hover.x - previewSize.width / 2}px; top: {hover.y - previewSize.height - 8}px"
 		>
 			<media-thumbnail bind:this={preview} class="rounded-sm shadow-lg"></media-thumbnail>
 		</div>

@@ -66,6 +66,10 @@
 		}
 	}
 
+	export function focusTitle() {
+		updateMarkerComponent?.focusTitleInputField();
+	}
+
 	/** Moves the marker to another frame, saved together with the other fields */
 	export function moveTo(frame: number) {
 		updateMarkerComponent?.moveTo(frame);

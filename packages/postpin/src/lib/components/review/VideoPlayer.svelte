@@ -14,6 +14,7 @@
 	import { fade } from "svelte/transition";
 	import LoadingAnimation from "#lib/components/layout/LoadingAnimation.svelte";
 	import { isBuffered, once } from "./video-seek.ts";
+	import { renditionQuality } from "@postpin-io/shared/media/hls";
 	import { blurhashDataUrl } from "#lib/components/media/blurhash.ts";
 	import type { HlsJsVideoElement } from "@videojs/html/media/hlsjs-video";
 	import type { FrameTiming } from "@postpin-io/shared/logic/timecode";
@@ -31,11 +32,13 @@
 		qualities = $bindable<number[]>([]),
 
 		muted = $bindable(false),
+		volume = $bindable(1),
 		fullscreen = $bindable(false),
 		videoSize = $bindable<{ width: number; height: number }>(),
 		cssFullscreen = false,
 		fullscreenControls,
 		overlay,
+		screenAspect,
 	}: {
 		source: VideoSource;
 		poster?: string;
@@ -52,6 +55,8 @@
 		/** Rendition heights available once the playlist has loaded */
 		qualities?: number[];
 		muted?: boolean;
+		/** 0 to 1; muting leaves it as it is */
+		volume?: number;
 		fullscreen?: boolean;
 		/** Intrinsic size of the video once known: overlays find the picture inside the letterbox */
 		videoSize?: { width: number; height: number };
@@ -61,6 +66,11 @@
 		fullscreenControls?: Snippet;
 		/** Drawn over the video (also in fullscreen), e.g. the share-link note */
 		overlay?: Snippet;
+		/**
+		 * Width / height of a phone screen to fit the picture into, as the platform would (safe-zone
+		 * overlays): the video and the overlay then share that box, letterboxed in black
+		 */
+		screenAspect?: number;
 	} = $props();
 
 	let container = $state<HTMLElement>();
@@ -109,9 +119,13 @@
 
 	function updateQualities() {
 		const renditions = media?.videoRenditions;
+		// named by the short side, so a portrait 1080x1920 rendition is 1080p too
 		const heights: number[] = [];
 		for (let i = 0; i < (renditions?.length ?? 0); i++) {
-			const height = renditions![i]!.height;
+			const height = renditionQuality({
+				width: renditions![i]!.width ?? 0,
+				height: renditions![i]!.height ?? 0,
+			});
 			if (height && !heights.includes(height)) heights.push(height);
 		}
 		qualities = heights.sort((a, b) => b - a);
@@ -159,7 +173,10 @@
 				syncTime();
 			});
 			video.addEventListener("ratechange", () => (playbackRate = video.playbackRate));
-			video.addEventListener("volumechange", () => (muted = video.muted));
+			video.addEventListener("volumechange", () => {
+				muted = video.muted;
+				volume = video.volume;
+			});
 			// Renditions can differ in size (resize), the aspect ratio stays
 			const updateSize = () => {
 				if (video.videoWidth > 0 && video.videoHeight > 0) {
@@ -309,6 +326,10 @@
 		if (media && media.muted !== muted) media.muted = muted;
 	});
 
+	$effect(() => {
+		if (media && media.volume !== volume) media.volume = volume;
+	});
+
 	// The poster goes onto the video only once it has loaded: the video would draw it line by line
 	// over the placeholder while it loads
 	let posterLoaded = $state(false);
@@ -347,7 +368,12 @@
 		let index = -1; // -1 lets hls.js choose
 		if (selected !== "auto") {
 			for (let i = 0; i < renditions.length; i++) {
-				if (renditions[i]!.height === selected) index = i;
+				const rendition = renditions[i]!;
+				const height = renditionQuality({
+					width: rendition.width ?? 0,
+					height: rendition.height ?? 0,
+				});
+				if (height === selected) index = i;
 			}
 		}
 		if (renditions.selectedIndex !== index) renditions.selectedIndex = index;
@@ -376,20 +402,28 @@
 	onpointermove={wakeControls}
 	onfocusin={wakeControls}
 >
-	<div class="relative min-h-0 flex-1">
-		{#if placeholder}
-			<div
-				class="pointer-events-none absolute inset-0 bg-contain bg-center bg-no-repeat"
-				style:background-image="url({placeholder})"
-				aria-hidden="true"
-			></div>
-		{/if}
-		<hlsjs-video
-			bind:this={element}
-			playsinline
-			class="absolute inset-0 block"
-			onclick={onVideoClick}
-		></hlsjs-video>
+	<!-- A size container: the screen box below fits itself into it with cqw/cqh -->
+	<div class="relative min-h-0 flex-1" style:container-type={screenAspect ? "size" : undefined}>
+		<div
+			class="absolute inset-0"
+			class:screen={!!screenAspect}
+			style:--screen-aspect={screenAspect}
+		>
+			{#if placeholder}
+				<div
+					class="pointer-events-none absolute inset-0 bg-contain bg-center bg-no-repeat"
+					style:background-image="url({placeholder})"
+					aria-hidden="true"
+				></div>
+			{/if}
+			<hlsjs-video
+				bind:this={element}
+				playsinline
+				class="absolute inset-0 block"
+				onclick={onVideoClick}
+			></hlsjs-video>
+			{#if overlay}{@render overlay()}{/if}
+		</div>
 
 		{#if !ready}
 			<div
@@ -426,7 +460,6 @@
 				</div>
 			{/key}
 		{/if}
-		{#if overlay}{@render overlay()}{/if}
 	</div>
 
 	{#if fullscreenView && fullscreenControls}
@@ -441,6 +474,13 @@
 </div>
 
 <style>
+	/* The largest box of the screen's shape, centred */
+	.screen {
+		margin: auto;
+		width: min(100cqw, 100cqh * var(--screen-aspect));
+		height: min(100cqh, 100cqw / var(--screen-aspect));
+		background: black;
+	}
 	.css-fullscreen {
 		position: fixed;
 		inset: 0;

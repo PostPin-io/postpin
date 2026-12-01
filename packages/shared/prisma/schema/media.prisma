@@ -15,6 +15,8 @@ model Media {
   shotThumbnails           Json?
   /// The newest requested render of the shot thumbnails; only its job may publish, see ShotThumbnails
   shotThumbnailsGeneration String?
+  /// Reorient stored the original's rotation but hasn't queued the renders yet, see reorient()
+  reorientPending          Boolean     @default(false)
   movieBarcode             Json?
   /// Web uploads: picture changes the cut detection found, see SceneScores
   sceneScores              Json?
@@ -43,6 +45,9 @@ model MediaFile {
   videoCodec String?
   width      Int?
   height     Int?
+  /// Originals: degrees from the display matrix (phone videos), see displaySize(); 0 without one.
+  /// null: probed before the rotation was stored, the reorient job reads it
+  rotation   Int?
   frameRate  Float?
   /// RFC 6381, e.g. "avc1.64002a,mp4a.40.2"
   codecs     String?

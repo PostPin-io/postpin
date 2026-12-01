@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { FrameRate } from "../../src/types/TimelineSnapshot.ts";
 import {
 	INVALID_TIMECODE,
+	framesFromSecondsInput,
 	formatTimecode,
 	frameAtSeconds,
 	framesPerDay,
@@ -277,4 +278,27 @@ describe("frameAtSeconds", () => {
 			}
 		},
 	);
+});
+
+describe("framesFromSecondsInput", () => {
+	const fps25: FrameRate = { fpsNumerator: 25, fpsDenominator: 1, dropFrame: false };
+	const fps2398: FrameRate = { fpsNumerator: 24000, fpsDenominator: 1001, dropFrame: false };
+
+	it("turns seconds into frames, with a dot or a comma", () => {
+		expect(framesFromSecondsInput("2", fps25)).toBe(50);
+		expect(framesFromSecondsInput("1.5", fps25)).toBe(38);
+		expect(framesFromSecondsInput(" 1,5 ", fps25)).toBe(38);
+		expect(framesFromSecondsInput(".2", fps25)).toBe(5);
+		expect(framesFromSecondsInput("10", fps2398)).toBe(240);
+	});
+
+	it("gives a tiny length one frame", () => {
+		expect(framesFromSecondsInput("0.001", fps25)).toBe(1);
+	});
+
+	it("refuses what isn't a positive number", () => {
+		for (const input of ["", "0", "-1", "abc", "1.2.3", "1e3", "1s"]) {
+			expect(framesFromSecondsInput(input, fps25)).toBeNull();
+		}
+	});
 });

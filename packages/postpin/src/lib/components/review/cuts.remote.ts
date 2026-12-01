@@ -117,6 +117,9 @@ export const importCutList = command(
 		if (webUpload && exp.media.status !== "COMPLETED") {
 			error(409, "The video is still being processed");
 		}
+		if (replaceTracks && cutList.format === "subtitles") {
+			error(400, "Subtitles can't replace the timeline, only add markers");
+		}
 		if (replaceTracks && !hasVideoClips(cutList)) {
 			error(400, "The file has no video clips to replace the timeline with");
 		}

@@ -5,7 +5,10 @@ import { ffmpegLib, prisma, resetMocks, s3Client, sharedStorage } from "./mocks.
 vi.mock("../../src/lib/database.ts", async () => (await import("./mocks.ts")).database);
 vi.mock("../../src/lib/storage.ts", async () => (await import("./mocks.ts")).storage);
 vi.mock("../../src/lib/env.ts", async () => (await import("./mocks.ts")).env);
-vi.mock("../../src/lib/ffmpeg.ts", async () => (await import("./mocks.ts")).ffmpegLib);
+vi.mock("../../src/lib/ffmpeg.ts", async (importOriginal) => ({
+	...(await import("./mocks.ts")).ffmpegLib,
+	probedRotation: (await importOriginal<typeof import("../../src/lib/ffmpeg.ts")>()).probedRotation,
+}));
 vi.mock("@postpin-io/shared/storage", async () => (await import("./mocks.ts")).sharedStorage);
 
 import { seekSprites } from "../../src/handlers/seekSprites.ts";
@@ -19,12 +22,25 @@ const proxy = (count: number, width = 854, height = 480) => ({
 	height,
 	hls: { init: { offset: 0, length: 10 }, segments: segments(count) },
 });
+const probeOf = (width: number, height: number, rotation?: number) => ({
+	streams: [
+		{
+			codec_type: "video",
+			width,
+			height,
+			...(rotation !== undefined && { side_data_list: [{ rotation }] }),
+		},
+	],
+	format: {},
+});
 const job = () =>
 	fakeJob("seekSprites", { mediaId: "m1" }, { "bull:transcode:1": { proxyId: "proxy-1" } });
 
 beforeEach(() => {
 	resetMocks();
 	prisma.mediaFile.findUniqueOrThrow.mockResolvedValue(proxy(150));
+	// the probe hasn't stored the size yet: the job asks the original
+	ffmpegLib.ffprobe.mockResolvedValue(probeOf(1920, 1080));
 	ffmpegLib.ffmpeg.mockImplementation(() => fakeFfmpegRun([Buffer.concat([jpeg(0), jpeg(1)])]));
 });
 
@@ -100,6 +116,51 @@ describe("seekSprites", () => {
 		prisma.mediaFile.findUniqueOrThrow.mockResolvedValue(proxy(150, 640, 480));
 		await seekSprites(job() as never);
 		expect(prisma.media.update.mock.calls[0]![0].data.seekSprites.tileHeight).toBe(120);
+	});
+
+	it.each([
+		["portrait proxies", proxy(150, 480, 854), { width: 1080, height: 1920, rotation: 0 }],
+		// plugins from before portrait boxes: landscape box, the original tells it's vertical
+		["vertical video in a landscape box", proxy(150), { width: 1080, height: 1920, rotation: 0 }],
+		[
+			"a phone video turned by its display matrix",
+			proxy(150),
+			{ width: 1920, height: 1080, rotation: -90 },
+		],
+	])("turns the tiles for %s", async (_name, row, original) => {
+		prisma.mediaFile.findUniqueOrThrow.mockResolvedValue(row);
+		prisma.mediaFile.findFirst.mockResolvedValue(original);
+		await seekSprites(job() as never);
+		const args: string[] = ffmpegLib.ffmpeg.mock.calls[0]![0];
+		expect(args[args.indexOf("-vf") + 1]).toBe(
+			"scale=90:160:force_original_aspect_ratio=decrease,pad=90:160:(ow-iw)/2:(oh-ih)/2,tile=10x10",
+		);
+		expect(prisma.media.update.mock.calls[0]![0].data.seekSprites).toMatchObject({
+			tileWidth: 90,
+			tileHeight: 160,
+		});
+	});
+
+	it("asks the original when the probe hasn't stored its size yet", async () => {
+		// an old plugin's landscape boxes, the probe still running: only the original tells
+		prisma.mediaFile.findFirst.mockResolvedValue({ width: null, height: null, rotation: null });
+		ffmpegLib.ffprobe.mockResolvedValue(probeOf(1920, 1080, -90));
+		await seekSprites(job() as never);
+		expect(ffmpegLib.ffprobe).toHaveBeenCalledWith("https://s3/m1/original");
+		expect(prisma.media.update.mock.calls[0]![0].data.seekSprites).toMatchObject({
+			tileWidth: 90,
+			tileHeight: 160,
+		});
+	});
+
+	it("keeps the proxy's box when even the original can't tell", async () => {
+		ffmpegLib.ffprobe.mockRejectedValue(new Error("no"));
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		await seekSprites(job() as never);
+		expect(prisma.media.update.mock.calls[0]![0].data.seekSprites).toMatchObject({
+			tileWidth: 160,
+			tileHeight: 90,
+		});
 	});
 
 	it("fails when ffmpeg wrote a different number of sheets than the keyframes need", async () => {

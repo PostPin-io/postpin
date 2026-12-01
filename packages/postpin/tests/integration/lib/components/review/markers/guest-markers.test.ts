@@ -112,6 +112,18 @@ describe("createMarker as guest", () => {
 		});
 	});
 
+	it("keeps the length of a range marker (in and out point)", async () => {
+		const m = await createMarker({
+			exportId: w.exp.id,
+			name: "Too dark",
+			description: "",
+			frame: 1200,
+			duration: 48,
+			shareToken: w.link.token,
+		});
+		expect(m.duration).toBe(48);
+	});
+
 	it("400 outside the timeline", async () => {
 		await expectStatus(add(1500), 400);
 	});

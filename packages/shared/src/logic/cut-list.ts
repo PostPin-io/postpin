@@ -38,12 +38,13 @@ const marker = v.object({
 	/** Length in frames of the list's rate, 0 = point marker */
 	duration: v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(10_000_000)),
 	/** Where it came from and its color (Final Cut: its type), for its category: markerCategory */
-	host: v.picklist(["Resolve", "Avid", "Final Cut"]),
+	host: v.picklist(["Resolve", "Avid", "Final Cut", "Subtitles"]),
 	label: v.pipe(v.string(), v.maxLength(50)),
 });
 
 export const cutListSchema = v.object({
-	format: v.picklist(["edl", "fcpxml"]),
+	/** "subtitles": an SRT or WebVTT, markers only (see subtitles.ts) */
+	format: v.picklist(["edl", "fcpxml", "subtitles"]),
 	title: v.pipe(v.string(), v.maxLength(500)),
 	/**
 	 * The rate the timecodes count in. FCPXML says so; an EDL doesn't, its timecodes count in the
@@ -71,6 +72,8 @@ export const cutListSchema = v.object({
 });
 
 export type CutList = v.InferOutput<typeof cutListSchema>;
+/** The formats a timeline (clips) can come from; subtitles bring markers only */
+export type TimelineDataFormat = Exclude<CutList["format"], "subtitles">;
 export type CutListTrack = CutList["tracks"][number];
 export type CutListEvent = CutListTrack["events"][number];
 export type CutListMarker = CutList["markers"][number];

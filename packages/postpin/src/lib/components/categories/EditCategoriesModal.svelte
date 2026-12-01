@@ -29,9 +29,12 @@
 	let newCategoryName = $state("");
 
 	let projectId = $derived(page.params.project ?? "");
-	let categories = $derived(await getCategories(projectId));
+	// Both asked at once, then awaited: awaiting the first before asking the second would wait twice
+	const categoriesQuery = $derived(getCategories(projectId));
 	// Same query as the presets modal, so no extra request. Reviewers can't use presets.
-	let presetAccess = $derived(await getCategoryPresets(projectId));
+	const presetsQuery = $derived(getCategoryPresets(projectId));
+	let categories = $derived(await categoriesQuery);
+	let presetAccess = $derived(await presetsQuery);
 	let showPresets = $derived(presetAccess.canApply || presetAccess.canCreate);
 	let pendingColors: Record<string, string> = $state({});
 

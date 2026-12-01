@@ -13,8 +13,16 @@ rounding.
 		blurhash?: string | null;
 		/** Classes of the box around image and placeholder */
 		frameClass?: string;
+		/** Aspect ratio of that box, for boxes that are portrait or landscape by their image */
+		frameAspect?: number;
 	};
-	let { blurhash, frameClass = "size-full", class: className = "", ...rest }: Props = $props();
+	let {
+		blurhash,
+		frameClass = "size-full",
+		frameAspect,
+		class: className = "",
+		...rest
+	}: Props = $props();
 
 	const placeholder = $derived(blurhash ? blurhashDataUrl(blurhash) : null);
 
@@ -30,6 +38,7 @@ rounding.
 <!-- the background stays underneath, so the image fades in over it -->
 <div
 	class="{frameClass} bg-cover bg-center"
+	style:aspect-ratio={frameAspect}
 	style:background-image={placeholder ? `url(${placeholder})` : undefined}
 >
 	<img

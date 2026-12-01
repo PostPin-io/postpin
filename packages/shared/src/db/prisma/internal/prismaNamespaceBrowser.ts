@@ -80,6 +80,7 @@ export const ModelName = {
 	ShareLink: "ShareLink",
 	ShareGuest: "ShareGuest",
 	ShareLinkMail: "ShareLinkMail",
+	SubtitleTrack: "SubtitleTrack",
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -381,6 +382,7 @@ export const MediaScalarFieldEnum = {
 	seekSprites: "seekSprites",
 	shotThumbnails: "shotThumbnails",
 	shotThumbnailsGeneration: "shotThumbnailsGeneration",
+	reorientPending: "reorientPending",
 	movieBarcode: "movieBarcode",
 	sceneScores: "sceneScores",
 	thumbnailSize: "thumbnailSize",
@@ -403,6 +405,7 @@ export const MediaFileScalarFieldEnum = {
 	videoCodec: "videoCodec",
 	width: "width",
 	height: "height",
+	rotation: "rotation",
 	frameRate: "frameRate",
 	codecs: "codecs",
 	hls: "hls",
@@ -582,6 +585,17 @@ export const ShareLinkMailScalarFieldEnum = {
 
 export type ShareLinkMailScalarFieldEnum =
 	(typeof ShareLinkMailScalarFieldEnum)[keyof typeof ShareLinkMailScalarFieldEnum];
+
+export const SubtitleTrackScalarFieldEnum = {
+	id: "id",
+	name: "name",
+	cues: "cues",
+	createdAt: "createdAt",
+	exportId: "exportId",
+} as const;
+
+export type SubtitleTrackScalarFieldEnum =
+	(typeof SubtitleTrackScalarFieldEnum)[keyof typeof SubtitleTrackScalarFieldEnum];
 
 export const SortOrder = {
 	asc: "asc",

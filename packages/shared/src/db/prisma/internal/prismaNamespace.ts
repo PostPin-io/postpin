@@ -422,6 +422,7 @@ export const ModelName = {
 	ShareLink: "ShareLink",
 	ShareGuest: "ShareGuest",
 	ShareLinkMail: "ShareLinkMail",
+	SubtitleTrack: "SubtitleTrack",
 } as const;
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName];
@@ -473,7 +474,8 @@ export type TypeMap<
 			| "export"
 			| "shareLink"
 			| "shareGuest"
-			| "shareLinkMail";
+			| "shareLinkMail"
+			| "subtitleTrack";
 		txIsolationLevel: TransactionIsolationLevel;
 	};
 	model: {
@@ -2855,6 +2857,81 @@ export type TypeMap<
 				};
 			};
 		};
+		SubtitleTrack: {
+			payload: Prisma.$SubtitleTrackPayload<ExtArgs>;
+			fields: Prisma.SubtitleTrackFieldRefs;
+			operations: {
+				findUnique: {
+					args: Prisma.SubtitleTrackFindUniqueArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$SubtitleTrackPayload> | null;
+				};
+				findUniqueOrThrow: {
+					args: Prisma.SubtitleTrackFindUniqueOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$SubtitleTrackPayload>;
+				};
+				findFirst: {
+					args: Prisma.SubtitleTrackFindFirstArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$SubtitleTrackPayload> | null;
+				};
+				findFirstOrThrow: {
+					args: Prisma.SubtitleTrackFindFirstOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$SubtitleTrackPayload>;
+				};
+				findMany: {
+					args: Prisma.SubtitleTrackFindManyArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$SubtitleTrackPayload>[];
+				};
+				create: {
+					args: Prisma.SubtitleTrackCreateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$SubtitleTrackPayload>;
+				};
+				createMany: {
+					args: Prisma.SubtitleTrackCreateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				createManyAndReturn: {
+					args: Prisma.SubtitleTrackCreateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$SubtitleTrackPayload>[];
+				};
+				delete: {
+					args: Prisma.SubtitleTrackDeleteArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$SubtitleTrackPayload>;
+				};
+				update: {
+					args: Prisma.SubtitleTrackUpdateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$SubtitleTrackPayload>;
+				};
+				deleteMany: {
+					args: Prisma.SubtitleTrackDeleteManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateMany: {
+					args: Prisma.SubtitleTrackUpdateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateManyAndReturn: {
+					args: Prisma.SubtitleTrackUpdateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$SubtitleTrackPayload>[];
+				};
+				upsert: {
+					args: Prisma.SubtitleTrackUpsertArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$SubtitleTrackPayload>;
+				};
+				aggregate: {
+					args: Prisma.SubtitleTrackAggregateArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.AggregateSubtitleTrack>;
+				};
+				groupBy: {
+					args: Prisma.SubtitleTrackGroupByArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.SubtitleTrackGroupByOutputType>[];
+				};
+				count: {
+					args: Prisma.SubtitleTrackCountArgs<ExtArgs>;
+					result:
+						runtime.Types.Utils.Optional<Prisma.SubtitleTrackCountAggregateOutputType> | number;
+				};
+			};
+		};
 	};
 } & {
 	other: {
@@ -3181,6 +3258,7 @@ export const MediaScalarFieldEnum = {
 	seekSprites: "seekSprites",
 	shotThumbnails: "shotThumbnails",
 	shotThumbnailsGeneration: "shotThumbnailsGeneration",
+	reorientPending: "reorientPending",
 	movieBarcode: "movieBarcode",
 	sceneScores: "sceneScores",
 	thumbnailSize: "thumbnailSize",
@@ -3203,6 +3281,7 @@ export const MediaFileScalarFieldEnum = {
 	videoCodec: "videoCodec",
 	width: "width",
 	height: "height",
+	rotation: "rotation",
 	frameRate: "frameRate",
 	codecs: "codecs",
 	hls: "hls",
@@ -3382,6 +3461,17 @@ export const ShareLinkMailScalarFieldEnum = {
 
 export type ShareLinkMailScalarFieldEnum =
 	(typeof ShareLinkMailScalarFieldEnum)[keyof typeof ShareLinkMailScalarFieldEnum];
+
+export const SubtitleTrackScalarFieldEnum = {
+	id: "id",
+	name: "name",
+	cues: "cues",
+	createdAt: "createdAt",
+	exportId: "exportId",
+} as const;
+
+export type SubtitleTrackScalarFieldEnum =
+	(typeof SubtitleTrackScalarFieldEnum)[keyof typeof SubtitleTrackScalarFieldEnum];
 
 export const SortOrder = {
 	asc: "asc",
@@ -3790,6 +3880,7 @@ export type GlobalOmitConfig = {
 	shareLink?: Prisma.ShareLinkOmit;
 	shareGuest?: Prisma.ShareGuestOmit;
 	shareLinkMail?: Prisma.ShareLinkMailOmit;
+	subtitleTrack?: Prisma.SubtitleTrackOmit;
 };
 
 /* Types for Logging */

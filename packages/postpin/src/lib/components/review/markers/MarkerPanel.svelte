@@ -50,7 +50,12 @@
 	import BatchUpdateMarkers from "./BatchUpdateMarkers.svelte";
 	import type { FrameRate } from "@postpin-io/shared/types/TimelineSnapshot";
 	import ChevronUp from "@lucide/svelte/icons/chevron-up";
+	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
+	import SquarePen from "@lucide/svelte/icons/square-pen";
+	import Eye from "@lucide/svelte/icons/eye";
+	import Layers from "@lucide/svelte/icons/layers";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
+	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import { isInTimeline, lastFrameOf, type FrameRange } from "@postpin-io/shared/logic/ranges";
 	import { rangeFromMarks, type InOut } from "../timeline-view.ts";
 
@@ -68,6 +73,10 @@
 		frameCount: number;
 		/** Phones: markers are edited in a fullscreen modal instead of the pane below the list */
 		mobile?: boolean;
+		/** Tall review layout: list and editor side by side, as long as both get enough room */
+		columns?: boolean;
+		/** Where the add-marker button is, for the hint in the empty list */
+		addButtonPlace?: string;
 		/** The review shows the selected markers' pointers on the picture */
 		selectedMarkerIds?: string[];
 		/** For the marker export: its heading and file name */
@@ -87,6 +96,8 @@
 		startFrame,
 		frameCount,
 		mobile = false,
+		columns = false,
+		addButtonPlace = "under the video",
 		selectedMarkerIds = $bindable([]),
 		exportName = "",
 		location = null,
@@ -234,6 +245,31 @@
 			(!editorFolded || (!!selectedMarker && (unfoldedFor === selectedMarkerId || isResponding))),
 	);
 	let batchShown = $derived(showBatch && panelOpen);
+	// Side by side the editor keeps its header (title, category dot, range, pointers, delete) in one
+	// row: it breaks at about 435px, the rest is room for a two-digit pointer count. The list keeps
+	// at least 280px; narrower, the editor goes below again
+	const EDITOR_MIN_WIDTH = 480;
+	const LIST_MIN_WIDTH = 280;
+	let panelWidth = $state(0);
+	const sideBySide = $derived(
+		columns && !mobile && panelWidth >= EDITOR_MIN_WIDTH + LIST_MIN_WIDTH,
+	);
+	// Splitpanes sizes in percent: the editor's pixel minimum at the panel's current width
+	const editorMinPercent = $derived(
+		sideBySide && panelWidth > 0 ? (EDITOR_MIN_WIDTH / panelWidth) * 100 : 0,
+	);
+	const editorMaxPercent = $derived(
+		sideBySide && panelWidth > 0 ? 100 - (LIST_MIN_WIDTH / panelWidth) * 100 : 70,
+	);
+	/** Editor pane sizes: side by side at least EDITOR_MIN_WIDTH, stacked as given */
+	const editorPane = (stacked: { size: number; min: number }) =>
+		sideBySide
+			? {
+					size: Math.min(Math.max(50, editorMinPercent), editorMaxPercent),
+					min: editorMinPercent,
+					max: editorMaxPercent,
+				}
+			: { size: stacked.size, min: stacked.min, max: 70 };
 	let editorShown = $derived(!showBatch && panelOpen);
 
 	function editorKeypress(event: KeyboardEvent) {
@@ -523,7 +559,10 @@
 		void addAndSelectMarker();
 	}
 
-	async function addAndSelectMarker() {
+	// Phones: the marker whose title gets the cursor once the modal shows it
+	let focusTitleFor = $state<string | null>(null);
+
+	async function addAndSelectMarker(withNote = false) {
 		const marker = await addMarkerAtPlayhead();
 		if (!marker) return;
 		// a new one, or the user's own that is there already: the guides go on with it either way
@@ -538,6 +577,7 @@
 		// Phones: a new marker opens straight in the modal, ready for its title
 		if (mobile) {
 			editingMarkerId = marker.id;
+			if (withNote) focusTitleFor = marker.id;
 			return;
 		}
 		if (typing) {
@@ -549,9 +589,18 @@
 	export function createMarkerAtPlayhead() {
 		return addAndSelectMarker();
 	}
+	/** Adds a marker and opens it with the cursor in its title, to write the note right away */
+	export function createMarkerWithNote() {
+		return addAndSelectMarker(true);
+	}
 	/** Only sets the marker: nothing is selected or opened, so the next one can follow at once */
 	export function createQuickMarker() {
 		return addMarkerAtPlayhead();
+	}
+	/** Phones: opens the marker in the modal, e.g. from the chip over the vertical video */
+	export function openMarker(id: string) {
+		if (mobile) editingMarkerId = id;
+		else setSelectedMarkerId(id);
 	}
 	export function setSelectedMarkerId(id: string | null) {
 		selectedMarkerIds = id ? [id] : [];
@@ -612,7 +661,7 @@
 	}
 </script>
 
-<div class="flex h-full min-h-0 flex-1 flex-col">
+<div class="flex h-full min-h-0 flex-1 flex-col" bind:clientWidth={panelWidth}>
 	<div class="mb-4 flex max-w-full shrink-0 items-center justify-between px-2">
 		<div class="flex min-w-0 flex-1 items-center gap-2">
 			<h2 class="text-lg font-bold">Markers</h2>
@@ -768,186 +817,226 @@
 		</div>
 	</div>
 
-	<Splitpanes theme="daisy-theme" horizontal class="min-h-0 flex-1">
-		<Pane class="overflow-auto">
-			<!-- py-1: room for the selection ring of the first and last card. Wheel and touch only note
+	<!-- Side by side the folded editor is a strip on the right, where the open one sits -->
+	<div class="flex min-h-0 flex-1 {sideBySide ? 'flex-row' : 'flex-col'}">
+		<Splitpanes theme="daisy-theme" horizontal={!sideBySide} class="min-h-0 min-w-0 flex-1">
+			<Pane class="overflow-auto">
+				<!-- py-1: room for the selection ring of the first and last card. Wheel and touch only note
 			that the user scrolls (the follow pauses), they're no interaction of their own -->
-			<!-- svelte-ignore a11y_no_static_element_interactions -->
-			<div
-				bind:this={listElement}
-				class="flex h-full min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-1 *:shrink-0"
-				onwheel={noteUserScroll}
-				ontouchmove={noteUserScroll}
-			>
-				{#each visibleMarkers as marker (marker.id)}
-					<Marker
-						{marker}
-						active={selectedMarkerIds.includes(marker.id)}
-						cut={cutIds.has(marker.id)}
-						playing={playingIds.has(marker.id)}
-						expanded={isExpanded(marker.id)}
-						onchoose={() => {
-							selectedMarkerIds = [marker.id];
-							anchorMarkerId = marker.id;
-						}}
-						onexpand={selectedMarkerId === marker.id
-							? (expanded) => setExpanded([marker.id], expanded)
-							: undefined}
-						onrange={() => selectRange(marker.id)}
-						ontoggle={() => toggleMarkerSelection(marker.id)}
-						onselect={(frame) => {
-							onseek(frame);
-							signalGuide("first-review", "jump");
-						}}
-						onreposition={(frame) => repositionMarker(marker, frame)}
-						onresize={(duration) => resizeMarker(marker, duration)}
-						onrespond={() => respondTo(marker.id)}
-						onresolve={() => resolveMarkers([marker.id], !marker.resolvedAt)}
-						{mobile}
-						onedit={() => (editingMarkerId = marker.id)}
-						{frameRate}
-						{startFrame}
-						{frameCount}
-					/>
-				{/each}
-
-				{#if markers.length === 0}
-					<div class="flex flex-col items-start gap-2 p-4">
-						<!-- Touch screens have no keyboard: only the button there -->
-						<p class="text-base-content/70">
-							No markers yet.
-							<span class="pointer-coarse:hidden">
-								Press <kbd class="kbd kbd-sm">M</kbd> or click
-							</span>
-							<span class="pointer-fine:hidden">Tap</span>
-							<DiamondPlus class="inline size-3.5" /> under the video to add one.
-						</p>
-					</div>
-				{:else if shownMarkers.length === 0}
-					<div class="flex flex-col items-start gap-2 p-4">
-						<p class="text-base-content/70">
-							{resolvedCount === 1
-								? "The only marker is closed."
-								: `All ${resolvedCount} markers are closed.`}
-						</p>
-						<button type="button" class="btn btn-sm" onclick={() => markerFilter.toggleResolved()}>
-							<Archive size={16} /> Show closed markers
-						</button>
-					</div>
-				{:else if visibleMarkers.length === 0 && hasActiveFilters}
-					<div class="flex flex-col items-start gap-2 p-4">
-						<p class="text-base-content/70">No markers match the active filters.</p>
-						<button type="button" class="btn btn-sm" onclick={clearAllFilters}>
-							Clear all filters
-						</button>
-					</div>
-				{/if}
-			</div>
-		</Pane>
-		<!-- Default heights fit their content, the list keeps the rest; dragging still resizes -->
-		{#if batchShown}
-			<Pane size={40} minSize={25} maxSize={70} class="overflow-auto">
-				<div class="h-full shrink-0 pb-10">
-					<BatchUpdateMarkers
-						markers={selectedMarkers}
-						hiddenCount={hiddenSelectedCount}
-						{projectId}
-						{startFrame}
-						{frameRate}
-						{frameCount}
-						ondelete={deleteSelectedMarkers}
-						onresolve={(resolved) => resolveMarkers(selectedMarkerIds, resolved)}
-						expanded={selectedMarkers.some((m) => isExpanded(m.id))}
-						onexpand={(expanded) => setExpanded(selectedMarkerIds, expanded)}
-						oncollapse={() => setEditorFolded(true)}
-						onclose={() => (selectedMarkerIds = [])}
-					/>
-				</div>
-			</Pane>
-		{:else if editorShown && selectedMarkerIds.length === 0}
-			<Pane size={20} minSize={15} maxSize={70} class="overflow-auto">
-				<section
-					class="card mx-1 h-full border border-base-300 bg-base-200 shadow-sm"
-					aria-label="Marker editor"
+				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<div
+					bind:this={listElement}
+					class="flex h-full min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-1 *:shrink-0"
+					onwheel={noteUserScroll}
+					ontouchmove={noteUserScroll}
 				>
-					<div class="card-body gap-2 p-4">
-						<h2 class="card-title gap-1 text-base whitespace-nowrap">
+					{#each visibleMarkers as marker (marker.id)}
+						<Marker
+							{marker}
+							active={selectedMarkerIds.includes(marker.id)}
+							cut={cutIds.has(marker.id)}
+							playing={playingIds.has(marker.id)}
+							expanded={isExpanded(marker.id)}
+							onchoose={() => {
+								selectedMarkerIds = [marker.id];
+								anchorMarkerId = marker.id;
+							}}
+							onexpand={selectedMarkerId === marker.id
+								? (expanded) => setExpanded([marker.id], expanded)
+								: undefined}
+							onrange={() => selectRange(marker.id)}
+							ontoggle={() => toggleMarkerSelection(marker.id)}
+							onselect={(frame) => {
+								onseek(frame);
+								signalGuide("first-review", "jump");
+							}}
+							onreposition={(frame) => repositionMarker(marker, frame)}
+							onresize={(duration) => resizeMarker(marker, duration)}
+							onrespond={() => respondTo(marker.id)}
+							onresolve={() => resolveMarkers([marker.id], !marker.resolvedAt)}
+							{mobile}
+							onedit={() => (editingMarkerId = marker.id)}
+							{frameRate}
+							{startFrame}
+							{frameCount}
+						/>
+					{/each}
+
+					{#if markers.length === 0}
+						<div class="flex flex-col items-start gap-2 p-4">
+							<!-- Touch screens have no keyboard: only the button there -->
+							<p class="text-base-content/70">
+								No markers yet.
+								<span class="pointer-coarse:hidden">
+									Press <kbd class="kbd kbd-sm">M</kbd> or click
+								</span>
+								<span class="pointer-fine:hidden">Tap</span>
+								<DiamondPlus class="inline size-3.5" />
+								{addButtonPlace} to add one.
+							</p>
+						</div>
+					{:else if shownMarkers.length === 0}
+						<div class="flex flex-col items-start gap-2 p-4">
+							<p class="text-base-content/70">
+								{resolvedCount === 1
+									? "The only marker is closed."
+									: `All ${resolvedCount} markers are closed.`}
+							</p>
 							<button
 								type="button"
-								class="btn -ml-2 h-auto min-h-0 gap-1 btn-ghost px-1.5 py-1 text-base font-semibold btn-sm"
-								title="Fold the editor away (E)"
-								aria-expanded="true"
-								onclick={() => setEditorFolded(true)}
+								class="btn btn-sm"
+								onclick={() => markerFilter.toggleResolved()}
 							>
-								<ChevronDown size={18} />
-								No marker selected
+								<Archive size={16} /> Show closed markers
 							</button>
-						</h2>
-						<p class="text-sm text-base-content/60">
-							Select a marker in the list to edit it, or add one with
-							<kbd class="kbd kbd-sm">M</kbd>.
-						</p>
-					</div>
-				</section>
-			</Pane>
-		{:else if selectedMarker && editorShown}
-			<Pane size={35} minSize={25} maxSize={70} class="overflow-auto">
-				<div class="h-full shrink-0 pb-10">
-					<!-- After an undo or redo the editor starts over, or its next autosave would overwrite it -->
-					{#key `${selectedMarker.id}:${markerHistory?.revision ?? 0}`}
-						{#if isResponding}
-							<ResponseMarker
-								bind:this={responseMarkerComponent}
-								marker={selectedMarker}
-								onclose={() => (respondingMarkerId = null)}
-							/>
-						{:else}
-							<UpdateMarker
-								bind:this={updateMarkerComponent}
-								marker={selectedMarker}
-								onclose={() => (selectedMarkerIds = [])}
-								oncollapse={() => setEditorFolded(true)}
-								{startFrame}
-								{frameRate}
-								{frameCount}
-							/>
-						{/if}
-					{/key}
+						</div>
+					{:else if visibleMarkers.length === 0 && hasActiveFilters}
+						<div class="flex flex-col items-start gap-2 p-4">
+							<p class="text-base-content/70">No markers match the active filters.</p>
+							<button type="button" class="btn btn-sm" onclick={clearAllFilters}>
+								Clear all filters
+							</button>
+						</div>
+					{/if}
 				</div>
 			</Pane>
-		{/if}
-	</Splitpanes>
-	<!-- Guests have no batch panel: with several markers selected there's nothing to fold -->
-	{#if !mobile && !panelOpen && (showBatch || selectedMarkerIds.length <= 1)}
-		<!-- The folded editor: a selected marker stays selected and open in the list. Its category's
+			<!-- Default heights fit their content, the list keeps the rest; dragging still resizes -->
+			{#if batchShown}
+				{@const pane = editorPane({ size: 40, min: 25 })}
+				<Pane size={pane.size} minSize={pane.min} maxSize={pane.max} class="overflow-auto">
+					<div class="h-full shrink-0 pb-10">
+						<BatchUpdateMarkers
+							markers={selectedMarkers}
+							hiddenCount={hiddenSelectedCount}
+							{projectId}
+							{startFrame}
+							{frameRate}
+							{frameCount}
+							ondelete={deleteSelectedMarkers}
+							onresolve={(resolved) => resolveMarkers(selectedMarkerIds, resolved)}
+							expanded={selectedMarkers.some((m) => isExpanded(m.id))}
+							onexpand={(expanded) => setExpanded(selectedMarkerIds, expanded)}
+							oncollapse={() => setEditorFolded(true)}
+							foldsSideways={sideBySide}
+							onclose={() => (selectedMarkerIds = [])}
+						/>
+					</div>
+				</Pane>
+			{:else if editorShown && selectedMarkerIds.length === 0}
+				{@const pane = editorPane({ size: 20, min: 15 })}
+				<Pane size={pane.size} minSize={pane.min} maxSize={pane.max} class="overflow-auto">
+					<section
+						class="card mx-1 h-full border border-base-300 bg-base-200 shadow-sm"
+						aria-label="Marker editor"
+					>
+						<div class="card-body gap-2 p-4">
+							<h2 class="card-title gap-1 text-base whitespace-nowrap">
+								<button
+									type="button"
+									class="btn -ml-2 h-auto min-h-0 gap-1 btn-ghost px-1.5 py-1 text-base font-semibold btn-sm"
+									title="Fold the editor away (E)"
+									aria-expanded="true"
+									onclick={() => setEditorFolded(true)}
+								>
+									{#if sideBySide}<ChevronRight size={18} />{:else}<ChevronDown size={18} />{/if}
+									No marker selected
+								</button>
+							</h2>
+							<p class="text-sm text-base-content/60">
+								Select a marker in the list to edit it, or add one with
+								<kbd class="kbd kbd-sm">M</kbd>.
+							</p>
+						</div>
+					</section>
+				</Pane>
+			{:else if selectedMarker && editorShown}
+				{@const pane = editorPane({ size: 35, min: 25 })}
+				<Pane size={pane.size} minSize={pane.min} maxSize={pane.max} class="overflow-auto">
+					<div class="h-full shrink-0 pb-10">
+						<!-- After an undo or redo the editor starts over, or its next autosave would overwrite it -->
+						{#key `${selectedMarker.id}:${markerHistory?.revision ?? 0}`}
+							{#if isResponding}
+								<ResponseMarker
+									bind:this={responseMarkerComponent}
+									marker={selectedMarker}
+									onclose={() => (respondingMarkerId = null)}
+								/>
+							{:else}
+								<UpdateMarker
+									bind:this={updateMarkerComponent}
+									marker={selectedMarker}
+									onclose={() => (selectedMarkerIds = [])}
+									oncollapse={() => setEditorFolded(true)}
+									foldsSideways={sideBySide}
+									{startFrame}
+									{frameRate}
+									{frameCount}
+								/>
+							{/if}
+						{/key}
+					</div>
+				</Pane>
+			{/if}
+		</Splitpanes>
+		<!-- Guests have no batch panel: with several markers selected there's nothing to fold -->
+		{#if !mobile && !panelOpen && (showBatch || selectedMarkerIds.length <= 1)}
+			<!-- The folded editor: a selected marker stays selected and open in the list. Its category's
 		stripe, as on its card, shows the bar follows the selection -->
-		<button
-			type="button"
-			class="mx-1 mt-2 flex shrink-0 items-center gap-2 rounded-box border border-base-300 bg-base-200 px-3 py-2 text-left text-sm transition-[border-color] hover:border-primary/60 {selectedMarker
-				? 'border-l-4'
-				: ''}"
-			style:border-left-color={selectedMarker?.category.color}
-			title="Open the editor (E)"
-			aria-expanded="false"
-			onclick={() => setEditorFolded(false)}
-		>
-			<!-- The arrow where the open editor has its fold arrow, so it flips in place -->
-			<ChevronUp size={18} class="shrink-0" />
-			<span class="shrink-0 font-semibold">
-				{showBatch
-					? `${selectedMarkers.length} markers selected`
-					: !selectedMarker
-						? "Marker editor"
-						: selectedMarker.canUpdate
-							? "Edit marker"
-							: "Marker details"}
-			</span>
-			<span class="min-w-0 flex-1 truncate text-base-content/60">
-				{showBatch ? "" : selectedMarker ? selectedMarker.name : "No marker selected"}
-			</span>
-			<kbd class="kbd shrink-0 kbd-xs">E</kbd>
-		</button>
-	{/if}
+			{@const title = showBatch
+				? `${selectedMarkers.length} markers selected`
+				: !selectedMarker
+					? "Marker editor"
+					: selectedMarker.canUpdate
+						? "Edit marker"
+						: "Marker details"}
+			{@const detail = showBatch ? "" : selectedMarker ? selectedMarker.name : "No marker selected"}
+			{#if sideBySide}
+				<!-- A card like the open editor, so it reads as the editor folded away: its icon and the
+				selected marker's color, no turned text. The words are in the tooltip -->
+				<button
+					type="button"
+					class="my-1 mr-1 ml-2 flex w-9 shrink-0 flex-col items-center gap-3 rounded-box border border-base-content/15 bg-base-200 py-3 shadow-sm transition-colors hover:border-primary/60 hover:bg-base-300"
+					title={detail ? `${title}: ${detail} (E)` : `${title} (E)`}
+					aria-label={detail ? `Open the editor, ${title}: ${detail}` : `Open the editor, ${title}`}
+					aria-expanded="false"
+					onclick={() => setEditorFolded(false)}
+				>
+					<ChevronLeft size={18} class="shrink-0" />
+					{#if showBatch}
+						<span class="flex flex-col items-center gap-0.5">
+							<Layers size={16} />
+							<span class="text-xs font-semibold tabular-nums">{selectedMarkers.length}</span>
+						</span>
+					{:else if selectedMarker}
+						{#if selectedMarker.canUpdate}<SquarePen size={16} />{:else}<Eye size={16} />{/if}
+						<span
+							class="size-3 shrink-0 rounded-full"
+							style:background-color={selectedMarker.category.color}
+							aria-hidden="true"
+						></span>
+					{:else}
+						<SquarePen size={16} class="opacity-40" />
+					{/if}
+				</button>
+			{:else}
+				<button
+					type="button"
+					class="mx-1 mt-2 flex shrink-0 items-center gap-2 rounded-box border border-base-300 bg-base-200 px-3 py-2 text-left text-sm transition-[border-color] hover:border-primary/60 {selectedMarker
+						? 'border-l-4'
+						: ''}"
+					style:border-left-color={selectedMarker?.category.color}
+					title="Open the editor (E)"
+					aria-expanded="false"
+					onclick={() => setEditorFolded(false)}
+				>
+					<!-- The arrow where the open editor has its fold arrow, so it flips in place -->
+					<ChevronUp size={18} class="shrink-0" />
+					<span class="shrink-0 font-semibold">{title}</span>
+					<span class="min-w-0 flex-1 truncate text-base-content/60">{detail}</span>
+				</button>
+			{/if}
+		{/if}
+	</div>
 </div>
 
 <ExportMarkersModal
@@ -959,6 +1048,7 @@
 	{location}
 	{frameRate}
 	{startFrame}
+	{frameCount}
 	{videoSource}
 />
 
@@ -974,6 +1064,8 @@
 		onnavigate={navigateEditingMarker}
 		onresolve={(marker) => resolveMarkers([marker.id], !marker.resolvedAt)}
 		onclose={() => (editingMarkerId = null)}
+		focusTitleOf={focusTitleFor}
+		onfocused={() => (focusTitleFor = null)}
 	/>
 {/if}
 

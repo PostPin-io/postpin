@@ -6,7 +6,7 @@ status: planned
 minRole: reviewer
 permission: marker.create
 trigger: manual
-starts: guide button next to the pointer selector in the video menu bar
+starts: guide button next to the pointer selector in the marker editor
 prerequisites: [first-review, may create markers (`permission`)]
 code:
   - packages/postpin/src/lib/components/review/PointerOverlay.svelte

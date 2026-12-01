@@ -9,7 +9,12 @@
 	import MessageSquareReply from "@lucide/svelte/icons/message-square-reply";
 	import UserRound from "@lucide/svelte/icons/user-round";
 	import RangeEdgeIcon from "../RangeEdgeIcon.svelte";
-	import { markerDateFormat, markerDateTimeFormat } from "./marker-list.ts";
+	import {
+		initials,
+		markerAuthorName,
+		markerDateFormat,
+		markerDateTimeFormat,
+	} from "./marker-list.ts";
 	import { getResponses } from "./markers.remote";
 	import Timecode from "../Timecode.svelte";
 	import CategoryBadge from "../../categories/CategoryBadge.svelte";
@@ -98,12 +103,8 @@
 	const yearFormat = new Intl.DateTimeFormat(undefined, { year: "numeric" });
 
 	// Phones: the author as initials ("Laurenz Jänsch" → "LJ", "Laurenz" → "LA"), full name as tooltip
-	const authorName = $derived(marker.guest?.name ?? marker.author?.name ?? "Deleted User");
-	const authorInitials = $derived.by(() => {
-		const parts = authorName.trim().split(/\s+/);
-		const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0].slice(0, 2);
-		return letters.toUpperCase();
-	});
+	const authorName = $derived(markerAuthorName(marker));
+	const authorInitials = $derived(initials(authorName));
 
 	const resolved = $derived(!!marker.resolvedAt);
 	const resolverName = $derived(

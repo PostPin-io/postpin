@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
 	DEFAULT_LAYOUT,
+	DEFAULT_TALL_LAYOUT,
 	MAX_STORED_PLAYHEADS,
 	normalizeSizes,
+	parseLayoutPreferences,
 	parsePaneLayout,
+	parseTallPaneLayout,
+	reviewLayout,
+	tallVideoPercent,
+	withLayout,
 	parsePlayheads,
 	parseQuality,
 	parseTimelineMode,
@@ -149,5 +155,90 @@ describe("withPlayhead", () => {
 		expect(Object.keys(next)).toHaveLength(MAX_STORED_PLAYHEADS);
 		expect(next.e0).toBeUndefined();
 		expect(next.new).toBe(1);
+	});
+});
+
+describe("reviewLayout", () => {
+	it("puts vertical and 4:5 pictures in the tall layout", () => {
+		expect(reviewLayout(9 / 16)).toBe("tall");
+		expect(reviewLayout(4 / 5)).toBe("tall");
+	});
+
+	it("keeps square, landscape and unknown pictures wide", () => {
+		expect(reviewLayout(1)).toBe("wide");
+		expect(reviewLayout(16 / 9)).toBe("wide");
+		expect(reviewLayout(null)).toBe("wide");
+		expect(reviewLayout(undefined)).toBe("wide");
+	});
+
+	it("follows the preference for that kind of picture only", () => {
+		const preferences = { portrait: "wide" } as const;
+		expect(reviewLayout(9 / 16, preferences)).toBe("wide");
+		expect(reviewLayout(16 / 9, preferences)).toBe("wide");
+		expect(reviewLayout(16 / 9, { landscape: "tall" })).toBe("tall");
+		expect(reviewLayout(9 / 16, { landscape: "tall" })).toBe("tall");
+	});
+});
+
+describe("withLayout", () => {
+	it("remembers a layout that differs from the automatic one", () => {
+		expect(withLayout({}, 9 / 16, "wide")).toEqual({ portrait: "wide" });
+		expect(withLayout({ portrait: "wide" }, 16 / 9, "tall")).toEqual({
+			portrait: "wide",
+			landscape: "tall",
+		});
+	});
+
+	it("forgets the preference when switching back to the automatic layout", () => {
+		expect(withLayout({ portrait: "wide", landscape: "tall" }, 9 / 16, "tall")).toEqual({
+			landscape: "tall",
+		});
+	});
+});
+
+describe("parseLayoutPreferences", () => {
+	it("keeps valid entries and drops the rest", () => {
+		expect(parseLayoutPreferences('{"portrait":"wide","landscape":"sideways"}')).toEqual({
+			portrait: "wide",
+		});
+	});
+
+	it("is empty for missing or broken JSON", () => {
+		expect(parseLayoutPreferences(null)).toEqual({});
+		expect(parseLayoutPreferences("{")).toEqual({});
+		expect(parseLayoutPreferences("[]")).toEqual({});
+	});
+});
+
+describe("parseTallPaneLayout", () => {
+	it("leaves the video column to the picture until it was dragged", () => {
+		expect(parseTallPaneLayout(null)).toEqual({ main: null, side: [...DEFAULT_TALL_LAYOUT.side] });
+	});
+
+	it("keeps valid sizes per key", () => {
+		expect(parseTallPaneLayout('{"main":[30,70],"side":"x"}')).toEqual({
+			main: [30, 70],
+			side: [...DEFAULT_TALL_LAYOUT.side],
+		});
+	});
+});
+
+describe("tallVideoPercent", () => {
+	it("fits the column to the picture at full height", () => {
+		// 1000px tall, 40px menu bar: a 9:16 picture is 540px wide, 27% of 2000px
+		expect(tallVideoPercent(9 / 16, { width: 2000, height: 1000 }, 40)).toBeCloseTo(27);
+	});
+
+	it("leaves at least half of the page to the rest", () => {
+		expect(tallVideoPercent(4 / 5, { width: 1000, height: 1000 }, 40)).toBe(50);
+	});
+
+	it("never gets narrower than a fifth", () => {
+		expect(tallVideoPercent(9 / 16, { width: 4000, height: 600 }, 40)).toBe(20);
+	});
+
+	it("falls back to a fixed width without sizes", () => {
+		expect(tallVideoPercent(null, { width: 2000, height: 1000 }, 40)).toBe(35);
+		expect(tallVideoPercent(9 / 16, { width: 0, height: 0 }, 40)).toBe(35);
 	});
 });

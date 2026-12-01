@@ -6,6 +6,7 @@ import { prisma } from "./lib/database.ts";
 import { storeImageSizes } from "./lib/image-sizes.ts";
 import { registerShutdown, SHUTDOWN_TIMEOUT_MS } from "./lib/shutdown.ts";
 import { heavyHandlers, lightHandlers, maintenanceHandlers } from "./lib/queue.ts";
+import { queueReorientBackfill } from "./handlers/reorient.ts";
 
 export const heavyWorker = createWorker(Queues.heavy, heavyHandlers, env, queues[Queues.heavy]);
 export const lightWorker = createWorker(Queues.light, lightHandlers, env, queues[Queues.light]);
@@ -47,6 +48,13 @@ await maintenanceQueue.add(
 	{},
 	{ jobId: "dataMigrations", removeOnComplete: true, removeOnFail: true },
 );
+
+// Exports from before vertical video: their images are rendered again in portrait boxes. Not
+// awaited, so the workers start and shut down without waiting for it; a failure only delays it
+// to the next start
+void queueReorientBackfill()
+	.then((count) => count > 0 && console.log(`Reorienting ${count} media`))
+	.catch((err: unknown) => console.error("Queueing the reorient backfill failed", err));
 
 registerShutdown({
 	workers: [heavyWorker, lightWorker, maintenanceWorker],

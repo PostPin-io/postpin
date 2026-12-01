@@ -10,10 +10,11 @@ export const prisma = {
 	$disconnect: vi.fn(),
 	$queryRaw: vi.fn(),
 	$executeRaw: vi.fn(),
-	media: { update: vi.fn(), updateMany: vi.fn() },
+	media: { update: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
 	mediaFile: {
 		findUniqueOrThrow: vi.fn(),
 		findFirstOrThrow: vi.fn(),
+		findFirst: vi.fn(),
 		findMany: vi.fn(),
 		deleteMany: vi.fn(),
 		upsert: vi.fn(),

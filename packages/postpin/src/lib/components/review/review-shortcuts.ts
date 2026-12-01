@@ -15,6 +15,10 @@ export type ReviewShortcutTargets = {
 	togglePlayback(): void;
 	/** Opens the list of all shortcuts */
 	showShortcuts?(): void;
+	/** Switches between video on top and video on the left (desktop) */
+	toggleLayout?(): void;
+	/** Steps through the safe-zone overlays; only for vertical video */
+	cycleSafeZone?(): void;
 };
 
 /**
@@ -23,7 +27,14 @@ export type ReviewShortcutTargets = {
  */
 export function handleReviewShortcut(
 	event: KeyboardEvent,
-	{ timeline, player, togglePlayback, showShortcuts }: ReviewShortcutTargets,
+	{
+		timeline,
+		player,
+		togglePlayback,
+		showShortcuts,
+		toggleLayout,
+		cycleSafeZone,
+	}: ReviewShortcutTargets,
 	{ apple = isApplePlatform() } = {},
 ) {
 	if (event.defaultPrevented || event.altKey) return;
@@ -92,6 +103,18 @@ export function handleReviewShortcut(
 		case "?":
 			if (cmd || event.repeat) return;
 			showShortcuts?.();
+			break;
+		case "l":
+		case "L":
+			// phones have no layouts to switch: leave the key alone there
+			if (cmd || event.repeat || !toggleLayout) return;
+			toggleLayout();
+			break;
+		case "s":
+		case "S":
+			// landscape video has no overlays: leave the key alone there
+			if (cmd || event.repeat || !cycleSafeZone) return;
+			cycleSafeZone();
 			break;
 		default:
 			return;
