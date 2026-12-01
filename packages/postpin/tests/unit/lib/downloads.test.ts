@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	DOWNLOADS_URL,
+	desktopLinuxPackages,
 	detectOs,
 	isHostedServer,
 	pluginInstaller,
@@ -45,6 +46,14 @@ describe("pluginInstaller", () => {
 		expect(pluginInstaller("desktop", "windows", "0.5.2").file).toBe(
 			"PostPin-Desktop-0.5.2-x64.exe",
 		);
+		expect(pluginInstaller("desktop", "linux", "0.5.2").file).toBe(
+			"PostPin-Desktop-0.5.2-x86_64.AppImage",
+		);
+		expect(desktopLinuxPackages("0.5.2+abc")).toEqual({
+			deb: "https://github.com/PostPin-io/postpin/releases/download/v0.5.2/PostPin-Desktop-0.5.2-amd64.deb",
+			rpm: "https://github.com/PostPin-io/postpin/releases/download/v0.5.2/PostPin-Desktop-0.5.2-x86_64.rpm",
+		});
+		expect(desktopLinuxPackages("ci-0123abc")).toBeNull();
 	});
 
 	it("falls back to the downloads page", () => {
@@ -56,12 +65,20 @@ describe("pluginInstaller", () => {
 });
 
 describe("detectOs", () => {
-	it("tells Windows from the rest", () => {
+	it("tells Windows and Linux from the rest", () => {
 		expect(detectOs("Windows")).toBe("windows");
 		expect(detectOs("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("windows");
 		expect(detectOs("macOS")).toBe("mac");
 		expect(detectOs("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")).toBe("mac");
 		expect(detectOs("")).toBe("mac");
+		expect(detectOs("Linux")).toBe("linux");
+		expect(detectOs("Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0")).toBe(
+			"linux",
+		);
+		expect(detectOs("Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:140.0)")).toBe("linux");
+		expect(detectOs("Android")).toBe("mac");
+		expect(detectOs("Mozilla/5.0 (Linux; Android 15; Pixel 9)")).toBe("mac");
+		expect(detectOs("Mozilla/5.0 (X11; CrOS x86_64 16181.61.0)")).toBe("mac");
 	});
 });
 

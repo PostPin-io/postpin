@@ -36,6 +36,8 @@
 		loginWhere: string;
 		/** The app showing the sign-in code, in "matches the one in …" */
 		app: string;
+		/** The OSes it has an installer for, in the OS switch. They can change with `program` */
+		oses?: readonly DesktopOs[];
 		/** The OSes with a security prompt when the installer is opened */
 		securityOn: readonly DesktopOs[];
 		/**
@@ -66,6 +68,7 @@
 		clientId,
 		loginWhere,
 		app,
+		oses = ["mac", "windows"],
 		securityOn,
 		programs = [],
 		program = $bindable(),
@@ -96,7 +99,20 @@
 	// Taken over once: from here on this component is ahead of what is stored
 	const stored = untrack(() => $state.snapshot(progress));
 	const storedOs = stored?.context?.os;
-	let os = $state<DesktopOs>(storedOs === "windows" || storedOs === "mac" ? storedOs : detectOs());
+	// this browser's OS, or the first one there is an installer for
+	const defaultOs = () => {
+		const detected = detectOs();
+		return oses.includes(detected) ? detected : oses[0]!;
+	};
+	let os = $state<DesktopOs>(
+		untrack(() =>
+			(oses as readonly string[]).includes(storedOs ?? "") ? (storedOs as DesktopOs) : defaultOs(),
+		),
+	);
+	// a program that doesn't run on the chosen OS (PostPin Desktop's program switch)
+	$effect.pre(() => {
+		if (!oses.includes(os)) untrack(() => (os = defaultOs()));
+	});
 	let step = $state<InstallStep>(
 		INSTALL_STEPS.includes(stored?.step as InstallStep)
 			? (stored!.step as InstallStep)
@@ -157,9 +173,12 @@
 	});
 
 	const installer = $derived(pluginInstaller(plugin, os, version));
-	const otherOs = $derived<DesktopOs>(os === "mac" ? "windows" : "mac");
+	const otherOses = $derived(oses.filter((o) => o !== os));
 	// Premiere has one file for both: no need to offer the other one
-	const sameForBoth = $derived(pluginInstaller(plugin, otherOs, version).file === installer.file);
+	const sameForBoth = $derived(
+		otherOses.length > 0 &&
+			otherOses.every((o) => pluginInstaller(plugin, o, version).file === installer.file),
+	);
 	const fileName = $derived(installer.file ?? "the installer");
 	const hosted = $derived(isHostedServer(page.url.origin, dev));
 
@@ -174,7 +193,7 @@
 	{@render switcher(
 		"Installing on",
 		"Operating system",
-		(["mac", "windows"] as const).map((value) => ({ value, label: OS_LABEL[value] })),
+		oses.map((value) => ({ value, label: OS_LABEL[value] })),
 		os,
 		(value) => chooseOs(value as DesktopOs),
 	)}
@@ -249,11 +268,15 @@
 		</a>
 		<div class="flex flex-wrap justify-between gap-2 text-sm">
 			{#if sameForBoth}
-				<span class="text-base-content/60">The same file for macOS and Windows.</span>
-			{:else}
-				<button type="button" class="link link-hover" onclick={() => chooseOs(otherOs)}>
-					Need it for {OS_LABEL[otherOs]}?
+				<span class="text-base-content/60"
+					>The same file for {oses.map((o) => OS_LABEL[o]).join(" and ")}.</span
+				>
+			{:else if otherOses.length === 1}
+				<button type="button" class="link link-hover" onclick={() => chooseOs(otherOses[0]!)}>
+					Need it for {OS_LABEL[otherOses[0]!]}?
 				</button>
+			{:else}
+				<span></span>
 			{/if}
 			<button type="button" class="link link-hover" onclick={() => moveTo("open-in-nle")}>
 				Already installed

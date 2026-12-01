@@ -14,8 +14,10 @@ the texts themselves or the docs site, so go through the list below anyway.
 ### The plugin
 
 - **A PostPin Desktop program** (like Pro Tools, REAPER, Baselight, FilmCraft, EffectCraft, SoundCraft): an adapter in
-  `packages/desktop/src/adapters/<id>/`, registered in `ADAPTERS` in
-  `packages/desktop/src/adapters/index.ts`. Its `getCapabilities().hostName` is the short name
+  `packages/desktop/src/adapters/<id>/`, registered in `ALL_ADAPTERS` in
+  `packages/desktop/src/adapters/index.ts` with the `platforms` the program runs on (PostPin
+  Desktop only offers it there; Linux only when the program has a Linux version and the adapter
+  knows its paths there). Its `getCapabilities().hostName` is the short name
   stored with every marker set ("REAPER"). Add the program to `description` in
   `packages/desktop/package.json`.
 - **A plugin of its own** (like Resolve, Premiere Pro, After Effects): a new
@@ -40,8 +42,10 @@ the texts themselves or the docs site, so go through the list below anyway.
 ### Web app
 
 - `packages/postpin/src/lib/plugin-programs.ts`: an entry in `PLUGIN_PROGRAMS`. The landing page
-  ("Supported editors") and the plugin question ("Which program do you work in?") are built from
-  it, and so is the program switch of the PostPin Desktop install tutorial.
+  ("Supported editors", and which programs it names for Linux) and the plugin question ("Which
+  program do you work in?") are built from it, and so are the program and OS switches of the
+  PostPin Desktop install tutorial. Its `os` must match the adapter's `platforms` (the test checks
+  it); a plugin of its own stays on macOS and Windows.
 - `packages/postpin/static/landing/<icon>.png`: a copy of the logo from plugin-core.
 - A PostPin Desktop program: its texts in
   `packages/postpin/src/lib/components/guides/tutorials/InstallDesktopTutorial.svelte`
@@ -59,7 +63,8 @@ code:
 
 - `docs/guides/README.md`, rule 14 (which programs use PostPin Desktop)
 - `docs/guides/tutorials/plugin-workflow.md` (`choose-nle`, `install`, the plugin question)
-- `docs/guides/tutorials/install-desktop.md` or the new plugin's install spec
+- `docs/guides/tutorials/install-desktop.md` (also its table of programs per OS) or the new
+  plugin's install spec
 - `docs/guides/tutorials/sync-to-nle.md`, if the program differs in wording (markers, project vs.
   timeline)
 

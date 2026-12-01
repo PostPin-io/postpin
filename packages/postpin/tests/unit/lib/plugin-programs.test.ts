@@ -9,12 +9,28 @@ import { PLUGIN_PROGRAMS } from "#lib/plugin-programs.ts";
 const packages = path.resolve(import.meta.dirname, "../../../..");
 const read = (file: string) => readFileSync(path.join(packages, file), "utf8");
 
-/** The ids of PostPin Desktop's adapters: `{ id: "reaper", name: "REAPER", … }` */
+/** PostPin Desktop's adapters: `{ id: "reaper", name: "REAPER", platforms: ALL_PLATFORMS, … }` */
+function desktopAdapters() {
+	const source = read("desktop/src/adapters/index.ts");
+	const all = /const ALL_PLATFORMS = (\[[^\]]*\])/.exec(source)?.[1];
+	const list = source.slice(source.indexOf("const ALL_ADAPTERS"));
+	return [
+		...list.matchAll(/\{\s*id:\s*"([^"]+)",[^}]*?platforms:\s*(ALL_PLATFORMS|\[[^\]]*\])/g),
+	].map((m) => ({
+		id: m[1]!,
+		platforms: JSON.parse(m[2] === "ALL_PLATFORMS" ? all! : m[2]!) as string[],
+	}));
+}
+
+/** Just the ids, without relying on the platforms' syntax: `{ id: "reaper", … }` */
 function desktopAdapterIds() {
 	const source = read("desktop/src/adapters/index.ts");
-	const list = source.slice(source.indexOf("export const ADAPTERS"));
+	const list = source.slice(source.indexOf("const ALL_ADAPTERS"));
 	return [...list.matchAll(/\{\s*id:\s*"([^"]+)"/g)].map((m) => m[1]);
 }
+
+/** Node's process.platform for the OSes of PLUGIN_PROGRAMS */
+const PLATFORM = { mac: "darwin", windows: "win32", linux: "linux" } as const;
 
 /** The hostNames plugin-core shows with a logo: `REAPER: { displayName: … }` */
 function pluginCoreHosts() {
@@ -33,6 +49,26 @@ describe("PLUGIN_PROGRAMS", () => {
 			p.install.guide === "install-desktop" ? [p.install.program] : [],
 		);
 		expect(programs.toSorted()).toEqual(ids.toSorted());
+	});
+
+	it("offers each PostPin Desktop program on the OSes its adapter runs on", () => {
+		const adapters = desktopAdapters();
+		// every adapter's platforms were found
+		expect(adapters.map((a) => a.id)).toEqual(desktopAdapterIds());
+		for (const p of PLUGIN_PROGRAMS) {
+			if (p.install.guide !== "install-desktop") continue;
+			const { program } = p.install;
+			const adapter = adapters.find((a) => a.id === program);
+			expect(p.os.map((os) => PLATFORM[os]).toSorted(), program).toEqual(
+				adapter?.platforms.toSorted(),
+			);
+		}
+	});
+
+	it("keeps the plugins of their own off Linux, which only PostPin Desktop is built for", () => {
+		for (const p of PLUGIN_PROGRAMS) {
+			if (p.install.guide !== "install-desktop") expect(p.os, p.name).not.toContain("linux");
+		}
 	});
 
 	it("has every host plugin-core has a logo for", () => {

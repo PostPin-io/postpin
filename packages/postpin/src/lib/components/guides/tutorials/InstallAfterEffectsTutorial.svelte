@@ -3,7 +3,7 @@
 	// come from InstallTutorial; this is what is special about After Effects. Installing works as for
 	// Premiere Pro: the same kind of .ccx, through Creative Cloud.
 	import type { GuideStatus } from "@postpin-io/shared/db/enums";
-	import type { DesktopOs } from "#lib/downloads.ts";
+	import { pluginOs, type DesktopOs, type PluginOs } from "#lib/downloads.ts";
 	import type { GuideProgressEntry } from "../guides.remote.ts";
 	import InstallTutorial from "./InstallTutorial.svelte";
 
@@ -14,13 +14,13 @@
 	let { progress, save }: Props = $props();
 
 	// When double-clicking doesn't install: Adobe's own installer, from the command line
-	const UPIA: Record<DesktopOs, (file: string) => string> = {
+	const UPIA: Record<PluginOs, (file: string) => string> = {
 		mac: (file) =>
 			`"/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app/Contents/MacOS/UnifiedPluginInstallerAgent" --install ~/Downloads/${file}`,
 		windows: (file) =>
 			`"C:\\Program Files\\Common Files\\Adobe\\Adobe Desktop Common\\RemoteComponents\\UPI\\UnifiedPluginInstallerAgent\\UnifiedPluginInstallerAgent.exe" /install "%USERPROFILE%\\Downloads\\${file}"`,
 	};
-	const TERMINAL: Record<DesktopOs, string> = { mac: "Terminal", windows: "Command Prompt" };
+	const TERMINAL: Record<PluginOs, string> = { mac: "Terminal", windows: "Command Prompt" };
 </script>
 
 {#snippet download()}
@@ -61,9 +61,11 @@
 				Make sure the Creative Cloud desktop app is running and signed in, then double-click the
 				file again.
 			</p>
-			<p>Still nothing: install it with Adobe's installer. Paste this into {TERMINAL[os]}:</p>
+			<p>
+				Still nothing: install it with Adobe's installer. Paste this into {TERMINAL[pluginOs(os)]}:
+			</p>
 			<code class="block rounded bg-base-100 p-2 text-xs break-all select-all"
-				>{UPIA[os](file)}</code
+				>{UPIA[pluginOs(os)](file)}</code
 			>
 		</div>
 	</details>

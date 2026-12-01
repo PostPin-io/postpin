@@ -105,6 +105,10 @@
 
 	// Every program with a plugin, so a new one shows up here by itself
 	const editors = PLUGIN_PROGRAMS.map((p) => ({ name: p.productName, icon: p.icon, docs: p.docs }));
+	// "REAPER, Baselight or FilmCraft": the programs PostPin Desktop's Linux build offers
+	const onLinux = new Intl.ListFormat("en", { type: "disjunction" }).format(
+		PLUGIN_PROGRAMS.filter((p) => p.os.includes("linux")).map((p) => p.name),
+	);
 
 	// whether the big logo of the first screen is on screen; the navbar shows its brand after
 	let logoInView = $state(true);
@@ -180,7 +184,8 @@
 		<div class="mx-auto max-w-6xl">
 			<h2 class="text-3xl font-bold tracking-tight sm:text-4xl">Supported editors</h2>
 			<p class="mt-4 max-w-2xl text-base-content/70">
-				Upload and pull notes right from your editor, on macOS and Windows.
+				Upload and pull notes right from your editor, on macOS and Windows, and with {onLinux}
+				on Linux too.
 			</p>
 			<div class="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				{#each editors as editor (editor.name)}
