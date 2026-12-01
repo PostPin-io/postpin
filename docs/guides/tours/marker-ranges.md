@@ -57,10 +57,12 @@ an earlier step, so the tour never sends the user back to the timeline in a loop
    points) its start triangle. Never the bar of a range: it can be 2px wide or wider than the
    timeline. **Title:** "Move it". **Text:** "Drag your marker along the timeline. The video
    follows, so you see the frame you land on."
-4. `make-range` (click; left out when the marker is a range already, i.e. its end triangle is on
-   the timeline; waits for its element): **Highlights:** the [move-horizontal] button in the marker
-   editor. **Title:** "Make it a range". **Text:** "Turn it into a range with [move-horizontal]."
-   (No ⌥-drag alternative here: the timeline is blocked on this step.)
+4. `make-range` (signal: the range was made with the length typed in the button's popover; left
+   out when the marker is a range already, i.e. its end triangle is on the timeline; waits for its
+   element): **Highlights:** the [move-horizontal] button in the marker editor, with its length
+   popover. **Title:** "Make it a range". **Text:** "Turn it into a range with [move-horizontal]
+   and give it a length in seconds." (No ⌥-drag alternative here: the timeline is blocked on this
+   step.)
 5. `end` (signal: the end was dragged and it is still a range; keys <kbd>⌥</kbd>; left out when the
    end was dragged already since `add-marker`, e.g. by an <kbd>⌥</kbd>-drag in `move`):
    **Highlights:** the end triangle of the range on the timeline. **Title:** "Where it stops".
@@ -92,19 +94,20 @@ an earlier step, so the tour never sends the user back to the timeline in a loop
 
 ## Anchors
 
-| Step            | Element                                                                | Where                                                    |
-| --------------- | ---------------------------------------------------------------------- | -------------------------------------------------------- |
-| `add-marker`    | add-marker button (once there is a player)                             | `review/VideoMenuBar.svelte`                             |
-| `show-timeline` | timeline button, only while the timeline is hidden                     | `review/VideoMenuBar.svelte`                             |
-| `move`          | head of the selected own marker: diamond, or start triangle of a range | `review/Timeline.svelte`                                 |
-| `make-range`    | range button of the editor, only for a point marker                    | `review/markers/UpdateMarker.svelte`                     |
-| `end`           | end triangle of the selected range                                     | `review/Timeline.svelte`                                 |
-| `expand`        | title row of the selected, closed marker in the list                   | `review/markers/Marker.svelte`                           |
-| `timecode`      | start timecode field of the selected marker in the list                | `review/markers/Marker.svelte`, `review/Timecode.svelte` |
-| `range-end`     | start/end switch (triangle) of the selected range in the list          | `review/markers/Marker.svelte`                           |
-| `keys`          | add-marker button                                                      | `review/VideoMenuBar.svelte`                             |
+| Step            | Element                                                                    | Where                                                    |
+| --------------- | -------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `add-marker`    | add-marker button (once there is a player)                                 | `review/VideoMenuBar.svelte`                             |
+| `show-timeline` | timeline button, only while the timeline is hidden                         | `review/VideoMenuBar.svelte`                             |
+| `move`          | head of the selected own marker: diamond, or start triangle of a range     | `review/Timeline.svelte`                                 |
+| `make-range`    | range button of the editor and its length popover, only for a point marker | `review/markers/UpdateMarker.svelte`                     |
+| `end`           | end triangle of the selected range                                         | `review/Timeline.svelte`                                 |
+| `expand`        | title row of the selected, closed marker in the list                       | `review/markers/Marker.svelte`                           |
+| `timecode`      | start timecode field of the selected marker in the list                    | `review/markers/Marker.svelte`, `review/Timecode.svelte` |
+| `range-end`     | start/end switch (triangle) of the selected range in the list              | `review/markers/Marker.svelte`                           |
+| `keys`          | add-marker button                                                          | `review/VideoMenuBar.svelte`                             |
 
 Signals: `add-marker` in `MarkerPanel` (a new marker, or the user's own one at the playhead),
+`make-range` in `UpdateMarker` once a length was entered in the range popover,
 `move` and `end` in `Timeline` once a drag was saved (`dragSignals` in `timeline-view.ts`: `move`
 for any change, `end` when the end moved, the start didn't and it is still a range), `timecode` in
 `MarkerPanel` once a typed start was saved. Only real changes count: a click on the marker, or a

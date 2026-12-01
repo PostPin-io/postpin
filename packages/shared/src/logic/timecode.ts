@@ -13,6 +13,18 @@ export const frameAtSeconds = (seconds: number, timing: FrameTiming) =>
 export const secondsAtFrame = (frame: number, timing: FrameTiming) =>
 	(frame - timing.startFrameIndex + 0.5) / fps(timing);
 
+/**
+ * A length typed in seconds ("2", "1.5", "1,5") → whole frames, at least one; null for anything
+ * that isn't a positive number
+ */
+export function framesFromSecondsInput(input: string, frameRate: FrameRate): number | null {
+	const text = input.trim().replace(",", ".");
+	if (!/^(\d+\.?\d*|\.\d+)$/.test(text)) return null;
+	const seconds = Number(text);
+	if (!(seconds > 0)) return null;
+	return Math.max(1, Math.round((seconds * frameRate.fpsNumerator) / frameRate.fpsDenominator));
+}
+
 /** Shown instead of a timecode for frames we can't represent (negative or 24 h and more) */
 export const INVALID_TIMECODE = "--:--:--:--";
 
