@@ -164,6 +164,7 @@
 			<label class="input min-w-0 flex-1 sm:w-72">
 				<Search class="size-4 opacity-60" />
 				<input
+					class="min-w-0 grow border-0 bg-transparent p-0 shadow-none focus:ring-0"
 					type="search"
 					placeholder="Filter guides"
 					aria-label="Filter guides"
