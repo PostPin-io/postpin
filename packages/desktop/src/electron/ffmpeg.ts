@@ -5,4 +5,11 @@ import path from "node:path";
 export const bundledFfmpegDir = () =>
 	app.isPackaged
 		? path.join(process.resourcesPath, "bin")
-		: path.join(__dirname, "../bin", process.platform === "darwin" ? "mac" : "win");
+		: path.join(__dirname, "../bin", OS_DIR[process.platform] ?? process.platform);
+
+// electron-builder's ${os}, which fetch.mjs's bin/{os} follows
+const OS_DIR: Partial<Record<NodeJS.Platform, string>> = {
+	darwin: "mac",
+	win32: "win",
+	linux: "linux",
+};

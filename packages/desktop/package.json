@@ -4,6 +4,8 @@
 	"productName": "PostPin Desktop",
 	"description": "PostPin desktop app for NLEs with a local scripting API: Pro Tools, REAPER, Baselight, FilmCraft, EffectCraft and SoundCraft",
 	"main": "dist/main.cjs",
+	"desktopName": "postpin-desktop.desktop",
+	"homepage": "https://postpin.io",
 	"scripts": {
 		"setup": "node scripts/setup.mjs",
 		"secret:ptsl": "node scripts/upload-ptsl-secret.mjs",
