@@ -1,5 +1,25 @@
 # @postpin-io/postpin
 
+## 0.10.0
+
+### Minor Changes
+
+- New plugin for After Effects (Beta) 27.1 and newer: render and upload the active composition, through the Render Queue or Media Encoder, and sync PostPin's markers with its composition markers. Render to disk with any output module template. Its install tutorial and download are in the web app.
+- Markers can be exported as an EDL of timeline markers for DaVinci Resolve (in the Media Pool: right-click the timeline → Timelines → Import → Timeline Markers from EDL), which lands them in the timeline the editor already works in, at its timecode. Each marker takes the Resolve color closest to its category, the same one the Resolve plugin picks, and its name carries category, title and description, since such an EDL has no notes. The export dialog groups its formats: a list to read (PDF, Excel, CSV) and files for the NLE (EDL, SRT, WebVTT)
+- The player's menu bar is tidier: volume, quality and the safe zones moved into a settings popover behind the gear, the cut sensitivity and the imports (timeline, markers) into a ⋯ menu. Settings that don't apply right now stay visible, greyed out with the reason
+- Making a marker a range asks for its length in seconds (2, 1.5 or 1,5), remembered for the next one, instead of always making it one second long
+- Markers can be exported as subtitles, SRT or WebVTT, from the marker export. Every marker becomes a subtitle with its category, title and description (a marker with neither shows its category), timed from 00:00:00 of the video whatever timecode the timeline starts at: point markers for a second, ranges from their in to their out. Markers outside the video are left out, overlapping markers stay overlapping, and an exported file imported again as markers lands on the same frames, in the same categories, with the same titles and descriptions
+- Subtitles (SRT or WebVTT) can be imported from the ⋯ menu of the player, in two ways. As subtitles, they are shown over the video and switched on and off in the player settings, for everyone who watches the export, share guests too; members and above add and remove them. As markers, every subtitle becomes a marker at its start, or from its in to its out if chosen, in the category a "[Category]" before its text names (as the marker export writes it), else in a Subtitles category. Subtitles that start at 0:00 land at the start of the timeline, importing the same file again as markers adds nothing twice, and files in Windows-1252 keep their umlauts. It works for web uploads and plugin exports
+- Vertical video on a phone held upright fills the screen: the header, the marker at the playhead, a slim scrub bar with the markers on it and a column of buttons where the apps have theirs (add marker, add marker with note, markers, settings, fullscreen) float over the picture and fade while it plays. A tap on the picture plays and pauses. The markers are drawn up from the bottom as a sheet, half or full height, while the video keeps playing above it. The safe-zone overlay shows only the safe area there, since the layout's own buttons stand where the app's would
+- Vertical video is reviewed upright: phone videos are turned by their rotation, vertical exports get a review layout with the video on the left and markers and timeline beside it (switch with the layout button in the header or L, remembered separately for vertical and landscape video), and export lists, seek previews and shot thumbnails show them in portrait. Exports uploaded before get their previews rendered again. Video qualities are named by the short side, so a 1080x1920 rendition is 1080p. For checking Reels, the player draws Instagram's or TikTok's UI over vertical video (Safe zone in the player settings, or S): the picture sits in a 9:16 phone screen as the app would show it, with the suggested buttons, caption and tab bar and the safe zone outlined
+
+### Patch Changes
+
+- Baselight in the web app: the landing page lists it among the supported editors, the plugin question offers it, and the PostPin Desktop install tutorial has a Baselight variant
+- REAPER is listed among the supported editors on the landing page, in the plugin question and in the PostPin Desktop install tutorial, with its own setup steps
+- Fixed: a marker added at the very end of the video, after it played through, was refused; it now lands on the last frame. Range markers made by share guests keep their length instead of becoming point markers. The category editor opens faster, as it loads categories and presets at once, and the filter field on the PostPin Guides page looks like the other inputs
+- SoundCraft in the web app: the landing page lists it among the supported editors, the plugin question offers it, and the PostPin Desktop install tutorial has a SoundCraft variant
+
 ## 0.9.1
 
 ### Patch Changes

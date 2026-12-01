@@ -1,5 +1,16 @@
 # @postpin-io/desktop
 
+## 0.10.0
+
+### Minor Changes
+
+- PostPin Desktop works with Baselight: pull and push timeline marks, render and upload the scene, and a timeline snapshot with the shots. PostPin puts a script into Baselight's scripts folder, which tells PostPin where the running Baselight's FLAPI server is. Tried with Baselight LOOK 7.0.3 on macOS
+- PostPin Desktop works with SoundCraft: pull and push markers (its memory locations, selections for ranges, with comments and colours), upload the session's picture with the bounced mix, and a timeline snapshot with the tracks and clips. The picture is put together from the video clips (gaps black, the top track in front), a session without video uploads on black. Like FilmCraft and EffectCraft, PostPin starts SoundCraft with remote control. Tried with SoundCraft 0.21 on macOS
+
+### Patch Changes
+
+- The Program switch shows the programs' app icons, with Pro Tools, REAPER and Baselight first and the ArtCraft apps after them
+
 ## 0.9.1
 
 No changes in this release.
