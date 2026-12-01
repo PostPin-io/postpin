@@ -1,6 +1,6 @@
 {
 	"name": "@postpin-io/desktop",
-	"version": "0.9.1",
+	"version": "0.10.0",
 	"productName": "PostPin Desktop",
 	"description": "PostPin desktop app for NLEs with a local scripting API: Pro Tools, REAPER, Baselight, FilmCraft, EffectCraft and SoundCraft",
 	"main": "dist/main.cjs",

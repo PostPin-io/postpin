@@ -1,6 +1,6 @@
 {
 	"name": "@postpin-io/plugin-uxp",
-	"version": "0.9.1",
+	"version": "0.10.0",
 	"private": true,
 	"license": "MIT",
 	"description": "What the UXP plugins (Premiere Pro, After Effects) share: bridges, panel, webview UI",
