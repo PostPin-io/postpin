@@ -20,15 +20,15 @@
 		"assets": {
 			"macos-universal": {
 				"file": "ffmpeg-9.0.2-3-macos-universal.tar.xz",
-				"sha256": ""
+				"sha256": "cc6e66ea2c92e77009e91fa901bacd63d7f69c193b3e71f2ca0899053e17437c"
 			},
 			"windows-x64": {
 				"file": "ffmpeg-9.0.2-3-windows-x64.zip",
-				"sha256": ""
+				"sha256": "c3e4d9aad1b0e530c48027062db505c26ab4aa46350db74f37b65e94985094b8"
 			},
 			"linux-x64": {
 				"file": "ffmpeg-9.0.2-3-linux-x64.tar.xz",
-				"sha256": ""
+				"sha256": "c6b10bc00af8b867636679bdb15e470a5e01166093593485ee1a6f1bea74ec8c"
 			}
 		}
 	}
