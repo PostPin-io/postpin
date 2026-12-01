@@ -45,6 +45,7 @@ export type MediaMinAggregateOutputType = {
 	reservedUntil: Date | null;
 	originalId: string | null;
 	shotThumbnailsGeneration: string | null;
+	reorientPending: boolean | null;
 	thumbnailSize: bigint | null;
 	seekSpritesSize: bigint | null;
 	shotThumbnailsSize: bigint | null;
@@ -58,6 +59,7 @@ export type MediaMaxAggregateOutputType = {
 	reservedUntil: Date | null;
 	originalId: string | null;
 	shotThumbnailsGeneration: string | null;
+	reorientPending: boolean | null;
 	thumbnailSize: bigint | null;
 	seekSpritesSize: bigint | null;
 	shotThumbnailsSize: bigint | null;
@@ -73,6 +75,7 @@ export type MediaCountAggregateOutputType = {
 	seekSprites: number;
 	shotThumbnails: number;
 	shotThumbnailsGeneration: number;
+	reorientPending: number;
 	movieBarcode: number;
 	sceneScores: number;
 	thumbnailSize: number;
@@ -101,6 +104,7 @@ export type MediaMinAggregateInputType = {
 	reservedUntil?: true;
 	originalId?: true;
 	shotThumbnailsGeneration?: true;
+	reorientPending?: true;
 	thumbnailSize?: true;
 	seekSpritesSize?: true;
 	shotThumbnailsSize?: true;
@@ -114,6 +118,7 @@ export type MediaMaxAggregateInputType = {
 	reservedUntil?: true;
 	originalId?: true;
 	shotThumbnailsGeneration?: true;
+	reorientPending?: true;
 	thumbnailSize?: true;
 	seekSpritesSize?: true;
 	shotThumbnailsSize?: true;
@@ -129,6 +134,7 @@ export type MediaCountAggregateInputType = {
 	seekSprites?: true;
 	shotThumbnails?: true;
 	shotThumbnailsGeneration?: true;
+	reorientPending?: true;
 	movieBarcode?: true;
 	sceneScores?: true;
 	thumbnailSize?: true;
@@ -234,6 +240,7 @@ export type MediaGroupByOutputType = {
 	seekSprites: runtime.JsonValue | null;
 	shotThumbnails: runtime.JsonValue | null;
 	shotThumbnailsGeneration: string | null;
+	reorientPending: boolean;
 	movieBarcode: runtime.JsonValue | null;
 	sceneScores: runtime.JsonValue | null;
 	thumbnailSize: bigint | null;
@@ -271,6 +278,7 @@ export type MediaWhereInput = {
 	seekSprites?: Prisma.JsonNullableFilter<"Media">;
 	shotThumbnails?: Prisma.JsonNullableFilter<"Media">;
 	shotThumbnailsGeneration?: Prisma.StringNullableFilter<"Media"> | string | null;
+	reorientPending?: Prisma.BoolFilter<"Media"> | boolean;
 	movieBarcode?: Prisma.JsonNullableFilter<"Media">;
 	sceneScores?: Prisma.JsonNullableFilter<"Media">;
 	thumbnailSize?: Prisma.BigIntNullableFilter<"Media"> | bigint | number | null;
@@ -295,6 +303,7 @@ export type MediaOrderByWithRelationInput = {
 	seekSprites?: Prisma.SortOrderInput | Prisma.SortOrder;
 	shotThumbnails?: Prisma.SortOrderInput | Prisma.SortOrder;
 	shotThumbnailsGeneration?: Prisma.SortOrderInput | Prisma.SortOrder;
+	reorientPending?: Prisma.SortOrder;
 	movieBarcode?: Prisma.SortOrderInput | Prisma.SortOrder;
 	sceneScores?: Prisma.SortOrderInput | Prisma.SortOrder;
 	thumbnailSize?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -320,6 +329,7 @@ export type MediaWhereUniqueInput = Prisma.AtLeast<
 		seekSprites?: Prisma.JsonNullableFilter<"Media">;
 		shotThumbnails?: Prisma.JsonNullableFilter<"Media">;
 		shotThumbnailsGeneration?: Prisma.StringNullableFilter<"Media"> | string | null;
+		reorientPending?: Prisma.BoolFilter<"Media"> | boolean;
 		movieBarcode?: Prisma.JsonNullableFilter<"Media">;
 		sceneScores?: Prisma.JsonNullableFilter<"Media">;
 		thumbnailSize?: Prisma.BigIntNullableFilter<"Media"> | bigint | number | null;
@@ -346,6 +356,7 @@ export type MediaOrderByWithAggregationInput = {
 	seekSprites?: Prisma.SortOrderInput | Prisma.SortOrder;
 	shotThumbnails?: Prisma.SortOrderInput | Prisma.SortOrder;
 	shotThumbnailsGeneration?: Prisma.SortOrderInput | Prisma.SortOrder;
+	reorientPending?: Prisma.SortOrder;
 	movieBarcode?: Prisma.SortOrderInput | Prisma.SortOrder;
 	sceneScores?: Prisma.SortOrderInput | Prisma.SortOrder;
 	thumbnailSize?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -371,6 +382,7 @@ export type MediaScalarWhereWithAggregatesInput = {
 	seekSprites?: Prisma.JsonNullableWithAggregatesFilter<"Media">;
 	shotThumbnails?: Prisma.JsonNullableWithAggregatesFilter<"Media">;
 	shotThumbnailsGeneration?: Prisma.StringNullableWithAggregatesFilter<"Media"> | string | null;
+	reorientPending?: Prisma.BoolWithAggregatesFilter<"Media"> | boolean;
 	movieBarcode?: Prisma.JsonNullableWithAggregatesFilter<"Media">;
 	sceneScores?: Prisma.JsonNullableWithAggregatesFilter<"Media">;
 	thumbnailSize?: Prisma.BigIntNullableWithAggregatesFilter<"Media"> | bigint | number | null;
@@ -387,6 +399,7 @@ export type MediaCreateInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: bigint | number | null;
@@ -408,6 +421,7 @@ export type MediaUncheckedCreateInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: bigint | number | null;
@@ -427,6 +441,7 @@ export type MediaUpdateInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -448,6 +463,7 @@ export type MediaUncheckedUpdateInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -468,6 +484,7 @@ export type MediaCreateManyInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: bigint | number | null;
@@ -484,6 +501,7 @@ export type MediaUpdateManyMutationInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -501,6 +519,7 @@ export type MediaUncheckedUpdateManyInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -518,6 +537,7 @@ export type MediaCountOrderByAggregateInput = {
 	seekSprites?: Prisma.SortOrder;
 	shotThumbnails?: Prisma.SortOrder;
 	shotThumbnailsGeneration?: Prisma.SortOrder;
+	reorientPending?: Prisma.SortOrder;
 	movieBarcode?: Prisma.SortOrder;
 	sceneScores?: Prisma.SortOrder;
 	thumbnailSize?: Prisma.SortOrder;
@@ -539,6 +559,7 @@ export type MediaMaxOrderByAggregateInput = {
 	reservedUntil?: Prisma.SortOrder;
 	originalId?: Prisma.SortOrder;
 	shotThumbnailsGeneration?: Prisma.SortOrder;
+	reorientPending?: Prisma.SortOrder;
 	thumbnailSize?: Prisma.SortOrder;
 	seekSpritesSize?: Prisma.SortOrder;
 	shotThumbnailsSize?: Prisma.SortOrder;
@@ -552,6 +573,7 @@ export type MediaMinOrderByAggregateInput = {
 	reservedUntil?: Prisma.SortOrder;
 	originalId?: Prisma.SortOrder;
 	shotThumbnailsGeneration?: Prisma.SortOrder;
+	reorientPending?: Prisma.SortOrder;
 	thumbnailSize?: Prisma.SortOrder;
 	seekSpritesSize?: Prisma.SortOrder;
 	shotThumbnailsSize?: Prisma.SortOrder;
@@ -724,6 +746,7 @@ export type MediaCreateWithoutOriginalInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: bigint | number | null;
@@ -743,6 +766,7 @@ export type MediaUncheckedCreateWithoutOriginalInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: bigint | number | null;
@@ -770,6 +794,7 @@ export type MediaCreateWithoutProxiesInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: bigint | number | null;
@@ -790,6 +815,7 @@ export type MediaUncheckedCreateWithoutProxiesInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: bigint | number | null;
@@ -836,6 +862,7 @@ export type MediaUpdateWithoutOriginalInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -855,6 +882,7 @@ export type MediaUncheckedUpdateWithoutOriginalInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -894,6 +922,7 @@ export type MediaUpdateWithoutProxiesInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -914,6 +943,7 @@ export type MediaUncheckedUpdateWithoutProxiesInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -932,6 +962,7 @@ export type MediaCreateWithoutThumbnailInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: bigint | number | null;
@@ -952,6 +983,7 @@ export type MediaUncheckedCreateWithoutThumbnailInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: bigint | number | null;
@@ -998,6 +1030,7 @@ export type MediaUpdateWithoutThumbnailInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -1018,6 +1051,7 @@ export type MediaUncheckedUpdateWithoutThumbnailInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -1036,6 +1070,7 @@ export type MediaCreateWithoutExportInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: bigint | number | null;
@@ -1056,6 +1091,7 @@ export type MediaUncheckedCreateWithoutExportInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: bigint | number | null;
@@ -1102,6 +1138,7 @@ export type MediaUpdateWithoutExportInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -1122,6 +1159,7 @@ export type MediaUncheckedUpdateWithoutExportInput = {
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
@@ -1179,6 +1217,7 @@ export type MediaSelect<
 		seekSprites?: boolean;
 		shotThumbnails?: boolean;
 		shotThumbnailsGeneration?: boolean;
+		reorientPending?: boolean;
 		movieBarcode?: boolean;
 		sceneScores?: boolean;
 		thumbnailSize?: boolean;
@@ -1206,6 +1245,7 @@ export type MediaSelectCreateManyAndReturn<
 		seekSprites?: boolean;
 		shotThumbnails?: boolean;
 		shotThumbnailsGeneration?: boolean;
+		reorientPending?: boolean;
 		movieBarcode?: boolean;
 		sceneScores?: boolean;
 		thumbnailSize?: boolean;
@@ -1229,6 +1269,7 @@ export type MediaSelectUpdateManyAndReturn<
 		seekSprites?: boolean;
 		shotThumbnails?: boolean;
 		shotThumbnailsGeneration?: boolean;
+		reorientPending?: boolean;
 		movieBarcode?: boolean;
 		sceneScores?: boolean;
 		thumbnailSize?: boolean;
@@ -1249,6 +1290,7 @@ export type MediaSelectScalar = {
 	seekSprites?: boolean;
 	shotThumbnails?: boolean;
 	shotThumbnailsGeneration?: boolean;
+	reorientPending?: boolean;
 	movieBarcode?: boolean;
 	sceneScores?: boolean;
 	thumbnailSize?: boolean;
@@ -1268,6 +1310,7 @@ export type MediaOmit<
 	| "seekSprites"
 	| "shotThumbnails"
 	| "shotThumbnailsGeneration"
+	| "reorientPending"
 	| "movieBarcode"
 	| "sceneScores"
 	| "thumbnailSize"
@@ -1323,6 +1366,10 @@ export type $MediaPayload<
 			 * The newest requested render of the shot thumbnails; only its job may publish, see ShotThumbnails
 			 */
 			shotThumbnailsGeneration: string | null;
+			/**
+			 * Reorient stored the original's rotation but hasn't queued the renders yet, see reorient()
+			 */
+			reorientPending: boolean;
 			movieBarcode: runtime.JsonValue | null;
 			/**
 			 * Web uploads: picture changes the cut detection found, see SceneScores
@@ -1932,6 +1979,7 @@ export interface MediaFieldRefs {
 	readonly seekSprites: Prisma.FieldRef<"Media", "Json">;
 	readonly shotThumbnails: Prisma.FieldRef<"Media", "Json">;
 	readonly shotThumbnailsGeneration: Prisma.FieldRef<"Media", "String">;
+	readonly reorientPending: Prisma.FieldRef<"Media", "Boolean">;
 	readonly movieBarcode: Prisma.FieldRef<"Media", "Json">;
 	readonly sceneScores: Prisma.FieldRef<"Media", "Json">;
 	readonly thumbnailSize: Prisma.FieldRef<"Media", "BigInt">;

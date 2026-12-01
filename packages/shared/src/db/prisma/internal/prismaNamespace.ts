@@ -3258,6 +3258,7 @@ export const MediaScalarFieldEnum = {
 	seekSprites: "seekSprites",
 	shotThumbnails: "shotThumbnails",
 	shotThumbnailsGeneration: "shotThumbnailsGeneration",
+	reorientPending: "reorientPending",
 	movieBarcode: "movieBarcode",
 	sceneScores: "sceneScores",
 	thumbnailSize: "thumbnailSize",

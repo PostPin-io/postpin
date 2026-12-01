@@ -15,6 +15,8 @@ model Media {
   shotThumbnails           Json?
   /// The newest requested render of the shot thumbnails; only its job may publish, see ShotThumbnails
   shotThumbnailsGeneration String?
+  /// Reorient stored the original's rotation but hasn't queued the renders yet, see reorient()
+  reorientPending          Boolean     @default(false)
   movieBarcode             Json?
   /// Web uploads: picture changes the cut detection found, see SceneScores
   sceneScores              Json?

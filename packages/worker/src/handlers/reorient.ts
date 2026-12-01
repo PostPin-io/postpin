@@ -13,34 +13,67 @@ let lightQueue: TypedQueue<typeof Queues.light> | undefined;
  * Media probed before the rotation was stored (rotation null): reads it from the original. A
  * vertical video then gets its seek sprites and shot thumbnails again, in portrait boxes; its
  * proxies stay as they are, they play the same.
+ *
+ * The rotation is stored first (the renders read it), together with reorientPending: until the
+ * renders are queued the media counts as not done, so a retry or the next start queues them
+ * even though the rotation is known by then.
  */
 export async function reorient(job: TypedJob<typeof Queues.light, "reorient">) {
 	const { mediaId } = job.data;
 	const media = await prisma.media.findUnique({
 		where: { id: mediaId },
 		select: {
+			reorientPending: true,
 			seekSprites: true,
 			shotThumbnails: true,
-			original: { select: { id: true, rotation: true } },
+			original: { select: { id: true, width: true, height: true, rotation: true } },
 			export: { select: { timelineSnapshot: true } },
 		},
 	});
 	// gone, or done already (a second job for the same media)
-	if (!media || media.original.rotation !== null) return { portrait: false };
+	if (!media || (media.original.rotation !== null && !media.reorientPending)) {
+		return { portrait: false };
+	}
 
-	const { streams } = await ffprobe(await getOriginalUrl(mediaId));
-	const video = streams.find((stream) => stream.codec_type === "video");
-	const rotation = video ? probedRotation(video) : 0;
-	await prisma.mediaFile.update({ where: { id: media.original.id }, data: { rotation } });
-	if (!video) return { portrait: false };
+	let video: { width: number; height: number; rotation: number } | null;
+	if (media.original.rotation === null) {
+		const { streams } = await ffprobe(await getOriginalUrl(mediaId));
+		const stream = streams.find((s) => s.codec_type === "video");
+		const rotation = stream ? probedRotation(stream) : 0;
+		await prisma.media.update({
+			where: { id: mediaId },
+			data: {
+				reorientPending: true,
+				original: { update: { rotation } },
+			},
+		});
+		video = stream ? { width: stream.width, height: stream.height, rotation } : null;
+	} else {
+		// an earlier attempt stored the rotation, but may not have queued the renders
+		const { width, height, rotation } = media.original;
+		video = width && height ? { width, height, rotation } : null;
+	}
 
-	const size = displaySize({ width: video.width, height: video.height, rotation });
-	if (size.height <= size.width) return { portrait: false };
+	const size = video && displaySize(video);
+	const portrait = size !== null && size.height > size.width;
+	if (portrait) await queueRenders(mediaId, media);
+	await prisma.media.update({ where: { id: mediaId }, data: { reorientPending: false } });
+	return { portrait };
+}
 
+async function queueRenders(
+	mediaId: string,
+	media: {
+		seekSprites: unknown;
+		shotThumbnails: unknown;
+		export: { timelineSnapshot: unknown } | null;
+	},
+) {
 	lightQueue ??= getQueue(Queues.light, env);
 	const opts = { removeOnComplete: 100, removeOnFail: 100 };
 	// Only what was there: a media whose processing failed keeps failing the same way
 	if (media.seekSprites) {
+		// a retry finds the job of an earlier attempt under the same id and adds nothing
 		await lightQueue.add(
 			"seekSprites",
 			{ mediaId },
@@ -48,7 +81,9 @@ export async function reorient(job: TypedJob<typeof Queues.light, "reorient">) {
 		);
 	}
 	if (media.shotThumbnails && media.export?.timelineSnapshot) {
-		// a new generation, as when the cuts change: the render publishes it and deletes the old one
+		// a new generation, as when the cuts change: the render publishes it and deletes the old
+		// one. A retry starts another one, the generation in the id keeps it from being taken for
+		// the earlier attempt's job (which is overtaken then and skips)
 		const generation = newShotThumbnailsGeneration();
 		await prisma.media.update({
 			where: { id: mediaId },
@@ -57,19 +92,21 @@ export async function reorient(job: TypedJob<typeof Queues.light, "reorient">) {
 		await lightQueue.add(
 			"shotThumbnails",
 			{ mediaId, generation },
-			{ ...opts, jobId: `reorient-shots-${mediaId}` },
+			{ ...opts, jobId: `reorient-shots-${mediaId}-${generation}` },
 		);
 	}
-	return { portrait: true };
 }
 
 /**
- * Queues reorient for every processed media from before the rotation was stored. Runs at every
- * start; each media is checked once, afterwards its rotation is set and it no longer matches.
+ * Queues reorient for every processed media from before the rotation was stored, and for those
+ * whose renders an earlier attempt may not have queued. Runs at every start; a media is done
+ * once its rotation is set and nothing is pending, afterwards it no longer matches.
  */
 export async function queueReorientBackfill() {
 	const media = await prisma.media.findMany({
-		where: { status: "COMPLETED", original: { rotation: null } },
+		where: {
+			OR: [{ status: "COMPLETED", original: { rotation: null } }, { reorientPending: true }],
+		},
 		select: { id: true },
 	});
 	if (media.length === 0) return 0;
@@ -78,7 +115,15 @@ export async function queueReorientBackfill() {
 		media.map(({ id }) => ({
 			name: "reorient" as const,
 			data: { mediaId: id },
-			opts: { jobId: `reorient-${id}`, removeOnComplete: true, removeOnFail: 100 },
+			opts: {
+				jobId: `reorient-${id}`,
+				// a failed probe (storage briefly away) gets a few more tries, and after the last
+				// one the job is removed: the fixed id would keep the next start from queueing it
+				attempts: 3,
+				backoff: { type: "exponential", delay: 30_000 },
+				removeOnComplete: true,
+				removeOnFail: true,
+			},
 		})),
 	);
 	return media.length;
