@@ -59,8 +59,8 @@ Next. Icons in brackets are shown inline (rule 14).
    conversation." Markers open on purpose only: a click on the selected one (or Expand All).
 7. `open-responses` (click; waits for its element): **Highlights:** the Reply button in the footer
    of the open marker. **Title:** "Talk it through". **Text:** "Every marker has its own
-   conversation. Start it with [message-square-reply] Reply." It opens the response window below
-   the list.
+   conversation. Start it with [message-square-reply] Reply." It opens the response window where
+   the editor is: below the list, or next to it in the tall layout of vertical video.
 8. `reply` (signal: a response was sent; waits for its element): **Highlights:** the reply form
    (text field and send button). **Title:** "Reply". **Text:** "Write a reply and send it with
    [send]. Everyone working on this export sees it."
@@ -99,7 +99,8 @@ a second; someone else's marker on the frame doesn't stop the user from adding t
 ## Notes
 
 - Runs only where it can be done in one go: on the review page, at least 1024px wide (on phones
-  the editor and the replies are in a modal of their own; not yet). Leaving the page pauses it
+  the editor and the replies are in a modal of their own, and vertical video has a layout of its
+  own with the buttons over the picture; not yet). Leaving the page pauses it
   ("in progress"); the next review page starts it again at `play`.
 - A guide started by hand goes first: on an export opened for the share links tour from the
   PostPin Guides page, that tour runs, not this tutorial.

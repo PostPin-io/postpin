@@ -240,7 +240,6 @@
 								style:--marker-contrast={markerColor ? contrastColor(markerColor) : undefined}
 								title="Add marker at playhead"
 								aria-label="Add marker at playhead"
-								data-guide={playerAvailable ? "first-review/add-marker" : undefined}
 								onclick={() => onCreateMarker()}
 							>
 								<DiamondPlus size={sizes.iconSize} />

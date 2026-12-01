@@ -26,5 +26,8 @@ code:
 ## Notes
 
 - Popover copy is a draft.
+- All shortcuts are listed in the shortcuts modal (account menu, `shortcut-list.ts`); the tour only
+  shows the few for playing. Layout (<kbd>L</kbd>) and safe zones (<kbd>S</kbd>) are left out:
+  they only matter for vertical video.
 - Roles: read-only features, the same for every role from Reviewer up (and none of the steps
   needs a right beyond `marker.read`).

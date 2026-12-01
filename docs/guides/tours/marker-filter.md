@@ -20,7 +20,7 @@ code:
 
 1. `filter`: **Highlights:** the filter controls of the marker panel. **Text:** "Show only the markers you need, e.g. one category."
 2. `closed`: **Highlights:** the archive button next to the search. **Text:** "Closed markers are hidden. Show them again with [archive]."
-3. `list`: **Highlights:** the marker list. **Text:** "Click a marker to jump to its frame."
+3. `list`: **Highlights:** the marker list. **Text:** "Click a marker to select it; [locate] jumps to its frame."
 
 ## Success feedback
 
