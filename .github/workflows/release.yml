@@ -88,7 +88,17 @@ jobs:
   merge:
     name: publish (${{ matrix.image.name }})
     needs:
-      [build, desktop-mac, desktop-win, resolve-mac, resolve-win, premiere, aftereffects, notes]
+      [
+        build,
+        desktop-mac,
+        desktop-win,
+        desktop-linux,
+        resolve-mac,
+        resolve-win,
+        premiere,
+        aftereffects,
+        notes,
+      ]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -228,6 +238,37 @@ jobs:
             packages/desktop/release/*.exe
             packages/desktop/release/*.blockmap
             packages/desktop/release/latest.yml
+          if-no-files-found: error
+          retention-days: 1
+
+  # Linux: AppImage, .deb and .rpm (x64), unsigned like the Windows build. rpm needs rpmbuild
+  desktop-linux:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          ptsl-proto: ${{ secrets.PTSL_PROTO_B64 }}
+      - run: sudo apt-get update && sudo apt-get install -y rpm
+      - name: Set version from tag
+        working-directory: packages/desktop
+        run: npm pkg set version="${GITHUB_REF_NAME#v}"
+      - name: Build
+        working-directory: packages/desktop
+        run: pnpm run dist
+      - name: Check the bundled ffmpeg
+        run: node tools/ffmpeg/test/run.mjs packages/desktop/release/linux-unpacked/resources/bin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-linux
+          path: |
+            packages/desktop/release/*.AppImage
+            packages/desktop/release/*.deb
+            packages/desktop/release/*.rpm
+            packages/desktop/release/latest-linux.yml
           if-no-files-found: error
           retention-days: 1
 
@@ -455,7 +496,17 @@ jobs:
 
   release:
     needs:
-      [merge, desktop-mac, desktop-win, resolve-mac, resolve-win, premiere, aftereffects, notes]
+      [
+        merge,
+        desktop-mac,
+        desktop-win,
+        desktop-linux,
+        resolve-mac,
+        resolve-win,
+        premiere,
+        aftereffects,
+        notes,
+      ]
     runs-on: ubuntu-latest
     permissions:
       contents: write

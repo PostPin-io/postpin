@@ -3,8 +3,9 @@
 	// from InstallTutorial; this is what is special about PostPin Desktop. It works with several
 	// programs, each gets its variant here (the program switch), not a new tutorial.
 	import { untrack } from "svelte";
+	import { version } from "$app/env";
 	import type { GuideStatus } from "@postpin-io/shared/db/enums";
-	import type { DesktopOs } from "#lib/downloads.ts";
+	import { DOWNLOADS_URL, desktopLinuxPackages, type DesktopOs } from "#lib/downloads.ts";
 	import { PLUGIN_PROGRAMS } from "#lib/plugin-programs.ts";
 	import { guideState } from "../guide-state.svelte.ts";
 	import type { GuideProgressEntry } from "../guides.remote.ts";
@@ -29,6 +30,13 @@
 		[guideState.requestedWith?.program, progress?.context?.program].find(isProgram),
 	);
 	let program = $state<string>(initial ?? "pro-tools");
+	// Not every program runs everywhere: Pro Tools has no Linux version, Baselight no Windows one
+	const oses = $derived<readonly DesktopOs[]>(
+		PLUGIN_PROGRAMS.find(
+			({ install }) => install.guide === "install-desktop" && install.program === program,
+		)?.os ?? ["mac", "windows"],
+	);
+	const linuxPackages = desktopLinuxPackages(version);
 
 	// The ArtCraft apps work the same way: PostPin Desktop starts them with remote control
 	const CRAFT_APPS: Record<string, { name: string; uploads: string; back: string; open: string }> =
@@ -83,14 +91,9 @@
 			your reviewers' markers back as marks on its timeline.
 		</p>
 		<div class="alert text-sm alert-info" role="note">
-			It needs <strong>Baselight</strong> on this Mac, the one PostPin Desktop runs on.
+			It needs <strong>Baselight</strong> on this {os === "mac" ? "Mac" : "computer"}: install
+			PostPin Desktop on the one that runs Baselight.
 		</div>
-		{#if os === "windows"}
-			<div class="alert text-sm alert-warning" role="note">
-				Baselight runs on macOS and Linux, and PostPin Desktop on macOS and Windows: install it on
-				the Mac that runs Baselight.
-			</div>
-		{/if}
 	{:else}
 		<p class="text-base-content/70">
 			PostPin Desktop connects PostPin to Pro Tools: it uploads bounces of your session and brings
@@ -129,6 +132,21 @@
 				<strong>Open</strong>.
 			</li>
 		</ol>
+	{:else if os === "linux"}
+		<ol class="list-decimal space-y-2 pl-6">
+			<li>
+				Make <code class="text-sm break-all">{file}</code> executable: in its properties, or with
+				<code class="text-sm break-all">chmod +x {file}</code>.
+			</li>
+			<li>Open it. It runs as it is, without installing.</li>
+		</ol>
+		<p class="text-sm text-base-content/70">
+			Rather have a package? There is a
+			<a class="link" href={linuxPackages?.deb ?? DOWNLOADS_URL}>.deb</a> for Debian and Ubuntu and
+			an
+			<a class="link" href={linuxPackages?.rpm ?? DOWNLOADS_URL}>.rpm</a> for Fedora and Rocky Linux.
+			Install it with your package manager, then start PostPin Desktop from your apps.
+		</p>
 	{:else}
 		<p class="text-base-content/70">
 			The installer runs by itself, without further questions, and starts PostPin Desktop when it's
@@ -272,6 +290,7 @@
 	clientId="io.postpin.desktop"
 	loginWhere="PostPin Desktop"
 	app="PostPin Desktop"
+	{oses}
 	securityOn={["windows"]}
 	programs={PROGRAMS}
 	bind:program

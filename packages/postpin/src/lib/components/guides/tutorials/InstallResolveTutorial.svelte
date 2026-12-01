@@ -2,7 +2,7 @@
 	// docs/guides/tutorials/install-resolve.md: keep both in step. Steps, sign-in and ending come
 	// from InstallTutorial; this is what is special about Resolve.
 	import type { GuideStatus } from "@postpin-io/shared/db/enums";
-	import type { DesktopOs } from "#lib/downloads.ts";
+	import { pluginOs, type DesktopOs, type PluginOs } from "#lib/downloads.ts";
 	import type { GuideProgressEntry } from "../guides.remote.ts";
 	import InstallTutorial from "./InstallTutorial.svelte";
 
@@ -12,7 +12,7 @@
 	}
 	let { progress, save }: Props = $props();
 
-	const PLUGIN_FOLDER: Record<DesktopOs, string> = {
+	const PLUGIN_FOLDER: Record<PluginOs, string> = {
 		mac: "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Workflow Integration Plugins/io.postpin.plugin.resolve",
 		windows:
 			"C:\\ProgramData\\Blackmagic Design\\DaVinci Resolve\\Support\\Workflow Integration Plugins\\io.postpin.plugin.resolve",
@@ -95,7 +95,9 @@
 			</p>
 			<p>Quit Resolve completely and start it again: it loads plugins only on start.</p>
 			<p>The installer puts the plugin here; if the folder is missing, install it again:</p>
-			<code class="block rounded bg-base-100 p-2 text-xs break-all">{PLUGIN_FOLDER[os]}</code>
+			<code class="block rounded bg-base-100 p-2 text-xs break-all"
+				>{PLUGIN_FOLDER[pluginOs(os)]}</code
+			>
 		</div>
 	</details>
 {/snippet}

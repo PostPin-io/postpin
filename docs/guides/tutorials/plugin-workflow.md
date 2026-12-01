@@ -60,8 +60,11 @@ is opened, so `os-security` goes before `install`:
 - **OS switch:** a "macOS | Windows" switch at the top of the tutorial card, preset from the detected OS
   (`navigator.userAgentData.platform`, falling back to the user agent). Users often read in the
   browser on one machine and install on another (the edit workstation), so the preset is only a
-  default. The selected OS is stored on the tutorial's progress, like the step.
-- **OS differences** are written per step as **macOS** / **Windows** sub-items, and only where they
+  default. The selected OS is stored on the tutorial's progress, like the step. The switch offers
+  the OSes of the program (`os` in `PLUGIN_PROGRAMS`): only PostPin Desktop has a Linux build, and
+  only for the programs that run there. A detected OS the program doesn't run on presets the
+  first one it does; Android and ChromeOS count as macOS.
+- **OS differences** are written per step as **macOS** / **Windows** / **Linux** sub-items, and only where they
   differ. A step that doesn't apply to an OS is left out for it (it keeps its id).
 - **Steps outside the browser** (`install`, `os-security`, `open-in-nle`) complete with "Next".
   `connect` completes by itself as soon as the plugin is signed in for this user: a valid session

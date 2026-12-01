@@ -33,8 +33,19 @@ SoundCraft.
 ## Steps
 
 The shared install tutorial frame (see [plugin-workflow](plugin-workflow.md#install-tutorials)):
-full screen, "Installing on: macOS | Windows" at the top of the card, "Back" / "Next" on the steps
-outside the browser, progress stored on every step.
+full screen, "Installing on: macOS | Windows | Linux" at the top of the card, "Back" / "Next" on
+the steps outside the browser, progress stored on every step. The OS switch only offers the OSes the
+chosen program runs on (`os` in `PLUGIN_PROGRAMS`, the same as the adapter's `platforms`, which
+PostPin Desktop's own program picker filters by):
+
+| Program                            | macOS | Windows | Linux |
+| ---------------------------------- | ----- | ------- | ----- |
+| Pro Tools, EffectCraft, SoundCraft | ✓     | ✓       |       |
+| REAPER, FilmCraft                  | ✓     | ✓       | ✓     |
+| Baselight                          | ✓     |         | ✓     |
+
+Switching to a program that doesn't run on the chosen OS presets the detected OS if it does,
+otherwise its first one.
 
 PostPin Desktop works with several programs, so the card also has "Working in: Pro Tools |
 REAPER | Baselight | FilmCraft | EffectCraft | SoundCraft" above the OS switch, one per PostPin Desktop program in
@@ -47,12 +58,14 @@ tutorial.
    memory locations; requires **Pro Tools 2025.10 or newer**. REAPER: renders of the project up,
    markers back as markers and regions; requires REAPER on this computer, started at least once.
    Baselight: renders of the scene up, markers back as marks on its timeline; requires Baselight
-   on this Mac, and on Windows a warning that Baselight runs on macOS and Linux, so PostPin
-   Desktop goes on the Mac that runs it. FilmCraft: exports of the sequence up, markers back onto
+   on this Mac (on Linux: this computer), so PostPin Desktop goes on the machine that runs it.
+   FilmCraft: exports of the sequence up, markers back onto
    it; requires FilmCraft in its usual place. EffectCraft: the same with renders of the
    composition. SoundCraft: the session's picture with the mix up, markers back as markers in the
-   session; requires SoundCraft in its usual place. "Need it for <other OS>?" switches,
-   "Already installed" goes to `open-in-nle`. **Done when:** the download is clicked.
+   session; requires SoundCraft in its usual place. "Need it for <other OS>?" switches when the
+   program runs on exactly one other OS (with more, the switch at the top does it), "Already
+   installed" goes to `open-in-nle`. On Linux the button downloads
+   `PostPin-Desktop-<version>-x86_64.AppImage`. **Done when:** the download is clicked.
 2. `os-security`: Only on Windows (the macOS app is signed and notarized). Opening
    `PostPin-Desktop-<version>-x64.exe` brings "Windows protected your PC": "More info", then "Run
    anyway". **Done when:** "Next".
@@ -60,6 +73,10 @@ tutorial.
    - **macOS:** open `PostPin-Desktop-<version>-universal.dmg`, drag PostPin Desktop into
      Applications, open it from there and confirm "Open" once.
    - **Windows:** the installer runs by itself (one click, per user) and starts the app.
+   - **Linux:** make the AppImage executable (its properties, or `chmod +x`) and open it; it runs
+     without installing. Below, links to the `.deb` (Debian, Ubuntu) and `.rpm` (Fedora, Rocky
+     Linux) of the same release, `PostPin-Desktop-<version>-amd64.deb` and
+     `PostPin-Desktop-<version>-x86_64.rpm`, to install with the package manager.
 
    PostPin Desktop updates itself from then on.
 
@@ -104,8 +121,11 @@ tutorial.
 
 - Open: does Pro Tools need its scripting interface (PTSL) switched on somewhere? If so,
   `open-in-nle` explains it per OS.
-- The Windows build is x64 (built on an x64 runner); an ARM64 build would need its own file name in
-  `downloads.ts`.
+- The Windows and Linux builds are x64 (built on x64 runners); an ARM64 build would need its own
+  file name in `downloads.ts`, and on Linux an arm64 ffmpeg build.
+- Linux: the other ArtCraft apps (EffectCraft, SoundCraft) join once they have Linux builds;
+  FilmCraft is found in `/usr/bin`, `/usr/local/bin` or `/snap/bin`. Not tried yet on Linux:
+  REAPER, Baselight and FilmCraft themselves.
 - Once the Windows installer is signed, drop `os-security` for Windows too (keep the step id).
 - Not yet: screenshots; "Continue" into plugin-workflow.
 - Roles: the plugins are for members and up (`plugin.use`; signing in a plugin is refused for

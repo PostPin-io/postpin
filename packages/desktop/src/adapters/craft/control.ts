@@ -187,8 +187,12 @@ export function createCraftControl(app: CraftApp) {
 			const executable = path.join(local, `Programs/ArtCraft/${app.name}/${app.slug}.exe`);
 			return existsSync(executable) ? executable : null;
 		}
-		const executable = `/usr/bin/${app.slug}`;
-		return existsSync(executable) ? executable : null;
+		// a package's, or the snap's (FilmCraft ships as a snap)
+		for (const dir of ["/usr/bin", "/usr/local/bin", "/snap/bin"]) {
+			const executable = path.join(dir, app.slug);
+			if (existsSync(executable)) return executable;
+		}
+		return null;
 	}
 
 	async function isRunning(executable: string): Promise<boolean> {

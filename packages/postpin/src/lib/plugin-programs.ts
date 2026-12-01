@@ -1,3 +1,5 @@
+import type { DesktopOs } from "./downloads.ts";
+
 /**
  * The programs PostPin has a plugin for, as the web app talks about them. Keyed by the plugin's
  * `hostName` (what it stores in a marker set), with its device-flow client (DEVICE_CLIENTS).
@@ -24,6 +26,11 @@ export interface PluginProgram {
 	/** Its page on docs.postpin.io */
 	docs: string;
 	/**
+	 * Where the plugin runs, which is where the program runs too: the install tutorial offers
+	 * these. A PostPin Desktop program matches its adapter's `platforms`
+	 */
+	os: readonly DesktopOs[];
+	/**
 	 * The install tutorial the plugin question starts. PostPin Desktop's serves several programs:
 	 * `program` is its adapter id (packages/desktop/src/adapters/index.ts) and picks the variant.
 	 */
@@ -31,6 +38,9 @@ export interface PluginProgram {
 		| { guide: "install-resolve" | "install-premiere" | "install-aftereffects" }
 		| { guide: "install-desktop"; program: string };
 }
+
+const MAC_WINDOWS = ["mac", "windows"] as const;
+const ALL_OS = ["mac", "windows", "linux"] as const;
 
 export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 	{
@@ -43,6 +53,7 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		productName: "DaVinci Resolve Studio",
 		icon: "davinci-resolve",
 		docs: "/plugins/resolve",
+		os: MAC_WINDOWS,
 		install: { guide: "install-resolve" },
 	},
 	{
@@ -55,6 +66,7 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		productName: "Adobe Premiere Pro",
 		icon: "premiere-pro",
 		docs: "/plugins/premiere",
+		os: MAC_WINDOWS,
 		install: { guide: "install-premiere" },
 	},
 	{
@@ -68,6 +80,7 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		productName: "Adobe After Effects",
 		icon: "after-effects",
 		docs: "/plugins/aftereffects",
+		os: MAC_WINDOWS,
 		install: { guide: "install-aftereffects" },
 	},
 	{
@@ -80,6 +93,7 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		productName: "Avid Pro Tools",
 		icon: "pro-tools",
 		docs: "/plugins/protools",
+		os: MAC_WINDOWS,
 		install: { guide: "install-desktop", program: "pro-tools" },
 	},
 	{
@@ -93,6 +107,7 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		productName: "REAPER",
 		icon: "reaper",
 		docs: "/plugins/reaper",
+		os: ALL_OS,
 		install: { guide: "install-desktop", program: "reaper" },
 	},
 	{
@@ -106,6 +121,7 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		productName: "FilmLight Baselight",
 		icon: "baselight",
 		docs: "/plugins/baselight",
+		os: ["mac", "linux"],
 		install: { guide: "install-desktop", program: "baselight" },
 	},
 	{
@@ -118,6 +134,7 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		productName: "FilmCraft",
 		icon: "filmcraft",
 		docs: "/plugins/filmcraft",
+		os: ALL_OS,
 		install: { guide: "install-desktop", program: "filmcraft" },
 	},
 	{
@@ -131,6 +148,7 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		productName: "EffectCraft",
 		icon: "effectcraft",
 		docs: "/plugins/effectcraft",
+		os: MAC_WINDOWS,
 		install: { guide: "install-desktop", program: "effectcraft" },
 	},
 	{
@@ -144,6 +162,7 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		productName: "SoundCraft",
 		icon: "soundcraft",
 		docs: "/plugins/soundcraft",
+		os: MAC_WINDOWS,
 		install: { guide: "install-desktop", program: "soundcraft" },
 	},
 ];

@@ -30,3 +30,6 @@ WINDOWS_FLAGS=(
   --enable-d3d11va --enable-dxva2
   --enable-hwaccel=h264_d3d11va,hevc_d3d11va,h264_dxva2,hevc_dxva2
 )
+# No hardware encoders: VAAPI/NVENC would need the distro's shared libraries, the static build has
+# none. Threads are on anyway, --disable-autodetect leaves pthreads alone
+LINUX_FLAGS=()

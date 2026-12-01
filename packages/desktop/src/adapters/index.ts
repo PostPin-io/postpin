@@ -10,17 +10,47 @@ export interface HostAdapter {
 	id: string;
 	// shown in the host picker, and its hostName (for the logo)
 	name: string;
+	/** Where the program runs. Elsewhere PostPin Desktop doesn't offer it. Keep in step with `os`
+	 * in PLUGIN_PROGRAMS (packages/postpin/src/lib/plugin-programs.ts), a test compares them */
+	platforms: readonly NodeJS.Platform[];
 	create(): NleBridge;
 }
 
-export const ADAPTERS: HostAdapter[] = [
-	{ id: "pro-tools", name: "Pro Tools", create: createProToolsAdapter },
-	{ id: "reaper", name: "REAPER", create: createReaperAdapter },
-	{ id: "baselight", name: "Baselight", create: createBaselightAdapter },
-	{ id: "filmcraft", name: "FilmCraft", create: createFilmCraftAdapter },
-	{ id: "effectcraft", name: "EffectCraft", create: createEffectCraftAdapter },
-	{ id: "soundcraft", name: "SoundCraft", create: createSoundCraftAdapter },
+const ALL_PLATFORMS = ["darwin", "win32", "linux"] as const;
+
+const ALL_ADAPTERS: HostAdapter[] = [
+	{
+		id: "pro-tools",
+		name: "Pro Tools",
+		platforms: ["darwin", "win32"],
+		create: createProToolsAdapter,
+	},
+	{ id: "reaper", name: "REAPER", platforms: ALL_PLATFORMS, create: createReaperAdapter },
+	// FilmLight has no Windows version
+	{
+		id: "baselight",
+		name: "Baselight",
+		platforms: ["darwin", "linux"],
+		create: createBaselightAdapter,
+	},
+	// FilmCraft has a Linux build (a snap), the other ArtCraft apps don't yet
+	{ id: "filmcraft", name: "FilmCraft", platforms: ALL_PLATFORMS, create: createFilmCraftAdapter },
+	{
+		id: "effectcraft",
+		name: "EffectCraft",
+		platforms: ["darwin", "win32"],
+		create: createEffectCraftAdapter,
+	},
+	{
+		id: "soundcraft",
+		name: "SoundCraft",
+		platforms: ["darwin", "win32"],
+		create: createSoundCraftAdapter,
+	},
 ];
+
+/** The programs on this computer's OS, in the order of the host picker */
+export const ADAPTERS = ALL_ADAPTERS.filter((a) => a.platforms.includes(process.platform));
 
 // One bridge per host, created on first selection. Adapters keep connection state
 // (e.g. the PTSL registration), so switching back reuses it.

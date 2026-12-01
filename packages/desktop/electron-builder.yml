@@ -24,9 +24,27 @@ win:
   target: nsis
 nsis:
   oneClick: true
+# x64 only for now: the bundled ffmpeg is linux-x64. electron-updater updates all three in place
+# (AppImage itself, deb and rpm through pkexec), from latest-linux.yml
+linux:
+  icon: dist/icon.png
+  # the package name (@postpin-io/desktop) can't be a file name. The .desktop file is named after it,
+  # package.json's desktopName must match so the window belongs to its launcher
+  executableName: postpin-desktop
+  category: AudioVideo
+  maintainer: PostPin <mail@postpin.io>
+  vendor: PostPin
+  synopsis: Markers and review versions between PostPin and your editing program
+  target:
+    - { target: AppImage, arch: x64 }
+    - { target: deb, arch: x64 }
+    - { target: rpm, arch: x64 }
+# rpm takes the product name as the package name, which can't have a space; deb makes one itself
+rpm:
+  packageName: postpin-desktop
 publish:
   provider: github
   owner: PostPin-io
   repo: postpin
 extraResources:
-  - { from: "bin/${os}", to: "bin" } # ${os} is mac or win
+  - { from: "bin/${os}", to: "bin" } # ${os} is mac, win or linux

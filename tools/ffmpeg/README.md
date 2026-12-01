@@ -10,16 +10,16 @@ they change rarely. The plugin builds take the pinned release with `fetch.mjs`.
 
 ## What's in here
 
-| File                    | What it does                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------------- |
-| `versions.json`         | Pinned sources (ffmpeg, x264, zlib) with SHA-256, and the released binaries            |
-| `configure-flags.sh`    | The component list: everything is off, only what the plugins use is on                 |
-| `build.sh <platform>`   | Builds `macos-arm64`, `macos-x64` (cross, on a Mac) or `windows-x64` (cross, on Linux) |
-| `sign-macos.sh <dir>`   | Signs (hardened runtime) and notarizes the macOS binaries                              |
-| `fetch.mjs`             | Puts the pinned binaries into a plugin build                                           |
-| `test/run.mjs <dir>`    | Checks a build against everything the plugins do with it                               |
-| `test/make-fixtures.sh` | Writes the test clips in `test/fixtures/` (once, needs a full ffmpeg)                  |
-| `LICENSE.md`            | GPL notice, ships next to the binaries                                                 |
+| File                    | What it does                                                                |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `versions.json`         | Pinned sources (ffmpeg, x264, zlib) with SHA-256, and the released binaries |
+| `configure-flags.sh`    | The component list: everything is off, only what the plugins use is on      |
+| `build.sh <platform>`   | Builds `macos-arm64`, `macos-x64`, `windows-x64` or `linux-x64`, see below  |
+| `sign-macos.sh <dir>`   | Signs (hardened runtime) and notarizes the macOS binaries                   |
+| `fetch.mjs`             | Puts the pinned binaries into a plugin build                                |
+| `test/run.mjs <dir>`    | Checks a build against everything the plugins do with it                    |
+| `test/make-fixtures.sh` | Writes the test clips in `test/fixtures/` (once, needs a full ffmpeg)       |
+| `LICENSE.md`            | GPL notice, ships next to the binaries                                      |
 
 `build.sh` works in `.work/` and writes to `out/<platform>/`; both are git-ignored.
 
@@ -28,6 +28,7 @@ they change rarely. The plugin builds take the pinned release with `fetch.mjs`.
 ```sh
 node tools/ffmpeg/fetch.mjs macos-universal packages/desktop/bin/mac
 node tools/ffmpeg/fetch.mjs windows-x64 packages/desktop/bin/win
+node tools/ffmpeg/fetch.mjs linux-x64 packages/desktop/bin/linux
 ```
 
 This downloads the release asset once into `~/.cache/postpin-ffmpeg` (Windows: `%LOCALAPPDATA%`),
@@ -74,6 +75,19 @@ x86_64-w64-mingw32-objdump -p tools/ffmpeg/out/windows-x64/ffmpeg.exe | grep "DL
 The DLL list must only show Windows' own DLLs, no `libwinpthread`, `zlib1` or `libgcc`. `run.mjs`
 for Windows runs on Windows: copy `out/windows-x64` there, or let CI do it.
 
+Linux, natively on x86_64 (on an Apple Silicon Mac: `docker run --platform linux/amd64 …`, slow
+under emulation):
+
+```sh
+apt-get update && apt-get install -y build-essential nasm pkg-config curl nodejs
+tools/ffmpeg/build.sh linux-x64
+node tools/ffmpeg/test/run.mjs tools/ffmpeg/out/linux-x64
+```
+
+The Linux build links everything statically, glibc too, so it runs on any distribution and doesn't
+depend on the build machine's glibc version. `run.mjs` fails if it needs any shared library. It
+has no hardware encoders: VAAPI and NVENC would need the distribution's libraries.
+
 A build takes a few minutes per platform. The sources are downloaded once into `.work/src` and
 checked against `versions.json`.
 
@@ -81,7 +95,8 @@ checked against `versions.json`.
 
 `test/run.mjs` exits non-zero on the first failing build and prints every check:
 
-- the build configuration (GPL, x264, no network) and that only system libraries are linked
+- the build configuration (GPL, x264, no network) and that only system libraries are linked (on
+  Linux: none at all)
 - with `--universal`: arm64 and x86_64; with `--signed`: a valid signature with hardened runtime
 - every clip in `test/fixtures/` decodes, and ffprobe reports the codec in its file name
 - review proxies from a 4K source with `hlsArgs()` from `packages/shared/src/media/hls.ts`: four
@@ -123,7 +138,7 @@ CI (`.github/workflows/ffmpeg.yml`) builds and tests every pull request that tou
 2. Tag and push, e.g. `git tag ffmpeg-v9.0.2-2 && git push origin ffmpeg-v9.0.2-2`.
 3. The release gets the binaries, `SHA256SUMS`, `versions.json` and the exact source archives (the
    GPL asks for the sources next to the binaries).
-4. Copy the two asset checksums from `SHA256SUMS` into `versions.json` (`release.assets`) and commit.
+4. Copy the three asset checksums from `SHA256SUMS` into `versions.json` (`release.assets`) and commit.
    From then on the plugin builds use the new binaries.
 
 `ffmpeg-v*` tags don't trigger the PostPin release (`release.yml` only reacts to `v<semver>`).
