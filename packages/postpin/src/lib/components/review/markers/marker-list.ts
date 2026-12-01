@@ -12,6 +12,17 @@ type SortableMarker = {
 
 const userName = (m: SortableMarker) => m.guest?.name ?? m.author?.name ?? "";
 
+/** Who wrote a marker: the guest's name, the author's, or "Deleted User" */
+export const markerAuthorName = (m: Pick<SortableMarker, "author" | "guest">) =>
+	m.guest?.name ?? m.author?.name ?? "Deleted User";
+
+/** Two letters for tight spots: "Laurenz Jänsch" → "LJ", "Laurenz" → "LA" */
+export function initials(name: string): string {
+	const parts = name.trim().split(/\s+/);
+	const letters = parts.length > 1 ? parts[0]![0]! + parts[1]![0]! : parts[0]!.slice(0, 2);
+	return letters.toUpperCase();
+}
+
 /** Sorted copy of `list`; the input stays untouched. */
 export function sortMarkers<T extends SortableMarker>(
 	list: T[],

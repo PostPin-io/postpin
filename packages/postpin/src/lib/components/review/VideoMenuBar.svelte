@@ -11,9 +11,9 @@
 	import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 	import Timecode from "./Timecode.svelte";
 	import FoldVertical from "@lucide/svelte/icons/fold-vertical";
-	import Diamond from "@lucide/svelte/icons/diamond";
 	import DiamondPlus from "@lucide/svelte/icons/diamond-plus";
 	import PlaybackSettings from "./PlaybackSettings.svelte";
+	import ScrubBar from "./ScrubBar.svelte";
 	import Volume2 from "@lucide/svelte/icons/volume-2";
 	import VolumeX from "@lucide/svelte/icons/volume-x";
 	import type { SafeZone } from "./safe-zones.ts";
@@ -135,57 +135,8 @@
 		if (markerFrame !== undefined) currentTime = secondsAtFrame(markerFrame, timing);
 	}
 
-	// Position of a frame on the scrub bar, 0 to 1 (the middle of the frame)
-	const barPosition = (f: number) =>
-		Math.min(1, Math.max(0, (f - timing.startFrameIndex + 0.5) / durationFrames));
-	const progress = $derived(barPosition(frame));
-
 	// Without the timeline (phones, share links without it, hidden, fullscreen) the markers go on the scrub bar
 	const showMarkers = $derived(!timelineControls || timelineHidden || fullscreen);
-	// A tap this close to a marker lands on it: a diamond is hard to hit exactly with a finger
-	const SNAP_PX = 8;
-
-	let scrubbing = false;
-	let resumeAfterScrub = false;
-
-	function scrubTo(event: PointerEvent & { currentTarget: HTMLElement }) {
-		const rect = event.currentTarget.getBoundingClientRect();
-		const x = event.clientX - rect.left;
-		const fraction = Math.min(1, Math.max(0, x / rect.width));
-		const offset = Math.min(durationFrames - 1, Math.floor(fraction * durationFrames));
-		let target = timing.startFrameIndex + offset;
-
-		if (showMarkers) {
-			let nearest = SNAP_PX;
-			for (const marker of markers) {
-				const distance = Math.abs(barPosition(marker.frame) * rect.width - x);
-				if (distance <= nearest) {
-					nearest = distance;
-					target = marker.frame;
-				}
-			}
-		}
-		currentTime = secondsAtFrame(target, timing);
-	}
-
-	function startScrub(event: PointerEvent & { currentTarget: HTMLElement }) {
-		if (event.button !== 0 || durationFrames <= 0) return;
-		event.currentTarget.setPointerCapture(event.pointerId);
-		scrubbing = true;
-		resumeAfterScrub = !paused;
-		paused = true;
-		scrubTo(event);
-	}
-
-	function moveScrub(event: PointerEvent & { currentTarget: HTMLElement }) {
-		if (scrubbing) scrubTo(event);
-	}
-
-	function endScrub() {
-		if (!scrubbing) return;
-		scrubbing = false;
-		if (resumeAfterScrub) paused = false;
-	}
 
 	// A volume dragged down to 0 is silent like mute: the speaker then brings the sound back at the
 	// last volume that could be heard, instead of only flipping mute underneath
@@ -221,45 +172,15 @@
 
 <!-- A container: in a narrow video column the bar packs its controls tighter -->
 <div class="@container w-full shrink-0 border-t border-base-300">
-	<!-- svelte-ignore a11y_no_static_element_interactions -->
-	<div
-		class="w-full cursor-pointer touch-none {mobile ? 'py-3' : 'py-1'}"
-		onpointerdown={startScrub}
-		onpointermove={moveScrub}
-		onpointerup={endScrub}
-		onpointercancel={endScrub}
-	>
-		<div class="relative h-1 w-full bg-base-content/20">
-			<div class="h-full bg-primary" style:width="{progress * 100}%"></div>
-			{#if showMarkers}
-				{#each markers as marker (marker.id)}
-					{#if marker.duration > 0}
-						<span
-							class="pointer-events-none absolute inset-y-0 {marker.resolvedAt ? 'opacity-40' : ''}"
-							style:left="{((marker.frame - timing.startFrameIndex) / durationFrames) * 100}%"
-							style:width="{(marker.duration / durationFrames) * 100}%"
-							style:background-color="color-mix(in srgb, {marker.category.color} 60%, transparent)"
-							aria-hidden="true"
-						></span>
-					{/if}
-					<span
-						class="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 {marker.resolvedAt
-							? 'opacity-40'
-							: ''}"
-						style:left="{barPosition(marker.frame) * 100}%"
-						aria-hidden="true"
-					>
-						<Diamond
-							class="size-2.5"
-							fill={marker.category.color}
-							stroke="rgb(0 0 0 / 0.4)"
-							strokeWidth={1.5}
-						/>
-					</span>
-				{/each}
-			{/if}
-		</div>
-	</div>
+	<ScrubBar
+		{markers}
+		{timing}
+		{durationFrames}
+		bind:currentTime
+		bind:paused
+		{showMarkers}
+		{mobile}
+	/>
 	<!-- Below 48rem the centered play would push the add-marker button over the speed: play leaves
 	the middle. Phones have fewer buttons and keep it centered -->
 	<div
