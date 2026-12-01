@@ -12,6 +12,7 @@ import {
 import type { RedisEnv } from "../env/index.ts";
 import type {
 	CleanupMessage,
+	DataMigrationsMessage,
 	MovieBarcodeMessage,
 	ProbeMessage,
 	ReorientMessage,
@@ -81,7 +82,7 @@ export interface QueueJobs {
 		cutList: CutListMessage;
 		reorient: ReorientMessage;
 	};
-	[Queues.maintenance]: { cleanup: CleanupMessage };
+	[Queues.maintenance]: { cleanup: CleanupMessage; dataMigrations: DataMigrationsMessage };
 }
 
 export type JobName<Q extends QueueName> = keyof QueueJobs[Q] & string;

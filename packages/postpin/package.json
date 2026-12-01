@@ -1,6 +1,6 @@
 {
 	"name": "@postpin-io/postpin",
-	"version": "0.8.0",
+	"version": "0.9.1",
 	"private": true,
 	"license": "MIT",
 	"type": "module",
@@ -53,6 +53,7 @@
 		"@videojs/html": "10.1.0",
 		"@vitest/coverage-v8": "5.1.0",
 		"better-auth": "^1.7.18",
+		"blurhash": "^2.0.5",
 		"bullmq": "^6.7.2",
 		"concurrently": "^10.0.7",
 		"daisyui": "^5.7.50",

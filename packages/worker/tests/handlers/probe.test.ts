@@ -224,10 +224,31 @@ describe("probe of a web upload", () => {
 		});
 	});
 
+	const pluginSnapshot = (durationFrameCount: number) => ({
+		id: "1",
+		name: "Comp 1",
+		tracks: [{ id: "0", name: "Video 1", type: "video", clips: [] }],
+		mediaItems: [],
+		frameRate: { fpsNumerator: 30000, fpsDenominator: 1001, dropFrame: false },
+		startFrameIndex: 0,
+		durationFrameCount,
+		metadata: { host: "EffectCraft" },
+	});
+
 	it("leaves plugin snapshots alone", async () => {
 		ffmpegLib.ffprobe.mockResolvedValue(mov);
-		prisma.export.findUnique.mockResolvedValue({ id: "e1", timelineSnapshot: { metadata: {} } });
+		prisma.export.findUnique.mockResolvedValue({ id: "e1", timelineSnapshot: pluginSnapshot(300) });
 		await probe(job());
 		expect(prisma.export.update).not.toHaveBeenCalled();
+	});
+
+	it("gives a plugin snapshot without frames the video's length", async () => {
+		ffmpegLib.ffprobe.mockResolvedValue(mov);
+		prisma.export.findUnique.mockResolvedValue({ id: "e1", timelineSnapshot: pluginSnapshot(0) });
+		await probe(job());
+		const { where, data } = prisma.export.update.mock.calls[0]![0];
+		expect(where).toEqual({ id: "e1" });
+		// 2.002 s at 29.97
+		expect(data.timelineSnapshot).toEqual({ ...pluginSnapshot(60) });
 	});
 });

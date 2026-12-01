@@ -1,5 +1,19 @@
 # @postpin-io/deploy
 
+## 0.9.1
+
+No changes in this release.
+
+## 0.9.0
+
+### Minor Changes
+
+- **Search engines**: New `SEO_INDEXING` setting, off by default. Off, `/robots.txt` asks crawlers to stay away and every page is sent with `X-Robots-Tag: noindex`, so self-hosted instances stay out of search results. On (postpin.io), only the landing page may be indexed: it gets a sitemap at `/sitemap.xml`, a more descriptive title and structured data, while share links, the login and the app stay `noindex`. The earlier landing page versions under `/landing/1` to `/landing/4` are gone.
+
+### Patch Changes
+
+- Works with S3 providers that allow only 1000 parts per multipart upload, like Scaleway: uploads larger than 32 GiB get bigger parts, and the worker uploads proxies in 32 MiB parts instead of 5 MiB. `compose.yml` now takes `S3_ENDPOINT` from `.env` and only falls back to the bundled rustfs
+
 ## 0.8.0
 
 No changes in this release.

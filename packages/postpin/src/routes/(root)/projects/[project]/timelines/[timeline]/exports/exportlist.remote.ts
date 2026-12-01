@@ -31,6 +31,7 @@ export const getExportList = query(valibot.string(), async (timelineId) => {
 			media: {
 				include: {
 					original: { select: { size: true, ...PICTURE_SIZE } },
+					thumbnail: { select: { blurhash: true } },
 					proxies: {
 						select: { width: true, height: true, size: true },
 						orderBy: { height: "desc" },
@@ -52,6 +53,7 @@ export const getExportList = query(valibot.string(), async (timelineId) => {
 					id: media.id,
 					status: media.status,
 					aspect: displayAspect(media.original),
+					thumbnail: media.thumbnail,
 				},
 				storage: media && storageOf(media),
 				processingStep: media?.status === "PROCESSING" ? await processingStep(media.id) : null,

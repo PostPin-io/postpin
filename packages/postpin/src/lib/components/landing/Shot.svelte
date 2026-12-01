@@ -7,29 +7,13 @@
 		height: number;
 		/** The screenshot exists as <name>-light.webp and <name>-dark.webp (web screenshots) */
 		themed?: boolean;
-		/** Load right away instead of when scrolled near (for the hero) */
-		eager?: boolean;
-		/** Full width of the parent instead of at most 60% of the screen height (/classic) */
-		fullWidth?: boolean;
 		class?: string;
 	}
-	let {
-		name,
-		alt,
-		width,
-		height,
-		themed = false,
-		eager = false,
-		fullWidth = false,
-		class: className = "",
-	}: Props = $props();
+	let { name, alt, width, height, themed = false, class: className = "" }: Props = $props();
 </script>
 
-<!-- Never taller than most of the screen, so a slide always shows the whole screenshot -->
 <figure
-	class="overflow-hidden rounded-box border border-base-300 bg-base-200 shadow-lg {fullWidth
-		? ''
-		: 'mx-auto w-fit max-w-full'} {className}"
+	class="overflow-hidden rounded-box border border-base-300 bg-base-200 shadow-lg {className}"
 >
 	<picture>
 		{#if themed}
@@ -40,10 +24,9 @@
 			{alt}
 			{width}
 			{height}
-			loading={eager ? "eager" : "lazy"}
-			fetchpriority={eager ? "high" : "auto"}
+			loading="lazy"
 			decoding="async"
-			class="block h-auto {fullWidth ? 'w-full' : 'max-h-[60dvh] w-auto max-w-full'}"
+			class="block h-auto w-full"
 		/>
 	</picture>
 </figure>

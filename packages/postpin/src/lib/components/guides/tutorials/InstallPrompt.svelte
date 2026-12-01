@@ -7,8 +7,9 @@
 	import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 	import GraduationCap from "@lucide/svelte/icons/graduation-cap";
 	import { GUIDE_STYLE } from "#lib/guides.ts";
+	import { PLUGIN_PROGRAMS, type PluginProgram } from "#lib/plugin-programs.ts";
 
-	type InstallId = "install-resolve" | "install-premiere" | "install-desktop";
+	type InstallId = PluginProgram["install"]["guide"];
 
 	interface Props {
 		ondecline: () => void;
@@ -19,12 +20,11 @@
 
 	const style = GUIDE_STYLE.tutorial;
 	// PostPin Desktop works with several programs: one tutorial, started for the one chosen
-	const PROGRAMS: { id: InstallId; name: string; startWith?: Record<string, string> }[] = [
-		{ id: "install-resolve", name: "DaVinci Resolve" },
-		{ id: "install-premiere", name: "Premiere Pro" },
-		{ id: "install-desktop", name: "Pro Tools", startWith: { program: "pro-tools" } },
-		{ id: "install-desktop", name: "FilmCraft", startWith: { program: "filmcraft" } },
-	];
+	const PROGRAMS = PLUGIN_PROGRAMS.map(({ name, install }) =>
+		install.guide === "install-desktop"
+			? { id: install.guide, name, startWith: { program: install.program } }
+			: { id: install.guide, name, startWith: undefined },
+	);
 
 	let step = $state<"ask" | "confirm" | "choose">("ask");
 </script>

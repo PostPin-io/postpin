@@ -1053,6 +1053,7 @@
 						{snapshot}
 						thumbnailUrls={shotUrls}
 						largeThumbnailUrls={largeShotUrls}
+						blurhashes={publishedShots?.blurhashes}
 						thumbnailWidth={shotThumbnails?.current?.width}
 						largeThumbnailWidth={shotThumbnails?.current?.large?.width}
 						thumbnailAspect={shotThumbnails?.current?.height
@@ -1071,6 +1072,10 @@
 							bind:this={player}
 							source={videoSource}
 							poster={thumbnailUrl}
+							posterBlurhash={media.thumbnail?.blurhash}
+							aspectRatio={media.original.width && media.original.height
+								? media.original.width / media.original.height
+								: undefined}
 							timing={snapshot}
 							bind:currentTime={videoPosition}
 							bind:paused={videoPaused}

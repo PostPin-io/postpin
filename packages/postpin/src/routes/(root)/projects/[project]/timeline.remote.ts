@@ -19,7 +19,12 @@ export const getTimelines = query(valibot.string(), async (projectId) => {
 		include: {
 			exports: {
 				include: {
-					media: { include: { original: { select: PICTURE_SIZE } } },
+					media: {
+						include: {
+							original: { select: PICTURE_SIZE },
+							thumbnail: { select: { blurhash: true } },
+						},
+					},
 				},
 				orderBy: {
 					createdAt: "desc",

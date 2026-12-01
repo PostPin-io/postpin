@@ -412,6 +412,7 @@
 												aria-label="Open {project.name}"
 											>
 												<ExportThumbnail
+													blurhash={latest.media.thumbnail?.blurhash}
 													src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 													alt="Thumbnail of {project.name}"
 													aspect={latest.media.aspect}
@@ -475,6 +476,7 @@
 							{#if latest?.media}
 								<a href={projectHref} class="block size-full" aria-label="Open {project.name}">
 									<ExportThumbnail
+										blurhash={latest.media.thumbnail?.blurhash}
 										src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 										alt="Thumbnail of {project.name}"
 										aspect={latest.media.aspect}

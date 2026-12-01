@@ -58,6 +58,12 @@ export type Passkey = Prisma.PasskeyModel;
  */
 export type GuideProgress = Prisma.GuideProgressModel;
 /**
+ * Model DataMigration
+ * Migrations of the data that need code, not only SQL: images to compute, files to move. The worker
+ * runs the ones without finishedAt when it starts, in order (packages/worker/src/migrations).
+ */
+export type DataMigration = Prisma.DataMigrationModel;
+/**
  * Model MarkerUndoStep
  * One step of a user's (or share guest's) undo history in the web app: what a marker action
  * changed, so ⌘Z / ⌘⇧Z can take it back and do it again. Only the markers the action touched

@@ -404,7 +404,7 @@ describe("plugin tutorial", () => {
 		expect((await getPluginTutorial()).program).toBe("Premiere Pro");
 	});
 
-	it("doesn't guess the program from PostPin Desktop alone: it works with Pro Tools and FilmCraft", async () => {
+	it("doesn't guess the program from PostPin Desktop alone: it works with Pro Tools, REAPER, Baselight, FilmCraft, EffectCraft and SoundCraft", async () => {
 		const { timeline, me } = await setup(Role.OWNER);
 		const exp = await f.createExport(timeline);
 		await prisma.session.create({
@@ -427,6 +427,20 @@ describe("plugin tutorial", () => {
 			summary: { nle: { added: 1, updated: 0, removed: 0 } },
 		});
 		expect((await getPluginTutorial()).program).toBe("FilmCraft");
+	});
+
+	it("knows EffectCraft, the other program of PostPin Desktop, from its sync", async () => {
+		const { timeline, me } = await setup(Role.OWNER);
+		const exp = await f.createExport(timeline);
+		await markerSet({
+			userId: me.user.id,
+			timelineId: timeline.id,
+			exportId: exp.id,
+			action: "PULL",
+			hostName: "EffectCraft",
+			summary: { nle: { added: 1, updated: 0, removed: 0 } },
+		});
+		expect((await getPluginTutorial()).program).toBe("EffectCraft");
 	});
 
 	it("reports the latest pull, and the latest push that brought a marker", async () => {

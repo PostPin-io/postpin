@@ -11,8 +11,11 @@
 		description = DEFAULT_DESCRIPTION,
 		image,
 		canonical = false,
+		brandFirst = false,
 	}: {
 		title?: string;
+		/** "PostPin – <title>" instead of "<title> | PostPin", for the landing page */
+		brandFirst?: boolean;
 		description?: string;
 		/** link preview image (og:image), path below static/; previews need an absolute URL */
 		image?: Image;
@@ -20,7 +23,9 @@
 		canonical?: boolean;
 	} = $props();
 
-	const fullTitle = $derived(title ? `${title} | PostPin` : "PostPin");
+	const fullTitle = $derived(
+		!title ? "PostPin" : brandFirst ? `PostPin – ${title}` : `${title} | PostPin`,
+	);
 	const url = $derived(page.url.origin + page.url.pathname);
 </script>
 

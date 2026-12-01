@@ -1,5 +1,24 @@
 # @postpin-io/postpin
 
+## 0.9.1
+
+### Patch Changes
+
+- Pages with thumbnails (such as the dashboard) failed with an error since 0.9.0, because the Docker image was missing the blurhash package
+
+## 0.9.0
+
+### Minor Changes
+
+- Markers can be closed as done with the circle in front of their title, one by one or for all selected markers at once, and opened again. Closed markers are hidden in the review until the archive button shows them; a reply from someone else opens a closed marker again (if they may reopen it). Reviewers close their own markers, members and above everyone's, share guests their own. Closing works with undo and redo, and marker exports (PDF, Excel, CSV) have a status column. The plugins sync closed markers as a "#Done" tag in the marker's first line: type it in the NLE to close a marker, remove it to reopen one. That makes "Done" a name no category can have anymore. A click on a marker in the list now selects and opens it without moving the playhead (the locate button or ⌥-click jumps there), the marker editor and the batch panel fold away with E, and the batch panel expands or collapses the selected markers. The list marks where the playhead is in red (the range it's in, or the last marker it passed) and scrolls along while playing, unless you just scrolled it yourself
+- **Search engines**: New `SEO_INDEXING` setting, off by default. Off, `/robots.txt` asks crawlers to stay away and every page is sent with `X-Robots-Tag: noindex`, so self-hosted instances stay out of search results. On (postpin.io), only the landing page may be indexed: it gets a sitemap at `/sitemap.xml`, a more descriptive title and structured data, while share links, the login and the app stay `noindex`. The earlier landing page versions under `/landing/1` to `/landing/4` are gone.
+- Thumbnails show a blurred preview of their picture while they load (blurhash): in the project, timeline and export lists, the shot grid and as the player's poster. The worker computes it from the frame it renders the image from; thumbnails from before have none and load as before
+
+### Patch Changes
+
+- EffectCraft in the web app: the plugin question offers it, the PostPin Desktop install tutorial has an EffectCraft variant next to Pro Tools and FilmCraft, and the plugin tutorial knows EffectCraft from its syncs. The landing page lists EffectCraft among the supported editors
+- The player dims the picture and shows a loading animation when a seek or jump takes longer than a moment, or when playback waits for data, so an old frame no longer looks like the new position
+
 ## 0.8.0
 
 ### Minor Changes

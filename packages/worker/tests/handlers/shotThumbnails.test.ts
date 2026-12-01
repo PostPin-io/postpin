@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Readable } from "node:stream";
 import { fakeFfmpegRun, fakeJob } from "../helpers.ts";
+import { BLURHASH_WIDTH, blurhashOf } from "../../src/lib/blurhash.ts";
 import {
 	ffmpegLib,
 	prisma,
@@ -79,6 +81,15 @@ const filterOf = () => {
 	return args[args.indexOf("-filter_complex") + 1];
 };
 
+/** A grey 16:9 frame as ffmpeg writes it for the blurhash */
+const tinyFrame = Buffer.alloc(BLURHASH_WIDTH * 18 * 4, 128);
+const tinyHash = blurhashOf(tinyFrame);
+/** The JPEGs on stdout and fd 3, the raw frame for the blurhash on fd 4 */
+const shotRun = (error?: Error) => {
+	const run = fakeFfmpegRun(error ? [] : [Buffer.from("jpg")], error, 1);
+	return { ...run, outputs: [...run.outputs, Readable.from(error ? [] : [tinyFrame])] };
+};
+
 const seekArgs = () =>
 	ffmpegLib.ffmpeg.mock.calls.map(([args]: [string[]]) => args[args.indexOf("-ss") + 1]);
 
@@ -87,7 +98,7 @@ beforeEach(() => {
 	storeImageSizes.mockReset().mockResolvedValue(undefined);
 	prisma.export.findUniqueOrThrow.mockResolvedValue(exportRow(3));
 	prisma.media.updateMany.mockResolvedValue({ count: 1 });
-	ffmpegLib.ffmpeg.mockImplementation(() => fakeFfmpegRun([Buffer.from("jpg")], undefined, 1));
+	ffmpegLib.ffmpeg.mockImplementation(() => shotRun());
 	// the probe hasn't stored the size yet: the job asks the original
 	ffmpegLib.ffprobe.mockResolvedValue(probeOf(1920, 1080));
 });
@@ -202,7 +213,13 @@ describe("shotThumbnails", () => {
 		expect(prisma.media.updateMany).toHaveBeenCalledWith({
 			where: { id: "m1", shotThumbnailsGeneration: null },
 			data: {
-				shotThumbnails: { count: 2, width: 320, height: 180, large: { width: 1280, height: 720 } },
+				shotThumbnails: {
+					count: 2,
+					width: 320,
+					height: 180,
+					large: { width: 1280, height: 720 },
+					blurhashes: [tinyHash, tinyHash],
+				},
 			},
 		});
 		// its own images are the keys without a generation: nothing to clean up
@@ -269,9 +286,11 @@ describe("shotThumbnails", () => {
 		await shotThumbnails(job() as never);
 		const args: string[] = ffmpegLib.ffmpeg.mock.calls[0]![0];
 		expect(args[args.indexOf("-filter_complex") + 1]).toBe(
-			"[0:v]split=2[a][b];" +
+			"[0:v]split=3[a][b][c];" +
 				"[a]scale=180:320:force_original_aspect_ratio=decrease,pad=180:320:(ow-iw)/2:(oh-ih)/2[small];" +
-				"[b]scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2[large]",
+				"[b]scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2[large];" +
+				// the blurhash copy turned too
+				"[c]scale=32:57:force_original_aspect_ratio=decrease,pad=32:57:(ow-iw)/2:(oh-ih)/2,format=rgba[tiny]",
 		);
 		expect(prisma.media.updateMany.mock.calls.at(-1)![0].data.shotThumbnails).toMatchObject({
 			width: 180,
@@ -310,6 +329,7 @@ describe("shotThumbnails", () => {
 					height: 180,
 					generation: "g2",
 					large: { width: 1280, height: 720 },
+					blurhashes: [tinyHash, tinyHash, tinyHash],
 				},
 			},
 		});
@@ -379,6 +399,7 @@ describe("shotThumbnails", () => {
 			height: 180,
 			generation: "g2",
 			large: { width: 1280, height: 720 },
+			blurhashes: Array(5).fill(tinyHash),
 		});
 		// g1 cleaned up its own images, g2 the ones older than itself
 		const deleted = sharedStorage.deleteShotThumbnails.mock.calls.map(
@@ -387,17 +408,36 @@ describe("shotThumbnails", () => {
 		expect(deleted.map((matches) => ["g1", "g2"].filter(matches))).toEqual([["g1"], ["g1"]]);
 	});
 
-	it("renders both sizes in one ffmpeg run, the large one on the extra pipe", async () => {
+	it("renders both sizes and the blurhash frame in one ffmpeg run, on the extra pipes", async () => {
 		await shotThumbnails(job() as never);
 		const [args, , outputs]: [string[], unknown, number] = ffmpegLib.ffmpeg.mock.calls[0]!;
-		expect(outputs).toBe(1);
+		expect(outputs).toBe(2);
 		const graph = args[args.indexOf("-filter_complex") + 1]!;
-		expect(graph).toContain("split=2");
+		expect(graph).toContain("split=3");
 		expect(graph).toContain("scale=320:180");
 		expect(graph).toContain("scale=1280:720");
+		expect(graph).toContain(`scale=${BLURHASH_WIDTH}:18`);
+		expect(graph).toContain("format=rgba[tiny]");
 		expect(args.slice(args.indexOf("[small]"))).toContain("pipe:1");
-		expect(args.at(-1)).toBe("pipe:3");
-		expect(args[args.lastIndexOf("-map") + 1]).toBe("[large]");
+		expect(args.slice(args.indexOf("[large]"))).toContain("pipe:3");
+		expect(args.slice(args.indexOf("[tiny]"))).toEqual([
+			"[tiny]",
+			"-frames:v",
+			"1",
+			"-f",
+			"rawvideo",
+			"pipe:4",
+		]);
+	});
+
+	it("publishes null for a shot whose blurhash frame came out empty", async () => {
+		ffmpegLib.ffmpeg.mockImplementationOnce(() => {
+			const run = shotRun();
+			return { ...run, outputs: [run.outputs[0]!, Readable.from([])] };
+		});
+		await shotThumbnails(job() as never);
+		const published = prisma.media.updateMany.mock.calls.at(-1)![0].data.shotThumbnails;
+		expect(published.blurhashes).toEqual([null, tinyHash, tinyHash]);
 	});
 
 	it("reports progress after each shot", async () => {
@@ -431,9 +471,7 @@ describe("shotThumbnails", () => {
 	});
 
 	it("fails without storing the count when a render fails", async () => {
-		ffmpegLib.ffmpeg.mockImplementation(() =>
-			fakeFfmpegRun([], new Error("ffmpeg exited with code 1"), 1),
-		);
+		ffmpegLib.ffmpeg.mockImplementation(() => shotRun(new Error("ffmpeg exited with code 1")));
 		await expect(shotThumbnails(job() as never)).rejects.toThrow("ffmpeg exited");
 		expect(prisma.media.updateMany).not.toHaveBeenCalled();
 	});

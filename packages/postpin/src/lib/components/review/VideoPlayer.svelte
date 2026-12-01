@@ -11,15 +11,19 @@
 
 <script lang="ts">
 	import { untrack, type Snippet } from "svelte";
+	import { fade } from "svelte/transition";
 	import LoadingAnimation from "#lib/components/layout/LoadingAnimation.svelte";
 	import { isBuffered, once } from "./video-seek.ts";
 	import { renditionQuality } from "@postpin-io/shared/media/hls";
+	import { blurhashDataUrl } from "#lib/components/media/blurhash.ts";
 	import type { HlsJsVideoElement } from "@videojs/html/media/hlsjs-video";
 	import type { FrameTiming } from "@postpin-io/shared/logic/timecode";
 
 	let {
 		source,
 		poster,
+		posterBlurhash,
+		aspectRatio,
 		timing,
 		currentTime = $bindable(0),
 		paused = $bindable(true),
@@ -38,6 +42,10 @@
 	}: {
 		source: VideoSource;
 		poster?: string;
+		/** Blurhash of the poster: shown until the poster or a frame of the video is there */
+		posterBlurhash?: string | null;
+		/** Width / height of the picture, so the placeholder is letterboxed like the video */
+		aspectRatio?: number;
 		timing: FrameTiming;
 		currentTime?: number;
 		paused?: boolean;
@@ -80,6 +88,11 @@
 	// Playing before the source has loaded fails and would flip paused back to true
 	let ready = $state(false);
 
+	// Until a seek lands, or while playback waits for data, the picture is an old frame
+	let seekPending = $state(false);
+	let buffering = $state(false);
+	let showLoading = $state(false);
+
 	let reloads = $state(0);
 	let recentReloads: number[] = [];
 
@@ -88,6 +101,7 @@
 		if (!el) return;
 		const id = ++seekId;
 		seeking = true;
+		seekPending = true;
 		seekTarget = time;
 		// hls.js loads the next segment for a cold seek to the last frames before a segment boundary, so the wrong
 		// frame shows. Seeking a little earlier first loads the right segment.
@@ -100,7 +114,7 @@
 		const seeked = once(el, "seeked");
 		el.currentTime = time;
 		await seeked;
-		if (id === seekId) seeking = false;
+		if (id === seekId) seeking = seekPending = false;
 	}
 
 	function updateQualities() {
@@ -177,6 +191,10 @@
 				video.videoRenditions?.addEventListener("addrendition", updateQualities);
 			});
 			video.addEventListener("error", onError);
+			video.addEventListener("waiting", () => (buffering = true));
+			for (const type of ["playing", "canplay", "seeked", "emptied"]) {
+				video.addEventListener(type, () => (buffering = false));
+			}
 			el = video;
 			media = video;
 		});
@@ -186,7 +204,18 @@
 			el?.pause();
 			media = undefined;
 			ready = false;
+			seekPending = buffering = false;
 		};
+	});
+
+	// Shown only when loading takes a moment, so seeks within the buffer don't flicker
+	$effect(() => {
+		if (!ready || !(seekPending || buffering)) {
+			showLoading = false;
+			return;
+		}
+		const timer = setTimeout(() => (showLoading = true), 150);
+		return () => clearTimeout(timer);
 	});
 
 	// Only a different URL or type reloads; the page hands in a new but equal object on every poll
@@ -301,8 +330,34 @@
 		if (media && media.volume !== volume) media.volume = volume;
 	});
 
+	// The poster goes onto the video only once it has loaded: the video would draw it line by line
+	// over the placeholder while it loads
+	let posterLoaded = $state(false);
 	$effect(() => {
-		if (media) media.poster = poster ?? "";
+		posterLoaded = false;
+		if (!poster) return;
+		// the browser caches it, so the video element doesn't load it a second time
+		const image = new Image();
+		image.onload = () => (posterLoaded = true);
+		image.src = poster;
+		return () => (image.onload = null);
+	});
+
+	$effect(() => {
+		if (media) media.poster = poster && posterLoaded ? poster : "";
+	});
+	/** Once the video played or seeked, it shows its own frame instead of the poster */
+	let showsFrame = $state(false);
+	$effect(() => {
+		if (!paused || currentTime > 0) showsFrame = true;
+	});
+	const placeholder = $derived.by(() => {
+		if (!posterBlurhash || posterLoaded || showsFrame) return null;
+		const ratio = videoSize ? videoSize.width / videoSize.height : aspectRatio;
+		if (!ratio || !Number.isFinite(ratio)) return null;
+		// in the picture's aspect ratio, so background-size: contain letterboxes it like the video
+		const width = 16;
+		return blurhashDataUrl(posterBlurhash, width, Math.max(1, Math.round(width / ratio)));
 	});
 
 	$effect(() => {
@@ -354,6 +409,13 @@
 			class:screen={!!screenAspect}
 			style:--screen-aspect={screenAspect}
 		>
+			{#if placeholder}
+				<div
+					class="pointer-events-none absolute inset-0 bg-contain bg-center bg-no-repeat"
+					style:background-image="url({placeholder})"
+					aria-hidden="true"
+				></div>
+			{/if}
 			<hlsjs-video
 				bind:this={element}
 				playsinline
@@ -370,6 +432,18 @@
 				aria-live="polite"
 			>
 				<LoadingAnimation class="size-24" />
+			</div>
+		{/if}
+
+		{#if showLoading}
+			<div
+				class="pointer-events-none absolute inset-0 flex items-center justify-center bg-base-100/50"
+				role="status"
+				aria-live="polite"
+				aria-label="Loading frame"
+				transition:fade={{ duration: 100 }}
+			>
+				<LoadingAnimation class="size-16" />
 			</div>
 		{/if}
 

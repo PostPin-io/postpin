@@ -1,5 +1,6 @@
 import type { Queues } from "@postpin-io/shared/queue";
 import type { Prisma } from "@postpin-io/shared/db";
+import { withPlayableLength } from "@postpin-io/shared/logic/ranges";
 import { applyProbe, isWebUpload } from "@postpin-io/shared/logic/web-upload";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import type { TypedJob } from "../lib/worker.ts";
@@ -39,30 +40,40 @@ export async function probe(job: TypedJob<typeof Queues.light, "probe">) {
 			},
 		},
 	});
-	await updateWebUploadSnapshot(job.data.mediaId, metadata);
+	await updateSnapshot(job.data.mediaId, metadata);
 	console.log("Done ✅");
 }
 
 /**
- * Web uploads only: replaces the estimates of the upload form with the file's frame rate, start
- * timecode and length, except for values the uploader set. Plugin snapshots stay as they are.
+ * Web uploads: replaces the estimates of the upload form with the file's frame rate, start
+ * timecode and length, except for values the uploader set.
+ * Plugin uploads stay as they are, except for a snapshot without frames (a plugin that saw no
+ * clips, like an EffectCraft comp of only shapes and text): it gets the video's length.
  */
-async function updateWebUploadSnapshot(mediaId: string, metadata: ProbeResult) {
+async function updateSnapshot(mediaId: string, metadata: ProbeResult) {
 	const exp = await prisma.export.findUnique({
 		where: { mediaId },
 		select: { id: true, timelineSnapshot: true },
 	});
 	const snapshot = exp?.timelineSnapshot as TimelineSnapshot | null | undefined;
-	if (!exp || !isWebUpload(snapshot)) return;
+	if (!exp || !snapshot) return;
 
 	const video = metadata.streams.find((stream) => stream.codec_type === "video");
-	const fps = video?.avg_frame_rate || video?.r_frame_rate || null;
-	const updated = applyProbe(snapshot, {
-		fps,
-		timecode: probedTimecode(metadata),
-		frameCount: video?.nb_frames ?? null,
-		durationSeconds: video?.duration ?? metadata.format.duration ?? null,
-	});
+	const durationSeconds = video?.duration ?? metadata.format.duration ?? null;
+	let updated: TimelineSnapshot;
+	if (isWebUpload(snapshot)) {
+		const fps = video?.avg_frame_rate || video?.r_frame_rate || null;
+		updated = applyProbe(snapshot, {
+			fps,
+			timecode: probedTimecode(metadata),
+			frameCount: video?.nb_frames ?? null,
+			durationSeconds,
+		});
+	} else {
+		if (!snapshot.frameRate) return;
+		updated = withPlayableLength(snapshot, durationSeconds);
+		if (updated === snapshot) return;
+	}
 	await prisma.export.update({
 		where: { id: exp.id },
 		data: { timelineSnapshot: updated as unknown as Prisma.JsonObject },

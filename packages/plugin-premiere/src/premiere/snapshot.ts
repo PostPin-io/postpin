@@ -18,7 +18,7 @@ import type {
 import { ppro } from "../host";
 import { fps, fpsToFrameRate, TICKS_PER_SECOND, toFrame, type Timing } from "./time";
 import { clipLabels, type XmlClip } from "./fcpxml";
-import { exportSequenceXml, readLabelPrefs } from "../bridges/store";
+import { exportSequenceXml, readLabelPrefs } from "./files";
 import { DEFAULT_LABEL_PREFS, labelColor } from "./labels";
 
 // Project panel column with the media's start time in ticks, as Adobe's samples read it

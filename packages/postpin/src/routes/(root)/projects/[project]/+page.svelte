@@ -413,6 +413,7 @@
 												aria-label={uploadHere ? "Upload here" : `Exports of ${timeline.name}`}
 											>
 												<ExportThumbnail
+													blurhash={latest.media.thumbnail?.blurhash}
 													src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 													alt="Thumbnail of {timeline.name}"
 													aspect={latest.media.aspect}
@@ -492,6 +493,7 @@
 									aria-label={uploadHere ? "Upload here" : `Exports of ${timeline.name}`}
 								>
 									<ExportThumbnail
+										blurhash={latest.media.thumbnail?.blurhash}
 										src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 										alt="Thumbnail of {timeline.name}"
 										aspect={latest.media.aspect}

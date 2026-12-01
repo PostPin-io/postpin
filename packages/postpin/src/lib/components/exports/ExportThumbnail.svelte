@@ -1,39 +1,61 @@
 <script lang="ts">
+	import { blurhashDataUrl } from "#lib/components/media/blurhash.ts";
+
 	interface Props {
 		src: string;
 		alt: string;
 		/** The picture's width / height; null for uploads from before it was known */
 		aspect?: number | null;
+		/** Shown until the image has loaded (https://blurha.sh) */
+		blurhash?: string | null;
 	}
-	let { src, alt, aspect = null }: Props = $props();
+	let { src, alt, aspect = null, blurhash = null }: Props = $props();
 
+	const placeholder = $derived(blurhash ? blurhashDataUrl(blurhash) : null);
+	let img = $state<HTMLImageElement>();
+	let loaded = $state(false);
 	// Older uploads don't know their size: the loaded image tells
 	let naturalPortrait = $state(false);
+	$effect(() => {
+		// cached images can finish before hydration, so their load event is never seen
+		if (img?.complete && img.naturalWidth > 0) {
+			loaded = true;
+			naturalPortrait = img.naturalHeight > img.naturalWidth;
+		}
+	});
 	const portrait = $derived(aspect != null ? aspect < 1 : naturalPortrait);
 </script>
 
 <!-- The boxes are 16:9: vertical video is shown whole, on a blurred copy of itself instead of black
-bars (like vertical video in a landscape feed) -->
-<div class="relative size-full overflow-hidden">
+bars (like vertical video in a landscape feed). The blurhash stays underneath, so the image fades in
+over it -->
+<div
+	class="relative size-full overflow-hidden bg-cover bg-center"
+	style:background-image={placeholder ? `url(${placeholder})` : undefined}
+>
 	{#if portrait}
 		<img
 			{src}
 			alt=""
 			aria-hidden="true"
 			loading="lazy"
-			class="absolute inset-0 size-full scale-125 object-cover opacity-60 blur-xl"
+			class="absolute inset-0 size-full scale-125 object-cover blur-xl {placeholder && !loaded
+				? 'opacity-0'
+				: 'opacity-60'}"
 		/>
 	{/if}
 	<img
+		bind:this={img}
 		{src}
 		{alt}
 		loading="lazy"
 		class="relative size-full transition duration-300 group-hover:scale-105 {portrait
 			? 'object-contain'
-			: 'object-cover'}"
+			: 'object-cover'} {placeholder && !loaded ? 'opacity-0' : 'opacity-100'}"
 		onload={(event) => {
-			const img = event.currentTarget as HTMLImageElement;
-			naturalPortrait = img.naturalHeight > img.naturalWidth;
+			const image = event.currentTarget as HTMLImageElement;
+			naturalPortrait = image.naturalHeight > image.naturalWidth;
+			loaded = true;
 		}}
 	/>
 </div>

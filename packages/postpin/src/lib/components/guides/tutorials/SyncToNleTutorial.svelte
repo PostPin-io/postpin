@@ -86,7 +86,10 @@
 	const info = $derived(await tutorialQuery);
 
 	// Before the first sync and without a signed-in plugin nothing says which program it is
-	const FALLBACK: PluginProgram = {
+	const FALLBACK: Pick<
+		PluginProgram,
+		"hostName" | "name" | "clientId" | "plugin" | "marker" | "renderToDisk"
+	> = {
 		hostName: "",
 		name: "your editing program",
 		clientId: "",
@@ -246,6 +249,15 @@
 			<p class="text-base-content/70">
 				{#if program.hostName === "Pro Tools"}
 					Open PostPin Desktop next to Pro Tools, with the session you're working on.
+				{:else if program.hostName === "SoundCraft"}
+					Open PostPin Desktop and pick SoundCraft under Program, with the session you're working
+					on.
+				{:else if program.hostName === "Baselight"}
+					Open PostPin Desktop and pick Baselight under Program, with the scene you're working on
+					open in Baselight.
+				{:else if program.plugin === "PostPin Desktop"}
+					Open PostPin Desktop and pick {program.name} under Program, with the project you're working
+					on.
 				{:else}
 					Open the PostPin plugin in {program.name}, with the timeline you're working on.
 				{/if}

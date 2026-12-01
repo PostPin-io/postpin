@@ -12,8 +12,17 @@ import { getPresignedUrl } from "@postpin-io/shared/storage";
 import { displayAspect } from "@postpin-io/shared/media/hls";
 import { seekSpriteUrls, shotThumbnailUrls } from "#lib/server/media-assets.ts";
 import type { MovieBarcode } from "@postpin-io/shared/types/MovieBarcode";
+import { withPlayableLength } from "@postpin-io/shared/logic/ranges";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import { can } from "#lib/roles.ts";
+
+/**
+ * A snapshot without frames (from before the worker filled them in) gets the video's length, so
+ * the player always has a timeline to lay out
+ */
+function playable(snapshot: unknown, videoSeconds: number | null | undefined) {
+	return snapshot ? withPlayableLength(snapshot as TimelineSnapshot, videoSeconds) : snapshot;
+}
 
 /** Set by the share page: the call is a share-link guest's (see readExport / readMedia) */
 const shareToken = v.optional(v.string());
@@ -100,9 +109,10 @@ export const getExport = query(
 			/** May import markers from timeline data, see importCutList */
 			canImportMarkers:
 				reader.kind === "member" && can(reader.member.role, "marker", "create", { hasGrant: true }),
-			timelineSnapshot: (hideClips
-				? timingOnly(exp.timelineSnapshot)
-				: exp.timelineSnapshot) as typeof exp.timelineSnapshot,
+			timelineSnapshot: playable(
+				hideClips ? timingOnly(exp.timelineSnapshot) : exp.timelineSnapshot,
+				exp.media?.original?.duration,
+			) as typeof exp.timelineSnapshot,
 		};
 	},
 );

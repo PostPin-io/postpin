@@ -427,6 +427,7 @@
 												aria-label="Open {singleExport.name}"
 											>
 												<ExportThumbnail
+													blurhash={singleExport.media.thumbnail?.blurhash}
 													src={await getUrl({ mediaId: singleExport.media.id, type: "thumbnail" })}
 													alt="Thumbnail of {singleExport.name}"
 													aspect={singleExport.media.aspect}
@@ -489,6 +490,7 @@
 							{#if singleExport.media?.status === "COMPLETED"}
 								<a href={exportHref} class="block size-full" aria-label="Open {singleExport.name}">
 									<ExportThumbnail
+										blurhash={singleExport.media.thumbnail?.blurhash}
 										src={await getUrl({ mediaId: singleExport.media.id, type: "thumbnail" })}
 										alt="Thumbnail of {singleExport.name}"
 										aspect={singleExport.media.aspect}

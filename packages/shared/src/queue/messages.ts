@@ -71,3 +71,5 @@ export interface CutListMessage {
 }
 
 export type CleanupMessage = Record<string, never>;
+
+export type DataMigrationsMessage = Record<string, never>;

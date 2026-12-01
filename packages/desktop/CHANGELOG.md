@@ -1,5 +1,15 @@
 # @postpin-io/desktop
 
+## 0.9.1
+
+No changes in this release.
+
+## 0.9.0
+
+### Minor Changes
+
+- PostPin Desktop connects to EffectCraft: pull and push composition markers, render and upload the active composition, and render to disk with EffectCraft's output module templates. The review timeline shows each rendered layer as a track. PostPin starts EffectCraft with remote control, so quit EffectCraft first if it's already open
+
 ## 0.8.0
 
 ### Minor Changes

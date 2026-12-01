@@ -5,6 +5,7 @@
 	import { untrack } from "svelte";
 	import type { GuideStatus } from "@postpin-io/shared/db/enums";
 	import type { DesktopOs } from "#lib/downloads.ts";
+	import { PLUGIN_PROGRAMS } from "#lib/plugin-programs.ts";
 	import { guideState } from "../guide-state.svelte.ts";
 	import type { GuideProgressEntry } from "../guides.remote.ts";
 	import InstallTutorial from "./InstallTutorial.svelte";
@@ -15,12 +16,12 @@
 	}
 	let { progress, save }: Props = $props();
 
-	const PROGRAMS = [
-		{ value: "pro-tools", label: "Pro Tools" },
-		{ value: "filmcraft", label: "FilmCraft" },
-	] as const;
-	type Program = (typeof PROGRAMS)[number]["value"];
-	const isProgram = (value: string | undefined): value is Program =>
+	// Every program of PostPin Desktop. A new one also needs its texts below, otherwise it gets
+	// Pro Tools'
+	const PROGRAMS = PLUGIN_PROGRAMS.flatMap(({ name, install }) =>
+		install.guide === "install-desktop" ? [{ value: install.program, label: name }] : [],
+	);
+	const isProgram = (value: string | undefined): value is string =>
 		PROGRAMS.some((p) => p.value === value);
 
 	// The answer to the plugin question first, then where the tutorial left off
@@ -28,18 +29,68 @@
 		[guideState.requestedWith?.program, progress?.context?.program].find(isProgram),
 	);
 	let program = $state<string>(initial ?? "pro-tools");
+
+	// The ArtCraft apps work the same way: PostPin Desktop starts them with remote control
+	const CRAFT_APPS: Record<string, { name: string; uploads: string; back: string; open: string }> =
+		{
+			filmcraft: {
+				name: "FilmCraft",
+				uploads: "exports of your sequence",
+				back: "onto it",
+				open: "your project and a sequence",
+			},
+			effectcraft: {
+				name: "EffectCraft",
+				uploads: "renders of your composition",
+				back: "onto it",
+				open: "your project and a composition",
+			},
+			soundcraft: {
+				name: "SoundCraft",
+				uploads: "your session's picture with the mix",
+				back: "as markers in the session",
+				open: "your session",
+			},
+		};
+	const craft = $derived(CRAFT_APPS[program]);
+	// PostPin Desktop sets REAPER up itself, once, while REAPER is closed
+	const reaper = $derived(program === "reaper");
+	// Baselight loads PostPin's script when it starts, so it starts after PostPin Desktop set it up
+	const baselight = $derived(program === "baselight");
 </script>
 
-{#snippet download()}
+{#snippet download(os: DesktopOs)}
 	<h2 class="text-2xl font-bold">Get PostPin Desktop</h2>
-	{#if program === "filmcraft"}
+	{#if craft}
 		<p class="text-base-content/70">
-			PostPin Desktop connects PostPin to FilmCraft: it uploads exports of your sequence and brings
-			your reviewers' markers back onto it.
+			PostPin Desktop connects PostPin to {craft.name}: it uploads {craft.uploads} and brings your reviewers'
+			markers back {craft.back}.
 		</p>
 		<div class="alert text-sm alert-info" role="note">
-			It needs <strong>FilmCraft</strong> installed in its usual place on this computer.
+			It needs <strong>{craft.name}</strong> installed in its usual place on this computer.
 		</div>
+	{:else if reaper}
+		<p class="text-base-content/70">
+			PostPin Desktop connects PostPin to REAPER: it uploads renders of your project and brings your
+			reviewers' markers back as markers and regions.
+		</p>
+		<div class="alert text-sm alert-info" role="note">
+			It needs <strong>REAPER</strong> on this computer, started at least once.
+		</div>
+	{:else if baselight}
+		<p class="text-base-content/70">
+			PostPin Desktop connects PostPin to Baselight: it uploads renders of your scene and brings
+			your reviewers' markers back as marks on its timeline.
+		</p>
+		<div class="alert text-sm alert-info" role="note">
+			It needs <strong>Baselight</strong> on this Mac, the one PostPin Desktop runs on.
+		</div>
+		{#if os === "windows"}
+			<div class="alert text-sm alert-warning" role="note">
+				Baselight runs on macOS and Linux, and PostPin Desktop on macOS and Windows: install it on
+				the Mac that runs Baselight.
+			</div>
+		{/if}
 	{:else}
 		<p class="text-base-content/70">
 			PostPin Desktop connects PostPin to Pro Tools: it uploads bounces of your session and brings
@@ -88,14 +139,34 @@
 {/snippet}
 
 {#snippet open()}
-	{#if program === "filmcraft"}
-		<h2 class="text-2xl font-bold">Quit FilmCraft</h2>
+	{#if craft}
+		<h2 class="text-2xl font-bold">Quit {craft.name}</h2>
 		<p class="text-base-content/70">
-			FilmCraft only lets PostPin in when PostPin Desktop starts it. You pick FilmCraft in PostPin
-			Desktop once you're signed in, and it opens FilmCraft for you.
+			{craft.name} only lets PostPin in when PostPin Desktop starts it. You pick {craft.name} in PostPin
+			Desktop once you're signed in, and it opens {craft.name} for you.
 		</p>
 		<ol class="list-decimal space-y-2 pl-6">
-			<li>Quit <strong>FilmCraft</strong> if it's open.</li>
+			<li>Quit <strong>{craft.name}</strong> if it's open.</li>
+			<li>Keep <strong>PostPin Desktop</strong> open.</li>
+		</ol>
+	{:else if reaper}
+		<h2 class="text-2xl font-bold">Quit REAPER</h2>
+		<p class="text-base-content/70">
+			PostPin Desktop sets REAPER up by itself the first time: it adds a script and a web interface
+			of its own. REAPER has to be closed for that.
+		</p>
+		<ol class="list-decimal space-y-2 pl-6">
+			<li>Quit <strong>REAPER</strong> if it's open.</li>
+			<li>Keep <strong>PostPin Desktop</strong> open.</li>
+		</ol>
+	{:else if baselight}
+		<h2 class="text-2xl font-bold">Quit Baselight</h2>
+		<p class="text-base-content/70">
+			PostPin Desktop sets Baselight up by itself the first time: it adds a script to Baselight's
+			scripts folder, which Baselight loads when it starts.
+		</p>
+		<ol class="list-decimal space-y-2 pl-6">
+			<li>Quit <strong>Baselight</strong> if it's open.</li>
 			<li>Keep <strong>PostPin Desktop</strong> open.</li>
 		</ol>
 	{:else}
@@ -124,21 +195,67 @@
 
 {#snippet done()}
 	<h2 class="text-2xl font-bold">PostPin Desktop is connected</h2>
-	{#if program === "filmcraft"}
+	{#if craft}
 		<p class="text-base-content/70">
-			In PostPin Desktop, choose <strong>FilmCraft</strong> under <strong>Program</strong>. It opens
-			FilmCraft: open your project and a sequence, then upload and pull markers from there.
+			In PostPin Desktop, choose <strong>{craft.name}</strong> under <strong>Program</strong>. It
+			opens {craft.name}: open {craft.open}, then upload and pull markers from there.
 		</p>
 		<details class="collapse-arrow collapse bg-base-200 text-left">
 			<summary class="collapse-title text-sm font-semibold"
-				>PostPin Desktop can't reach FilmCraft?</summary
+				>PostPin Desktop can't reach {craft.name}?</summary
 			>
 			<div class="collapse-content space-y-2 text-sm text-base-content/70">
 				<p>
-					“FilmCraft is running without remote control”: quit FilmCraft, then PostPin Desktop starts
-					it again.
+					“{craft.name} is running without remote control”: quit {craft.name}, then PostPin Desktop
+					starts it again.
 				</p>
-				<p>“FilmCraft isn't installed”: install FilmCraft in its usual place, then try again.</p>
+				<p>
+					“{craft.name} isn't installed”: install {craft.name} in its usual place, then try again.
+				</p>
+			</div>
+		</details>
+	{:else if reaper}
+		<p class="text-base-content/70">
+			In PostPin Desktop, choose <strong>REAPER</strong> under <strong>Program</strong>, which sets
+			REAPER up. Then start REAPER and open your project: upload and pull markers from PostPin
+			Desktop.
+		</p>
+		<details class="collapse-arrow collapse bg-base-200 text-left">
+			<summary class="collapse-title text-sm font-semibold"
+				>PostPin Desktop can't reach REAPER?</summary
+			>
+			<div class="collapse-content space-y-2 text-sm text-base-content/70">
+				<p>
+					“PostPin needs to set up REAPER once”: quit REAPER, then start it again once PostPin
+					Desktop has set it up.
+				</p>
+				<p>
+					“REAPER isn't set up on this computer yet”: start REAPER once, quit it, then try again.
+				</p>
+				<p>
+					“REAPER doesn't answer”: close any open window in REAPER, like the render window or the
+					evaluation reminder, then try again.
+				</p>
+			</div>
+		</details>
+	{:else if baselight}
+		<p class="text-base-content/70">
+			In PostPin Desktop, choose <strong>Baselight</strong> under <strong>Program</strong>, which
+			sets Baselight up. Then start Baselight and open a scene: upload and pull markers from PostPin
+			Desktop.
+		</p>
+		<details class="collapse-arrow collapse bg-base-200 text-left">
+			<summary class="collapse-title text-sm font-semibold"
+				>PostPin Desktop can't reach Baselight?</summary
+			>
+			<div class="collapse-content space-y-2 text-sm text-base-content/70">
+				<p>
+					“PostPin has set Baselight up” or “Baselight hasn't loaded PostPin's script”: quit
+					Baselight and start it again.
+				</p>
+				<p>
+					“Open a scene in Baselight first”: open the scene you want to work on, then try again.
+				</p>
 			</div>
 		</details>
 	{:else}
@@ -158,7 +275,13 @@
 	securityOn={["windows"]}
 	programs={PROGRAMS}
 	bind:program
-	openLabel={program === "filmcraft" ? "Quit FilmCraft" : "Open Pro Tools"}
+	openLabel={craft
+		? `Quit ${craft.name}`
+		: reaper
+			? "Quit REAPER"
+			: baselight
+				? "Quit Baselight"
+				: "Open Pro Tools"}
 	connectedFeedback="PostPin Desktop connected"
 	{download}
 	{security}

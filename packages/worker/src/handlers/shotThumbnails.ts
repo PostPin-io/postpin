@@ -14,6 +14,7 @@ import { secondsAtFrame } from "@postpin-io/shared/logic/timecode";
 import type { ShotThumbnails } from "@postpin-io/shared/types/ShotThumbnails";
 import type { Readable } from "node:stream";
 import { orientBox } from "@postpin-io/shared/media/hls";
+import { BLURHASH_WIDTH, blurhashOf, blurhashOutput, readAll } from "../lib/blurhash.ts";
 
 const WIDTH = 320;
 const HEIGHT = 180;
@@ -85,9 +86,18 @@ export async function shotThumbnails(job: TypedJob<typeof Queues.light, "shotThu
 	};
 	const small = orientBox({ width: WIDTH, height: HEIGHT }, picture);
 	const large = orientBox({ width: LARGE_WIDTH, height: LARGE_HEIGHT }, picture);
+	// The raw copy for the blurhash, in the box of the others
+	const tiny = {
+		width: BLURHASH_WIDTH,
+		height: Math.round((BLURHASH_WIDTH * small.height) / small.width),
+	};
+
+	/** By shot index, filled in as the shots finish */
+	const blurhashes: (string | null)[] = Array.from({ length: shots.length }, () => null);
 
 	async function render(shot: Shot) {
-		// One seek and decode for both sizes: the frame is split, the large one goes to fd 3
+		// One seek and decode for all sizes: the frame is split, the large one goes to fd 3, a
+		// tiny raw copy in the same 16:9 box for the blurhash to fd 4
 		const thumbnailStream = ffmpeg(
 			[
 				"-nostdin",
@@ -97,17 +107,21 @@ export async function shotThumbnails(job: TypedJob<typeof Queues.light, "shotThu
 				"-i",
 				presignedSourceUrl,
 				"-filter_complex",
-				`[0:v]split=2[a][b];[a]${letterbox(small.width, small.height)}[small];` +
-					`[b]${letterbox(large.width, large.height)}[large]`,
+				`[0:v]split=3[a][b][c];[a]${letterbox(small.width, small.height)}[small];` +
+					`[b]${letterbox(large.width, large.height)}[large];` +
+					`[c]${letterbox(tiny.width, tiny.height)},format=rgba[tiny]`,
 				"-map",
 				"[small]",
 				...jpegOutput("pipe:1"),
 				"-map",
 				"[large]",
 				...jpegOutput("pipe:3"),
+				"-map",
+				"[tiny]",
+				...blurhashOutput("pipe:4"),
 			],
 			undefined,
-			1,
+			2,
 		);
 		const upload = (Body: Readable, large: boolean) =>
 			new Upload({
@@ -125,12 +139,14 @@ export async function shotThumbnails(job: TypedJob<typeof Queues.light, "shotThu
 					ContentType: "image/jpeg",
 				},
 			}).done();
-		// both at once: ffmpeg blocks as soon as either pipe is full
-		await Promise.all([
+		// all at once: ffmpeg blocks as soon as any pipe is full
+		const [, , rgba] = await Promise.all([
 			upload(thumbnailStream.stdout, false),
 			upload(thumbnailStream.outputs[0]!, true),
+			readAll(thumbnailStream.outputs[1]!),
 			thumbnailStream.done,
 		]);
+		blurhashes[shot.index] = blurhashOf(rgba);
 	}
 
 	/**
@@ -146,6 +162,8 @@ export async function shotThumbnails(job: TypedJob<typeof Queues.light, "shotThu
 					width: small.width,
 					height: small.height,
 					large,
+					// a copy: the renders still running keep filling in the array
+					blurhashes: [...blurhashes],
 					...(generation && { generation }),
 					...(ready !== undefined && { ready }),
 				} satisfies ShotThumbnails,

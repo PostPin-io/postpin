@@ -39,6 +39,7 @@
 	import InstallPrompt from "./tutorials/InstallPrompt.svelte";
 	import InstallDesktopTutorial from "./tutorials/InstallDesktopTutorial.svelte";
 	import InstallPremiereTutorial from "./tutorials/InstallPremiereTutorial.svelte";
+	import InstallAfterEffectsTutorial from "./tutorials/InstallAfterEffectsTutorial.svelte";
 	import InstallResolveTutorial from "./tutorials/InstallResolveTutorial.svelte";
 	import SyncToNleTutorial from "./tutorials/SyncToNleTutorial.svelte";
 	import { firstReviewTour } from "./tutorials/first-review.ts";
@@ -106,6 +107,7 @@
 	const INSTALL_TUTORIALS = {
 		"install-resolve": InstallResolveTutorial,
 		"install-premiere": InstallPremiereTutorial,
+		"install-aftereffects": InstallAfterEffectsTutorial,
 		"install-desktop": InstallDesktopTutorial,
 	} as const;
 	type InstallId = keyof typeof INSTALL_TUTORIALS;

@@ -22,7 +22,12 @@ export const getProjects = query(async () => {
 				include: {
 					exports: {
 						include: {
-							media: { include: { original: { select: PICTURE_SIZE } } },
+							media: {
+								include: {
+									original: { select: PICTURE_SIZE },
+									thumbnail: { select: { blurhash: true } },
+								},
+							},
 						},
 						orderBy: {
 							createdAt: "desc",

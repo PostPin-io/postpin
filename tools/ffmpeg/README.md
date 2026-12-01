@@ -89,6 +89,8 @@ checked against `versions.json`.
 - the rotation of `rotated.mp4`, through `displaySize()`
 - scene detection with `sceneDetectArgs()` from `packages/shared/src/media/scene-detect.ts` finds
   the cut in `cuts.mp4`
+- a picture from clips with `compositeArgs()` from `packages/shared/src/media/composite.ts`
+  (SoundCraft's preview): two parts of `cuts.mp4` on black, with the audio, at the right times
 - on macOS: VideoToolbox encode and decode (a warning only, CI runners may not have it)
 
 The tests use the same shared code as the worker and the plugins, so a change to `hlsArgs()` or
@@ -116,7 +118,8 @@ New ffmpeg command lines in the plugins (thumbnails, scene detection, ...) belon
 CI (`.github/workflows/ffmpeg.yml`) builds and tests every pull request that touches this folder or
 `packages/shared/src/media/`. A tag also signs, notarizes and publishes:
 
-1. Update `versions.json`: `build`, and `release.tag` / the asset file names to match.
+1. Update `versions.json`: `build`, and `release.tag` / the asset file names to match, with
+   empty `sha256`s (the tag build skips fetching the pinned release).
 2. Tag and push, e.g. `git tag ffmpeg-v9.0.2-2 && git push origin ffmpeg-v9.0.2-2`.
 3. The release gets the binaries, `SHA256SUMS`, `versions.json` and the exact source archives (the
    GPL asks for the sources next to the binaries).

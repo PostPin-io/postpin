@@ -11,6 +11,7 @@ import { sceneDetect } from "../handlers/sceneDetect.ts";
 import { verifyProxies } from "../handlers/verifyProxies.ts";
 import { cutList } from "../handlers/cutList.ts";
 import { cleanup } from "../handlers/cleanup.ts";
+import { dataMigrations } from "../handlers/dataMigrations.ts";
 import { reorient } from "../handlers/reorient.ts";
 
 export const heavyHandlers: JobHandlers<typeof Queues.heavy> = {
@@ -30,4 +31,7 @@ export const lightHandlers: JobHandlers<typeof Queues.light> = {
 	reorient,
 };
 
-export const maintenanceHandlers: JobHandlers<typeof Queues.maintenance> = { cleanup };
+export const maintenanceHandlers: JobHandlers<typeof Queues.maintenance> = {
+	cleanup,
+	dataMigrations: (job) => dataMigrations(job),
+};
