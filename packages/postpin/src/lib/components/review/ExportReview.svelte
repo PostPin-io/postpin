@@ -696,7 +696,16 @@
 	// batch, so after a quick switch it could still belong to the previous export
 	const snapshot = $derived(exp?.timelineSnapshot as TimelineSnapshot | undefined);
 	// Absolute timeline frame, like marker frames
-	const currentFrame = $derived(snapshot ? frameAtSeconds(videoPosition, snapshot) : 0);
+	// Played to the end, the video's time is its duration: one frame past the last, where no marker
+	// may go
+	const currentFrame = $derived(
+		snapshot
+			? Math.min(
+					frameAtSeconds(videoPosition, snapshot),
+					snapshot.startFrameIndex + Math.max(snapshot.durationFrameCount, 1) - 1,
+				)
+			: 0,
+	);
 	const seekToFrame = (frame: number) => {
 		if (snapshot && !following) videoPosition = secondsAtFrame(frame, snapshot);
 	};
