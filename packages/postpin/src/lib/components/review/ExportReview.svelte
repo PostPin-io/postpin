@@ -1010,6 +1010,7 @@
 				{#if subtitleTrack}<SubtitleOverlay
 						cues={subtitleTrack.cues}
 						time={videoPosition}
+						{videoSize}
 						raised={vertical}
 					/>{/if}
 				<PointerOverlay markers={pointerMarkers} scope={{ exportId, shareToken }} {videoSize} />
