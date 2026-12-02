@@ -14,6 +14,11 @@
 	let lastScope: SyncScope = ALL_MARKERS;
 	// Whether the filter was unfolded last
 	let lastFilterOpen = false;
+
+	/** The filter the user applied last, for a sync that shows no preview (only links to refresh) */
+	export function rememberedScope(): SyncScope {
+		return lastScope;
+	}
 </script>
 
 <script lang="ts">
