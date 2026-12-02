@@ -1,22 +1,38 @@
 <script module lang="ts">
-	import type { SyncMode } from "../sync";
+	import { ALL_MARKERS, type SyncMode, type SyncScope } from "../sync";
 
 	export interface PreviewAnswer {
 		apply: boolean;
-		/** keys of the rows to apply (DiffRow.key) */
+		/** keys of the rows to apply (DiffRow.key), only rows in the filter */
 		selected: Set<string>;
+		/** the filter the user set, for applyPush / applyPull */
+		scope: SyncScope;
 	}
 
-	// The mode the user picked last, for the next preview while the plugin runs
+	// The mode and filter the user picked last, for the next preview while the plugin runs
 	let lastMode: SyncMode = "add";
+	let lastScope: SyncScope = ALL_MARKERS;
+	// Whether the filter was unfolded last
+	let lastFilterOpen = false;
 </script>
 
 <script lang="ts">
+	import ChevronDown from "@lucide/svelte/icons/chevron-down";
+	import Circle from "@lucide/svelte/icons/circle";
+	import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
+	import Funnel from "@lucide/svelte/icons/funnel";
 	import Minus from "@lucide/svelte/icons/minus";
 	import Pencil from "@lucide/svelte/icons/pencil";
 	import Plus from "@lucide/svelte/icons/plus";
 	import { formatTimecode } from "@postpin-io/shared/logic/timecode";
-	import { selectionFor, type DiffRow, type SyncPreview } from "../sync";
+	import {
+		inScope,
+		isFiltered,
+		previewCategories,
+		selectionFor,
+		type DiffRow,
+		type SyncPreview,
+	} from "../sync";
 	import HostLogo from "./HostLogo.svelte";
 	import { hostInfo } from "./hosts";
 	import PostPinLogo from "./PostPinLogo.svelte";
@@ -25,15 +41,22 @@
 	// writes the new and changed markers, "Match" makes the target exactly like the source, which
 	// also deletes and brings back deleted markers. Left: what comes in (+, ✎), right: what goes
 	// away (−), one line per marker sorted by timecode. Clicking a line includes or leaves out that
-	// marker. show() resolves with the answer; closing the dialog cancels.
+	// marker. A filter (categories, open or closed) hides the markers outside it, they aren't
+	// applied; a marker is in it when it is on one of the two sides (see inScope). The selection
+	// covers all lines, so the clicks survive changing the filter, but only the visible ones apply.
+	// show() resolves with the answer; closing the dialog cancels.
 	let dialog: HTMLDialogElement | null = null;
 	let preview = $state<SyncPreview | null>(null);
 	let mode = $state<SyncMode>("add");
+	let scope = $state<SyncScope>(ALL_MARKERS);
+	let filterOpen = $state(false);
 	let selected = $state<Set<string>>(new Set());
 	let resolve: ((answer: PreviewAnswer) => void) | null = null;
 
 	export function show(p: SyncPreview): Promise<PreviewAnswer> {
 		preview = p;
+		scope = lastScope;
+		filterOpen = lastFilterOpen;
 		setMode(p.removals.length + p.restores.length ? lastMode : "add");
 		dialog?.showModal();
 		return new Promise((r) => (resolve = r));
@@ -50,9 +73,21 @@
 		selected = next;
 	}
 
+	// Clicking a category while all are shown shows only it; clicking the last shown one shows all
+	function toggleCategory(name: string) {
+		const key = name.toLowerCase();
+		const next = new Set(scope.categories ?? []);
+		if (scope.categories === null) next.add(key);
+		else if (!next.delete(key)) next.add(key);
+		scope = { ...scope, categories: next.size ? next : null };
+	}
+
 	function answer(apply: boolean) {
 		if (apply && preview && preview.removals.length + preview.restores.length) lastMode = mode;
-		resolve?.({ apply, selected: apply ? selected : new Set() });
+		if (apply) lastScope = scope;
+		lastFilterOpen = filterOpen;
+		const keys = new Set(lines.filter((r) => selected.has(r.key)).map((r) => r.key));
+		resolve?.({ apply, selected: apply ? keys : new Set(), scope });
 		resolve = null;
 		dialog?.close();
 	}
@@ -62,13 +97,51 @@
 	const sourceLabel = $derived(preview?.target === "nle" ? "PostPin" : hostLabel);
 	// The modes only differ when something was deleted on one side
 	const hasModes = $derived(!!preview && preview.removals.length + preview.restores.length > 0);
+	const filtered = $derived(isFiltered(scope));
 	const lines = $derived(
 		preview
-			? [...preview.rows, ...preview.restores, ...preview.removals].toSorted(
-					(a, b) => a.frame - b.frame,
-				)
+			? [...preview.rows, ...preview.restores, ...preview.removals]
+					.filter((r) => inScope(r.sides, scope))
+					.toSorted((a, b) => a.frame - b.frame)
 			: [],
 	);
+	// The preview's categories, plus the ones a remembered filter names that this one lacks (with 0
+	// lines), so the filter can always be seen and undone
+	const categories = $derived.by(() => {
+		if (!preview) return [];
+		const found = previewCategories(preview);
+		const known = new Set(found.map((c) => c.name.toLowerCase()));
+		const missing = [...(scope.categories ?? [])].filter((key) => !known.has(key));
+		return [...found, ...missing.map((name) => ({ name, rows: 0 }))];
+	});
+	// Only worth showing when there's something to tell apart, or a filter is set
+	const showCategories = $derived(categories.length > 1 || scope.categories !== null);
+	// How many lines each status shows (in the category filter), a line counts for both when its
+	// sides differ
+	const statusRows = $derived.by(() => {
+		const rows = preview ? [...preview.rows, ...preview.removals, ...preview.restores] : [];
+		const inCategories = rows.filter((r) => inScope(r.sides, { ...scope, status: null }));
+		const count = (status: "open" | "resolved") =>
+			inCategories.filter((r) => inScope(r.sides, { ...scope, status })).length;
+		return { all: inCategories.length, open: count("open"), resolved: count("resolved") };
+	});
+	const showStatus = $derived(
+		scope.status !== null || (statusRows.open > 0 && statusRows.resolved > 0),
+	);
+	const hasFilter = $derived(showCategories || showStatus);
+	// What the folded filter says it's set to
+	const filterSummary = $derived.by(() => {
+		const parts: string[] = [];
+		if (scope.categories) {
+			const names = categories
+				.filter((c) => scope.categories?.has(c.name.toLowerCase()))
+				.map((c) => c.name || "No category");
+			parts.push(names.length > 2 ? `${names.length} categories` : names.join(", "));
+		}
+		if (scope.status) parts.push(scope.status === "open" ? "Open" : "Done");
+		return parts.join(" · ");
+	});
+	const removalCount = $derived(lines.filter((r) => r.kind === "remove").length);
 	const incoming = $derived(lines.filter((r) => r.kind !== "remove"));
 	const writing = $derived(incoming.filter((r) => selected.has(r.key)).length);
 	const deleting = $derived(lines.filter((r) => r.kind === "remove" && selected.has(r.key)).length);
@@ -79,6 +152,9 @@
 				? `Delete ${deleting}`
 				: `Apply ${writing}`,
 	);
+
+	const categoryOn = (name: string) =>
+		scope.categories === null || scope.categories.has(name.toLowerCase());
 
 	function timecode(frame: number) {
 		if (!preview?.frameRate) return String(frame);
@@ -119,6 +195,9 @@
 		<span class={["truncate", row.kind === "remove" && on && "line-through"]}>
 			{row.name || "Untitled"}
 		</span>
+		{#if row.sides[0]?.resolved}
+			<CircleCheckBig class="size-3 shrink-0 text-success" aria-label="done" />
+		{/if}
 		{#if row.kind === "restore"}
 			<span class="badge badge-ghost badge-xs shrink-0">was deleted</span>
 		{/if}
@@ -126,7 +205,8 @@
 {/snippet}
 
 <dialog class="modal" bind:this={dialog} onclose={() => answer(false)}>
-	<div class="modal-box flex max-h-[80vh] max-w-md flex-col gap-2 p-4 text-xs">
+	<!-- A fixed height, so the dialog keeps its size while the filter and the lines change -->
+	<div class="modal-box flex h-[min(34rem,85vh)] w-full max-w-md flex-col gap-2 p-4 text-xs">
 		{#if preview}
 			<div class="flex items-center gap-2">
 				{#if preview.target === "nle"}
@@ -161,25 +241,142 @@
 				<p class="text-base-content/60">
 					{mode === "add"
 						? "New and changed markers, nothing is deleted."
-						: `${targetLabel} becomes exactly like ${sourceLabel}: also deletes, and brings back what was deleted.`}
+						: filtered
+							? `Within the filter, ${targetLabel} becomes exactly like ${sourceLabel}: also deletes, and brings back what was deleted.`
+							: `${targetLabel} becomes exactly like ${sourceLabel}: also deletes, and brings back what was deleted.`}
 				</p>
+			{/if}
+
+			{#if hasFilter}
+				<div class="flex flex-col gap-1.5 border-t border-base-content/10 pt-2">
+					<div class="flex items-center gap-1">
+						<button
+							type="button"
+							class={["btn btn-ghost btn-xs gap-1 px-1", filtered && "text-primary"]}
+							aria-expanded={filterOpen}
+							onclick={() => (filterOpen = !filterOpen)}
+						>
+							<Funnel class="size-3" fill={filtered ? "currentColor" : "none"} />
+							Filter
+							<ChevronDown class={["size-3 transition-transform", filterOpen && "rotate-180"]} />
+						</button>
+						{#if filtered}
+							<span class="min-w-0 truncate text-base-content/70">{filterSummary}</span>
+							<button
+								type="button"
+								class="btn btn-link btn-xs shrink-0"
+								onclick={() => (scope = ALL_MARKERS)}
+							>
+								Reset
+							</button>
+						{/if}
+					</div>
+
+					{#if filterOpen}
+						{#if showCategories}
+							<div class="flex flex-wrap items-center gap-1" role="group" aria-label="Categories">
+								<button
+									type="button"
+									class={["btn btn-xs", scope.categories === null ? "btn-active" : "btn-ghost"]}
+									aria-pressed={scope.categories === null}
+									onclick={() => (scope = { ...scope, categories: null })}
+								>
+									All categories
+								</button>
+								{#each categories as category (category.name.toLowerCase())}
+									{@const color = preview.categoryColors[category.name.toLowerCase()]}
+									{@const on = scope.categories?.has(category.name.toLowerCase()) ?? false}
+									<button
+										type="button"
+										class={["btn btn-xs gap-1 font-normal", on ? "btn-active" : "btn-ghost"]}
+										aria-pressed={on}
+										title={color ? undefined : "New category, created by the sync"}
+										onclick={() => toggleCategory(category.name)}
+									>
+										<span
+											class={[
+												"size-2 shrink-0 rounded-full",
+												!color && "border border-base-content/50",
+												!categoryOn(category.name) && "opacity-40",
+											]}
+											style:background-color={color}
+										></span>
+										{category.name || "No category"}
+										<span class="text-base-content/50">{category.rows}</span>
+									</button>
+								{/each}
+							</div>
+						{/if}
+						{#if showStatus}
+							<!-- The same circles as in front of a marker's title in PostPin -->
+							<div class="flex flex-wrap items-center gap-1" role="group" aria-label="Status">
+								<button
+									type="button"
+									class={["btn btn-xs", scope.status === null ? "btn-active" : "btn-ghost"]}
+									aria-pressed={scope.status === null}
+									onclick={() => (scope = { ...scope, status: null })}
+								>
+									Open & done
+									<span class="font-normal text-base-content/50">{statusRows.all}</span>
+								</button>
+								<button
+									type="button"
+									class={["btn btn-xs gap-1", scope.status === "open" ? "btn-active" : "btn-ghost"]}
+									aria-pressed={scope.status === "open"}
+									title="Markers still open"
+									onclick={() => (scope = { ...scope, status: "open" })}
+								>
+									<Circle class="size-3 text-base-content/60" />
+									Open
+									<span class="font-normal text-base-content/50">{statusRows.open}</span>
+								</button>
+								<button
+									type="button"
+									class={[
+										"btn btn-xs gap-1",
+										scope.status === "resolved" ? "btn-active" : "btn-ghost",
+									]}
+									aria-pressed={scope.status === "resolved"}
+									title="Markers closed as done (#Done in the program)"
+									onclick={() => (scope = { ...scope, status: "resolved" })}
+								>
+									<CircleCheckBig class="size-3 text-success" />
+									Done
+									<span class="font-normal text-base-content/50">{statusRows.resolved}</span>
+								</button>
+							</div>
+						{/if}
+					{/if}
+				</div>
 			{/if}
 
 			<div class="grid grid-cols-2 gap-x-2 border-b border-base-content/10 pb-1 font-semibold">
 				<span class="text-base-content/70">Added / changed ({incoming.length})</span>
-				<span class="text-base-content/70">Deleted ({preview.removals.length})</span>
+				<span class="text-base-content/70">Deleted ({removalCount})</span>
 			</div>
 
-			<div class="grid min-h-0 grid-cols-2 gap-x-2 gap-y-0.5 overflow-y-auto">
-				{#each lines as row (row.key)}
-					{#if row.kind === "remove"}
-						<div></div>
-						{@render cell(row)}
-					{:else}
-						{@render cell(row)}
-						<div></div>
-					{/if}
-				{/each}
+			<!-- Takes the room that's left and scrolls -->
+			<div class="min-h-0 flex-1 overflow-y-auto">
+				{#if lines.length === 0}
+					<p class="py-4 text-center text-base-content/60">
+						No changes in this filter.
+						<button type="button" class="btn btn-link btn-xs" onclick={() => (scope = ALL_MARKERS)}>
+							Show all
+						</button>
+					</p>
+				{:else}
+					<div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
+						{#each lines as row (row.key)}
+							{#if row.kind === "remove"}
+								<div></div>
+								{@render cell(row)}
+							{:else}
+								{@render cell(row)}
+								<div></div>
+							{/if}
+						{/each}
+					</div>
+				{/if}
 			</div>
 
 			{#each preview.notes as note, i (i)}

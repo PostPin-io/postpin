@@ -579,7 +579,9 @@
 	async function choose(preview: SyncPreview): Promise<SyncChoices | null> {
 		if (!previewHasChanges(preview)) return { selected: new Set() };
 		const answer = await syncPreview!.show(preview);
-		return answer.apply ? { selected: answer.selected, previewed: true } : null;
+		return answer.apply
+			? { selected: answer.selected, previewed: true, scope: answer.scope }
+			: null;
 	}
 
 	// Backups and the history live in a PostPin timeline: the marker one, else the upload one

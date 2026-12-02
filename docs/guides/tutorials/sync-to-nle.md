@@ -251,6 +251,13 @@ version mismatch screen), so there is no case of syncs without sets.
   on the target, tagged "was deleted"). Clicking a line leaves that marker out or takes it in.
   "Add & update" is the default the first time; after that the preview opens in the mode picked
   last, as long as the plugin runs. So the texts never say which tab is selected.
+  Above the lines, when there is something to tell apart, a "Filter" that folds open (folded by
+  default, it shows what's set while folded): the categories of the markers in the preview (both
+  sides, "All categories" by default) and "Open & done" / "Open" (empty circle) / "Done" (green
+  check circle, the same marks as in front of a marker's title in PostPin; done lines carry the
+  check too). Only the lines in the filter show and are applied, "Match" then works within the
+  filter. The dialog keeps one height, the lines scroll. Filter and folding are remembered like
+  the mode, so the texts don't rely on them either and don't teach them.
 - **Clear all markers** (in the ⋯ menu of the program box) isn't part of the tutorial: it deletes
   the user's markers in the program (backed up first, the History can undo it).
 - **The History** (`MarkerHistoryModal`): one row per action (sync to either side, clear all,
