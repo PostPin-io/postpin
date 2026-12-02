@@ -8,10 +8,10 @@ trigger: manual
 starts: guide button in the timeline toolbar
 prerequisites: [first-review]
 code:
-  - packages/postpin/src/lib/components/review/ShotGrid.svelte
-  - packages/postpin/src/lib/components/review/MovieBarcode.svelte
-  - packages/postpin/src/lib/components/review/BarcodeOverview.svelte
-  - packages/postpin/src/lib/components/review/TimelineDataMenu.svelte
+  - packages/postpin/src/lib/components/review/shots/ShotGrid.svelte
+  - packages/postpin/src/lib/components/review/shots/MovieBarcode.svelte
+  - packages/postpin/src/lib/components/review/shots/BarcodeOverview.svelte
+  - packages/postpin/src/lib/components/review/timeline-data/TimelineDataMenu.svelte
 ---
 
 # Timeline view

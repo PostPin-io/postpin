@@ -4,14 +4,14 @@ import {
 	deleteSubtitleTrack,
 	getSubtitleTracks,
 	importSubtitleTrack,
-} from "#lib/components/review/subtitles.remote.ts";
+} from "#lib/components/review/timeline-data/subtitles.remote.ts";
 import { createShareGuest } from "#lib/server/share-guests.ts";
-import { contentWorld, signInAs, type ContentWorld } from "../../../../helpers/content-world.ts";
-import { fakeCookies } from "../../../../helpers/cookies.ts";
-import { prisma } from "../../../../helpers/db.ts";
-import { expectStatus } from "../../../../helpers/expect.ts";
-import * as f from "../../../../helpers/factories.ts";
-import { signIn, signOut, useCookies } from "../../../../helpers/request-event.ts";
+import { contentWorld, signInAs, type ContentWorld } from "../../../../../helpers/content-world.ts";
+import { fakeCookies } from "../../../../../helpers/cookies.ts";
+import { prisma } from "../../../../../helpers/db.ts";
+import { expectStatus } from "../../../../../helpers/expect.ts";
+import * as f from "../../../../../helpers/factories.ts";
+import { signIn, signOut, useCookies } from "../../../../../helpers/request-event.ts";
 
 const { MEMBER, REVIEWER } = Role;
 const FPS_24 = { fpsNumerator: 24, fpsDenominator: 1, dropFrame: false };

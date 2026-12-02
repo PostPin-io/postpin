@@ -13,8 +13,8 @@
 	import Diamond from "@lucide/svelte/icons/diamond";
 	import Scissors from "@lucide/svelte/icons/scissors";
 	import FileUp from "@lucide/svelte/icons/file-up";
-	import PopoverSection from "./PopoverSection.svelte";
-	import SegmentedControl from "./SegmentedControl.svelte";
+	import PopoverSection from "../PopoverSection.svelte";
+	import SegmentedControl from "../SegmentedControl.svelte";
 	import CircleCheck from "@lucide/svelte/icons/circle-check";
 	import { CUT_LEVEL_LABELS, type CutLevel } from "@postpin-io/shared/logic/web-upload";
 	import type { FrameRate } from "@postpin-io/shared/types/TimelineSnapshot";

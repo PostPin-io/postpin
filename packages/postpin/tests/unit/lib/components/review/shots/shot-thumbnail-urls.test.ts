@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mergeShotUrls } from "#lib/components/review/shot-thumbnail-urls.ts";
+import { mergeShotUrls } from "#lib/components/review/shots/shot-thumbnail-urls.ts";
 
 describe("mergeShotUrls", () => {
 	it("the first answer as it is", () => {

@@ -8,7 +8,7 @@
 	import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
 	import MessageSquareReply from "@lucide/svelte/icons/message-square-reply";
 	import UserRound from "@lucide/svelte/icons/user-round";
-	import RangeEdgeIcon from "../RangeEdgeIcon.svelte";
+	import RangeEdgeIcon from "../timeline/RangeEdgeIcon.svelte";
 	import {
 		initials,
 		markerAuthorName,

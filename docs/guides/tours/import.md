@@ -9,8 +9,8 @@ trigger: manual
 starts: guide button in the ⋯ menu (cuts and import) of the player bar
 prerequisites: [first-review, may create markers (`permission`)]
 code:
-  - packages/postpin/src/lib/components/review/TimelineDataMenu.svelte
-  - packages/postpin/src/lib/components/review/TimelineDataImport.svelte
+  - packages/postpin/src/lib/components/review/timeline-data/TimelineDataMenu.svelte
+  - packages/postpin/src/lib/components/review/timeline-data/TimelineDataImport.svelte
 ---
 
 # Importing markers

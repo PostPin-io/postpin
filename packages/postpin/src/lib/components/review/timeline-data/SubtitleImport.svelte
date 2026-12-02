@@ -22,7 +22,7 @@
 	import { importCutList } from "./cuts.remote.ts";
 	import { importSubtitleTrack } from "./subtitles.remote.ts";
 	import FileDropZone from "./FileDropZone.svelte";
-	import SegmentedControl from "./SegmentedControl.svelte";
+	import SegmentedControl from "../SegmentedControl.svelte";
 	import type { ImportResult } from "./TimelineDataImport.svelte";
 
 	interface Props {

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { FrameRate } from "@postpin-io/shared/types/TimelineSnapshot";
-	import type { VideoSource } from "../../VideoPlayer.svelte";
+	import type { VideoSource } from "#lib/components/review/player/VideoPlayer.svelte";
 	import type { ReviewMarker } from "../types.ts";
 	import { sortMarkers } from "../marker-list.ts";
 	import { FORMAT_GROUPS, FORMATS, type ExportFormat } from "./document.ts";

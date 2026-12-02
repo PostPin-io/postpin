@@ -2,7 +2,7 @@
 	import { onMount, tick, untrack } from "svelte";
 	import { MediaQuery } from "svelte/reactivity";
 
-	import { handleReviewShortcut } from "#lib/components/review/review-shortcuts.ts";
+	import { handleReviewShortcut } from "#lib/components/review/shortcuts/review-shortcuts.ts";
 	import {
 		getExport,
 		getMovieBarcode,
@@ -11,12 +11,12 @@
 		getShotThumbnails,
 		getUrl,
 	} from "./export-view.remote.ts";
-	import NoteOverlay from "./NoteOverlay.svelte";
+	import NoteOverlay from "./overlays/NoteOverlay.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import ShareHeader from "#lib/components/share-view/ShareHeader.svelte";
-	import Timeline from "#lib/components/review/Timeline.svelte";
-	import KeyboardShortcutsModal from "#lib/components/review/KeyboardShortcutsModal.svelte";
-	import ShotGrid from "#lib/components/review/ShotGrid.svelte";
+	import Timeline from "#lib/components/review/timeline/Timeline.svelte";
+	import KeyboardShortcutsModal from "#lib/components/review/shortcuts/KeyboardShortcutsModal.svelte";
+	import ShotGrid from "#lib/components/review/shots/ShotGrid.svelte";
 
 	import Header from "#lib/components/layout/Header.svelte";
 	import LoadingAnimation from "#lib/components/layout/LoadingAnimation.svelte";
@@ -27,37 +27,40 @@
 		setMarkerHistory,
 	} from "#lib/components/review/markers/marker-history.svelte.ts";
 	import { signalGuide } from "#lib/components/guides/guide-signals.svelte.ts";
-	import PointerOverlay from "#lib/components/review/PointerOverlay.svelte";
-	import SubtitleOverlay from "#lib/components/review/SubtitleOverlay.svelte";
-	import { getSubtitleTracks } from "#lib/components/review/subtitles.remote.ts";
-	import SafeZoneOverlay from "#lib/components/review/SafeZoneOverlay.svelte";
+	import PointerOverlay from "#lib/components/review/overlays/PointerOverlay.svelte";
+	import SubtitleOverlay from "#lib/components/review/overlays/SubtitleOverlay.svelte";
+	import { getSubtitleTracks } from "#lib/components/review/timeline-data/subtitles.remote.ts";
+	import SafeZoneOverlay from "#lib/components/review/overlays/SafeZoneOverlay.svelte";
 	import {
 		nextSafeZone,
 		parseSafeZone,
 		safeZoneAvailable,
 		SCREEN_ASPECT,
 		type SafeZone,
-	} from "#lib/components/review/safe-zones.ts";
+	} from "#lib/components/review/overlays/safe-zones.ts";
 	import {
 		PointerSession,
 		setPointerSession,
 	} from "#lib/components/review/markers/pointers/pointer-session.svelte.ts";
 	import { pointersVisibleAt } from "@postpin-io/shared/logic/pointers";
 	import { markerFilter } from "#lib/components/review/markers/marker-filter.svelte.ts";
-	import VideoMenuBar from "#lib/components/review/VideoMenuBar.svelte";
+	import VideoMenuBar from "#lib/components/review/player/VideoMenuBar.svelte";
 	import VerticalReview from "#lib/components/review/VerticalReview.svelte";
-	import PlaybackSettings from "#lib/components/review/PlaybackSettings.svelte";
+	import PlaybackSettings from "#lib/components/review/player/PlaybackSettings.svelte";
 	import { isVerticalLayout } from "#lib/components/review/vertical-view.ts";
 	import LayoutToggle from "#lib/components/review/LayoutToggle.svelte";
-	import VideoPlayer, { HLS, type VideoSource } from "#lib/components/review/VideoPlayer.svelte";
+	import VideoPlayer, {
+		HLS,
+		type VideoSource,
+	} from "#lib/components/review/player/VideoPlayer.svelte";
 	import { Pane, Splitpanes } from "svelte-splitpanes";
 
 	import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 	import { frameAtSeconds, secondsAtFrame } from "@postpin-io/shared/logic/timecode";
 	import { getMarkers, getCategories } from "#lib/components/review/markers/markers.remote.ts";
 	import { defaultCategory } from "#lib/components/review/markers/default-category.svelte.ts";
-	import type { TimelineMode } from "#lib/components/review/video-player.ts";
-	import type { InOut } from "#lib/components/review/timeline-view.ts";
+	import type { TimelineMode } from "#lib/components/review/player/video-player.ts";
+	import type { InOut } from "#lib/components/review/timeline/timeline-view.ts";
 	import {
 		defaultLayout,
 		defaultTallLayout,
@@ -79,15 +82,15 @@
 		withPlayhead,
 	} from "#lib/components/review/export-view.ts";
 
-	import ProcessingJobs from "#lib/components/review/ProcessingJobs.svelte";
-	import TimelineDataMenu from "#lib/components/review/TimelineDataMenu.svelte";
+	import ProcessingJobs from "#lib/components/review/player/ProcessingJobs.svelte";
+	import TimelineDataMenu from "#lib/components/review/timeline-data/TimelineDataMenu.svelte";
 	import { isWebUpload } from "@postpin-io/shared/logic/web-upload";
 	import {
 		readyShotThumbnails,
 		shotThumbnailsPending,
 		type ShotThumbnails,
 	} from "@postpin-io/shared/types/ShotThumbnails";
-	import { mergeShotUrls } from "./shot-thumbnail-urls.ts";
+	import { mergeShotUrls } from "./shots/shot-thumbnail-urls.ts";
 	import { isJobRunning } from "#lib/job-status.ts";
 
 	import { setShareContext, type ShareContext } from "./share-context.ts";

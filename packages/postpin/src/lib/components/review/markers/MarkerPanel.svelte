@@ -15,8 +15,8 @@
 	import ResponseMarker from "./ResponseMarker.svelte";
 	import MobileMarkerModal from "./MobileMarkerModal.svelte";
 	import ExportMarkersModal from "./export/ExportMarkersModal.svelte";
-	import type { VideoSource } from "../VideoPlayer.svelte";
-	import CategoryBadge from "../../categories/CategoryBadge.svelte";
+	import type { VideoSource } from "../player/VideoPlayer.svelte";
+	import CategoryBadge from "#lib/components/categories/CategoryBadge.svelte";
 	import { markerFilter } from "./marker-filter.svelte.ts";
 	import { defaultCategory } from "./default-category.svelte.ts";
 	import {
@@ -31,8 +31,8 @@
 	import { useShare } from "../share-context.ts";
 	import { markersKey } from "./marker-scope.ts";
 	import DiamondPlus from "@lucide/svelte/icons/diamond-plus";
-	import { signalGuide } from "../../guides/guide-signals.svelte.ts";
-	import { guideState } from "../../guides/guide-state.svelte.ts";
+	import { signalGuide } from "#lib/components/guides/guide-signals.svelte.ts";
+	import { guideState } from "#lib/components/guides/guide-state.svelte.ts";
 	import {
 		getMarkers,
 		getCategories,
@@ -57,7 +57,7 @@
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import { isInTimeline, lastFrameOf, type FrameRange } from "@postpin-io/shared/logic/ranges";
-	import { rangeFromMarks, type InOut } from "../timeline-view.ts";
+	import { rangeFromMarks, type InOut } from "../timeline/timeline-view.ts";
 
 	interface Props {
 		exportId: string;

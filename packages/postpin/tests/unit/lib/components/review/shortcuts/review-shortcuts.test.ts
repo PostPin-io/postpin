@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	handleReviewShortcut,
 	type ReviewShortcutTargets,
-} from "#lib/components/review/review-shortcuts.ts";
+} from "#lib/components/review/shortcuts/review-shortcuts.ts";
 
 /** Element stand-in for isTypingTarget's instanceof check; inputs and dialogs match a selector */
 class FakeElement {

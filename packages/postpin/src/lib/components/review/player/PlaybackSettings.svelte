@@ -10,9 +10,9 @@
 	import Captions from "@lucide/svelte/icons/captions";
 	import Volume2 from "@lucide/svelte/icons/volume-2";
 	import VolumeX from "@lucide/svelte/icons/volume-x";
-	import { SAFE_ZONES, type SafeZone } from "./safe-zones.ts";
-	import PopoverSection from "./PopoverSection.svelte";
-	import SegmentedControl from "./SegmentedControl.svelte";
+	import { SAFE_ZONES, type SafeZone } from "../overlays/safe-zones.ts";
+	import PopoverSection from "../PopoverSection.svelte";
+	import SegmentedControl from "../SegmentedControl.svelte";
 
 	let {
 		quality = $bindable<number | "auto">("auto"),

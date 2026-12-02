@@ -1,6 +1,6 @@
 import type { ThumbnailImage } from "@videojs/html";
 import type { SeekSprites } from "@postpin-io/shared/types/SeekSprites";
-import { TIMELINE_MODES, type TimelineMode } from "#lib/components/review/video-player.ts";
+import { TIMELINE_MODES, type TimelineMode } from "#lib/components/review/player/video-player.ts";
 
 /** Pane sizes in percent: main = [video column, marker panel], left = [video, timeline] */
 export type PaneLayout = {

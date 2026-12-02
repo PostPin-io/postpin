@@ -1,6 +1,6 @@
 import { secondsAtFrame, type FrameTiming } from "@postpin-io/shared/logic/timecode";
-import { HLS, type VideoSource } from "../../VideoPlayer.svelte";
-import { once, seekVideo } from "../../video-seek.ts";
+import { HLS, type VideoSource } from "#lib/components/review/player/VideoPlayer.svelte";
+import { once, seekVideo } from "#lib/components/review/player/video-seek.ts";
 import type { ReviewMarker } from "../types.ts";
 import { drawPointers } from "./draw-pointers.ts";
 
