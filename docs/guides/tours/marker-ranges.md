@@ -12,7 +12,7 @@ code:
   - packages/postpin/src/lib/components/guides/tours/marker-ranges.ts
   - packages/postpin/src/lib/components/guides/GuideHost.svelte
   - packages/postpin/src/lib/components/review/Timeline.svelte
-  - packages/postpin/src/lib/components/review/Timecode.svelte
+  - packages/postpin/src/lib/components/timecode/Timecode.svelte
   - packages/postpin/src/lib/components/review/VideoMenuBar.svelte
   - packages/postpin/src/lib/components/review/ExportReview.svelte
   - packages/postpin/src/lib/components/review/RangeEdgeIcon.svelte

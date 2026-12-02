@@ -16,8 +16,8 @@
 		markerDateTimeFormat,
 	} from "./marker-list.ts";
 	import { getResponses } from "./markers.remote";
-	import Timecode from "../Timecode.svelte";
-	import CategoryBadge from "../../categories/CategoryBadge.svelte";
+	import Timecode from "#lib/components/timecode/Timecode.svelte";
+	import CategoryBadge from "#lib/components/categories/CategoryBadge.svelte";
 	import type { ReviewMarker } from "./types";
 	import Pencil from "@lucide/svelte/icons/pencil";
 	import MessageSquare from "@lucide/svelte/icons/message-square";

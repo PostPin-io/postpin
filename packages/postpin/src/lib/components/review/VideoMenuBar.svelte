@@ -9,7 +9,7 @@
 	import Film from "@lucide/svelte/icons/film";
 	import ChevronsDownUp from "@lucide/svelte/icons/chevrons-down-up";
 	import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
-	import Timecode from "./Timecode.svelte";
+	import Timecode from "../timecode/Timecode.svelte";
 	import FoldVertical from "@lucide/svelte/icons/fold-vertical";
 	import DiamondPlus from "@lucide/svelte/icons/diamond-plus";
 	import PlaybackSettings from "./PlaybackSettings.svelte";
