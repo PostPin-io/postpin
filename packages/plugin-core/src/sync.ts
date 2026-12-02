@@ -270,6 +270,8 @@ export function toSnapshot(markers: NleMarker[]): NleMarkerSnapshotEntry[] {
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+const withNote = (message: string, note: string | null) => (note ? `${message} ${note}` : message);
+
 // ─── Push: NLE → PostPin ─────────────────────────────────────────────────────
 
 export async function planPush(context: SyncContext): Promise<PushPlan> {
@@ -329,8 +331,10 @@ export const pushHasWork = (plan: PushPlan) =>
 export async function applyPush(
 	context: SyncContext,
 	fullPlan: PushPlan,
-	{ selected, previewed = false }: SyncChoices,
+	{ selected: chosen, previewed = false, scope = ALL_MARKERS }: SyncChoices,
 ): Promise<SyncReport> {
+	const preview = previewPush(fullPlan);
+	const selected = scopedSelection(preview, chosen, scope);
 	const pick = <T>(items: T[], prefix: RowPrefix) =>
 		items.filter((_, i) => selected.has(rowKey(prefix, i)));
 	const plan: PushPlan = {
@@ -343,9 +347,16 @@ export async function applyPush(
 			})),
 		],
 		update: pick(fullPlan.update, "changed"),
-		deletedInPostPin: fullPlan.deletedInPostPin.filter((_, i) => !selected.has(rowKey("back", i))),
+		// Below only what's in the filter: links aren't refreshed and nothing is warned about outside it
+		link: fullPlan.link.filter((p) => inScope(pairSides(p, fullPlan), scope)),
+		keptInPostPin: fullPlan.keptInPostPin.filter((p) => inScope(pairSides(p, fullPlan), scope)),
+		deletedInPostPin: fullPlan.deletedInPostPin.filter(
+			(nle, i) => !selected.has(rowKey("back", i)) && inScope([nleState(nle, fullPlan)], scope),
+		),
+		deletedInNle: fullPlan.deletedInNle.filter((m) => inScope([serverState(m, fullPlan)], scope)),
 	};
 	const deleteIds = pick(fullPlan.deletedInNle, "gone").map((m) => m.id);
+	const note = outsideNote(preview, scope);
 	const { client, projectId, timelineId, exportId } = context;
 	const hostName = plan.capabilities.hostName;
 
@@ -371,7 +382,7 @@ export async function applyPush(
 	}
 
 	if (upserts.length === 0 && deleteIds.length === 0) {
-		return { ...pushReport(plan, 0, previewed), markerSetId: null };
+		return { ...pushReport(plan, 0, previewed, note), markerSetId: null };
 	}
 	const { data } = await syncMarkers({
 		client,
@@ -393,7 +404,10 @@ export async function applyPush(
 		},
 		throwOnError: true,
 	});
-	return { ...pushReport(plan, deleteIds.length, previewed), markerSetId: data.markerSetId };
+	return {
+		...pushReport(plan, deleteIds.length, previewed, note),
+		markerSetId: data.markerSetId,
+	};
 }
 
 async function nleUpsert(
@@ -451,17 +465,96 @@ export interface SyncChoices {
 	/** keys of the preview rows to apply (DiffRow.key) */
 	selected: ReadonlySet<string>;
 	previewed?: boolean;
+	/** the preview's filter: nothing outside it is written, linked, deleted or warned about */
+	scope?: SyncScope;
+}
+
+// ─── Filter: which markers a sync touches ────────────────────────────────────
+
+/**
+ * Restricts a sync to some markers. The plan is always made over all markers (pairing needs both
+ * sides complete, else a marker left out would look deleted or new on the other side); the filter
+ * only decides afterwards what's applied. Markers outside it keep their sync state, so a later
+ * sync without filter carries on as usual.
+ */
+export interface SyncScope {
+	/** category names in lower case, null for all */
+	categories: ReadonlySet<string> | null;
+	/** open or closed (#Done) markers only, null for both */
+	status: "open" | "resolved" | null;
+}
+
+export const ALL_MARKERS: SyncScope = { categories: null, status: null };
+
+export const isFiltered = (scope: SyncScope) => scope.categories !== null || scope.status !== null;
+
+/** A marker as one side has it, for the filter */
+export type ScopeSide = Pick<SyncState, "categoryName" | "resolved">;
+
+const sideInScope = (side: ScopeSide, scope: SyncScope) =>
+	(!scope.categories || scope.categories.has(side.categoryName.toLowerCase())) &&
+	(!scope.status || side.resolved === (scope.status === "resolved"));
+
+/**
+ * Whether a marker is in the filter: when it is on at least one side. A marker moved from "VFX"
+ * to "Sound" in the NLE is still synced with the filter "VFX", else PostPin would never learn
+ * that it left; the same for a marker closed on one side only.
+ */
+export const inScope = (sides: ScopeSide[], scope: SyncScope) =>
+	sides.some((side) => sideInScope(side, scope));
+
+const pairSides = ({ nle, server }: Pair, loaded: Loaded): ScopeSide[] => [
+	nleState(nle, loaded, server.duration),
+	serverState(server, loaded),
+];
+
+/** selected without the rows outside the filter */
+function scopedSelection(preview: SyncPreview, selected: ReadonlySet<string>, scope: SyncScope) {
+	const allowed = new Set(
+		allRows(preview).flatMap((r) => (inScope(r.sides, scope) ? [r.key] : [])),
+	);
+	return new Set([...selected].filter((key) => allowed.has(key)));
+}
+
+/**
+ * The report's note about new and changed markers the filter left out, null without. Information,
+ * no warning: the user chose the filter.
+ */
+function outsideNote(preview: SyncPreview, scope: SyncScope) {
+	if (!isFiltered(scope)) return null;
+	const outside = preview.rows.filter((r) => !inScope(r.sides, scope)).length;
+	if (!outside) return null;
+	return `${outside} left out by the filter.`;
+}
+
+/** The categories a preview's markers are in (on either side), with how many rows each */
+export function previewCategories(preview: SyncPreview) {
+	const byName = new Map<string, { name: string; rows: number }>();
+	for (const row of allRows(preview)) {
+		const seen = new Set<string>();
+		for (const { categoryName } of row.sides) {
+			const key = categoryName.toLowerCase();
+			if (seen.has(key)) continue;
+			seen.add(key);
+			const entry = byName.get(key) ?? { name: categoryName, rows: 0 };
+			entry.rows++;
+			byName.set(key, entry);
+		}
+	}
+	return [...byName.values()].toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
 // A preview row's key names the plan list and the index in it
 type RowPrefix = "new" | "changed" | "gone" | "back";
 const rowKey = (prefix: RowPrefix, index: number) => `${prefix}:${index}`;
 
-// previewed: the preview showed what's kept or left out, the report only says what happened
+// previewed: the preview showed what's kept or left out, the report only says what happened.
+// outside: the note about markers the filter left out, see outsideNote
 function pushReport(
 	plan: PushPlan,
 	deleted: number,
 	previewed: boolean,
+	outside: string | null = null,
 ): Omit<SyncReport, "markerSetId"> {
 	const host = plan.capabilities.hostName;
 	const changes = [
@@ -470,7 +563,10 @@ function pushReport(
 		deleted && `${deleted} deleted`,
 	].filter(Boolean);
 	const warnings: string[] = [];
-	const message = changes.length ? `Synced to PostPin: ${changes.join(", ")}.` : "Nothing to sync.";
+	const message = withNote(
+		changes.length ? `Synced to PostPin: ${changes.join(", ")}.` : "Nothing to sync.",
+		outside,
+	);
 	if (previewed) return { message, warnings };
 	const conflicts = plan.update.filter((u) => u.conflict).length;
 	if (conflicts) {
@@ -563,8 +659,10 @@ export const pullHasWork = (plan: PullPlan) =>
 export async function applyPull(
 	context: SyncContext,
 	fullPlan: PullPlan,
-	{ selected, previewed = false }: SyncChoices,
+	{ selected: chosen, previewed = false, scope = ALL_MARKERS }: SyncChoices,
 ): Promise<SyncReport> {
+	const preview = previewPull(fullPlan);
+	const selected = scopedSelection(preview, chosen, scope);
 	const pick = <T>(items: T[], prefix: RowPrefix) =>
 		items.filter((_, i) => selected.has(rowKey(prefix, i)));
 	const plan: PullPlan = {
@@ -577,13 +675,26 @@ export async function applyPull(
 			})),
 		],
 		update: pick(fullPlan.update, "changed"),
-		deletedInNle: fullPlan.deletedInNle.filter((_, i) => !selected.has(rowKey("back", i))),
+		// Below only what's in the filter: links aren't refreshed and nothing is warned about outside it
+		link: fullPlan.link.filter((p) => inScope(pairSides(p, fullPlan), scope)),
+		keptInNle: fullPlan.keptInNle.filter((p) => inScope(pairSides(p, fullPlan), scope)),
+		deletedInNle: fullPlan.deletedInNle.filter(
+			(server, i) =>
+				!selected.has(rowKey("back", i)) && inScope([serverState(server, fullPlan)], scope),
+		),
+		deletedInPostPin: fullPlan.deletedInPostPin.filter(({ nle }) =>
+			inScope([nleState(nle, fullPlan)], scope),
+		),
 	};
 	const toRemove = pick(fullPlan.deletedInPostPin, "gone");
+	const note = outsideNote(preview, scope);
 	const { nle, client, projectId, timelineId, exportId } = context;
 	const writes = [...plan.add, ...plan.update];
 	if (writes.length === 0 && toRemove.length === 0 && plan.link.length === 0) {
-		return { ...pullReport(plan, { added: 0, updated: 0 }, [], 0, previewed), markerSetId: null };
+		return {
+			...pullReport(plan, { added: 0, updated: 0 }, [], 0, previewed, note),
+			markerSetId: null,
+		};
 	}
 
 	let markerSetId: string | null = null;
@@ -653,7 +764,8 @@ export async function applyPull(
 		});
 	}
 
-	const report = pullReport(plan, done, failures, removeError ? 0 : toRemove.length, previewed);
+	const removed = removeError ? 0 : toRemove.length;
+	const report = pullReport(plan, done, failures, removed, previewed, note);
 	if (removeError) report.warnings.push(`Some markers couldn't be deleted: ${removeError}`);
 	return { ...report, markerSetId };
 }
@@ -692,6 +804,7 @@ function pullReport(
 	failures: Failure[],
 	removed: number,
 	previewed: boolean,
+	outside: string | null = null,
 ): Omit<SyncReport, "markerSetId"> {
 	const host = plan.capabilities.hostName;
 	const failed = failures.length;
@@ -707,11 +820,14 @@ function pullReport(
 			...describeFailures(failures),
 		);
 	}
-	const message = changes.length
-		? `Synced to ${host}: ${changes.join(", ")}.`
-		: failed
-			? `Nothing could be written to ${host}.`
-			: "Nothing to sync.";
+	const message = withNote(
+		changes.length
+			? `Synced to ${host}: ${changes.join(", ")}.`
+			: failed
+				? `Nothing could be written to ${host}.`
+				: "Nothing to sync.",
+		outside,
+	);
 	if (previewed) return { message, warnings };
 	const conflicts = plan.update.filter((u) => u.conflict).length;
 	if (conflicts) {
@@ -803,6 +919,8 @@ export interface DiffRow {
 	categoryName: string;
 	/** for updates: what changes, e.g. 'Name: "A" → "B"' */
 	changes: string[];
+	/** the marker on the sides that have it, for the filter (see inScope) */
+	sides: ScopeSide[];
 }
 
 export interface SyncPreview {
@@ -818,7 +936,18 @@ export interface SyncPreview {
 	restores: DiffRow[];
 	/** things the user should know before applying */
 	notes: string[];
+	/** the project's category colors ("#rrggbb") by lower-case name */
+	categoryColors: Record<string, string>;
 }
+
+const allRows = (preview: SyncPreview) => [
+	...preview.rows,
+	...preview.removals,
+	...preview.restores,
+];
+
+const categoryColors = (loaded: Loaded) =>
+	Object.fromEntries(loaded.categories.map((c) => [c.name.toLowerCase(), c.color]));
 
 export const previewHasChanges = (preview: SyncPreview) =>
 	preview.rows.length + preview.removals.length + preview.restores.length > 0;
@@ -837,12 +966,14 @@ function describeChanges(before: SyncState, after: SyncState) {
 	return changes;
 }
 
+// state: the marker as the target gets it; other: as the other side has it, for updates
 const row = (
 	key: string,
 	kind: DiffRow["kind"],
 	state: SyncState,
 	frame: number,
 	changes: string[] = [],
+	other?: SyncState,
 ): DiffRow => ({
 	key,
 	kind,
@@ -850,18 +981,30 @@ const row = (
 	frame,
 	categoryName: state.categoryName,
 	changes,
+	sides: [state, ...(other ? [other] : [])].map(({ categoryName, resolved }) => ({
+		categoryName,
+		resolved,
+	})),
 });
 
 export function previewPush(plan: PushPlan): SyncPreview {
 	const host = plan.capabilities.hostName;
 	const rows: DiffRow[] = [
 		...plan.create.map(({ state }, i) => row(rowKey("new", i), "add", state, state.frame)),
-		...plan.update.map(({ server, state, conflict }, i) =>
-			row(rowKey("changed", i), "update", state, state.frame, [
-				...describeChanges(serverState(server, plan), state),
-				...(conflict ? [`Also changed in PostPin, ${host}'s version wins`] : []),
-			]),
-		),
+		...plan.update.map(({ server, state, conflict }, i) => {
+			const before = serverState(server, plan);
+			return row(
+				rowKey("changed", i),
+				"update",
+				state,
+				state.frame,
+				[
+					...describeChanges(before, state),
+					...(conflict ? [`Also changed in PostPin, ${host}'s version wins`] : []),
+				],
+				before,
+			);
+		}),
 	];
 	const removals = plan.deletedInNle.map((m, i) => {
 		const state = serverState(m, plan);
@@ -884,6 +1027,7 @@ export function previewPush(plan: PushPlan): SyncPreview {
 		removals,
 		restores,
 		notes,
+		categoryColors: categoryColors(plan),
 	};
 }
 
@@ -897,10 +1041,18 @@ export function previewPull(plan: PullPlan): SyncPreview {
 		}),
 		...plan.update.map(({ nle, server, conflict }, i) => {
 			const state = serverState(server, plan);
-			return row(rowKey("changed", i), "update", state, toNle(state), [
-				...describeChanges(nleState(nle, plan, server.duration), state),
-				...(conflict ? [`Also changed in ${host}, PostPin's version wins`] : []),
-			]);
+			const before = nleState(nle, plan, server.duration);
+			return row(
+				rowKey("changed", i),
+				"update",
+				state,
+				toNle(state),
+				[
+					...describeChanges(before, state),
+					...(conflict ? [`Also changed in ${host}, PostPin's version wins`] : []),
+				],
+				before,
+			);
 		}),
 	];
 	const removals = plan.deletedInPostPin.map(({ nle }, i) =>
@@ -925,6 +1077,7 @@ export function previewPull(plan: PullPlan): SyncPreview {
 		removals,
 		restores,
 		notes,
+		categoryColors: categoryColors(plan),
 	};
 }
 
@@ -932,10 +1085,10 @@ export type SyncMode = "add" | "match";
 
 /**
  * The rows a mode applies: "add" writes the new and changed markers only; "match" makes the target
- * like the source, which also deletes what the source lost and brings back what the target deleted
+ * like the source, which also deletes what the source lost and brings back what the target deleted.
+ * With a filter only its rows: "match" then makes the target like the source within the filter.
  */
-export function selectionFor(preview: SyncPreview, mode: SyncMode) {
-	const rows =
-		mode === "match" ? [...preview.rows, ...preview.removals, ...preview.restores] : preview.rows;
-	return new Set(rows.map((r) => r.key));
+export function selectionFor(preview: SyncPreview, mode: SyncMode, scope = ALL_MARKERS) {
+	const rows = mode === "match" ? allRows(preview) : preview.rows;
+	return new Set(rows.flatMap((r) => (inScope(r.sides, scope) ? [r.key] : [])));
 }
