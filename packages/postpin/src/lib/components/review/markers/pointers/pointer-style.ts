@@ -1,4 +1,4 @@
-import { contrastColor } from "../../categories/category-color.ts";
+import { contrastColor } from "#lib/components/categories/category-color.ts";
 
 /** An outline in the opposite brightness keeps dark and light colors readable on any footage */
 export const haloOf = (color: string) =>

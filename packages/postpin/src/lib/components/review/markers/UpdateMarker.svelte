@@ -21,8 +21,8 @@
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import { useShare } from "../share-context.ts";
-	import PointerSelector from "./PointerSelector.svelte";
-	import { usePointerSession } from "./pointer-session.svelte.ts";
+	import PointerSelector from "./pointers/PointerSelector.svelte";
+	import { usePointerSession } from "./pointers/pointer-session.svelte.ts";
 	import { useMarkerHistory } from "./marker-history.svelte.ts";
 	import { signalGuide } from "#lib/components/guides/guide-signals.svelte.ts";
 

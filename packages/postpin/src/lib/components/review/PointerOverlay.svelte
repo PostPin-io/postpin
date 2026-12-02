@@ -21,15 +21,15 @@
 	import MoveUpLeft from "@lucide/svelte/icons/move-up-left";
 	import Move from "@lucide/svelte/icons/move";
 	import Square from "@lucide/svelte/icons/square";
-	import { haloOf } from "./markers/pointer-style.ts";
-	import { usePointerSession } from "./markers/pointer-session.svelte.ts";
+	import { haloOf } from "./markers/pointers/pointer-style.ts";
+	import { usePointerSession } from "./markers/pointers/pointer-session.svelte.ts";
 	import {
 		addPointer,
 		changePointer,
 		geometryOf,
 		removePointer,
 		type PointerScope,
-	} from "./markers/pointer-actions.ts";
+	} from "./markers/pointers/pointer-actions.ts";
 	import type { ReviewMarker } from "./markers/types.ts";
 
 	interface Props {

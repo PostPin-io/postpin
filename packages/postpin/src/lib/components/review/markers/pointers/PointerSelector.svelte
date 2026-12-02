@@ -11,9 +11,9 @@
 	} from "@postpin-io/shared/logic/pointers";
 	import { isInsideOverlay, isPlainKey, isTypingTarget } from "#lib/keyboard.ts";
 	import { usePointerSession } from "./pointer-session.svelte.ts";
-	import { contrastColor } from "../../categories/category-color.ts";
+	import { contrastColor } from "#lib/components/categories/category-color.ts";
 	import { changePointer, removePointer, type PointerScope } from "./pointer-actions.ts";
-	import type { ReviewMarker } from "./types.ts";
+	import type { ReviewMarker } from "../types.ts";
 
 	interface Props {
 		marker: ReviewMarker;

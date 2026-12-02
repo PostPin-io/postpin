@@ -41,7 +41,7 @@
 	import {
 		PointerSession,
 		setPointerSession,
-	} from "#lib/components/review/markers/pointer-session.svelte.ts";
+	} from "#lib/components/review/markers/pointers/pointer-session.svelte.ts";
 	import { pointersVisibleAt } from "@postpin-io/shared/logic/pointers";
 	import { markerFilter } from "#lib/components/review/markers/marker-filter.svelte.ts";
 	import VideoMenuBar from "#lib/components/review/VideoMenuBar.svelte";

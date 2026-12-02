@@ -11,7 +11,7 @@ prerequisites: [first-review, may create markers (`permission`)]
 code:
   - packages/postpin/src/lib/components/review/PointerOverlay.svelte
   - packages/postpin/src/lib/components/review/NoteOverlay.svelte
-  - packages/postpin/src/lib/components/review/markers/PointerSelector.svelte
+  - packages/postpin/src/lib/components/review/markers/pointers/PointerSelector.svelte
 ---
 
 # Drawing and pointing
