@@ -16,7 +16,14 @@ import type { Client } from "@postpin-io/api-client-ts/client";
 import type { NleMarkerSnapshotEntry } from "@postpin-io/shared/logic/marker-sets";
 import type { FrameRate } from "@postpin-io/shared/types/TimelineSnapshot";
 
-import type { Capabilities, ColorPalette, NleBridge, NleMarker, TimelineInfo } from "./bridge";
+import type {
+	Capabilities,
+	ColorPalette,
+	NewCategory,
+	NleBridge,
+	NleMarker,
+	TimelineInfo,
+} from "./bridge";
 import { parseMarkerTags, withMarkerTags } from "./categoryTag";
 import { closestColor, colorToHex, DEFAULT_MARKER_HEX } from "./colors";
 import { parsePostPinData, stringifyPostPinData } from "./customData";
@@ -191,14 +198,19 @@ function serverState(m: ServerMarker, loaded: Loaded): SyncState {
 
 /**
  * A PostPin marker as the NLE gets it: category as "#Category" tag and the nearest color, "#Done"
- * when it's closed
+ * when it's closed. A category named after one of the host's colors ("Resolve Blue", "Baselight
+ * VFX") gets that very color, whatever its color in PostPin, and needs no tag.
  */
 function toNleMarker(m: ServerMarker, nleId: string | null, loaded: Loaded): NleMarker {
 	const { hostName, palette } = loaded.capabilities;
 	const category = loaded.categories.find((c) => c.id === m.categoryId);
-	const color = closestColor(category?.color ?? DEFAULT_MARKER_HEX, palette);
-	// Categories named after the color (e.g. "Resolve Blue") need no tag, the color says it already
-	const needsTag = category && category.name !== colorCategoryName(hostName, color, palette);
+	const color =
+		(category && hostColorOf(category.name, hostName, palette)) ??
+		closestColor(category?.color ?? DEFAULT_MARKER_HEX, palette);
+	// Categories named after the color need no tag, the color says it already
+	const needsTag =
+		category &&
+		category.name.toLowerCase() !== colorCategoryName(hostName, color, palette).toLowerCase();
 	return {
 		nleId,
 		title: m.name,
@@ -221,6 +233,37 @@ function colorCategoryName(hostName: string, color: string, palette: ColorPalett
 	const colorName =
 		palette === "rgb" ? color : (palette.find((c) => c.id === color)?.name ?? color);
 	return `${hostName} ${colorName}`;
+}
+
+/** "VFX" for the category "Baselight VFX" in Baselight, null when it isn't named after the host */
+function hostColorName(categoryName: string, hostName: string) {
+	const prefix = `${hostName} `.toLowerCase();
+	if (!categoryName.toLowerCase().startsWith(prefix)) return null;
+	return categoryName.slice(prefix.length).trim() || null;
+}
+
+/** The palette id a category named after a host color stands for, null when there's none */
+function hostColorOf(categoryName: string, hostName: string, palette: ColorPalette) {
+	const colorName = hostColorName(categoryName, hostName)?.toLowerCase();
+	// Any-color hosts name their categories by hex, the nearest color is that one already
+	if (!colorName || palette === "rgb") return null;
+	return palette.find((c) => (c.name ?? c.id).toLowerCase() === colorName)?.id ?? null;
+}
+
+/**
+ * The categories the host lacks for these markers: PostPin categories named after the host and a
+ * category it doesn't have ("Baselight VFX" without "VFX" in Baselight), once each
+ */
+function missingHostCategories(servers: ServerMarker[], loaded: Loaded): NewCategory[] {
+	const { hostName, palette } = loaded.capabilities;
+	const missing = new Map<string, NewCategory>();
+	for (const server of servers) {
+		const category = loaded.categories.find((c) => c.id === server.categoryId);
+		const name = category && hostColorName(category.name, hostName);
+		if (!category || !name || hostColorOf(category.name, hostName, palette)) continue;
+		missing.set(name.toLowerCase(), { name, hex: category.color });
+	}
+	return [...missing.values()];
 }
 
 /**
@@ -689,7 +732,7 @@ export async function applyPull(
 	const toRemove = pick(fullPlan.deletedInPostPin, "gone");
 	const note = outsideNote(preview, scope);
 	const { nle, client, projectId, timelineId, exportId } = context;
-	const writes = [...plan.add, ...plan.update];
+	let writes = [...plan.add, ...plan.update];
 	if (writes.length === 0 && toRemove.length === 0 && plan.link.length === 0) {
 		return {
 			...pullReport(plan, { added: 0, updated: 0 }, [], 0, previewed, note),
@@ -718,6 +761,9 @@ export async function applyPull(
 			throwOnError: true,
 		}));
 	}
+
+	const categories = await addHostCategories(nle, plan, writes);
+	writes = categories.writes;
 
 	const results = writes.length > 0 ? await nle.setMarkers(writes.map((w) => w.marker)) : [];
 	const failures: Failure[] = [];
@@ -766,8 +812,54 @@ export async function applyPull(
 
 	const removed = removeError ? 0 : toRemove.length;
 	const report = pullReport(plan, done, failures, removed, previewed, note);
+	if (categories.warning) report.warnings.push(categories.warning);
 	if (removeError) report.warnings.push(`Some markers couldn't be deleted: ${removeError}`);
 	return { ...report, markerSetId };
+}
+
+/**
+ * Lets a host that can (Capabilities.createsCategories) add the categories the markers need
+ * ("Baselight VFX" becomes "VFX" in Baselight), so they get the category there instead of a tag.
+ * Returns the writes made again with the new palette. A category the host couldn't add stays a
+ * tag, which the warning says.
+ */
+async function addHostCategories<W extends { server: ServerMarker; marker: NleMarker }>(
+	nle: NleBridge,
+	plan: PullPlan,
+	writes: W[],
+): Promise<{ writes: W[]; warning: string | null }> {
+	if (!plan.capabilities.createsCategories || !nle.ensureCategories) {
+		return { writes, warning: null };
+	}
+	const missing = missingHostCategories(
+		writes.map((w) => w.server),
+		plan,
+	);
+	if (missing.length === 0) return { writes, warning: null };
+	const host = plan.capabilities.hostName;
+	let error: string | null = null;
+	try {
+		plan.capabilities = { ...plan.capabilities, palette: await nle.ensureCategories(missing) };
+	} catch (err) {
+		error = err instanceof Error ? err.message : String(err);
+	}
+	const rewritten = writes.map((w) => ({
+		...w,
+		marker: toNleMarker(w.server, w.marker.nleId, plan),
+	}));
+	const notAdded = missingHostCategories(
+		writes.map((w) => w.server),
+		plan,
+	);
+	if (notAdded.length === 0) return { writes: rewritten, warning: null };
+	const names = notAdded.map((c) => `"${c.name}"`).join(", ");
+	return {
+		writes: rewritten,
+		warning:
+			`${notAdded.length === 1 ? "The category" : "The categories"} ${names} couldn't be added ` +
+			`in ${host}, the markers carry ${notAdded.length === 1 ? "it" : "them"} as tag` +
+			(error ? `: ${error}` : "."),
+	};
 }
 
 // Two markers can't share an NLE id; an adapter returning one twice keeps it on the first

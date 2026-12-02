@@ -18,6 +18,11 @@ export interface Capabilities {
 	renderToDisk: boolean;
 	snapshotClips: boolean;
 	customMarkerData: boolean;
+	createsCategories?: boolean;
+}
+export interface NewCategory {
+	name: string;
+	hex: string;
 }
 export interface NleMarker {
 	nleId?: string;
@@ -163,6 +168,7 @@ export interface INleAPIImpl {
 	setMarkers(markers: NleMarker[]): Promise<SetMarkerResult[]> | SetMarkerResult[];
 	removeMarkers(nleIds: string[]): Promise<boolean> | boolean;
 	clearMarkers(): Promise<boolean> | boolean;
+	ensureCategories(categories: NewCategory[]): Promise<PaletteColor[]> | PaletteColor[];
 	getRenderPresets(): Promise<string[]> | string[];
 	renderPreview(): Promise<string> | string;
 	renderToDisk(options: DiskRenderOptions): Promise<string> | string;
@@ -176,6 +182,7 @@ export interface INleAPIRenderer {
 	setMarkers(markers: NleMarker[]): Promise<SetMarkerResult[]>;
 	removeMarkers(nleIds: string[]): Promise<boolean>;
 	clearMarkers(): Promise<boolean>;
+	ensureCategories(categories: NewCategory[]): Promise<PaletteColor[]>;
 	getRenderPresets(): Promise<string[]>;
 	renderPreview(): Promise<string>;
 	renderToDisk(options: DiskRenderOptions): Promise<string>;

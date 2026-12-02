@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
 	buildSnapshot,
+	categoriesToAdd,
 	categoryFor,
+	hexToRgba,
 	frameRateOf,
 	markIdOf,
 	noteOf,
@@ -121,6 +123,25 @@ describe("colours", () => {
 	it("falls back to the first category for unknown colours", () => {
 		expect(categoryFor("DefaultMarkCat", categories)).toBe("DefaultMarkCat");
 		expect(categoryFor("#00ff00", categories)).toBe("Red");
+	});
+	it("turns a hex colour into FLAPI's RGBA and back", () => {
+		expect(hexToRgba("#FF8000")).toEqual([1, 0.502, 0, 1]);
+		expect(rgbaToHex(hexToRgba("#336699"))).toBe("#336699");
+		expect(hexToRgba("red")).toBeNull();
+	});
+
+	it("adds only categories the scene has under no key or name, once each", () => {
+		const wanted = [
+			{ name: "VFX", hex: "#00ff00" },
+			{ name: "vfx", hex: "#00ff00" },
+			{ name: "red", hex: "#ff0000" },
+			{ name: "default mark category", hex: "#000000" },
+			{ name: "Grade", hex: "#0000ff" },
+		];
+		const strips = [{ Key: "Grade", Name: "Grade" }];
+		expect(categoriesToAdd(wanted, [...categories, ...strips])).toEqual([
+			{ name: "VFX", hex: "#00ff00" },
+		]);
 	});
 });
 

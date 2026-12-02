@@ -120,7 +120,10 @@ program it is about. <program> is the program of the connected plugin (see Notes
    comes along as its color, and its name as a #tag in the description. Keep the tag, it keeps the
    category when the marker goes back." **Done when:** "Next". Not every marker has a tag: none
    without a category, and none for a category named after a color (e.g. "Resolve Blue", the color
-   says it already, `toNleMarker`). The text says "a marker's category", not "each marker".
+   says it already, `toNleMarker`; matched by name, so it gets that color even when PostPin's color
+   differs). In Baselight such a category ("Baselight VFX") is added to the scene when missing
+   (`createsCategories`), so it needs no tag either. The text says "a marker's category", not
+   "each marker".
 10. `add-marker`: **Title:** "Add a marker". **Text:** "Add a marker on the timeline in <program>,
     or change one. Markers without a #tag get a category named after their color." **Done when:**
     "Next".

@@ -18,6 +18,13 @@ structure Capabilities {
   renderToDisk: boolean
   snapshotClips: boolean
   customMarkerData: boolean
+  // the host can add marker categories (Baselight), see NleBridge.ensureCategories
+  createsCategories?: boolean
+}
+
+structure NewCategory {
+  name: string
+  hex: string
 }
 
 structure NleMarker {
@@ -168,6 +175,8 @@ interface NleAPI {
   setMarkers(markers: NleMarker[]) -> SetMarkerResult[]
   removeMarkers(nleIds: string[]) -> boolean
   clearMarkers() -> boolean
+  // only for hosts with createsCategories, the others throw
+  ensureCategories(categories: NewCategory[]) -> PaletteColor[]
   getRenderPresets() -> string[]
   renderPreview() -> string
   [Event]
