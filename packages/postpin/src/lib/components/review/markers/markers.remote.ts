@@ -73,6 +73,14 @@ async function assertRangesInTimeline(exportId: string, ranges: FrameRange[]) {
 	}
 }
 const timelineRange = v.object({ startFrameIndex: v.number(), durationFrameCount: v.number() });
+
+/**
+ * Whether an edit moves or resizes the marker. Only those are checked against the timeline: a
+ * plugin sync can bring markers outside the export's range (the NLE timeline runs on past the
+ * render), and renaming or recategorizing them must still work.
+ */
+const rangeChanged = (before: FrameRange, next: { frame: number; duration?: number }) =>
+	next.frame !== before.frame || (next.duration !== undefined && next.duration !== before.duration);
 /** Length in frames, 0 = point marker */
 const duration = v.pipe(v.number(), v.integer(), v.minValue(0));
 /** Set by the share page: the call is a share-link guest's (see readExport) */
@@ -511,13 +519,15 @@ export const updateMarker = command(
 		// ─── Guest: only own markers, category stays ───
 		if (data.shareToken) {
 			const { exportId, duration, reader } = await guestMarker(data.id, data.shareToken);
-			await assertRangesInTimeline(exportId, [
-				{ frame: data.frame, duration: data.duration ?? duration },
-			]);
 			const before = await prisma.marker.findUniqueOrThrow({
 				where: { id: data.id },
 				select: { frame: true, duration: true, categoryId: true },
 			});
+			if (rangeChanged(before, data)) {
+				await assertRangesInTimeline(exportId, [
+					{ frame: data.frame, duration: data.duration ?? duration },
+				]);
+			}
 			const marker = await prisma.$transaction((tx) =>
 				recordStep(
 					tx,
@@ -553,9 +563,11 @@ export const updateMarker = command(
 			where: { id: data.id },
 			select: { exportId: true, frame: true, duration: true, categoryId: true },
 		});
-		await assertRangesInTimeline(before.exportId, [
-			{ frame: data.frame, duration: data.duration ?? before.duration },
-		]);
+		if (rangeChanged(before, data)) {
+			await assertRangesInTimeline(before.exportId, [
+				{ frame: data.frame, duration: data.duration ?? before.duration },
+			]);
+		}
 
 		const marker = await prisma.$transaction((tx) =>
 			recordStep(
@@ -612,7 +624,8 @@ export const updateMarkers = command(
 			duration: m.duration,
 		}));
 		if (next.some((m) => m.frame < 0)) error(400, "Marker before the start of the timeline");
-		await assertRangesInTimeline(data.exportId, next);
+		// Only moving is checked, see rangeChanged
+		if (data.shift) await assertRangesInTimeline(data.exportId, next);
 
 		await prisma.$transaction(
 			(tx) =>
