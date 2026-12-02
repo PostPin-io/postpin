@@ -434,9 +434,9 @@ async function ensureCategories(categories: NewCategory[]): Promise<PaletteColor
 	return withObjects(async (conn, track) => {
 		const scene = await currentScene(conn, track);
 		const info = await sceneInfo(conn, scene);
-		// strip categories too: a name taken there isn't overwritten
-		const stripKeys =
-			(await conn.call<string[]>("Scene.get_strip_categories", {}, scene).catch(() => [])) ?? [];
+		// strip categories too: a name taken there isn't overwritten. Not knowing them, nothing is
+		// added: the error reaches plugin-core, which keeps the categories as tags with a warning.
+		const stripKeys = (await conn.call<string[]>("Scene.get_strip_categories", {}, scene)) ?? [];
 		const strips = stripKeys.map((key) => ({ Key: key, Name: key }));
 		const toAdd = categoriesToAdd(categories, [...info.categories, ...strips]);
 		if (toAdd.length > 0) {
