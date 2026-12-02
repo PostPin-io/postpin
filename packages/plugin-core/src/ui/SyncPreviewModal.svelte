@@ -114,8 +114,10 @@
 		const missing = [...(scope.categories ?? [])].filter((key) => !known.has(key));
 		return [...found, ...missing.map((name) => ({ name, rows: 0 }))];
 	});
-	// Only worth showing when there's something to tell apart, or a filter is set
-	const showCategories = $derived(categories.length > 1 || scope.categories !== null);
+	// Everything is always there, so the user sees what the dialog can do; what changes nothing
+	// right now is greyed out and says why. aria-disabled instead of disabled, so the reason still
+	// shows as tooltip.
+	const categoriesUseless = $derived(categories.length <= 1 && scope.categories === null);
 	// How many lines each status shows (in the category filter), a line counts for both when its
 	// sides differ
 	const statusRows = $derived.by(() => {
@@ -125,10 +127,6 @@
 			inCategories.filter((r) => inScope(r.sides, { ...scope, status })).length;
 		return { all: inCategories.length, open: count("open"), resolved: count("resolved") };
 	});
-	const showStatus = $derived(
-		scope.status !== null || (statusRows.open > 0 && statusRows.resolved > 0),
-	);
-	const hasFilter = $derived(showCategories || showStatus);
 	// What the folded filter says it's set to
 	const filterSummary = $derived.by(() => {
 		const parts: string[] = [];
@@ -152,6 +150,8 @@
 				? `Delete ${deleting}`
 				: `Apply ${writing}`,
 	);
+
+	const UNAVAILABLE = "cursor-not-allowed opacity-40";
 
 	const categoryOn = (name: string) =>
 		scope.categories === null || scope.categories.has(name.toLowerCase());
@@ -217,138 +217,153 @@
 				<h3 class="text-sm font-bold">To {targetLabel}</h3>
 			</div>
 
-			{#if hasModes}
-				<div role="tablist" class="tabs tabs-box tabs-sm grid grid-cols-2">
+			<div
+				role="tablist"
+				class="tabs tabs-box tabs-sm grid grid-cols-2"
+				title={hasModes
+					? undefined
+					: "Nothing was deleted on either side, so both modes do the same"}
+			>
+				{#each [{ value: "add", label: "Add & update" }, { value: "match", label: "Match" }] as const as tab (tab.value)}
 					<button
 						type="button"
 						role="tab"
-						class={["tab", mode === "add" && "tab-active"]}
-						aria-selected={mode === "add"}
-						onclick={() => setMode("add")}
+						class={["tab", mode === tab.value && "tab-active", !hasModes && UNAVAILABLE]}
+						aria-selected={mode === tab.value}
+						aria-disabled={!hasModes}
+						onclick={() => hasModes && setMode(tab.value)}
 					>
-						Add & update
+						{tab.label}
 					</button>
-					<button
-						type="button"
-						role="tab"
-						class={["tab", mode === "match" && "tab-active"]}
-						aria-selected={mode === "match"}
-						onclick={() => setMode("match")}
-					>
-						Match
-					</button>
-				</div>
-				<p class="text-base-content/60">
-					{mode === "add"
-						? "New and changed markers, nothing is deleted."
-						: filtered
-							? `Within the filter, ${targetLabel} becomes exactly like ${sourceLabel}: also deletes, and brings back what was deleted.`
-							: `${targetLabel} becomes exactly like ${sourceLabel}: also deletes, and brings back what was deleted.`}
-				</p>
-			{/if}
+				{/each}
+			</div>
+			<p class="text-base-content/60">
+				{mode === "add"
+					? "New and changed markers, nothing is deleted."
+					: filtered
+						? `Within the filter, ${targetLabel} becomes exactly like ${sourceLabel}: also deletes, and brings back what was deleted.`
+						: `${targetLabel} becomes exactly like ${sourceLabel}: also deletes, and brings back what was deleted.`}
+			</p>
 
-			{#if hasFilter}
-				<div class="flex flex-col gap-1.5 border-t border-base-content/10 pt-2">
-					<div class="flex items-center gap-1">
+			<div class="flex flex-col gap-1.5 border-t border-base-content/10 pt-2">
+				<div class="flex items-center gap-1">
+					<button
+						type="button"
+						class={["btn btn-ghost btn-xs gap-1 px-1", filtered && "text-primary"]}
+						aria-expanded={filterOpen}
+						onclick={() => (filterOpen = !filterOpen)}
+					>
+						<Funnel class="size-3" fill={filtered ? "currentColor" : "none"} />
+						Filter
+						<ChevronDown class={["size-3 transition-transform", filterOpen && "rotate-180"]} />
+					</button>
+					{#if filtered}
+						<span class="min-w-0 truncate text-base-content/70">{filterSummary}</span>
 						<button
 							type="button"
-							class={["btn btn-ghost btn-xs gap-1 px-1", filtered && "text-primary"]}
-							aria-expanded={filterOpen}
-							onclick={() => (filterOpen = !filterOpen)}
+							class="btn btn-link btn-xs shrink-0"
+							onclick={() => (scope = ALL_MARKERS)}
 						>
-							<Funnel class="size-3" fill={filtered ? "currentColor" : "none"} />
-							Filter
-							<ChevronDown class={["size-3 transition-transform", filterOpen && "rotate-180"]} />
+							Reset
 						</button>
-						{#if filtered}
-							<span class="min-w-0 truncate text-base-content/70">{filterSummary}</span>
-							<button
-								type="button"
-								class="btn btn-link btn-xs shrink-0"
-								onclick={() => (scope = ALL_MARKERS)}
-							>
-								Reset
-							</button>
-						{/if}
-					</div>
-
-					{#if filterOpen}
-						{#if showCategories}
-							<div class="flex flex-wrap items-center gap-1" role="group" aria-label="Categories">
-								<button
-									type="button"
-									class={["btn btn-xs", scope.categories === null ? "btn-active" : "btn-ghost"]}
-									aria-pressed={scope.categories === null}
-									onclick={() => (scope = { ...scope, categories: null })}
-								>
-									All categories
-								</button>
-								{#each categories as category (category.name.toLowerCase())}
-									{@const color = preview.categoryColors[category.name.toLowerCase()]}
-									{@const on = scope.categories?.has(category.name.toLowerCase()) ?? false}
-									<button
-										type="button"
-										class={["btn btn-xs gap-1 font-normal", on ? "btn-active" : "btn-ghost"]}
-										aria-pressed={on}
-										title={color ? undefined : "New category, created by the sync"}
-										onclick={() => toggleCategory(category.name)}
-									>
-										<span
-											class={[
-												"size-2 shrink-0 rounded-full",
-												!color && "border border-base-content/50",
-												!categoryOn(category.name) && "opacity-40",
-											]}
-											style:background-color={color}
-										></span>
-										{category.name || "No category"}
-										<span class="text-base-content/50">{category.rows}</span>
-									</button>
-								{/each}
-							</div>
-						{/if}
-						{#if showStatus}
-							<!-- The same circles as in front of a marker's title in PostPin -->
-							<div class="flex flex-wrap items-center gap-1" role="group" aria-label="Status">
-								<button
-									type="button"
-									class={["btn btn-xs", scope.status === null ? "btn-active" : "btn-ghost"]}
-									aria-pressed={scope.status === null}
-									onclick={() => (scope = { ...scope, status: null })}
-								>
-									Open & done
-									<span class="font-normal text-base-content/50">{statusRows.all}</span>
-								</button>
-								<button
-									type="button"
-									class={["btn btn-xs gap-1", scope.status === "open" ? "btn-active" : "btn-ghost"]}
-									aria-pressed={scope.status === "open"}
-									title="Markers still open"
-									onclick={() => (scope = { ...scope, status: "open" })}
-								>
-									<Circle class="size-3 text-base-content/60" />
-									Open
-									<span class="font-normal text-base-content/50">{statusRows.open}</span>
-								</button>
-								<button
-									type="button"
-									class={[
-										"btn btn-xs gap-1",
-										scope.status === "resolved" ? "btn-active" : "btn-ghost",
-									]}
-									aria-pressed={scope.status === "resolved"}
-									title="Markers closed as done (#Done in the program)"
-									onclick={() => (scope = { ...scope, status: "resolved" })}
-								>
-									<CircleCheckBig class="size-3 text-success" />
-									Done
-									<span class="font-normal text-base-content/50">{statusRows.resolved}</span>
-								</button>
-							</div>
-						{/if}
 					{/if}
 				</div>
-			{/if}
+
+				{#if filterOpen}
+					<div
+						class="flex flex-wrap items-center gap-1"
+						role="group"
+						aria-label="Categories"
+						title={categoriesUseless ? "All markers here are in one category" : undefined}
+					>
+						<button
+							type="button"
+							class={["btn btn-xs", scope.categories === null ? "btn-active" : "btn-ghost"]}
+							aria-pressed={scope.categories === null}
+							onclick={() => (scope = { ...scope, categories: null })}
+						>
+							All categories
+						</button>
+						{#each categories as category (category.name.toLowerCase())}
+							{@const color = preview.categoryColors[category.name.toLowerCase()]}
+							{@const on = scope.categories?.has(category.name.toLowerCase()) ?? false}
+							<button
+								type="button"
+								class={[
+									"btn btn-xs gap-1 font-normal",
+									on ? "btn-active" : "btn-ghost",
+									categoriesUseless && UNAVAILABLE,
+								]}
+								aria-pressed={on}
+								aria-disabled={categoriesUseless}
+								title={color ? undefined : "New category, created by the sync"}
+								onclick={() => !categoriesUseless && toggleCategory(category.name)}
+							>
+								<span
+									class={[
+										"size-2 shrink-0 rounded-full",
+										!color && "border border-base-content/50",
+										!categoryOn(category.name) && "opacity-40",
+									]}
+									style:background-color={color}
+								></span>
+								{category.name || "No category"}
+								<span class="text-base-content/50">{category.rows}</span>
+							</button>
+						{/each}
+					</div>
+					<!-- The same circles as in front of a marker's title in PostPin -->
+					<div class="flex flex-wrap items-center gap-1" role="group" aria-label="Status">
+						<button
+							type="button"
+							class={["btn btn-xs", scope.status === null ? "btn-active" : "btn-ghost"]}
+							aria-pressed={scope.status === null}
+							onclick={() => (scope = { ...scope, status: null })}
+						>
+							Open & done
+							<span class="font-normal text-base-content/50">{statusRows.all}</span>
+						</button>
+						<button
+							type="button"
+							class={[
+								"btn btn-xs gap-1",
+								scope.status === "open" ? "btn-active" : "btn-ghost",
+								!statusRows.open && scope.status !== "open" && UNAVAILABLE,
+							]}
+							aria-pressed={scope.status === "open"}
+							aria-disabled={!statusRows.open && scope.status !== "open"}
+							title={statusRows.open ? "Markers still open" : "No open markers in this sync"}
+							onclick={() => {
+								if (statusRows.open) scope = { ...scope, status: "open" };
+							}}
+						>
+							<Circle class="size-3 text-base-content/60" />
+							Open
+							<span class="font-normal text-base-content/50">{statusRows.open}</span>
+						</button>
+						<button
+							type="button"
+							class={[
+								"btn btn-xs gap-1",
+								scope.status === "resolved" ? "btn-active" : "btn-ghost",
+								!statusRows.resolved && scope.status !== "resolved" && UNAVAILABLE,
+							]}
+							aria-pressed={scope.status === "resolved"}
+							aria-disabled={!statusRows.resolved && scope.status !== "resolved"}
+							title={statusRows.resolved
+								? "Markers closed as done (#Done in the program)"
+								: "No done markers in this sync"}
+							onclick={() => {
+								if (statusRows.resolved) scope = { ...scope, status: "resolved" };
+							}}
+						>
+							<CircleCheckBig class="size-3 text-success" />
+							Done
+							<span class="font-normal text-base-content/50">{statusRows.resolved}</span>
+						</button>
+					</div>
+				{/if}
+			</div>
 
 			<div class="grid grid-cols-2 gap-x-2 border-b border-base-content/10 pb-1 font-semibold">
 				<span class="text-base-content/70">Added / changed ({incoming.length})</span>
