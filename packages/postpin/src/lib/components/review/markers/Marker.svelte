@@ -17,6 +17,7 @@
 	} from "./marker-list.ts";
 	import { getResponses } from "./markers.remote";
 	import Timecode from "#lib/components/timecode/Timecode.svelte";
+	import RelativeTime from "#lib/components/layout/RelativeTime.svelte";
 	import CategoryBadge from "#lib/components/categories/CategoryBadge.svelte";
 	import type { ReviewMarker } from "./types";
 	import Pencil from "@lucide/svelte/icons/pencil";
@@ -101,6 +102,11 @@
 	const dateFormat = markerDateFormat;
 	// Narrow cards: just the year, the full date stays in the tooltip
 	const yearFormat = new Intl.DateTimeFormat(undefined, { year: "numeric" });
+	// Changed after it was made (its fields, closed state or pointers; not a reply), with a
+	// minute's grace for the edits right after creating it
+	const updated = $derived(
+		new Date(marker.updatedAt).getTime() - new Date(marker.createdAt).getTime() > 60_000,
+	);
 
 	// Phones: the author as initials ("Laurenz Jänsch" → "LJ", "Laurenz" → "LA"), full name as tooltip
 	const authorName = $derived(markerAuthorName(marker));
@@ -405,7 +411,8 @@
 						? 'border-t border-base-300 pt-2'
 						: ''}"
 				>
-					<!-- Getting narrower: the author becomes initials first, then the date just the year -->
+					<!-- Getting narrower: the author becomes initials first, then "Updated" goes, then the date
+					is just the year -->
 					<div class="flex min-w-0 items-center gap-3">
 						<span class="truncate @max-md:hidden">By {authorName}</span>
 						<span class="shrink-0 @md:hidden" title={authorName}>{authorInitials}</span>
@@ -417,6 +424,11 @@
 							<span class="@max-xs:hidden">{dateFormat.format(marker.createdAt)}</span>
 							<span class="@xs:hidden">{yearFormat.format(marker.createdAt)}</span>
 						</span>
+						{#if updated}
+							<span class="shrink-0 font-normal text-base-content/60 tabular-nums @max-sm:hidden">
+								Updated <RelativeTime date={marker.updatedAt} compact />
+							</span>
+						{/if}
 					</div>
 
 					<!-- Right next to the timecode, tinted so it reads as a button; the response window opens
