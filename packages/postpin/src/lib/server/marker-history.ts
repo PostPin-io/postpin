@@ -1,7 +1,7 @@
 import { error } from "@sveltejs/kit";
 import type { Prisma } from "@postpin-io/shared/db";
 import {
-	changedState,
+	changedMarkers,
 	COALESCE_MS,
 	conflictingMarkers,
 	exportsOf,
@@ -25,6 +25,7 @@ import {
 	snapshotInclude,
 	toSnapshotEntry,
 } from "#lib/server/marker-sets.ts";
+import { markerChanged, touchExports } from "#lib/server/activity.ts";
 
 // The web app's undo history, see shared/src/logic/marker-history.ts. Every marker action of the
 // review page runs through recordStep(); undoStep() and redoStep() go back and forth between the
@@ -80,7 +81,9 @@ export async function recordStep<T>(
 	const result = await run();
 	const scope = [...new Set([...input.ids, ...created(result)])];
 	const after = await markerState(tx, scope);
-	if (!changedState(scope, before, after)) return result;
+	const changed = changedMarkers(scope, before, after);
+	if (changed.length === 0) return result;
+	await stampChanges(tx, changed, before, after);
 
 	const owner = ownerWhere(actor);
 	await tx.markerUndoStep.deleteMany({ where: { ...owner, undoneAt: { not: null } } });
@@ -122,6 +125,26 @@ export async function recordStep<T>(
 	});
 	await pruneHistory(tx, actor);
 	return result;
+}
+
+/**
+ * The changed markers' updatedAt, and their export's where they left it (deleted, or moved by a
+ * cut): see lib/server/activity.ts
+ */
+async function stampChanges(tx: Tx, changed: string[], before: MarkerState, after: MarkerState) {
+	if (changed.length === 0) return;
+	const was = new Map(before.markers.map((m) => [m.id, m]));
+	const is = new Map(after.markers.map((m) => [m.id, m]));
+	const now = new Date();
+	await tx.marker.updateMany({
+		where: { id: { in: changed.filter((id) => is.has(id)) } },
+		data: markerChanged(now),
+	});
+	const left = changed.flatMap((id) => {
+		const a = was.get(id);
+		return a && a.exportId !== is.get(id)?.exportId ? [a.exportId] : [];
+	});
+	await touchExports(tx, left, now);
 }
 
 const json = (state: MarkerState) => state as unknown as Prisma.InputJsonValue;
@@ -195,6 +218,7 @@ export async function moveInHistory(
 			}
 
 			await applyState(tx, step.markerIds, current, target);
+			await stampChanges(tx, changedMarkers(step.markerIds, current, target), current, target);
 			await tx.markerUndoStep.update({
 				where: { id: step.id },
 				data: { undoneAt: direction === "undo" ? new Date() : null },

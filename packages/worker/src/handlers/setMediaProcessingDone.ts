@@ -18,5 +18,11 @@ export async function setMediaProcessingDone(
 			status: "COMPLETED",
 		},
 	});
+	// The finished upload is a change of the export ("Updated" in the lists), the processing steps
+	// before aren't: Export.updatedAt is set by hand
+	await prisma.export.updateMany({
+		where: { mediaId: job.data.mediaId },
+		data: { updatedAt: new Date() },
+	});
 	console.log("Done ✅");
 }

@@ -35,7 +35,10 @@ describe("getProjects", () => {
 	);
 
 	it("orders projects by updatedAt, newest first", async () => {
-		await prisma.project.update({ where: { id: w.projectA.id }, data: { name: "touched" } });
+		await prisma.project.update({
+			where: { id: w.projectA.id },
+			data: { name: "touched", updatedAt: new Date(Date.now() + 1000) },
+		});
 		await signInApi(w.owner.user, w.org.id);
 		const projects = await controller.getProjects(hapiRequest());
 		expect(projects.map((p) => p.id)).toEqual([w.projectA.id, w.projectB.id]);

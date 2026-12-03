@@ -4,6 +4,7 @@ import { authorize } from "#lib/server/org-access.ts";
 import { command } from "$app/server";
 import * as v from "valibot";
 import { deleteMediaFolders, purgeExports } from "#lib/server/media.ts";
+import { touchProject } from "#lib/server/activity.ts";
 
 export const createTimeline = command(
 	v.object({
@@ -34,6 +35,7 @@ export const deleteTimeline = command(
 		const mediaIds = await prisma.$transaction(async (tx) => {
 			const ids = await purgeExports(tx, { timelineId: data.id });
 			await tx.timeline.delete({ where: { id: data.id, projectId: data.projectId } });
+			await touchProject(tx, data.projectId);
 			return ids;
 		});
 		await deleteMediaFolders(mediaIds, `deleteTimeline ${data.id}`);
@@ -51,7 +53,7 @@ export const renameTimeline = command(
 
 		await prisma.timeline.update({
 			where: { id: data.id, projectId: data.projectId },
-			data: { name: data.name },
+			data: { name: data.name, updatedAt: new Date() },
 		});
 	},
 );

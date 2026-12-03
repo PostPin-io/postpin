@@ -12,6 +12,7 @@ import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot
 import { apiAuthorize } from "../access.ts";
 import { notifyMarkers } from "#lib/server/live.ts";
 import { createMarkerSet } from "#lib/server/marker-sets.ts";
+import { markerChanged, touchExports } from "#lib/server/activity.ts";
 
 /** Every marker costs up to three queries in the upload transaction */
 const MAX_UPLOAD_MARKERS = 2000;
@@ -77,7 +78,7 @@ export class MarkerController extends Controller {
 		// id when it came from PostPin (pulled into the NLE before), otherwise by its NLE id.
 		await prisma.$transaction(async (tx) => {
 			for (const { id, nleId, resolved, ...fields } of markers) {
-				const select = { id: true, resolvedAt: true } as const;
+				const select = { id: true, ...CONTENT } as const;
 				const existing =
 					(id ? await tx.marker.findFirst({ where: { id, exportId }, select }) : null) ??
 					(nleId
@@ -98,7 +99,12 @@ export class MarkerController extends Controller {
 					}
 					await tx.marker.update({
 						where: { id: existing.id },
-						data: { ...fields, ...resolution, ...(nleId ? { nleId } : {}) },
+						data: {
+							...fields,
+							...resolution,
+							...(nleId ? { nleId } : {}),
+							...(changesContent(existing, fields, resolution) && markerChanged()),
+						},
 					});
 				} else {
 					await tx.marker.create({
@@ -196,7 +202,7 @@ export class MarkerController extends Controller {
 			const ids = body.upserts.flatMap((m) => (m.id ? [m.id] : []));
 			const existing = await tx.marker.findMany({
 				where: { exportId, OR: [{ id: { in: ids } }, { nleId: { in: nleIds } }] },
-				select: { id: true, nleId: true, resolvedAt: true },
+				select: { id: true, nleId: true, ...CONTENT },
 			});
 			const byId = new Map(existing.map((m) => [m.id, m]));
 			const byNleId = new Map(existing.flatMap((m) => (m.nleId ? [[m.nleId, m]] : [])));
@@ -220,7 +226,12 @@ export class MarkerController extends Controller {
 				const marker = match
 					? await tx.marker.update({
 							where: { id: match.id },
-							data: { ...fields, ...resolution, ...sync },
+							data: {
+								...fields,
+								...resolution,
+								...sync,
+								...(changesContent(match, fields, resolution) && markerChanged()),
+							},
 							select: { id: true, nleId: true },
 						})
 					: await tx.marker.create({
@@ -233,7 +244,11 @@ export class MarkerController extends Controller {
 			const touched = new Set(markers.map((m) => m.id));
 			const deleteIds = body.deleteIds.filter((id) => !touched.has(id));
 			if (deleteIds.length > 0) {
-				await tx.marker.deleteMany({ where: { exportId, id: { in: deleteIds } } });
+				const { count } = await tx.marker.deleteMany({
+					where: { exportId, id: { in: deleteIds } },
+				});
+				// leaves no row behind for the activity query, see lib/server/activity.ts
+				if (count > 0) await touchExports(tx, [exportId]);
 			}
 			// Markers pushed back from the NLE exist again
 			await tx.deletedMarker.deleteMany({
@@ -412,6 +427,35 @@ function resolutionChange(
 	return resolved
 		? { resolvedAt: new Date(), resolvedById: userId, resolvedByGuestId: null }
 		: { resolvedAt: null, resolvedById: null, resolvedByGuestId: null };
+}
+
+/** What a marker says, as opposed to its NLE link (nleId, syncHash) */
+const CONTENT = {
+	name: true,
+	description: true,
+	frame: true,
+	duration: true,
+	categoryId: true,
+	resolvedAt: true,
+} as const;
+
+/**
+ * Whether writing the plugin's fields changes the marker's content, so it counts as updated. A
+ * push sends unchanged markers too when only their NLE link is new.
+ */
+function changesContent(
+	existing: Pick<Marker, "name" | "description" | "frame" | "duration" | "categoryId">,
+	fields: Pick<UploadMarker, "name" | "description" | "frame" | "duration" | "categoryId">,
+	resolution: object,
+) {
+	return (
+		Object.keys(resolution).length > 0 ||
+		fields.name !== existing.name ||
+		(fields.description ?? "") !== (existing.description ?? "") ||
+		fields.frame !== existing.frame ||
+		(fields.duration !== undefined && fields.duration !== existing.duration) ||
+		fields.categoryId !== existing.categoryId
+	);
 }
 
 async function assertCategories(markers: { categoryId: string }[], projectId: string) {

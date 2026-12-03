@@ -20,7 +20,7 @@ export const prisma = {
 		upsert: vi.fn(),
 		update: vi.fn(),
 	},
-	export: { findUniqueOrThrow: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
+	export: { findUniqueOrThrow: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
 	thumbnail: { upsert: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
 	dataMigration: { findMany: vi.fn(), upsert: vi.fn(), update: vi.fn() },
 	category: { upsert: vi.fn() },
