@@ -328,7 +328,7 @@
 				</button>
 				<button
 					class="btn btn-square btn-ghost {btnSize}"
-					title={viewMode === "timeline" ? "Show Shot Grid" : "Show Video"}
+					title={viewMode === "timeline" ? "Show Shot Grid (G)" : "Show Video (G)"}
 					onclick={toggleViewMode}
 				>
 					{#if viewMode === "timeline"}<LayoutGrid size={iconSize} />{:else}<Film

@@ -694,6 +694,14 @@
 				safeZoneOffered && viewMode === "timeline"
 					? () => (safeZone = nextSafeZone(safeZone))
 					: undefined,
+			// Like the button in the menu bar, which only shows with the timeline and outside fullscreen
+			toggleShotGrid:
+				showTimeline && !videoFullscreen && !cssFullscreen
+					? () => {
+							viewMode = viewMode === "timeline" ? "shot-grid" : "timeline";
+							if (viewMode === "shot-grid") videoPaused = true;
+						}
+					: undefined,
 		});
 	}
 
