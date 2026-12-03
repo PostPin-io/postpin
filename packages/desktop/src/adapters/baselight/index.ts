@@ -8,17 +8,27 @@
 // - the scene from Application.get_current_scene is read-only for FLAPI; plain deltas are ignored
 //   without an error, edits need transient write-lock deltas (inDelta)
 // - category colours come as 0..1; marks' record frames are relative to the scene start
+// - adding categories (Scene.set_category, ensureCategories) is from the FLAPI docs of LOOK 7.0.4,
+//   not tried live yet
 // - LOOK only offers QuickTime ("lqtmov") with "h264hw"/"x264" and AAC; a new scene's first
 //   deliverable is JPEG at PAL 720x576, so previews come out at that size
 
-import type { NleBridge, NleMarker, SetMarkerResult } from "@postpin-io/plugin-core/bridge";
+import type {
+	NewCategory,
+	NleBridge,
+	NleMarker,
+	PaletteColor,
+	SetMarkerResult,
+} from "@postpin-io/plugin-core/bridge";
 import { randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { BaselightError, isHandle, withObjects, type Connection, type Handle } from "./control";
 import {
 	buildSnapshot,
+	categoriesToAdd,
 	categoryFor,
+	hexToRgba,
 	isTimecode,
 	markIdOf,
 	MARKER_DATA_KEY,
@@ -415,6 +425,37 @@ async function readShots(conn: Connection, scene: Handle, track: Track): Promise
 	);
 }
 
+/**
+ * Adds the mark categories the scene lacks (PostPin's "Baselight VFX" becomes "VFX"), in one
+ * delta, and returns the mark categories after. A category that couldn't be added is missing
+ * from them; plugin-core then writes the category into the note as before.
+ */
+async function ensureCategories(categories: NewCategory[]): Promise<PaletteColor[]> {
+	return withObjects(async (conn, track) => {
+		const scene = await currentScene(conn, track);
+		const info = await sceneInfo(conn, scene);
+		// strip categories too: a name taken there isn't overwritten. Not knowing them, nothing is
+		// added: the error reaches plugin-core, which keeps the categories as tags with a warning.
+		const stripKeys = (await conn.call<string[]>("Scene.get_strip_categories", {}, scene)) ?? [];
+		const strips = stripKeys.map((key) => ({ Key: key, Name: key }));
+		const toAdd = categoriesToAdd(categories, [...info.categories, ...strips]);
+		if (toAdd.length > 0) {
+			await inDelta(conn, scene, "PostPin categories", async () => {
+				for (const category of toAdd) {
+					const colour = hexToRgba(category.hex) ?? [0.5, 0.5, 0.5, 1];
+					// one failing (a read-only name) doesn't stop the others
+					await conn
+						.call("Scene.set_category", { name: category.name.trim(), colour }, scene)
+						.catch((err: unknown) => {
+							console.warn(`[Baselight] couldn't add the category ${category.name}:`, err);
+						});
+				}
+			});
+		}
+		return paletteOf((await sceneInfo(conn, scene)).categories);
+	});
+}
+
 export function createBaselightAdapter(): NleBridge {
 	return {
 		getCapabilities: async () => ({
@@ -429,6 +470,7 @@ export function createBaselightAdapter(): NleBridge {
 			snapshotClips: true,
 			// kept in the scene's custom data, invisible in Baselight
 			customMarkerData: true,
+			createsCategories: true,
 		}),
 		getProjectId: () =>
 			withObjects(async (conn, track) => {
@@ -466,6 +508,7 @@ export function createBaselightAdapter(): NleBridge {
 			await deleteMarks(() => ids);
 		},
 		clearMarkers: () => deleteMarks((present) => present),
+		ensureCategories,
 		getRenderPresets: async () => [],
 		renderPreview,
 		// Capabilities.renderToDisk is false, so the UI never offers it

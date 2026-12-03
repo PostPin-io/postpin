@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reviewShortcutGroups } from "#lib/components/review/shortcut-list.ts";
+import { reviewShortcutGroups } from "#lib/components/review/shortcuts/shortcut-list.ts";
 
 const labels = (share: boolean, apple = true) =>
 	reviewShortcutGroups({ share, apple }).flatMap((group) => group.shortcuts.map((s) => s.label));

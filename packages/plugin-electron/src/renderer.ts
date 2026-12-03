@@ -125,6 +125,8 @@ export function connectNleBridge(): NleBridge {
 		clearMarkers: async () => {
 			await api.clearMarkers();
 		},
+		// sync.ts only calls it when the capabilities say the host can
+		ensureCategories: (categories) => api.ensureCategories(categories),
 		getRenderPresets: () => api.getRenderPresets(),
 		renderPreview: (onProgress) =>
 			withEvents(api.onRenderProgress, onProgress, () => api.renderPreview()),

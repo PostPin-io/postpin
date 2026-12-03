@@ -1,7 +1,7 @@
 import type { PointerColor, PointerGeometry } from "@postpin-io/shared/logic/pointers";
-import { createPointer, deletePointer, getMarkers, updatePointer } from "./markers.remote.ts";
-import { markersKey } from "./marker-scope.ts";
-import type { ReviewPointer } from "./types.ts";
+import { createPointer, deletePointer, getMarkers, updatePointer } from "../markers.remote.ts";
+import { markersKey } from "../marker-scope.ts";
+import type { ReviewPointer } from "../types.ts";
 
 /** Where the marker lives: the export, and the share token for guests */
 export interface PointerScope {

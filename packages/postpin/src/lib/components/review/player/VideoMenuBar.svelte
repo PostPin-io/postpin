@@ -9,15 +9,15 @@
 	import Film from "@lucide/svelte/icons/film";
 	import ChevronsDownUp from "@lucide/svelte/icons/chevrons-down-up";
 	import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
-	import Timecode from "./Timecode.svelte";
+	import Timecode from "#lib/components/timecode/Timecode.svelte";
 	import FoldVertical from "@lucide/svelte/icons/fold-vertical";
 	import DiamondPlus from "@lucide/svelte/icons/diamond-plus";
 	import PlaybackSettings from "./PlaybackSettings.svelte";
 	import ScrubBar from "./ScrubBar.svelte";
 	import Volume2 from "@lucide/svelte/icons/volume-2";
 	import VolumeX from "@lucide/svelte/icons/volume-x";
-	import type { SafeZone } from "./safe-zones.ts";
-	import { contrastColor } from "../categories/category-color.ts";
+	import type { SafeZone } from "../overlays/safe-zones.ts";
+	import { contrastColor } from "#lib/components/categories/category-color.ts";
 	import {
 		nextPlaybackRate,
 		nextTimelineMode,

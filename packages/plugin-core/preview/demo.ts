@@ -63,6 +63,46 @@ const EXPORTS: Record<string, { id: string; name: string; createdAt: string }[]>
 	"timeline-2": [{ id: "export-4", name: "Reel 2 v1", createdAt: "2026-11-18T16:00:00.000Z" }],
 };
 
+// The marker export's categories and markers, so both syncs show their preview
+const CATEGORIES = [
+	{ id: "cat-vfx", name: "VFX", color: "#E5484D" },
+	{ id: "cat-sound", name: "Sound", color: "#30A46C" },
+	{ id: "cat-grade", name: "Grade", color: "#3E63DD" },
+];
+const serverMarker = (
+	id: string,
+	name: string,
+	frame: number,
+	categoryId: string,
+	resolvedAt: string | null = null,
+) => ({
+	id,
+	name,
+	frame,
+	categoryId,
+	resolvedAt,
+	description: null,
+	duration: 0,
+	exportId: "export-3",
+	nleId: null,
+	nleTimelineId: null,
+	syncHash: null,
+	authorId: "user-1",
+	guestId: null,
+	resolvedById: null,
+	resolvedByGuestId: null,
+	createdAt: NOW,
+	updatedAt: NOW,
+	responses: [],
+});
+const SERVER_MARKERS = [
+	serverMarker("pm-1", "Remove boom mic", 90_210, "cat-vfx"),
+	serverMarker("pm-2", "Paint out the logo", 90_655, "cat-vfx", NOW),
+	serverMarker("pm-3", "Door slam missing", 90_330, "cat-sound"),
+	serverMarker("pm-4", "Warmer skin tones", 90_520, "cat-grade"),
+	serverMarker("pm-5", "Match the wide shot", 90_780, "cat-grade", NOW),
+];
+
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), {
 		status,
@@ -78,6 +118,16 @@ export const demoFetch: typeof fetch = async (input) => {
 	const exports = path.match(/^\/v1\/projects\/[^/]+\/timelines\/([^/]+)\/exports$/);
 	if (exports) return json({ exports: EXPORTS[exports[1]!] ?? [] });
 	if (path === "/v1/config") return json({ apiVersion: 2 });
+	if (/^\/v1\/projects\/[^/]+\/categories$/.test(path)) return json(CATEGORIES);
+	const markers = path.match(
+		/^\/v1\/projects\/[^/]+\/timelines\/[^/]+\/exports\/[^/]+\/markers(\/\w+)?$/,
+	);
+	if (markers?.[1] === undefined && markers) return json(SERVER_MARKERS);
+	if (markers?.[1] === "/deleted") return json([]);
+	if (markers?.[1] === "/origin") {
+		const frameRate = { fpsNumerator: 25, fpsDenominator: 1, dropFrame: false };
+		return json({ startFrameIndex: null, webUpload: false, frameRate });
+	}
 	return json({ message: "Not in the demo" }, 404);
 };
 

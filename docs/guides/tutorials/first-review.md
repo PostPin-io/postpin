@@ -14,7 +14,7 @@ code:
   - packages/postpin/src/lib/components/guides/Tour.svelte
   - packages/postpin/src/lib/components/guides/guide-signals.svelte.ts
   - packages/postpin/src/lib/components/review/ExportReview.svelte
-  - packages/postpin/src/lib/components/review/VideoMenuBar.svelte
+  - packages/postpin/src/lib/components/review/player/VideoMenuBar.svelte
   - packages/postpin/src/lib/components/review/markers/MarkerPanel.svelte
   - packages/postpin/src/lib/components/review/markers/Marker.svelte
   - packages/postpin/src/lib/components/review/markers/UpdateMarker.svelte

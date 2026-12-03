@@ -5,7 +5,7 @@ import {
 	SAFE_AREAS,
 	SCREEN,
 	safeZoneAvailable,
-} from "#lib/components/review/safe-zones.ts";
+} from "#lib/components/review/overlays/safe-zones.ts";
 
 describe("safe zones", () => {
 	it("are offered for portrait pictures only, also when they aren't exactly 9:16", () => {

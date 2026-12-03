@@ -1,4 +1,4 @@
-import { TALL_LAYOUT_MAX_ASPECT } from "./export-view.ts";
+import { TALL_LAYOUT_MAX_ASPECT } from "../export-view.ts";
 
 /** Which platform's UI is drawn over a vertical video, to check what it covers */
 export type SafeZone = "off" | "instagram" | "tiktok";

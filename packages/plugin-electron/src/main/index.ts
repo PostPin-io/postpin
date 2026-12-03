@@ -207,6 +207,10 @@ export function exposeNleBridge(win: BrowserWindow, bridge: NleBridge) {
 			await bridge.clearMarkers();
 			return true;
 		},
+		ensureCategories: async (categories) => {
+			if (!bridge.ensureCategories) throw new Error("This program can't add categories");
+			return bridge.ensureCategories(categories);
+		},
 		getRenderPresets: () => bridge.getRenderPresets(),
 		renderPreview: () =>
 			bridge.renderPreview((progress) => dispatcher.dispatchRenderProgress(progress)),

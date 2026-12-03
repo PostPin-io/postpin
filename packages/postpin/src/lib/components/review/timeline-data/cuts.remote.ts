@@ -8,8 +8,8 @@ import { prisma } from "#lib/server/database.ts";
 import { renderShotThumbnails } from "#lib/server/media.ts";
 import { s3Client } from "#lib/server/storage.ts";
 import * as env from "$app/env/private";
-import { getCategories, getMarkers } from "./markers/markers.remote.ts";
-import { markersKey } from "./markers/marker-scope.ts";
+import { getCategories, getMarkers } from "../markers/markers.remote.ts";
+import { markersKey } from "../markers/marker-scope.ts";
 import { saveCutListMarkers } from "@postpin-io/shared/db/cut-list-markers";
 import {
 	checkCutList,

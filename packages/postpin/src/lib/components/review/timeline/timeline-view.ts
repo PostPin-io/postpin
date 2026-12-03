@@ -1,6 +1,6 @@
 import type { Clip, TimelineSnapshot, TrackType } from "@postpin-io/shared/types/TimelineSnapshot";
-import { PLAYBACK_RATES, type TimelineMode } from "#lib/components/review/video-player.ts";
-import { contrastColor } from "../categories/category-color";
+import { PLAYBACK_RATES, type TimelineMode } from "#lib/components/review/player/video-player.ts";
+import { contrastColor } from "../../categories/category-color";
 import { lastFrameOf, type FrameRange } from "@postpin-io/shared/logic/ranges";
 
 type Track = TimelineSnapshot["tracks"][number];

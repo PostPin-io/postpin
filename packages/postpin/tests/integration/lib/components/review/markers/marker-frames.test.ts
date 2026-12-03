@@ -3,6 +3,7 @@ import {
 	createMarker,
 	pasteMarkers,
 	updateMarker,
+	updateMarkers,
 } from "#lib/components/review/markers/markers.remote.ts";
 import { contentWorld, type ContentWorld } from "../../../../../helpers/content-world.ts";
 import { prisma } from "../../../../../helpers/db.ts";
@@ -98,6 +99,41 @@ describe("updateMarker", () => {
 		const m = await f.createMarker(exp, w.catA, { frame: 86410 });
 		await expectStatus(updateMarker({ ...marker(86500), id: m.id }), 400);
 		expect((await prisma.marker.findUniqueOrThrow({ where: { id: m.id } })).frame).toBe(86410);
+	});
+
+	// A plugin sync can bring markers from past the render's end
+	it("renames and recategorizes a marker outside the timeline without moving it", async () => {
+		const vfx = await f.createCategory(w.projectA, { createdBy: w.owner.user });
+		const m = await f.createMarker(exp, w.catA, { frame: 86600, duration: 10 });
+		const res = await updateMarker({
+			...marker(86600),
+			id: m.id,
+			name: "renamed",
+			categoryId: vfx.id,
+		});
+		expect(res).toMatchObject({ name: "renamed", categoryId: vfx.id, frame: 86600 });
+	});
+
+	it("400 when a marker outside the timeline is moved or resized there", async () => {
+		const m = await f.createMarker(exp, w.catA, { frame: 86600 });
+		await expectStatus(updateMarker({ ...marker(86601), id: m.id }), 400);
+		await expectStatus(updateMarker({ ...marker(86600), id: m.id, duration: 5 }), 400);
+	});
+});
+
+describe("updateMarkers", () => {
+	it("recategorizes markers outside the timeline, but doesn't shift them", async () => {
+		const vfx = await f.createCategory(w.projectA, { createdBy: w.owner.user });
+		const inside = await f.createMarker(exp, w.catA, { frame: 86410 });
+		const outside = await f.createMarker(exp, w.catA, { frame: 86600 });
+		const ids = [inside.id, outside.id];
+		expect((await updateMarkers({ exportId: exp.id, ids, categoryId: vfx.id })).count).toBe(2);
+		await expectStatus(updateMarkers({ exportId: exp.id, ids, shift: 1 }), 400);
+		const after = await prisma.marker.findMany({ where: { id: { in: ids } } });
+		expect(after.map((m) => [m.categoryId, m.frame]).sort()).toEqual([
+			[vfx.id, 86410],
+			[vfx.id, 86600],
+		]);
 	});
 });
 

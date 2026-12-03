@@ -8,7 +8,7 @@ trigger: manual
 starts: guide button in the player's menu bar
 prerequisites: [first-review]
 code:
-  - packages/postpin/src/lib/components/review/review-shortcuts.ts
+  - packages/postpin/src/lib/components/review/shortcuts/review-shortcuts.ts
 ---
 
 # Keyboard shortcuts

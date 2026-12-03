@@ -4,6 +4,7 @@ export * from "../common/PostPin.js";
 export {
 	$eipc_validator$_PaletteColor,
 	$eipc_validator$_Capabilities,
+	$eipc_validator$_NewCategory,
 	$eipc_validator$_NleMarker,
 	$eipc_validator$_SetMarkerResult,
 	$eipc_validator$_RenderProgress,

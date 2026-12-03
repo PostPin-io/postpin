@@ -5,6 +5,7 @@ export * from "../common/PostPin.js";
 import {
 	PaletteColor,
 	Capabilities,
+	NewCategory,
 	NleMarker,
 	SetMarkerResult,
 	RenderProgress,
@@ -30,6 +31,7 @@ import {
 import {
 	$eipc_validator$_PaletteColor,
 	$eipc_validator$_Capabilities,
+	$eipc_validator$_NewCategory,
 	$eipc_validator$_NleMarker,
 	$eipc_validator$_SetMarkerResult,
 	$eipc_validator$_RenderProgress,
@@ -48,7 +50,7 @@ import {
 	$eipc_validator$_EncodedProxy,
 	$eipc_validator$_TimelineInfo,
 } from "../common-runtime/PostPin.js";
-const $$ipcPrefix$$ = "$eipc_message$_65ad2ce0b5225ff6cb83f766ab8e2404_$_PostPin_$_";
+const $$ipcPrefix$$ = "$eipc_message$_233ec4a64f77b8cc7b80fcb905253630_$_PostPin_$_";
 import { webFrame } from "electron/renderer";
 function $eipc_event_validator$_App() {
 	if (
@@ -170,6 +172,9 @@ export const NleAPI: Partial<INleAPIRenderer> = {
 	},
 	clearMarkers() {
 		return ipcRenderer.invoke($$ipcPrefix$$ + "NleAPI_$_clearMarkers");
+	},
+	ensureCategories(categories: NewCategory[]) {
+		return ipcRenderer.invoke($$ipcPrefix$$ + "NleAPI_$_ensureCategories", categories);
 	},
 	getRenderPresets() {
 		return ipcRenderer.invoke($$ipcPrefix$$ + "NleAPI_$_getRenderPresets");

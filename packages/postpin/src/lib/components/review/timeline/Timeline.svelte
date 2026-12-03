@@ -4,11 +4,11 @@
 	import ZoomIn from "@lucide/svelte/icons/zoom-in";
 	import Captions from "@lucide/svelte/icons/captions";
 	import type { SubtitleCue } from "@postpin-io/shared/logic/subtitles";
-	import RangeEdgeIcon from "#lib/components/review/RangeEdgeIcon.svelte";
+	import RangeEdgeIcon from "#lib/components/review/timeline/RangeEdgeIcon.svelte";
 	import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 	import { onMount } from "svelte";
 	import type { ThumbnailElement, ThumbnailImage } from "@videojs/html";
-	import { seekToMarker, type TimelineMode } from "#lib/components/review/video-player.ts";
+	import { seekToMarker, type TimelineMode } from "#lib/components/review/player/video-player.ts";
 	import {
 		adjacentCut,
 		buildLanes,
@@ -33,8 +33,8 @@
 		secondsAtFrame,
 	} from "@postpin-io/shared/logic/timecode";
 	import type { ReviewMarker } from "#lib/components/review/markers/types.ts";
-	import { useShare } from "./share-context.ts";
-	import { markersKey } from "./markers/marker-scope.ts";
+	import { useShare } from "../share-context.ts";
+	import { markersKey } from "../markers/marker-scope.ts";
 	import { lastFrameOf, type FrameRange } from "@postpin-io/shared/logic/ranges";
 	import GuideButton from "#lib/components/guides/GuideButton.svelte";
 	import { commandKeyLabel } from "#lib/keyboard.ts";

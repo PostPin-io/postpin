@@ -11,16 +11,16 @@ prerequisites: [an export the user may leave markers on (`permission`), a screen
 code:
   - packages/postpin/src/lib/components/guides/tours/marker-ranges.ts
   - packages/postpin/src/lib/components/guides/GuideHost.svelte
-  - packages/postpin/src/lib/components/review/Timeline.svelte
-  - packages/postpin/src/lib/components/review/Timecode.svelte
-  - packages/postpin/src/lib/components/review/VideoMenuBar.svelte
+  - packages/postpin/src/lib/components/review/timeline/Timeline.svelte
+  - packages/postpin/src/lib/components/timecode/Timecode.svelte
+  - packages/postpin/src/lib/components/review/player/VideoMenuBar.svelte
   - packages/postpin/src/lib/components/review/ExportReview.svelte
-  - packages/postpin/src/lib/components/review/RangeEdgeIcon.svelte
+  - packages/postpin/src/lib/components/review/timeline/RangeEdgeIcon.svelte
   - packages/postpin/src/lib/components/review/markers/MarkerPanel.svelte
   - packages/postpin/src/lib/components/review/markers/Marker.svelte
   - packages/postpin/src/lib/components/review/markers/UpdateMarker.svelte
   - packages/postpin/src/lib/components/review/markers/markers.remote.ts
-  - packages/postpin/src/lib/components/review/timeline-view.ts
+  - packages/postpin/src/lib/components/review/timeline/timeline-view.ts
   - packages/postpin/src/lib/components/guides/tour.ts
   - packages/postpin/src/lib/components/guides/Tour.svelte
   - packages/postpin/src/lib/keyboard.ts
