@@ -8,6 +8,9 @@ export type ProjectWithOrg = {
 	id: string;
 	name: string;
 	createdAt: string;
+	/**
+	 * The last change to the project or anything in it: timelines, exports, markers, categories
+	 */
 	updatedAt: string;
 	nleProjectId: string | null;
 	organization: {
@@ -20,6 +23,9 @@ export type Timeline = {
 	id: string;
 	name: string;
 	createdAt: string;
+	/**
+	 * The last change to the timeline or anything in it: exports, markers
+	 */
 	updatedAt: string;
 	nleTimelineId: string | null;
 };
@@ -28,6 +34,9 @@ export type ProjectWithTimelines = {
 	id: string;
 	name: string;
 	createdAt: string;
+	/**
+	 * The last change to the project or anything in it: timelines, exports, markers, categories
+	 */
 	updatedAt: string;
 	nleProjectId: string | null;
 	timelines: Array<Timeline>;

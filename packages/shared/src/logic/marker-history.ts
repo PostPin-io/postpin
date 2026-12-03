@@ -71,9 +71,14 @@ export function onlyResolutionChanged(a: MarkerStateEntry, b: MarkerStateEntry) 
 	return x !== y && same(restA, restB);
 }
 
+/** The markers of the scope the action created, changed or deleted */
+export function changedMarkers(scope: string[], before: MarkerState, after: MarkerState) {
+	return conflictingMarkers(scope, after, before, after);
+}
+
 /** Whether the action changed anything at all; a step without changes isn't stored */
 export function changedState(scope: string[], before: MarkerState, after: MarkerState) {
-	return conflictingMarkers(scope, after, before, after).length > 0;
+	return changedMarkers(scope, before, after).length > 0;
 }
 
 /** The exports a state's markers are in */

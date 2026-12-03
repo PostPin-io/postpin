@@ -27,6 +27,14 @@ describe("setMediaProcessingDone", () => {
 		});
 	});
 
+	it("the finished upload counts as a change of the export", async () => {
+		await run();
+		expect(prisma.export.updateMany).toHaveBeenCalledWith({
+			where: { mediaId: "m1" },
+			data: { updatedAt: expect.any(Date) },
+		});
+	});
+
 	it("still completes the media when measuring the images fails", async () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		storeImageSizes.mockRejectedValue(new Error("S3 down"));

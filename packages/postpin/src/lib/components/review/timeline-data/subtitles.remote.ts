@@ -7,6 +7,7 @@ import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 import { prisma } from "#lib/server/database.ts";
 import { authorize } from "#lib/server/org-access.ts";
+import { touchExports } from "#lib/server/activity.ts";
 import { readExport } from "#lib/server/review-access.ts";
 import { isWebUpload } from "@postpin-io/shared/logic/web-upload";
 import { CutListError } from "@postpin-io/shared/logic/cut-list";
@@ -70,10 +71,13 @@ export const importSubtitleTrack = command(
 			if (e instanceof CutListError) error(400, e.message);
 			throw e;
 		}
-		const track = await prisma.subtitleTrack.create({
-			data: { exportId, name, cues: placed },
-			select: { id: true },
-		});
+		const [track] = await prisma.$transaction([
+			prisma.subtitleTrack.create({
+				data: { exportId, name, cues: placed },
+				select: { id: true },
+			}),
+			prisma.export.update({ where: { id: exportId }, data: { updatedAt: new Date() } }),
+		]);
 		await getSubtitleTracks({ exportId }).refresh();
 		return { id: track.id, cues: placed.length, skipped: cues.length - placed.length };
 	},
@@ -83,7 +87,11 @@ export const deleteSubtitleTrack = command(
 	v.object({ exportId: v.string(), trackId: v.string() }),
 	async ({ exportId, trackId }) => {
 		await authorize("export", "upload", { type: "export", id: exportId });
-		const { count } = await prisma.subtitleTrack.deleteMany({ where: { id: trackId, exportId } });
+		const count = await prisma.$transaction(async (tx) => {
+			const { count } = await tx.subtitleTrack.deleteMany({ where: { id: trackId, exportId } });
+			if (count > 0) await touchExports(tx, [exportId]);
+			return count;
+		});
 		if (count === 0) error(404, "Not found");
 		await getSubtitleTracks({ exportId }).refresh();
 	},

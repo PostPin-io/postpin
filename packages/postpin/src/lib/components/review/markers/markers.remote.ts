@@ -7,6 +7,7 @@ import { readExport, requireMarkers } from "#lib/server/review-access.ts";
 import { markersKey, scopeOf } from "./marker-scope.ts";
 import { notifyCategories, notifyMarkers, notifyResponses } from "#lib/server/live.ts";
 import { deleteMarkersRecorded } from "#lib/server/marker-sets.ts";
+import { markerChanged, touchProject } from "#lib/server/activity.ts";
 import {
 	arrive,
 	leave,
@@ -924,7 +925,7 @@ export const changeDescription = command(
 
 		const marker = await prisma.marker.update({
 			where: { id: data.id },
-			data: { description: data.description },
+			data: { description: data.description, ...markerChanged() },
 		});
 		void notifyMarkers(marker.exportId, [marker.guestId]);
 		return marker;
@@ -952,6 +953,10 @@ async function authorizePointers(markerId: string, shareToken: string | undefine
 	return markersKey(exportId);
 }
 
+/** Pointers are part of their marker: changing them updates it */
+const pointerChanged = (markerId: string) =>
+	prisma.marker.updateMany({ where: { id: markerId }, data: markerChanged() });
+
 /** A pointer's marker, checked like the marker itself; an unknown pointer is a 404 */
 async function authorizePointer(id: string, shareToken: string | undefined) {
 	const pointer = await prisma.markerPointer.findUnique({
@@ -976,19 +981,22 @@ export const createPointer = command(
 			error(400, `A marker has at most ${MAX_POINTERS_PER_MARKER} pointers`);
 		}
 		const { kind, x, y } = data.geometry;
-		const pointer = await prisma.markerPointer.create({
-			data: {
-				markerId: data.markerId,
-				kind,
-				x,
-				y,
-				...(data.geometry.kind === "RECT"
-					? { width: data.geometry.width, height: data.geometry.height }
-					: {}),
-				color: data.color,
-			},
-			select: pointerSelect,
-		});
+		const [pointer] = await prisma.$transaction([
+			prisma.markerPointer.create({
+				data: {
+					markerId: data.markerId,
+					kind,
+					x,
+					y,
+					...(data.geometry.kind === "RECT"
+						? { width: data.geometry.width, height: data.geometry.height }
+						: {}),
+					color: data.color,
+				},
+				select: pointerSelect,
+			}),
+			pointerChanged(data.markerId),
+		]);
 		await getMarkers(key).refresh();
 		return pointer;
 	},
@@ -1006,30 +1014,36 @@ export const updatePointer = command(
 		const { pointer, key } = await authorizePointer(data.id, data.shareToken);
 		const geometry = data.geometry;
 		if (geometry && geometry.kind !== pointer.kind) error(400, "A pointer keeps its kind");
-		const updated = await prisma.markerPointer.update({
-			where: { id: data.id },
-			data: {
-				...(geometry
-					? {
-							x: geometry.x,
-							y: geometry.y,
-							...(geometry.kind === "RECT"
-								? { width: geometry.width, height: geometry.height }
-								: {}),
-						}
-					: {}),
-				...(data.color ? { color: data.color } : {}),
-			},
-			select: pointerSelect,
-		});
+		const [updated] = await prisma.$transaction([
+			prisma.markerPointer.update({
+				where: { id: data.id },
+				data: {
+					...(geometry
+						? {
+								x: geometry.x,
+								y: geometry.y,
+								...(geometry.kind === "RECT"
+									? { width: geometry.width, height: geometry.height }
+									: {}),
+							}
+						: {}),
+					...(data.color ? { color: data.color } : {}),
+				},
+				select: pointerSelect,
+			}),
+			pointerChanged(pointer.markerId),
+		]);
 		await getMarkers(key).refresh();
 		return updated;
 	},
 );
 
 export const deletePointer = command(v.object({ id: v.string(), shareToken }), async (data) => {
-	const { key } = await authorizePointer(data.id, data.shareToken);
-	await prisma.markerPointer.delete({ where: { id: data.id } });
+	const { pointer, key } = await authorizePointer(data.id, data.shareToken);
+	await prisma.$transaction([
+		prisma.markerPointer.delete({ where: { id: data.id } }),
+		pointerChanged(pointer.markerId),
+	]);
 	await getMarkers(key).refresh();
 });
 
@@ -1152,7 +1166,10 @@ export const deleteUnusedCategories = command(
 					...(!mayDeleteForeign && { createdById: user.id }),
 				},
 			});
-			if (count > 0) void notifyCategories(projectId);
+			if (count > 0) {
+				await touchProject(prisma, projectId);
+				void notifyCategories(projectId);
+			}
 			await getCategories(projectId).refresh();
 			return { count };
 		} catch (e) {
@@ -1286,11 +1303,13 @@ export const deleteCategory = command(
 
 					await tx.marker.updateMany({
 						where: { categoryId: id },
-						data: { categoryId: mergeIntoId },
+						data: { categoryId: mergeIntoId, ...markerChanged() },
 					});
 				}
 
 				await tx.category.delete({ where: { id } });
+				// leaves no row behind for the activity query, see lib/server/activity.ts
+				await touchProject(tx, target.projectId!);
 				return { success: true } as const;
 			});
 		} catch (e) {

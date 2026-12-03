@@ -66,6 +66,7 @@ export const setCutSensitivity = command(
 			where: { id: exportId },
 			data: {
 				timelineSnapshot: updated as unknown as Prisma.JsonObject,
+				updatedAt: new Date(),
 				// A timeline imported before is replaced for good: processing again must not bring it back
 				cutListKey: null,
 				cutListError: null,
@@ -162,6 +163,7 @@ export const importCutList = command(
 				where: { id: exportId },
 				data: {
 					timelineSnapshot: replaced as unknown as Prisma.JsonObject,
+					updatedAt: new Date(),
 					cutListKey: key,
 					cutListError: null,
 					media: {

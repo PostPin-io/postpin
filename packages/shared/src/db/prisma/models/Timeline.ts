@@ -1313,6 +1313,10 @@ export type $TimelinePayload<
 			id: string;
 			name: string;
 			createdAt: Date;
+			/**
+			 * Set by hand, not on every write: renaming it, deleting an export (not linking it to the
+			 * NLE). See lib/server/activity.ts for what the lists show as "Updated"
+			 */
 			updatedAt: Date;
 			projectId: string;
 			nleTimelineId: string | null;

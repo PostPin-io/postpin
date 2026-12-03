@@ -3,6 +3,12 @@ import { query } from "$app/server";
 import * as v from "valibot";
 import { prisma } from "#lib/server/database.ts";
 import {
+	byActivity,
+	projectActivity,
+	timelineActivity,
+	withActivity,
+} from "#lib/server/activity.ts";
+import {
 	accessChecker,
 	accessibleExports,
 	accessibleProjects,
@@ -86,24 +92,30 @@ export const getBreadcrumbNames = query(
 
 const nameOnly = { id: true, name: true } as const;
 
-/** All projects of the organization the given project belongs to */
+/** All projects of the organization the given project belongs to, the last changed first */
 export const getProjectSiblings = query(v.string(), async (projectId) => {
 	const { member } = await authorize("project", "read", { type: "project", id: projectId });
-	return prisma.project.findMany({
+	const projects = await prisma.project.findMany({
 		where: accessibleProjects(member),
-		select: nameOnly,
-		orderBy: { updatedAt: "desc" },
+		select: { ...nameOnly, updatedAt: true },
 	});
+	const activity = await projectActivity(projects, accessibleTimelines(member));
+	return withActivity(projects, activity)
+		.sort(byActivity)
+		.map(({ id, name }) => ({ id, name }));
 });
 
-/** All timelines of a project */
+/** All timelines of a project, the last changed first */
 export const getTimelineSiblings = query(v.string(), async (projectId) => {
 	const { member } = await authorize("project", "read", { type: "project", id: projectId });
-	return prisma.timeline.findMany({
+	const timelines = await prisma.timeline.findMany({
 		where: { projectId, ...accessibleTimelines(member) },
-		select: nameOnly,
-		orderBy: { updatedAt: "desc" },
+		select: { ...nameOnly, updatedAt: true },
 	});
+	const activity = await timelineActivity(timelines);
+	return withActivity(timelines, activity)
+		.sort(byActivity)
+		.map(({ id, name }) => ({ id, name }));
 });
 
 /** All exports of a timeline */

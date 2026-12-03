@@ -8,6 +8,7 @@ import {
 	type PostPinMarkerSnapshotEntry,
 } from "@postpin-io/shared/logic/marker-sets";
 import type { MarkerSetAction } from "@postpin-io/shared/db/enums";
+import { markerChanged, touchExports } from "#lib/server/activity.ts";
 
 type Tx = Prisma.TransactionClient;
 
@@ -41,6 +42,11 @@ export async function deleteMarkersRecorded(tx: Tx, where: Prisma.MarkerWhereInp
 		skipDuplicates: true,
 	});
 	await tx.marker.deleteMany({ where: { id: { in: markers.map((m) => m.id) } } });
+	// leaves no row behind for the activity query
+	await touchExports(
+		tx,
+		markers.map((m) => m.exportId),
+	);
 	return markers;
 }
 
@@ -178,6 +184,7 @@ export async function restoreExportMarkers(
 			frame: true,
 			duration: true,
 			categoryId: true,
+			resolvedAt: true,
 		},
 	});
 	const currentById = new Map(current.map((m) => [m.id, m]));
@@ -229,8 +236,14 @@ export async function restoreExportMarkers(
 		};
 		const existing = currentById.get(m.id);
 		if (existing) {
-			if (!sameFields(existing, { ...m, categoryId })) updated++;
-			await tx.marker.update({ where: { id: m.id }, data: fields });
+			const fieldsChanged = !sameFields(existing, { ...m, categoryId });
+			if (fieldsChanged) updated++;
+			const changed =
+				fieldsChanged || ("resolvedAt" in fields && !!fields.resolvedAt !== !!existing.resolvedAt);
+			await tx.marker.update({
+				where: { id: m.id },
+				data: { ...fields, ...(changed && markerChanged()) },
+			});
 			continue;
 		}
 		added++;
