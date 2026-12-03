@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { matchesSearch } from "#lib/search.ts";
 	import { page } from "$app/state";
 	import { getCategories } from "../review/markers/markers.remote";
 	import CategoryBadge from "./CategoryBadge.svelte";
@@ -36,9 +37,7 @@
 	let categories = $derived(await getCategories(page.params.project ?? ""));
 	let selected = $derived(categories.find((c) => c.id === value));
 	let search = $state("");
-	let filtered = $derived(
-		categories.filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase())),
-	);
+	let filtered = $derived(categories.filter((c) => matchesSearch(c.name, search)));
 
 	// A popover lives in the top layer, so the marker card's scroll container can't clip it
 	const uid = $props.id();

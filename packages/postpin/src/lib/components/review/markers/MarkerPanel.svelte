@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { matchesSearch } from "#lib/search.ts";
 	import { page } from "$app/state";
 	import { tick } from "svelte";
 	import { SvelteSet } from "svelte/reactivity";
@@ -129,7 +130,7 @@
 	let categories = $derived(share ? [] : await getCategories(projectId));
 	let categorySearch = $state("");
 	let filteredCategories = $derived(
-		categories.filter((c) => c.name.toLowerCase().includes(categorySearch.trim().toLowerCase())),
+		categories.filter((c) => matchesSearch(c.name, categorySearch)),
 	);
 	const sortFields: { value: SortField; label: string }[] = [
 		{ value: "updatedAt", label: "Updated at" },

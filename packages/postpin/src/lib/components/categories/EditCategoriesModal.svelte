@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { matchesSearch } from "#lib/search.ts";
 	import {
 		createCategory,
 		getCategories,
@@ -39,9 +40,7 @@
 	let pendingColors: Record<string, string> = $state({});
 
 	let search = $state("");
-	let filtered = $derived(
-		categories.filter((c) => c.name.toLowerCase().includes(search.trim().toLowerCase())),
-	);
+	let filtered = $derived(categories.filter((c) => matchesSearch(c.name, search)));
 
 	let targetCategoryId = $state("");
 	let sourceCategoryId = $state("");
