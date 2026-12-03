@@ -1974,6 +1974,11 @@ export type $ExportPayload<
 			id: string;
 			name: string;
 			createdAt: Date;
+			/**
+			 * Set by hand, not on every write: renaming it, the finished upload, new cuts, subtitles,
+			 * markers leaving it. Not the upload's steps or the worker's processing. Changes of its markers
+			 * count through the activity query, see lib/server/activity.ts
+			 */
 			updatedAt: Date;
 			timelineId: string;
 			mediaId: string | null;

@@ -13,7 +13,9 @@ model Marker {
   duration Int @default(0)
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  /// Set by hand when its content changes (fields, closed state, pointers), see markerChanged().
+  /// Not by the sync's bookkeeping (nleId, syncHash), nor by new responses
+  updatedAt DateTime @default(now())
 
   export   Export @relation(fields: [exportId], references: [id], onDelete: Cascade)
   exportId String
@@ -50,7 +52,8 @@ model Marker {
 
   @@unique([exportId, nleId])
   @@index([guestId])
-  @@index([exportId])
+  /// also for the newest change per export, see lib/server/activity.ts
+  @@index([exportId, updatedAt])
   @@index([categoryId])
   @@index([resolvedById])
   @@index([resolvedByGuestId])

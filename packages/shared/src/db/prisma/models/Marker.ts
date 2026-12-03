@@ -2723,6 +2723,10 @@ export type $MarkerPayload<
 			 */
 			duration: number;
 			createdAt: Date;
+			/**
+			 * Set by hand when its content changes (fields, closed state, pointers), see markerChanged().
+			 * Not by the sync's bookkeeping (nleId, syncHash), nor by new responses
+			 */
 			updatedAt: Date;
 			exportId: string;
 			categoryId: string;

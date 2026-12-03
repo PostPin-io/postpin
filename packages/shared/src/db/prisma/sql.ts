@@ -4,6 +4,8 @@
 // @ts-nocheck
 export { type $DbEnums } from "./sql/$DbEnums.ts";
 
+export * from "./sql/getExportActivity.ts";
+
 export * from "./sql/getProjectStorageUsage.ts";
 
 export * from "./sql/getStorageByKind.ts";

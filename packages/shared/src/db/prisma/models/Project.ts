@@ -1584,6 +1584,10 @@ export type $ProjectPayload<
 			id: string;
 			name: string;
 			createdAt: Date;
+			/**
+			 * Set by hand, not on every write: renaming it, deleting a timeline. What the lists show as
+			 * "Updated" also takes its categories and timelines in, see postpin's lib/server/activity.ts
+			 */
 			updatedAt: Date;
 			creatorId: string | null;
 			organizationId: string;
