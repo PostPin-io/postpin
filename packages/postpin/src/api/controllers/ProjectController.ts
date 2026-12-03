@@ -16,11 +16,18 @@ import type { Request as HapiRequest } from "@hapi/hapi";
 import { apiAuthorize } from "../access.ts";
 import { accessibleProjects, accessibleTimelines } from "#lib/server/org-access.ts";
 import { isOrgWide, roleAllows } from "#lib/roles.ts";
+import {
+	byActivity,
+	projectActivity,
+	timelineActivity,
+	withActivity,
+} from "#lib/server/activity.ts";
 
 interface Project {
 	id: string;
 	name: string;
 	createdAt: Date;
+	/** The last change to the project or anything in it: timelines, exports, markers, categories */
 	updatedAt: Date;
 	nleProjectId: string | null;
 }
@@ -29,6 +36,7 @@ interface Timeline {
 	id: string;
 	name: string;
 	createdAt: Date;
+	/** The last change to the timeline or anything in it: exports, markers */
 	updatedAt: Date;
 	nleTimelineId: string | null;
 }
@@ -55,7 +63,7 @@ export class ProjectController extends Controller {
 		// Only organizations where the user may use the plugin; a reviewer everywhere learns why
 		const memberships = all.filter((m) => roleAllows(m.role, "plugin", "use"));
 		if (memberships.length === 0) throw new PluginRoleError();
-		return prisma.project.findMany({
+		const projects = await prisma.project.findMany({
 			where: { OR: memberships.map(accessibleProjects) },
 			select: {
 				id: true,
@@ -65,8 +73,11 @@ export class ProjectController extends Controller {
 				nleProjectId: true,
 				organization: { select: { id: true, name: true } },
 			},
-			orderBy: { updatedAt: "desc" },
 		});
+		const activity = await projectActivity(projects, {
+			OR: memberships.map(accessibleTimelines),
+		});
+		return withActivity(projects, activity).sort(byActivity);
 	}
 
 	@Get("{projectId}")
@@ -91,14 +102,21 @@ export class ProjectController extends Controller {
 						updatedAt: true,
 						nleTimelineId: true,
 					},
-					orderBy: { updatedAt: "desc" },
 				},
 			},
 		});
 		if (!project) {
 			throw new HttpError(404, "Project not found");
 		}
-		return project;
+		const [byProject, byTimeline] = await Promise.all([
+			projectActivity([project], accessibleTimelines(member)),
+			timelineActivity(project.timelines),
+		]);
+		return {
+			...project,
+			updatedAt: byProject.get(project.id) ?? project.updatedAt,
+			timelines: withActivity(project.timelines, byTimeline).sort(byActivity),
+		};
 	}
 
 	/** Creates a project in the given organization, or in the active one if none is given. */

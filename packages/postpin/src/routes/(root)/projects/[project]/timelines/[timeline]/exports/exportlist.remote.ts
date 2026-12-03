@@ -4,6 +4,7 @@ import { accessChecker, accessibleExports, authorize } from "#lib/server/org-acc
 import { query } from "$app/server";
 import { displayAspect, renditionQuality } from "@postpin-io/shared/media/hls";
 import { PICTURE_SIZE } from "#lib/server/export-aspect.ts";
+import { exportActivity, withActivity } from "#lib/server/activity.ts";
 
 import * as valibot from "valibot";
 
@@ -45,9 +46,10 @@ export const getExportList = query(valibot.string(), async (timelineId) => {
 	});
 
 	const scope = { projectId: target.projectId, timelineId };
+	const activity = await exportActivity(exports.map((e) => e.id));
 	return {
 		exports: await Promise.all(
-			exports.map(async ({ media, ...e }) => ({
+			withActivity(exports, activity).map(async ({ media, ...e }) => ({
 				...e,
 				media: media && {
 					id: media.id,

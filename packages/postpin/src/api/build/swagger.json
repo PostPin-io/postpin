@@ -21,7 +21,8 @@
 					},
 					"updatedAt": {
 						"type": "string",
-						"format": "date-time"
+						"format": "date-time",
+						"description": "The last change to the project or anything in it: timelines, exports, markers, categories"
 					},
 					"nleProjectId": {
 						"type": "string",
@@ -58,7 +59,8 @@
 					},
 					"updatedAt": {
 						"type": "string",
-						"format": "date-time"
+						"format": "date-time",
+						"description": "The last change to the timeline or anything in it: exports, markers"
 					},
 					"nleTimelineId": {
 						"type": "string",
@@ -83,7 +85,8 @@
 					},
 					"updatedAt": {
 						"type": "string",
-						"format": "date-time"
+						"format": "date-time",
+						"description": "The last change to the project or anything in it: timelines, exports, markers, categories"
 					},
 					"nleProjectId": {
 						"type": "string",
