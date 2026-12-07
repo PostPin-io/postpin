@@ -6,6 +6,7 @@ import {
 	type NleMarkerSnapshot,
 	type PostPinMarkerSnapshot,
 	type PostPinMarkerSnapshotEntry,
+	type PostPinResponseSnapshot,
 } from "@postpin-io/shared/logic/marker-sets";
 import type { MarkerSetAction } from "@postpin-io/shared/db/enums";
 import { markerChanged, touchExports } from "#lib/server/activity.ts";
@@ -78,11 +79,14 @@ export function toSnapshotEntry(m: SnapshotMarker): PostPinMarkerSnapshotEntry {
 		resolvedAt: m.resolvedAt?.toISOString() ?? null,
 		resolvedById: m.resolvedById,
 		resolvedByGuestId: m.resolvedByGuestId,
+		shared: m.shared,
 		createdAt: m.createdAt.toISOString(),
 		responses: m.responses.map((r) => ({
 			id: r.id,
 			content: r.content,
 			authorId: r.authorId,
+			guestId: r.guestId,
+			visibleToGuests: r.visibleToGuests,
 			createdAt: r.createdAt.toISOString(),
 			updatedAt: r.updatedAt.toISOString(),
 		})),
@@ -185,6 +189,7 @@ export async function restoreExportMarkers(
 			duration: true,
 			categoryId: true,
 			resolvedAt: true,
+			shared: true,
 		},
 	});
 	const currentById = new Map(current.map((m) => [m.id, m]));
@@ -213,9 +218,8 @@ export async function restoreExportMarkers(
 		]),
 		(ids) => tx.user.findMany({ where: { id: { in: ids } }, select: { id: true } }),
 	);
-	const existingGuests = await existingIds(
-		snapshot.markers.flatMap((m) => [m.guestId, m.resolvedByGuestId ?? null]),
-		(ids) => tx.shareGuest.findMany({ where: { id: { in: ids } }, select: { id: true } }),
+	const existingGuests = await existingIds(snapshot.markers.flatMap(guestIdsOf), (ids) =>
+		tx.shareGuest.findMany({ where: { id: { in: ids } }, select: { id: true } }),
 	);
 	const user = (id: string | null) => (id && existingUsers.has(id) ? id : null);
 
@@ -233,13 +237,16 @@ export async function restoreExportMarkers(
 			nleTimelineId: m.nleTimelineId,
 			syncHash: m.syncHash,
 			...resolutionOf(m, existingUsers, existingGuests),
+			...sharingOf(m),
 		};
 		const existing = currentById.get(m.id);
 		if (existing) {
 			const fieldsChanged = !sameFields(existing, { ...m, categoryId });
 			if (fieldsChanged) updated++;
 			const changed =
-				fieldsChanged || ("resolvedAt" in fields && !!fields.resolvedAt !== !!existing.resolvedAt);
+				fieldsChanged ||
+				("resolvedAt" in fields && !!fields.resolvedAt !== !!existing.resolvedAt) ||
+				("shared" in fields && fields.shared !== existing.shared);
 			await tx.marker.update({
 				where: { id: m.id },
 				data: { ...fields, ...(changed && markerChanged()) },
@@ -255,14 +262,7 @@ export async function restoreExportMarkers(
 				createdAt: new Date(m.createdAt),
 				authorId: user(m.authorId),
 				guestId: m.guestId && existingGuests.has(m.guestId) ? m.guestId : null,
-				responses: {
-					create: m.responses.map((r) => ({
-						id: r.id,
-						content: r.content,
-						authorId: user(r.authorId),
-						createdAt: new Date(r.createdAt),
-					})),
-				},
+				responses: { create: m.responses.map(responseOf(existingUsers, existingGuests)) },
 				pointers: {
 					create: m.pointers.map((p) => ({
 						id: p.id,
@@ -283,6 +283,31 @@ export async function restoreExportMarkers(
 
 	return { added, updated, removed: removed.length };
 }
+
+/** The guests a snapshot's marker names: its author, who closed it, who replied */
+export const guestIdsOf = (m: PostPinMarkerSnapshotEntry) => [
+	m.guestId,
+	m.resolvedByGuestId ?? null,
+	...m.responses.map((r) => r.guestId ?? null),
+];
+
+/** Whether it's shared, as marker fields; none for snapshots taken before markers could be shared */
+export const sharingOf = (m: PostPinMarkerSnapshotEntry) =>
+	m.shared === undefined ? {} : { shared: m.shared };
+
+/**
+ * A snapshot's response, to create it again. Its author is dropped once deleted; a deleted guest's
+ * response stays visible to guests, as it was.
+ */
+export const responseOf =
+	(users: Set<string>, guests: Set<string>) => (r: PostPinResponseSnapshot) => ({
+		id: r.id,
+		content: r.content,
+		authorId: r.authorId && users.has(r.authorId) ? r.authorId : null,
+		guestId: r.guestId && guests.has(r.guestId) ? r.guestId : null,
+		visibleToGuests: r.visibleToGuests ?? false,
+		createdAt: new Date(r.createdAt),
+	});
 
 /**
  * A snapshot's closed state as marker fields; none for snapshots taken before markers could be

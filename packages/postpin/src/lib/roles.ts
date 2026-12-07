@@ -7,8 +7,12 @@ export const ACTIONS = {
 	project: ["read", "create", "rename", "delete"],
 	timeline: ["read", "create", "rename", "delete", "uploadMetadata"],
 	export: ["read", "upload", "rename", "delete"],
-	/** `resolve`: close a marker as done, or open it again */
-	marker: ["read", "create", "update", "delete", "respond", "resolve"],
+	/**
+	 * `resolve`: close a marker as done, or open it again. `share`: show it to the guests of the
+	 * export's share links. `respondToGuests`: a response the guests who see the marker read too
+	 * (`respond` alone writes internal notes). Both are about what leaves the team, like a share link.
+	 */
+	marker: ["read", "create", "update", "delete", "respond", "resolve", "share", "respondToGuests"],
 	category: ["read", "create", "update", "delete"],
 	/**
 	 * The organization's own category presets; the built-in ones are code and can't be changed.
@@ -66,7 +70,7 @@ const member = extend(reviewer, {
 	project: { create: { withoutGrant: true }, rename: all, delete: all },
 	timeline: { create: all, rename: all, delete: all, uploadMetadata: all },
 	export: { upload: all, rename: all, delete: all },
-	marker: { update: all, delete: all, resolve: all },
+	marker: { update: all, delete: all, resolve: all, share: all, respondToGuests: all },
 	category: { update: all, delete: all },
 	categoryPreset: { apply: all, create: all, delete: own },
 	invitation: { read: all, create: all, delete: own, update: own },

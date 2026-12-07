@@ -160,7 +160,7 @@ describe("visibility and ownership", () => {
 		team = (await f.createMarker(w.exp, w.teamCategory, { author: w.owner.user, frame: 1100 })).id;
 	});
 
-	it("lists only the guest's own markers, editable, without the team's responses", async () => {
+	it("lists only the guest's own markers, editable, without the team's internal notes", async () => {
 		signIn(w.owner.user, w.org.id);
 		await createResponse({ markerId: own, content: "On it" });
 		signOut();
@@ -207,7 +207,7 @@ describe("visibility and ownership", () => {
 		expect(left.map((m) => m.id).sort()).toEqual([bens, team].sort());
 	});
 
-	it("a guest can't respond: no user, 401", async () => {
+	it("without the share token a guest can't respond: no user, 401", async () => {
 		await expectStatus(createResponse({ markerId: own, content: "Thanks" }), 401);
 	});
 });

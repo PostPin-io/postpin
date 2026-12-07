@@ -230,17 +230,36 @@ export const getLiveScreening = (linkId: string) => screeningStore.get(linkId);
 // ─── Called after a write has been committed ────────────────────────────────
 
 /** Markers of an export changed; guestIds = guests whose markers were among them */
+/**
+ * The guests of the export's share links hear about every change too: whether it touched a shared
+ * marker (or one that was shared until now) is more than each caller can tell, and the event only
+ * says "reload", which returns what they may see
+ */
 export function notifyMarkers(exportId: string, guestIds: (string | null | undefined)[] = []) {
 	const guests = guestIds.filter((id): id is string => !!id);
-	return publish([liveChannel.export(exportId), ...guests.map(liveChannel.guest)], {
-		type: "markers",
-		exportId,
-	});
+	return publish(
+		[
+			liveChannel.export(exportId),
+			liveChannel.sharedMarkers(exportId),
+			...guests.map(liveChannel.guest),
+		],
+		{ type: "markers", exportId },
+	);
 }
 
-/** Guests never see responses, so only members hear about them */
-export function notifyResponses(exportId: string, markerId: string) {
-	return publish([liveChannel.export(exportId)], { type: "responses", exportId, markerId });
+/**
+ * Internal notes only reach the team. A response guests see reaches the marker's guest, and every
+ * guest of the export while the marker is shared
+ */
+export function notifyResponses(
+	exportId: string,
+	markerId: string,
+	guests?: { guestId: string | null; shared: boolean },
+) {
+	const channels = [liveChannel.export(exportId)];
+	if (guests?.shared) channels.push(liveChannel.sharedMarkers(exportId));
+	if (guests?.guestId) channels.push(liveChannel.guest(guests.guestId));
+	return publish(channels, { type: "responses", exportId, markerId });
 }
 
 /** Covers merges and renames too: clients also reload their markers, which embed the category */
