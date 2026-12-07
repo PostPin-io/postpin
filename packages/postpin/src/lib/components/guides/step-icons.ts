@@ -3,6 +3,7 @@ import Locate from "@lucide/svelte/icons/locate";
 import MessageSquareReply from "@lucide/svelte/icons/message-square-reply";
 import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 import Copy from "@lucide/svelte/icons/copy";
+import Globe from "@lucide/svelte/icons/globe";
 import DiamondPlus from "@lucide/svelte/icons/diamond-plus";
 import MoveHorizontal from "@lucide/svelte/icons/move-horizontal";
 import Pause from "@lucide/svelte/icons/pause";
@@ -29,4 +30,5 @@ export const STEP_ICON_COMPONENTS: Record<StepIcon, Component<{ class?: string }
 	"move-horizontal": MoveHorizontal,
 	"chevrons-up-down": ChevronsUpDown,
 	"user-group": UserGroup,
+	globe: Globe,
 };

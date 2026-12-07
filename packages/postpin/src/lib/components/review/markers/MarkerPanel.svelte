@@ -5,6 +5,7 @@
 	import { SvelteSet } from "svelte/reactivity";
 	import RouteOff from "@lucide/svelte/icons/route-off";
 	import Archive from "@lucide/svelte/icons/archive";
+	import Globe from "@lucide/svelte/icons/globe";
 	import {
 		hasCommandKey,
 		isApplePlatform,
@@ -42,6 +43,7 @@
 		updateMarker,
 		deleteMarkers,
 		setMarkersResolved,
+		setMarkersShared,
 		createCategory,
 		getMarkerClipboard,
 		setMarkerClipboard,
@@ -107,7 +109,7 @@
 	let updateMarkerComponent: UpdateMarker | null = null;
 	let exportModal = $state<ExportMarkersModal>();
 
-	// On a share link: guests see only their own markers and have no categories
+	// On a share link: guests see their own markers and the shared ones, and have no categories
 	const getShare = useShare();
 	const markerHistory = useMarkerHistory();
 	/** Marker changes ⌘Z must wait for: it takes back the newest step */
@@ -156,15 +158,26 @@
 		markerFilter.showResolved ? markers : markers.filter((m) => !m.resolvedAt),
 	);
 
+	// Team: only what the guests see, when asked for
+	const sharedOnly = $derived(!share && markerFilter.sharedOnly);
+	let sharedCount = $derived(markers.filter((m) => m.shared).length);
+
 	// Markers currently rendered in the list, in display order: closed, category filter AND search
 	let visibleMarkers = $derived(
-		sortMarkers(filterMarkers(shownMarkers, markerFilter.categoryIds, search)),
+		sortMarkers(
+			filterMarkers(shownMarkers, markerFilter.categoryIds, search).filter(
+				(m) => !sharedOnly || m.shared,
+			),
+		),
 	);
 
-	let hasActiveFilters = $derived(markerFilter.categoryIds.length > 0 || search.trim() !== "");
+	let hasActiveFilters = $derived(
+		markerFilter.categoryIds.length > 0 || search.trim() !== "" || sharedOnly,
+	);
 
 	function clearAllFilters() {
 		markerFilter.clear();
+		if (markerFilter.sharedOnly) markerFilter.toggleSharedOnly();
 		search = "";
 	}
 
@@ -443,6 +456,25 @@
 		}
 	}
 
+	/** Shows markers to the guests of the share links, or stops it; only the ones the user may */
+	async function shareMarkers(ids: string[], shared: boolean) {
+		const allowed = markers.filter((m) => ids.includes(m.id) && m.canShare).map((m) => m.id);
+		if (allowed.length === 0) return;
+		try {
+			const { count } = await tracked(
+				setMarkersShared({ exportId: currentExportId, ids: allowed, shared }),
+			);
+			if (count === 0) return;
+			markerHistory?.announce(
+				shared
+					? `${count === 1 ? "Marker" : `${count} markers`} shared · guests of the share links see ${count === 1 ? "it" : "them"} and can reply`
+					: `${count === 1 ? "Marker" : `${count} markers`} no longer shared with guests`,
+			);
+		} catch (e) {
+			alert(`Could not ${shared ? "share" : "stop sharing"} markers: ${(e as Error).message}`);
+		}
+	}
+
 	function selectAllKeypress(event: KeyboardEvent) {
 		if (!hasCommandKey(event) || event.altKey || event.shiftKey) return;
 		if (event.key !== "a" && event.key !== "A") return;
@@ -471,7 +503,10 @@
 		// because shift-clicking a range also extends the browser's text selection.
 		if (selectedMarkerIds.length <= 1 && !window.getSelection()?.isCollapsed) return;
 
-		const selected = markers.filter((marker) => selectedMarkerIds.includes(marker.id));
+		// Guests copy only their own: the shared ones aren't theirs to paste
+		const selected = markers.filter(
+			(marker) => selectedMarkerIds.includes(marker.id) && (!share || marker.isOwn),
+		);
 		if (selected.length === 0) return;
 		event.preventDefault();
 		if (key === "x" && !deletable) return;
@@ -775,6 +810,21 @@
 							</ul>
 						</details>
 					</li>
+					<!-- What the guests of the share links see; once anything is shared -->
+					{#if sharedCount > 0 || sharedOnly}
+						<li>
+							<label class="flex cursor-pointer items-center gap-2">
+								<input
+									type="checkbox"
+									class="checkbox checkbox-xs"
+									checked={sharedOnly}
+									onchange={() => markerFilter.toggleSharedOnly()}
+								/>
+								<Globe size={14} class="text-info" />
+								Shared with guests ({sharedCount})
+							</label>
+						</li>
+					{/if}
 				{/if}
 				<li>
 					<details>
@@ -855,6 +905,7 @@
 							onresize={(duration) => resizeMarker(marker, duration)}
 							onrespond={() => respondTo(marker.id)}
 							onresolve={() => resolveMarkers([marker.id], !marker.resolvedAt)}
+							onshare={() => shareMarkers([marker.id], !marker.shared)}
 							{mobile}
 							onedit={() => (editingMarkerId = marker.id)}
 							{frameRate}
@@ -915,6 +966,7 @@
 							{frameCount}
 							ondelete={deleteSelectedMarkers}
 							onresolve={(resolved) => resolveMarkers(selectedMarkerIds, resolved)}
+							onshare={(shared) => shareMarkers(selectedMarkerIds, shared)}
 							expanded={selectedMarkers.some((m) => isExpanded(m.id))}
 							onexpand={(expanded) => setExpanded(selectedMarkerIds, expanded)}
 							oncollapse={() => setEditorFolded(true)}
@@ -1064,6 +1116,7 @@
 		{frameRate}
 		onnavigate={navigateEditingMarker}
 		onresolve={(marker) => resolveMarkers([marker.id], !marker.resolvedAt)}
+		onshare={(marker) => shareMarkers([marker.id], !marker.shared)}
 		onclose={() => (editingMarkerId = null)}
 		focusTitleOf={focusTitleFor}
 		onfocused={() => (focusTitleFor = null)}

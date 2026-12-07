@@ -209,6 +209,11 @@ const models: TsoaRoute.Models = {
 				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
 				required: true,
 			},
+			guestId: {
+				dataType: "union",
+				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
+			},
+			visibleToGuests: { dataType: "boolean" },
 			createdAt: { dataType: "string", required: true },
 			updatedAt: { dataType: "string", required: true },
 		},
@@ -297,6 +302,7 @@ const models: TsoaRoute.Models = {
 				dataType: "union",
 				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
 			},
+			shared: { dataType: "boolean" },
 			createdAt: { dataType: "string", required: true },
 			responses: {
 				dataType: "array",
@@ -448,8 +454,14 @@ const models: TsoaRoute.Models = {
 		type: {
 			dataType: "nestedObjectLiteral",
 			nestedProperties: {
+				visibleToGuests: { dataType: "boolean", required: true },
 				content: { dataType: "string", required: true },
 				markerId: { dataType: "string", required: true },
+				guestId: {
+					dataType: "union",
+					subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
 				authorId: {
 					dataType: "union",
 					subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
@@ -493,6 +505,7 @@ const models: TsoaRoute.Models = {
 					subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
 					required: true,
 				},
+				shared: { dataType: "boolean", required: true },
 				resolvedByGuestId: {
 					dataType: "union",
 					subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
@@ -559,6 +572,7 @@ const models: TsoaRoute.Models = {
 				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
 				required: true,
 			},
+			shared: { dataType: "boolean", required: true },
 			resolvedByGuestId: {
 				dataType: "union",
 				subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],

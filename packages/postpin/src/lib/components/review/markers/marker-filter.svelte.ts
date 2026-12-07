@@ -32,6 +32,11 @@ class MarkerFilter {
 	categoryIds = $state<string[]>(load());
 	/** Closed (done) markers are hidden unless this is on */
 	showResolved = $state(loadShowResolved());
+	/**
+	 * Team: only the markers shared with guests, to see what they see. Not remembered: a list that
+	 * comes back filtered would hide everything else unnoticed
+	 */
+	sharedOnly = $state(false);
 
 	isActive(categoryId: string) {
 		return this.categoryIds.includes(categoryId);
@@ -54,13 +59,25 @@ class MarkerFilter {
 		this.save();
 	}
 
-	apply<T extends { categoryId: string; resolvedAt?: Date | string | null }>(markers: T[]): T[] {
+	toggleSharedOnly() {
+		this.sharedOnly = !this.sharedOnly;
+	}
+
+	/** `team`: false on a share link, where guests have no "shared only" filter */
+	apply<T extends { categoryId: string; resolvedAt?: Date | string | null; shared?: boolean }>(
+		markers: T[],
+		team = true,
+	): T[] {
 		const filtersCategories = this.categoryIds.length > 0;
-		if (this.showResolved && !filtersCategories) return markers;
-		if (!filtersCategories && !markers.some((m) => m.resolvedAt)) return markers;
+		const sharedOnly = team && this.sharedOnly;
+		if (this.showResolved && !filtersCategories && !sharedOnly) return markers;
+		if (!filtersCategories && !sharedOnly && !markers.some((m) => m.resolvedAt)) {
+			return markers;
+		}
 		return markers.filter(
 			(m) =>
 				(this.showResolved || !m.resolvedAt) &&
+				(!sharedOnly || !!m.shared) &&
 				(this.categoryIds.length === 0 || this.categoryIds.includes(m.categoryId)),
 		);
 	}

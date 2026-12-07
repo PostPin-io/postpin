@@ -81,6 +81,7 @@ export const STEP_ICONS = [
 	"move-horizontal",
 	"chevrons-up-down",
 	"user-group",
+	"globe",
 ] as const;
 export type StepIcon = (typeof STEP_ICONS)[number];
 

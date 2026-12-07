@@ -6,6 +6,9 @@
 	import type { ReviewMarker } from "./types";
 	import { signalGuide } from "../../guides/guide-signals.svelte.ts";
 	import { useMarkerHistory } from "./marker-history.svelte.ts";
+	import { useShare } from "../share-context.ts";
+	import ReplyAudienceTabs from "./ReplyAudienceTabs.svelte";
+	import { replyAudience } from "./reply-audience.ts";
 
 	interface Props {
 		marker: ReviewMarker;
@@ -13,9 +16,15 @@
 	}
 	let { marker, onclose }: Props = $props();
 	const markerHistory = useMarkerHistory();
+	const getShare = useShare();
+	const share = $derived(getShare());
 
 	let content = $state("");
 	let sending = $state(false);
+	// Where guests see the marker, a reply goes to them unless "Internal" is picked
+	let toGuests = $state(true);
+	const audience = $derived(replyAudience(marker, !!share));
+	const internal = $derived(audience === "internal" || (audience === "choice" && !toGuests));
 	let textarea: HTMLTextAreaElement | null = null;
 
 	export function focusInput() {
@@ -28,7 +37,12 @@
 		sending = true;
 		try {
 			// Tracked: a reply may reopen the marker, an undo step
-			const sent = createResponse({ markerId: marker.id, content: text });
+			const sent = createResponse({
+				markerId: marker.id,
+				content: text,
+				visibleToGuests: audience === "choice" && toGuests,
+				shareToken: share?.token,
+			});
 			await (markerHistory?.track(sent) ?? sent);
 			content = "";
 			signalGuide("first-review", "reply");
@@ -69,11 +83,12 @@
 				void send();
 			}}
 		>
+			<ReplyAudienceTabs {marker} {audience} bind:toGuests />
 			<textarea
 				bind:this={textarea}
-				class="textarea w-full resize-none"
+				class="textarea w-full resize-none {internal ? 'border-warning/50 bg-warning/10' : ''}"
 				rows="3"
-				placeholder="Write a response…"
+				placeholder={internal ? "Write an internal note…" : "Write a response…"}
 				bind:value={content}
 				{onkeydown}></textarea>
 			<div class="flex items-center justify-between gap-2">

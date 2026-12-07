@@ -132,6 +132,7 @@ model ShareGuest {
 
   markers         Marker[]
   resolvedMarkers Marker[]        @relation("MarkerResolvedByGuest")
+  responses       Response[]
   markerUndoSteps MarkerUndoStep[]
   markerClipboard MarkerClipboard?
 

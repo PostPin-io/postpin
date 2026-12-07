@@ -293,7 +293,7 @@
 	let allMarkers = $derived(
 		isMarkerVisible ? await getMarkers(markersKey(exportId, shareToken)) : [],
 	);
-	let markers = $derived(markerFilter.apply(allMarkers));
+	let markers = $derived(markerFilter.apply(allMarkers, !shareToken));
 	// Other tabs and reviewers: their marker changes show up without a reload. Same condition as
 	// loading the markers; guests also need a name, the stream answers 401 without one.
 	liveMarkers(() => ({

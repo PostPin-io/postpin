@@ -4,7 +4,7 @@ import { Prisma } from "@postpin-io/shared/db";
 import { error } from "@sveltejs/kit";
 import { shareLinkCategory } from "#lib/server/share-links.ts";
 import { readExport, requireMarkers } from "#lib/server/review-access.ts";
-import { markersKey, scopeOf } from "./marker-scope.ts";
+import { markersKey, responsesKey, scopeOf } from "./marker-scope.ts";
 import { notifyCategories, notifyMarkers, notifyResponses } from "#lib/server/live.ts";
 import { deleteMarkersRecorded } from "#lib/server/marker-sets.ts";
 import { markerChanged, touchProject } from "#lib/server/activity.ts";
@@ -87,6 +87,45 @@ const duration = v.pipe(v.number(), v.integer(), v.minValue(0));
 /** Set by the share page: the call is a share-link guest's (see readExport) */
 const shareToken = v.optional(v.string());
 
+/** Responses a guest may write in all, so a leaked link can't fill the table */
+const MAX_GUEST_RESPONSES = 1000;
+/** Long enough for any note; keeps a single response from filling the panel */
+const RESPONSE_MAX_LENGTH = 10_000;
+
+/** Standard links show the export's shared markers; a screening's guests watch unbiased */
+const showsSharedMarkers = (link: { kind: string }) => link.kind === "STANDARD";
+
+/** For guestVisible: the export of the link a marker's guest came through */
+const guestLinkSelect = { select: { shareLink: { select: { exportId: true } } } } as const;
+
+/**
+ * Whether the guests of the export's share links see a marker: all do while it's shared, else its
+ * guest does. Not once a cut took it to another export: their link is to the one it came from
+ */
+const guestVisible = (m: {
+	exportId: string;
+	shared: boolean;
+	guest: { shareLink: { exportId: string } } | null;
+}) => m.shared || m.guest?.shareLink.exportId === m.exportId;
+
+/**
+ * A marker the guest sees (their own, or a shared one on a standard link), else 404: any other
+ * marker looks like it doesn't exist.
+ */
+async function guestVisibleMarker(id: string, token: string) {
+	const marker = await prisma.marker.findUnique({
+		where: { id },
+		select: { exportId: true, guestId: true, shared: true },
+	});
+	if (!marker) error(404, "Not found");
+	const reader = await readExport(marker.exportId, token);
+	if (reader.kind !== "guest") error(404, "Not found");
+	const own = marker.guestId === reader.guest.id;
+	if (!own && !(marker.shared && showsSharedMarkers(reader.link))) error(404, "Not found");
+	requireMarkers(reader);
+	return { reader, marker, own };
+}
+
 /**
  * A guest's own marker on the linked export, else 404: someone else's marker
  * (another guest's or the team's) looks like it doesn't exist.
@@ -160,23 +199,52 @@ export const getMarkers = query(
 
 		if (reader.kind === "guest") {
 			requireMarkers(reader);
+			const guestId = reader.guest.id;
 			const markers = await prisma.marker.findMany({
-				where: { exportId, guestId: reader.guest.id },
+				where: {
+					exportId,
+					OR: [{ guestId }, ...(showsSharedMarkers(reader.link) ? [{ shared: true }] : [])],
+				},
 				orderBy: { frame: "desc" },
-				include,
+				include: {
+					...include,
+					// Not who of the team made it
+					category: { select: { id: true, name: true, color: true } },
+					responses: {
+						where: { visibleToGuests: true },
+						select: { content: true, authorId: true, createdAt: true },
+						orderBy: { createdAt: "asc" },
+					},
+				},
 			});
-			// Guests never see responses, and may change all of their own markers. Who of the team
-			// closed one stays with the team
-			return markers.map((m) => ({
-				...m,
-				resolvedById: null,
-				resolvedBy: m.resolvedBy && { name: "the team" },
-				responses: [],
-				canUpdate: true,
-				canDelete: true,
-				canResolve: true,
-				isOwn: true,
-			}));
+			// Guests may change all of their own markers, and only read and reply to the shared ones.
+			// They see the team's names, not their ids, pictures or who of them closed a marker; nor
+			// the internal notes, the other guests' ids or the NLE link
+			// Typed like the team's fields, so both branches return the same marker type
+			const hidden = null as string | null;
+			return markers.map((m) => {
+				const own = m.guestId === guestId;
+				return {
+					...m,
+					authorId: hidden,
+					author: m.author && { id: "", name: m.author.name, image: hidden },
+					guestId: own ? m.guestId : hidden,
+					nleId: hidden,
+					nleTimelineId: hidden,
+					syncHash: hidden,
+					resolvedById: hidden,
+					resolvedByGuestId: hidden,
+					resolvedBy: m.resolvedBy && { name: "the team" },
+					responses: m.responses.map((r) => ({ ...r, authorId: hidden })),
+					canUpdate: own,
+					canDelete: own,
+					canResolve: own,
+					canShare: false,
+					canRespondToGuests: false,
+					guestVisible: true,
+					isOwn: own,
+				};
+			});
 		}
 
 		const { member, target, user } = reader;
@@ -186,6 +254,7 @@ export const getMarkers = query(
 			orderBy: { frame: "desc" },
 			include: {
 				...include,
+				guest: { select: { name: true, ...guestLinkSelect.select } },
 				responses: {
 					select: { content: true, authorId: true, createdAt: true },
 					orderBy: { createdAt: "asc" },
@@ -200,6 +269,10 @@ export const getMarkers = query(
 				canUpdate: allowed("marker", "update", t),
 				canDelete: allowed("marker", "delete", t),
 				canResolve: allowed("marker", "resolve", t),
+				canShare: allowed("marker", "share", t),
+				canRespondToGuests: allowed("marker", "respondToGuests", t),
+				/** Guests read it: its guest, or all of them while it's shared. Replies may go to them */
+				guestVisible: guestVisible(m),
 				// pressing M on it selects it instead of adding a second one (`ownMarkerAt`)
 				isOwn: m.authorId !== null && m.authorId === user.id,
 			};
@@ -275,10 +348,19 @@ export const pasteMarkers = command(
 										...(moved && {
 											exportId: data.targetExportId,
 											...(await arrive(tx, m.id, data.targetExportId)),
+											// The other export has other guests: they don't get it unasked
+											shared: false,
 										}),
 									},
 								});
-								if (moved) await leave(tx, m);
+								if (moved) {
+									await leave(tx, m);
+									// Its conversation stays with the team: the guests there are others
+									await tx.response.updateMany({
+										where: { markerId: m.id, visibleToGuests: true },
+										data: { visibleToGuests: false },
+									});
+								}
 								continue;
 							}
 							const marker = await tx.marker.create({
@@ -293,11 +375,15 @@ export const pasteMarkers = command(
 									resolvedAt: m.resolvedAt,
 									resolvedById: m.resolvedById,
 									resolvedByGuestId: m.resolvedByGuestId,
-									// nleId is deliberately not copied: unique per export, it belongs to the NLE original
+									// nleId is deliberately not copied: unique per export, it belongs to the NLE original.
+									// Nor is sharing: the copy is new to the guests, the team decides again
 									responses: {
 										create: m.responses.map((r) => ({
 											content: r.content,
 											authorId: r.authorId,
+											guestId: r.guestId,
+											// Into another export: internal, its guests are others
+											visibleToGuests: r.visibleToGuests && m.exportId === data.targetExportId,
 											createdAt: r.createdAt,
 										})),
 									},
@@ -343,7 +429,15 @@ type PasteInput = {
 };
 
 const pasteSourceInclude = {
-	responses: { select: { content: true, authorId: true, createdAt: true } },
+	responses: {
+		select: {
+			content: true,
+			authorId: true,
+			guestId: true,
+			visibleToGuests: true,
+			createdAt: true,
+		},
+	},
 	category: { select: { name: true, projectId: true } },
 	pointers: {
 		select: { kind: true, x: true, y: true, width: true, height: true, color: true },
@@ -398,7 +492,7 @@ async function guestPaste(data: PasteInput) {
 	requireMarkers(reader);
 	const source = await prisma.marker.findMany({
 		where: { id: { in: data.markerIds }, exportId: data.sourceExportId, guestId: reader.guest.id },
-		// Guests never see responses, so their copies don't get any
+		// A guest's copy starts without the conversation: it may hold the team's internal notes
 		include: { ...pasteSourceInclude, responses: { select: { id: true }, take: 0 } },
 	});
 	const projectId = reader.link.export.timeline.projectId;
@@ -728,6 +822,48 @@ export const setMarkersResolved = command(
 	},
 );
 
+/**
+ * Shows markers to the guests of the export's share links, or stops it. Team only; guests always
+ * see their own markers anyway. Markers already in that state are left alone.
+ */
+export const setMarkersShared = command(
+	v.object({
+		exportId: v.string(),
+		ids: v.pipe(v.array(v.string()), v.minLength(1), v.maxLength(MAX_BULK)),
+		shared: v.boolean(),
+	}),
+	async (data) => {
+		const { user, markers } = await authorizeMarkers("share", data.exportId, data.ids);
+		const count = await prisma.$transaction(async (tx) => {
+			const changing = await tx.marker.findMany({
+				where: { id: { in: data.ids }, exportId: data.exportId, shared: !data.shared },
+				select: { id: true },
+			});
+			const ids = changing.map((m) => m.id);
+			if (ids.length === 0) return 0;
+			const { count } = await recordStep(
+				tx,
+				{ userId: user.id },
+				{ action: data.shared ? "SHARE" : "UNSHARE", ids },
+				() =>
+					tx.marker.updateMany({
+						where: { id: { in: ids }, shared: !data.shared },
+						data: { shared: data.shared },
+					}),
+			);
+			return count;
+		}, BULK_TRANSACTION);
+		if (count > 0) {
+			void notifyMarkers(
+				data.exportId,
+				markers.map((m) => m.guestId),
+			);
+		}
+		await getMarkers(data.exportId).refresh();
+		return { count };
+	},
+);
+
 // Deleted markers are remembered, so the NLE plugins don't push them back (see marker-sets.ts)
 async function deleteRecorded(actor: Actor, where: Prisma.MarkerWhereInput) {
 	const ids = (await prisma.marker.findMany({ where, select: { id: true } })).map((m) => m.id);
@@ -1047,40 +1183,129 @@ export const deletePointer = command(v.object({ id: v.string(), shareToken }), a
 	await getMarkers(key).refresh();
 });
 
-export const getResponses = query(v.string(), async (markerId: string) => {
-	await authorize("marker", "read", { type: "marker", id: markerId });
+export const getResponses = query(
+	v.union([v.string(), v.object({ markerId: v.string(), shareToken: v.string() })]),
+	async (key) => {
+		const { markerId, shareToken } = typeof key === "string" ? { markerId: key } : key;
+		const include = { author: authorSelect, guest: { select: { name: true } } } as const;
+		const orderBy = { createdAt: "asc" } as const;
 
-	return await prisma.response.findMany({
-		where: { markerId },
-		orderBy: { createdAt: "asc" },
-		include: { author: authorSelect },
-	});
-});
+		// ─── Guest: what's shown to guests, by name only (as in getMarkers) ───
+		if (shareToken) {
+			const { reader } = await guestVisibleMarker(markerId, shareToken);
+			const responses = await prisma.response.findMany({
+				where: { markerId, visibleToGuests: true },
+				orderBy,
+				include,
+			});
+			const hidden = null as string | null;
+			return responses.map((r) => ({
+				...r,
+				authorId: hidden,
+				author: r.author && { id: "", name: r.author.name, image: hidden },
+				guestId: hidden,
+				canDelete: r.guestId === reader.guest.id,
+			}));
+		}
+
+		const { user } = await authorize("marker", "read", { type: "marker", id: markerId });
+		const responses = await prisma.response.findMany({ where: { markerId }, orderBy, include });
+		// Everyone deletes only what they wrote themselves
+		return responses.map((r) => ({ ...r, canDelete: r.authorId === user.id }));
+	},
+);
+
+/** A reply means there's more to do: the closed marker opens again. Without its own undo step */
+const reopenData = { resolvedAt: null, resolvedById: null, resolvedByGuestId: null };
 
 export const createResponse = command(
 	v.object({
 		markerId: v.string(),
-		content: v.pipe(v.string(), v.trim(), v.minLength(1)),
+		content: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(RESPONSE_MAX_LENGTH)),
+		/**
+		 * Members: shown to the guests who see the marker, else an internal note. Only where they see
+		 * it now; guests' responses are always shown.
+		 */
+		visibleToGuests: v.optional(v.boolean(), false),
+		shareToken,
 	}),
 	async (data) => {
+		// ─── Guest: on their own markers and the shared ones, always visible ───
+		if (data.shareToken) {
+			const { reader, marker, own } = await guestVisibleMarker(data.markerId, data.shareToken);
+			const guestId = reader.guest.id;
+			const written = await prisma.response.count({ where: { guestId } });
+			if (written >= MAX_GUEST_RESPONSES) error(429, "Too many responses from this visitor");
+
+			const { response, reopened } = await prisma.$transaction(async (tx) => {
+				const response = await tx.response.create({
+					data: { markerId: data.markerId, content: data.content, guestId, visibleToGuests: true },
+				});
+				// As for the team (below): not when they closed it themselves. On their own markers an
+				// undo step like any of their changes; the shared ones aren't theirs to undo
+				const { resolvedAt, resolvedByGuestId } = await tx.marker.findUniqueOrThrow({
+					where: { id: data.markerId },
+					select: { resolvedAt: true, resolvedByGuestId: true },
+				});
+				const reopen = !!resolvedAt && resolvedByGuestId !== guestId;
+				if (reopen && own) {
+					await recordStep(tx, { guestId }, { action: "REOPEN", ids: [data.markerId] }, () =>
+						tx.marker.update({ where: { id: data.markerId }, data: reopenData }),
+					);
+				} else if (reopen) {
+					await tx.marker.update({
+						where: { id: data.markerId },
+						data: { ...reopenData, ...markerChanged() },
+					});
+				}
+				return { response, reopened: reopen };
+			});
+			void notifyResponses(marker.exportId, data.markerId, marker);
+			if (reopened) void notifyMarkers(marker.exportId, [marker.guestId]);
+			await Promise.all([
+				getResponses(responsesKey(data.markerId, data.shareToken)).refresh(),
+				getMarkers(markersKey(marker.exportId, data.shareToken)).refresh(),
+			]);
+			return response;
+		}
+
+		// ─── Member ───
 		const { user, member, target } = await authorize("marker", "respond", {
 			type: "marker",
 			id: data.markerId,
 		});
 		const allowed = await accessChecker(member);
+		const rights = (action: "resolve" | "respondToGuests", ownerId: string | null) =>
+			allowed("marker", action, {
+				projectId: target.projectId,
+				timelineId: target.timelineId,
+				ownerId,
+			});
 
 		const { response, marker, reopened } = await prisma.$transaction(async (tx) => {
-			const response = await tx.response.create({
-				data: { markerId: data.markerId, content: data.content, authorId: user.id },
-			});
 			const marker = await tx.marker.findUniqueOrThrow({
 				where: { id: data.markerId },
 				select: {
 					exportId: true,
 					guestId: true,
+					guest: guestLinkSelect,
+					shared: true,
 					authorId: true,
 					resolvedAt: true,
 					resolvedById: true,
+				},
+			});
+			// Shown to guests only where they see the marker now: unshared meanwhile, it's a note
+			const visible = data.visibleToGuests && guestVisible(marker);
+			if (visible && !rights("respondToGuests", marker.authorId)) {
+				error(403, "You can only write internal notes");
+			}
+			const response = await tx.response.create({
+				data: {
+					markerId: data.markerId,
+					content: data.content,
+					authorId: user.id,
+					visibleToGuests: visible,
 				},
 			});
 			// A reply means there's more to do: a closed marker opens again. Not when the one who
@@ -1089,22 +1314,19 @@ export const createResponse = command(
 			const reopen =
 				!!marker.resolvedAt &&
 				marker.resolvedById !== user.id &&
-				allowed("marker", "resolve", {
-					projectId: target.projectId,
-					timelineId: target.timelineId,
-					ownerId: marker.authorId,
-				});
+				rights("resolve", marker.authorId);
 			if (reopen) {
 				await recordStep(tx, { userId: user.id }, { action: "REOPEN", ids: [data.markerId] }, () =>
-					tx.marker.update({
-						where: { id: data.markerId },
-						data: { resolvedAt: null, resolvedById: null, resolvedByGuestId: null },
-					}),
+					tx.marker.update({ where: { id: data.markerId }, data: reopenData }),
 				);
 			}
 			return { response, marker, reopened: reopen };
 		});
-		void notifyResponses(marker.exportId, data.markerId);
+		void notifyResponses(
+			marker.exportId,
+			data.markerId,
+			response.visibleToGuests ? marker : undefined,
+		);
 		if (reopened) void notifyMarkers(marker.exportId, [marker.guestId]);
 		await Promise.all([
 			getResponses(data.markerId).refresh(),
@@ -1113,6 +1335,48 @@ export const createResponse = command(
 		return response;
 	},
 );
+
+/**
+ * Takes back a response its author wrote: a reply that went to the guests by mistake, too. Only
+ * one's own, as a member or a guest; there is no undo, the UI asks first. A marker it reopened
+ * stays open.
+ */
+export const deleteResponse = command(v.object({ id: v.string(), shareToken }), async (data) => {
+	const response = await prisma.response.findUnique({
+		where: { id: data.id },
+		select: { markerId: true, authorId: true, guestId: true, visibleToGuests: true },
+	});
+	if (!response) error(404, "Not found");
+
+	let exportId: string;
+	let guests: { guestId: string | null; shared: boolean } | undefined;
+	if (data.shareToken) {
+		// A response on a marker the guest no longer sees, or someone else's, looks like none
+		const { reader, marker } = await guestVisibleMarker(response.markerId, data.shareToken);
+		if (response.guestId !== reader.guest.id) error(404, "Not found");
+		exportId = marker.exportId;
+		guests = marker;
+	} else {
+		const { user } = await authorize("marker", "respond", {
+			type: "marker",
+			id: response.markerId,
+		});
+		if (response.authorId !== user.id) error(403, "You can only delete your own responses");
+		const marker = await prisma.marker.findUniqueOrThrow({
+			where: { id: response.markerId },
+			select: { exportId: true, guestId: true, shared: true },
+		});
+		exportId = marker.exportId;
+		if (response.visibleToGuests) guests = marker;
+	}
+
+	await prisma.response.delete({ where: { id: data.id } });
+	void notifyResponses(exportId, response.markerId, guests);
+	await Promise.all([
+		getResponses(responsesKey(response.markerId, data.shareToken)).refresh(),
+		getMarkers(markersKey(exportId, data.shareToken)).refresh(),
+	]);
+});
 
 // ─── Categories ─────────────────────────────────────────────────────────────
 
