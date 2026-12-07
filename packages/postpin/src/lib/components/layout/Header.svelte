@@ -7,16 +7,14 @@
 	import GraduationCap from "@lucide/svelte/icons/graduation-cap";
 	import Keyboard from "@lucide/svelte/icons/keyboard";
 	import Menu from "@lucide/svelte/icons/menu";
-	import Monitor from "@lucide/svelte/icons/monitor";
-	import Moon from "@lucide/svelte/icons/moon";
 	import Settings from "@lucide/svelte/icons/settings";
 	import Shield from "@lucide/svelte/icons/shield";
 	import User from "@lucide/svelte/icons/user";
-	import Sun from "@lucide/svelte/icons/sun";
 	import UserGroup from "@lucide/svelte/icons/user-group";
 	import SharingSetupModal from "#lib/components/sharing/SharingSetupModal.svelte";
 	import { isOrgWide, toRole } from "#lib/roles.ts";
-	import { theme, type ThemePreference } from "#lib/theme.svelte.ts";
+	import { theme } from "#lib/theme.svelte.ts";
+	import { THEME_OPTIONS } from "#lib/components/layout/theme-options.ts";
 
 	import type { Snippet } from "svelte";
 	import Logo from "#lib/components/layout/Logo.svelte";
@@ -56,12 +54,6 @@
 		await authClient.signOut();
 		await goto(resolve("/auth/login"));
 	}
-
-	const themes: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
-		{ value: "system", label: "System", icon: Monitor },
-		{ value: "light", label: "Light", icon: Sun },
-		{ value: "dark", label: "Dark", icon: Moon },
-	];
 
 	interface Props {
 		children?: Snippet;
@@ -147,7 +139,7 @@
 		<div class="cursor-default justify-between py-1 hover:bg-transparent active:bg-transparent!">
 			Theme
 			<div class="join" role="group" aria-label="Theme">
-				{#each themes as { value, label, icon: Icon } (value)}
+				{#each THEME_OPTIONS as { value, label, icon: Icon } (value)}
 					<button
 						type="button"
 						class="btn join-item btn-square btn-xs"
