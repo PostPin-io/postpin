@@ -6,25 +6,17 @@
 		<title>PostPin OpenAPI Docs</title>
 		<link rel="icon" href="/favicon.ico" sizes="48x48" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-		<link
-			rel="stylesheet"
-			href="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.29.0/swagger-ui.min.css"
-			integrity="sha512-QIJpSy6rqOKoEjIR+Pp7r5lTkNPJPJCRejWzG4jb12bCT1EeL/vcjZtk4NNKeEuVRXY+d34d/t9y1CHzZbgeJQ=="
-			crossorigin="anonymous"
-			referrerpolicy="no-referrer"
-		/>
-		<script
-			src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.29.0/swagger-ui-bundle.min.js"
-			integrity="sha512-uRL0dWo7kTNu+5ZwjyjVBt1Seg5JM14NX0Yo3nToKUVJPLINpNYvFrOYQq2ALBxRMCSMT4vSAexXYDUp5Qbt/A=="
-			crossorigin="anonymous"
-			referrerpolicy="no-referrer"
-		></script>
+		<!-- Served by PostPin itself (see SpecController), so the page makes no third-party requests -->
+		<link rel="stylesheet" href="%swagger-ui.css%" />
+		<script src="%swagger-ui-bundle.js%"></script>
 
 		<script>
 			window.onload = () => {
 				window.ui = SwaggerUIBundle({
 					url: "/api/v1/openapi.json",
 					dom_id: "#swagger-ui",
+					// The default validator badge loads an image from validator.swagger.io
+					validatorUrl: null,
 				});
 			};
 		</script>

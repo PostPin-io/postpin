@@ -78,6 +78,7 @@
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
 		"svelte-splitpanes": "^8.0.12",
+		"swagger-ui-dist": "^5.36.0",
 		"tailwindcss": "^4.3.5",
 		"tsoa": "7.0.0-alpha.0",
 		"typescript": "^6.0.3",
