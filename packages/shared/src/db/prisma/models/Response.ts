@@ -28,6 +28,8 @@ export type ResponseMinAggregateOutputType = {
 	id: string | null;
 	content: string | null;
 	authorId: string | null;
+	guestId: string | null;
+	visibleToGuests: boolean | null;
 	createdAt: Date | null;
 	updatedAt: Date | null;
 };
@@ -37,6 +39,8 @@ export type ResponseMaxAggregateOutputType = {
 	id: string | null;
 	content: string | null;
 	authorId: string | null;
+	guestId: string | null;
+	visibleToGuests: boolean | null;
 	createdAt: Date | null;
 	updatedAt: Date | null;
 };
@@ -46,6 +50,8 @@ export type ResponseCountAggregateOutputType = {
 	id: number;
 	content: number;
 	authorId: number;
+	guestId: number;
+	visibleToGuests: number;
 	createdAt: number;
 	updatedAt: number;
 	_all: number;
@@ -56,6 +62,8 @@ export type ResponseMinAggregateInputType = {
 	id?: true;
 	content?: true;
 	authorId?: true;
+	guestId?: true;
+	visibleToGuests?: true;
 	createdAt?: true;
 	updatedAt?: true;
 };
@@ -65,6 +73,8 @@ export type ResponseMaxAggregateInputType = {
 	id?: true;
 	content?: true;
 	authorId?: true;
+	guestId?: true;
+	visibleToGuests?: true;
 	createdAt?: true;
 	updatedAt?: true;
 };
@@ -74,6 +84,8 @@ export type ResponseCountAggregateInputType = {
 	id?: true;
 	content?: true;
 	authorId?: true;
+	guestId?: true;
+	visibleToGuests?: true;
 	createdAt?: true;
 	updatedAt?: true;
 	_all?: true;
@@ -158,6 +170,8 @@ export type ResponseGroupByOutputType = {
 	id: string;
 	content: string;
 	authorId: string | null;
+	guestId: string | null;
+	visibleToGuests: boolean;
 	createdAt: Date;
 	updatedAt: Date;
 	_count: ResponseCountAggregateOutputType | null;
@@ -185,10 +199,16 @@ export type ResponseWhereInput = {
 	id?: Prisma.StringFilter<"Response"> | string;
 	content?: Prisma.StringFilter<"Response"> | string;
 	authorId?: Prisma.StringNullableFilter<"Response"> | string | null;
+	guestId?: Prisma.StringNullableFilter<"Response"> | string | null;
+	visibleToGuests?: Prisma.BoolFilter<"Response"> | boolean;
 	createdAt?: Prisma.DateTimeFilter<"Response"> | Date | string;
 	updatedAt?: Prisma.DateTimeFilter<"Response"> | Date | string;
 	marker?: Prisma.XOR<Prisma.MarkerScalarRelationFilter, Prisma.MarkerWhereInput>;
 	author?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null;
+	guest?: Prisma.XOR<
+		Prisma.ShareGuestNullableScalarRelationFilter,
+		Prisma.ShareGuestWhereInput
+	> | null;
 };
 
 export type ResponseOrderByWithRelationInput = {
@@ -196,10 +216,13 @@ export type ResponseOrderByWithRelationInput = {
 	id?: Prisma.SortOrder;
 	content?: Prisma.SortOrder;
 	authorId?: Prisma.SortOrderInput | Prisma.SortOrder;
+	guestId?: Prisma.SortOrderInput | Prisma.SortOrder;
+	visibleToGuests?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	updatedAt?: Prisma.SortOrder;
 	marker?: Prisma.MarkerOrderByWithRelationInput;
 	author?: Prisma.UserOrderByWithRelationInput;
+	guest?: Prisma.ShareGuestOrderByWithRelationInput;
 };
 
 export type ResponseWhereUniqueInput = Prisma.AtLeast<
@@ -211,10 +234,16 @@ export type ResponseWhereUniqueInput = Prisma.AtLeast<
 		markerId?: Prisma.StringFilter<"Response"> | string;
 		content?: Prisma.StringFilter<"Response"> | string;
 		authorId?: Prisma.StringNullableFilter<"Response"> | string | null;
+		guestId?: Prisma.StringNullableFilter<"Response"> | string | null;
+		visibleToGuests?: Prisma.BoolFilter<"Response"> | boolean;
 		createdAt?: Prisma.DateTimeFilter<"Response"> | Date | string;
 		updatedAt?: Prisma.DateTimeFilter<"Response"> | Date | string;
 		marker?: Prisma.XOR<Prisma.MarkerScalarRelationFilter, Prisma.MarkerWhereInput>;
 		author?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null;
+		guest?: Prisma.XOR<
+			Prisma.ShareGuestNullableScalarRelationFilter,
+			Prisma.ShareGuestWhereInput
+		> | null;
 	},
 	"id"
 >;
@@ -224,6 +253,8 @@ export type ResponseOrderByWithAggregationInput = {
 	id?: Prisma.SortOrder;
 	content?: Prisma.SortOrder;
 	authorId?: Prisma.SortOrderInput | Prisma.SortOrder;
+	guestId?: Prisma.SortOrderInput | Prisma.SortOrder;
+	visibleToGuests?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	updatedAt?: Prisma.SortOrder;
 	_count?: Prisma.ResponseCountOrderByAggregateInput;
@@ -241,6 +272,8 @@ export type ResponseScalarWhereWithAggregatesInput = {
 	id?: Prisma.StringWithAggregatesFilter<"Response"> | string;
 	content?: Prisma.StringWithAggregatesFilter<"Response"> | string;
 	authorId?: Prisma.StringNullableWithAggregatesFilter<"Response"> | string | null;
+	guestId?: Prisma.StringNullableWithAggregatesFilter<"Response"> | string | null;
+	visibleToGuests?: Prisma.BoolWithAggregatesFilter<"Response"> | boolean;
 	createdAt?: Prisma.DateTimeWithAggregatesFilter<"Response"> | Date | string;
 	updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Response"> | Date | string;
 };
@@ -248,10 +281,12 @@ export type ResponseScalarWhereWithAggregatesInput = {
 export type ResponseCreateInput = {
 	id?: string;
 	content: string;
+	visibleToGuests?: boolean;
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	marker: Prisma.MarkerCreateNestedOneWithoutResponsesInput;
 	author?: Prisma.UserCreateNestedOneWithoutResponsesInput;
+	guest?: Prisma.ShareGuestCreateNestedOneWithoutResponsesInput;
 };
 
 export type ResponseUncheckedCreateInput = {
@@ -259,6 +294,8 @@ export type ResponseUncheckedCreateInput = {
 	id?: string;
 	content: string;
 	authorId?: string | null;
+	guestId?: string | null;
+	visibleToGuests?: boolean;
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 };
@@ -266,10 +303,12 @@ export type ResponseUncheckedCreateInput = {
 export type ResponseUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	content?: Prisma.StringFieldUpdateOperationsInput | string;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	marker?: Prisma.MarkerUpdateOneRequiredWithoutResponsesNestedInput;
 	author?: Prisma.UserUpdateOneWithoutResponsesNestedInput;
+	guest?: Prisma.ShareGuestUpdateOneWithoutResponsesNestedInput;
 };
 
 export type ResponseUncheckedUpdateInput = {
@@ -277,6 +316,8 @@ export type ResponseUncheckedUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	content?: Prisma.StringFieldUpdateOperationsInput | string;
 	authorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	guestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -286,6 +327,8 @@ export type ResponseCreateManyInput = {
 	id?: string;
 	content: string;
 	authorId?: string | null;
+	guestId?: string | null;
+	visibleToGuests?: boolean;
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 };
@@ -293,6 +336,7 @@ export type ResponseCreateManyInput = {
 export type ResponseUpdateManyMutationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	content?: Prisma.StringFieldUpdateOperationsInput | string;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -302,6 +346,8 @@ export type ResponseUncheckedUpdateManyInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	content?: Prisma.StringFieldUpdateOperationsInput | string;
 	authorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	guestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -321,6 +367,8 @@ export type ResponseCountOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	content?: Prisma.SortOrder;
 	authorId?: Prisma.SortOrder;
+	guestId?: Prisma.SortOrder;
+	visibleToGuests?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	updatedAt?: Prisma.SortOrder;
 };
@@ -330,6 +378,8 @@ export type ResponseMaxOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	content?: Prisma.SortOrder;
 	authorId?: Prisma.SortOrder;
+	guestId?: Prisma.SortOrder;
+	visibleToGuests?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	updatedAt?: Prisma.SortOrder;
 };
@@ -339,6 +389,8 @@ export type ResponseMinOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	content?: Prisma.SortOrder;
 	authorId?: Prisma.SortOrder;
+	guestId?: Prisma.SortOrder;
+	visibleToGuests?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	updatedAt?: Prisma.SortOrder;
 };
@@ -515,18 +567,108 @@ export type ResponseUncheckedUpdateManyWithoutMarkerNestedInput = {
 	deleteMany?: Prisma.ResponseScalarWhereInput | Prisma.ResponseScalarWhereInput[];
 };
 
+export type ResponseCreateNestedManyWithoutGuestInput = {
+	create?:
+		| Prisma.XOR<
+				Prisma.ResponseCreateWithoutGuestInput,
+				Prisma.ResponseUncheckedCreateWithoutGuestInput
+		  >
+		| Prisma.ResponseCreateWithoutGuestInput[]
+		| Prisma.ResponseUncheckedCreateWithoutGuestInput[];
+	connectOrCreate?:
+		| Prisma.ResponseCreateOrConnectWithoutGuestInput
+		| Prisma.ResponseCreateOrConnectWithoutGuestInput[];
+	createMany?: Prisma.ResponseCreateManyGuestInputEnvelope;
+	connect?: Prisma.ResponseWhereUniqueInput | Prisma.ResponseWhereUniqueInput[];
+};
+
+export type ResponseUncheckedCreateNestedManyWithoutGuestInput = {
+	create?:
+		| Prisma.XOR<
+				Prisma.ResponseCreateWithoutGuestInput,
+				Prisma.ResponseUncheckedCreateWithoutGuestInput
+		  >
+		| Prisma.ResponseCreateWithoutGuestInput[]
+		| Prisma.ResponseUncheckedCreateWithoutGuestInput[];
+	connectOrCreate?:
+		| Prisma.ResponseCreateOrConnectWithoutGuestInput
+		| Prisma.ResponseCreateOrConnectWithoutGuestInput[];
+	createMany?: Prisma.ResponseCreateManyGuestInputEnvelope;
+	connect?: Prisma.ResponseWhereUniqueInput | Prisma.ResponseWhereUniqueInput[];
+};
+
+export type ResponseUpdateManyWithoutGuestNestedInput = {
+	create?:
+		| Prisma.XOR<
+				Prisma.ResponseCreateWithoutGuestInput,
+				Prisma.ResponseUncheckedCreateWithoutGuestInput
+		  >
+		| Prisma.ResponseCreateWithoutGuestInput[]
+		| Prisma.ResponseUncheckedCreateWithoutGuestInput[];
+	connectOrCreate?:
+		| Prisma.ResponseCreateOrConnectWithoutGuestInput
+		| Prisma.ResponseCreateOrConnectWithoutGuestInput[];
+	upsert?:
+		| Prisma.ResponseUpsertWithWhereUniqueWithoutGuestInput
+		| Prisma.ResponseUpsertWithWhereUniqueWithoutGuestInput[];
+	createMany?: Prisma.ResponseCreateManyGuestInputEnvelope;
+	set?: Prisma.ResponseWhereUniqueInput | Prisma.ResponseWhereUniqueInput[];
+	disconnect?: Prisma.ResponseWhereUniqueInput | Prisma.ResponseWhereUniqueInput[];
+	delete?: Prisma.ResponseWhereUniqueInput | Prisma.ResponseWhereUniqueInput[];
+	connect?: Prisma.ResponseWhereUniqueInput | Prisma.ResponseWhereUniqueInput[];
+	update?:
+		| Prisma.ResponseUpdateWithWhereUniqueWithoutGuestInput
+		| Prisma.ResponseUpdateWithWhereUniqueWithoutGuestInput[];
+	updateMany?:
+		| Prisma.ResponseUpdateManyWithWhereWithoutGuestInput
+		| Prisma.ResponseUpdateManyWithWhereWithoutGuestInput[];
+	deleteMany?: Prisma.ResponseScalarWhereInput | Prisma.ResponseScalarWhereInput[];
+};
+
+export type ResponseUncheckedUpdateManyWithoutGuestNestedInput = {
+	create?:
+		| Prisma.XOR<
+				Prisma.ResponseCreateWithoutGuestInput,
+				Prisma.ResponseUncheckedCreateWithoutGuestInput
+		  >
+		| Prisma.ResponseCreateWithoutGuestInput[]
+		| Prisma.ResponseUncheckedCreateWithoutGuestInput[];
+	connectOrCreate?:
+		| Prisma.ResponseCreateOrConnectWithoutGuestInput
+		| Prisma.ResponseCreateOrConnectWithoutGuestInput[];
+	upsert?:
+		| Prisma.ResponseUpsertWithWhereUniqueWithoutGuestInput
+		| Prisma.ResponseUpsertWithWhereUniqueWithoutGuestInput[];
+	createMany?: Prisma.ResponseCreateManyGuestInputEnvelope;
+	set?: Prisma.ResponseWhereUniqueInput | Prisma.ResponseWhereUniqueInput[];
+	disconnect?: Prisma.ResponseWhereUniqueInput | Prisma.ResponseWhereUniqueInput[];
+	delete?: Prisma.ResponseWhereUniqueInput | Prisma.ResponseWhereUniqueInput[];
+	connect?: Prisma.ResponseWhereUniqueInput | Prisma.ResponseWhereUniqueInput[];
+	update?:
+		| Prisma.ResponseUpdateWithWhereUniqueWithoutGuestInput
+		| Prisma.ResponseUpdateWithWhereUniqueWithoutGuestInput[];
+	updateMany?:
+		| Prisma.ResponseUpdateManyWithWhereWithoutGuestInput
+		| Prisma.ResponseUpdateManyWithWhereWithoutGuestInput[];
+	deleteMany?: Prisma.ResponseScalarWhereInput | Prisma.ResponseScalarWhereInput[];
+};
+
 export type ResponseCreateWithoutAuthorInput = {
 	id?: string;
 	content: string;
+	visibleToGuests?: boolean;
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	marker: Prisma.MarkerCreateNestedOneWithoutResponsesInput;
+	guest?: Prisma.ShareGuestCreateNestedOneWithoutResponsesInput;
 };
 
 export type ResponseUncheckedCreateWithoutAuthorInput = {
 	markerId: string;
 	id?: string;
 	content: string;
+	guestId?: string | null;
+	visibleToGuests?: boolean;
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 };
@@ -580,6 +722,8 @@ export type ResponseScalarWhereInput = {
 	id?: Prisma.StringFilter<"Response"> | string;
 	content?: Prisma.StringFilter<"Response"> | string;
 	authorId?: Prisma.StringNullableFilter<"Response"> | string | null;
+	guestId?: Prisma.StringNullableFilter<"Response"> | string | null;
+	visibleToGuests?: Prisma.BoolFilter<"Response"> | boolean;
 	createdAt?: Prisma.DateTimeFilter<"Response"> | Date | string;
 	updatedAt?: Prisma.DateTimeFilter<"Response"> | Date | string;
 };
@@ -587,15 +731,19 @@ export type ResponseScalarWhereInput = {
 export type ResponseCreateWithoutMarkerInput = {
 	id?: string;
 	content: string;
+	visibleToGuests?: boolean;
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	author?: Prisma.UserCreateNestedOneWithoutResponsesInput;
+	guest?: Prisma.ShareGuestCreateNestedOneWithoutResponsesInput;
 };
 
 export type ResponseUncheckedCreateWithoutMarkerInput = {
 	id?: string;
 	content: string;
 	authorId?: string | null;
+	guestId?: string | null;
+	visibleToGuests?: boolean;
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 };
@@ -641,10 +789,73 @@ export type ResponseUpdateManyWithWhereWithoutMarkerInput = {
 	>;
 };
 
+export type ResponseCreateWithoutGuestInput = {
+	id?: string;
+	content: string;
+	visibleToGuests?: boolean;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	marker: Prisma.MarkerCreateNestedOneWithoutResponsesInput;
+	author?: Prisma.UserCreateNestedOneWithoutResponsesInput;
+};
+
+export type ResponseUncheckedCreateWithoutGuestInput = {
+	markerId: string;
+	id?: string;
+	content: string;
+	authorId?: string | null;
+	visibleToGuests?: boolean;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+};
+
+export type ResponseCreateOrConnectWithoutGuestInput = {
+	where: Prisma.ResponseWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.ResponseCreateWithoutGuestInput,
+		Prisma.ResponseUncheckedCreateWithoutGuestInput
+	>;
+};
+
+export type ResponseCreateManyGuestInputEnvelope = {
+	data: Prisma.ResponseCreateManyGuestInput | Prisma.ResponseCreateManyGuestInput[];
+	skipDuplicates?: boolean;
+};
+
+export type ResponseUpsertWithWhereUniqueWithoutGuestInput = {
+	where: Prisma.ResponseWhereUniqueInput;
+	update: Prisma.XOR<
+		Prisma.ResponseUpdateWithoutGuestInput,
+		Prisma.ResponseUncheckedUpdateWithoutGuestInput
+	>;
+	create: Prisma.XOR<
+		Prisma.ResponseCreateWithoutGuestInput,
+		Prisma.ResponseUncheckedCreateWithoutGuestInput
+	>;
+};
+
+export type ResponseUpdateWithWhereUniqueWithoutGuestInput = {
+	where: Prisma.ResponseWhereUniqueInput;
+	data: Prisma.XOR<
+		Prisma.ResponseUpdateWithoutGuestInput,
+		Prisma.ResponseUncheckedUpdateWithoutGuestInput
+	>;
+};
+
+export type ResponseUpdateManyWithWhereWithoutGuestInput = {
+	where: Prisma.ResponseScalarWhereInput;
+	data: Prisma.XOR<
+		Prisma.ResponseUpdateManyMutationInput,
+		Prisma.ResponseUncheckedUpdateManyWithoutGuestInput
+	>;
+};
+
 export type ResponseCreateManyAuthorInput = {
 	markerId: string;
 	id?: string;
 	content: string;
+	guestId?: string | null;
+	visibleToGuests?: boolean;
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 };
@@ -652,15 +863,19 @@ export type ResponseCreateManyAuthorInput = {
 export type ResponseUpdateWithoutAuthorInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	content?: Prisma.StringFieldUpdateOperationsInput | string;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	marker?: Prisma.MarkerUpdateOneRequiredWithoutResponsesNestedInput;
+	guest?: Prisma.ShareGuestUpdateOneWithoutResponsesNestedInput;
 };
 
 export type ResponseUncheckedUpdateWithoutAuthorInput = {
 	markerId?: Prisma.StringFieldUpdateOperationsInput | string;
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	content?: Prisma.StringFieldUpdateOperationsInput | string;
+	guestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -669,6 +884,8 @@ export type ResponseUncheckedUpdateManyWithoutAuthorInput = {
 	markerId?: Prisma.StringFieldUpdateOperationsInput | string;
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	content?: Prisma.StringFieldUpdateOperationsInput | string;
+	guestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -677,6 +894,8 @@ export type ResponseCreateManyMarkerInput = {
 	id?: string;
 	content: string;
 	authorId?: string | null;
+	guestId?: string | null;
+	visibleToGuests?: boolean;
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 };
@@ -684,15 +903,19 @@ export type ResponseCreateManyMarkerInput = {
 export type ResponseUpdateWithoutMarkerInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	content?: Prisma.StringFieldUpdateOperationsInput | string;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	author?: Prisma.UserUpdateOneWithoutResponsesNestedInput;
+	guest?: Prisma.ShareGuestUpdateOneWithoutResponsesNestedInput;
 };
 
 export type ResponseUncheckedUpdateWithoutMarkerInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	content?: Prisma.StringFieldUpdateOperationsInput | string;
 	authorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	guestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -701,6 +924,48 @@ export type ResponseUncheckedUpdateManyWithoutMarkerInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	content?: Prisma.StringFieldUpdateOperationsInput | string;
 	authorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	guestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+
+export type ResponseCreateManyGuestInput = {
+	markerId: string;
+	id?: string;
+	content: string;
+	authorId?: string | null;
+	visibleToGuests?: boolean;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+};
+
+export type ResponseUpdateWithoutGuestInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	content?: Prisma.StringFieldUpdateOperationsInput | string;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	marker?: Prisma.MarkerUpdateOneRequiredWithoutResponsesNestedInput;
+	author?: Prisma.UserUpdateOneWithoutResponsesNestedInput;
+};
+
+export type ResponseUncheckedUpdateWithoutGuestInput = {
+	markerId?: Prisma.StringFieldUpdateOperationsInput | string;
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	content?: Prisma.StringFieldUpdateOperationsInput | string;
+	authorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+
+export type ResponseUncheckedUpdateManyWithoutGuestInput = {
+	markerId?: Prisma.StringFieldUpdateOperationsInput | string;
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	content?: Prisma.StringFieldUpdateOperationsInput | string;
+	authorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	visibleToGuests?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -713,10 +978,13 @@ export type ResponseSelect<
 		id?: boolean;
 		content?: boolean;
 		authorId?: boolean;
+		guestId?: boolean;
+		visibleToGuests?: boolean;
 		createdAt?: boolean;
 		updatedAt?: boolean;
 		marker?: boolean | Prisma.MarkerDefaultArgs<ExtArgs>;
 		author?: boolean | Prisma.Response$authorArgs<ExtArgs>;
+		guest?: boolean | Prisma.Response$guestArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["response"]
 >;
@@ -729,10 +997,13 @@ export type ResponseSelectCreateManyAndReturn<
 		id?: boolean;
 		content?: boolean;
 		authorId?: boolean;
+		guestId?: boolean;
+		visibleToGuests?: boolean;
 		createdAt?: boolean;
 		updatedAt?: boolean;
 		marker?: boolean | Prisma.MarkerDefaultArgs<ExtArgs>;
 		author?: boolean | Prisma.Response$authorArgs<ExtArgs>;
+		guest?: boolean | Prisma.Response$guestArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["response"]
 >;
@@ -745,10 +1016,13 @@ export type ResponseSelectUpdateManyAndReturn<
 		id?: boolean;
 		content?: boolean;
 		authorId?: boolean;
+		guestId?: boolean;
+		visibleToGuests?: boolean;
 		createdAt?: boolean;
 		updatedAt?: boolean;
 		marker?: boolean | Prisma.MarkerDefaultArgs<ExtArgs>;
 		author?: boolean | Prisma.Response$authorArgs<ExtArgs>;
+		guest?: boolean | Prisma.Response$guestArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["response"]
 >;
@@ -758,6 +1032,8 @@ export type ResponseSelectScalar = {
 	id?: boolean;
 	content?: boolean;
 	authorId?: boolean;
+	guestId?: boolean;
+	visibleToGuests?: boolean;
 	createdAt?: boolean;
 	updatedAt?: boolean;
 };
@@ -765,7 +1041,14 @@ export type ResponseSelectScalar = {
 export type ResponseOmit<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-	"markerId" | "id" | "content" | "authorId" | "createdAt" | "updatedAt",
+	| "markerId"
+	| "id"
+	| "content"
+	| "authorId"
+	| "guestId"
+	| "visibleToGuests"
+	| "createdAt"
+	| "updatedAt",
 	ExtArgs["result"]["response"]
 >;
 export type ResponseInclude<
@@ -773,18 +1056,21 @@ export type ResponseInclude<
 > = {
 	marker?: boolean | Prisma.MarkerDefaultArgs<ExtArgs>;
 	author?: boolean | Prisma.Response$authorArgs<ExtArgs>;
+	guest?: boolean | Prisma.Response$guestArgs<ExtArgs>;
 };
 export type ResponseIncludeCreateManyAndReturn<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
 	marker?: boolean | Prisma.MarkerDefaultArgs<ExtArgs>;
 	author?: boolean | Prisma.Response$authorArgs<ExtArgs>;
+	guest?: boolean | Prisma.Response$guestArgs<ExtArgs>;
 };
 export type ResponseIncludeUpdateManyAndReturn<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
 	marker?: boolean | Prisma.MarkerDefaultArgs<ExtArgs>;
 	author?: boolean | Prisma.Response$authorArgs<ExtArgs>;
+	guest?: boolean | Prisma.Response$guestArgs<ExtArgs>;
 };
 
 export type $ResponsePayload<
@@ -794,6 +1080,10 @@ export type $ResponsePayload<
 	objects: {
 		marker: Prisma.$MarkerPayload<ExtArgs>;
 		author: Prisma.$UserPayload<ExtArgs> | null;
+		/**
+		 * Written by a share-link guest. At most one of authorId / guestId (CHECK).
+		 */
+		guest: Prisma.$ShareGuestPayload<ExtArgs> | null;
 	};
 	scalars: runtime.Types.Extensions.GetPayloadResult<
 		{
@@ -801,6 +1091,15 @@ export type $ResponsePayload<
 			id: string;
 			content: string;
 			authorId: string | null;
+			guestId: string | null;
+			/**
+			 * Shown to the guests who see the marker (its guest, or all guests while it's shared).
+			 * False: an internal note of the team. Guests' responses are visible when written. Only set
+			 * where guests saw the marker when it was written, so sharing a marker later shows none of the
+			 * notes written before. A copy or cut into another export makes all of them internal: other
+			 * guests read there
+			 */
+			visibleToGuests: boolean;
 			createdAt: Date;
 			updatedAt: Date;
 		},
@@ -1365,6 +1664,19 @@ export interface Prisma__ResponseClient<
 		ExtArgs,
 		GlobalOmitOptions
 	>;
+	guest<T extends Prisma.Response$guestArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.Response$guestArgs<ExtArgs>>,
+	): Prisma.Prisma__ShareGuestClient<
+		runtime.Types.Result.GetResult<
+			Prisma.$ShareGuestPayload<ExtArgs>,
+			T,
+			"findUniqueOrThrow",
+			GlobalOmitOptions
+		> | null,
+		null,
+		ExtArgs,
+		GlobalOmitOptions
+	>;
 	/**
 	 * Attaches callbacks for the resolution and/or rejection of the Promise.
 	 * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1400,6 +1712,8 @@ export interface ResponseFieldRefs {
 	readonly id: Prisma.FieldRef<"Response", "String">;
 	readonly content: Prisma.FieldRef<"Response", "String">;
 	readonly authorId: Prisma.FieldRef<"Response", "String">;
+	readonly guestId: Prisma.FieldRef<"Response", "String">;
+	readonly visibleToGuests: Prisma.FieldRef<"Response", "Boolean">;
 	readonly createdAt: Prisma.FieldRef<"Response", "DateTime">;
 	readonly updatedAt: Prisma.FieldRef<"Response", "DateTime">;
 }
@@ -1848,6 +2162,27 @@ export type Response$authorArgs<
 	 */
 	include?: Prisma.UserInclude<ExtArgs> | null;
 	where?: Prisma.UserWhereInput;
+};
+
+/**
+ * Response.guest
+ */
+export type Response$guestArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	/**
+	 * Select specific fields to fetch from the ShareGuest
+	 */
+	select?: Prisma.ShareGuestSelect<ExtArgs> | null;
+	/**
+	 * Omit specific fields from the ShareGuest
+	 */
+	omit?: Prisma.ShareGuestOmit<ExtArgs> | null;
+	/**
+	 * Choose, which related nodes to fetch as well
+	 */
+	include?: Prisma.ShareGuestInclude<ExtArgs> | null;
+	where?: Prisma.ShareGuestWhereInput;
 };
 
 /**

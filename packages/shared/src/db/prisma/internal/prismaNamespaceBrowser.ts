@@ -281,6 +281,7 @@ export const MarkerScalarFieldEnum = {
 	resolvedAt: "resolvedAt",
 	resolvedById: "resolvedById",
 	resolvedByGuestId: "resolvedByGuestId",
+	shared: "shared",
 	nleId: "nleId",
 	nleTimelineId: "nleTimelineId",
 	syncHash: "syncHash",
@@ -335,6 +336,8 @@ export const ResponseScalarFieldEnum = {
 	id: "id",
 	content: "content",
 	authorId: "authorId",
+	guestId: "guestId",
+	visibleToGuests: "visibleToGuests",
 	createdAt: "createdAt",
 	updatedAt: "updatedAt",
 } as const;

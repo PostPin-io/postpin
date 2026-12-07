@@ -25,6 +25,8 @@ export const MarkerUndoAction = {
 	CUT: "CUT",
 	RESOLVE: "RESOLVE",
 	REOPEN: "REOPEN",
+	SHARE: "SHARE",
+	UNSHARE: "UNSHARE",
 } as const;
 
 export type MarkerUndoAction = (typeof MarkerUndoAction)[keyof typeof MarkerUndoAction];
