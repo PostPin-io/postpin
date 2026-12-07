@@ -154,9 +154,10 @@
 		}
 	}
 
-	// Shift/cmd-clicks select markers, they don't select text
+	// Shift/cmd-clicks select markers, and a quick second click opens the selected one: none of
+	// them selects text (a double-click would mark the word under it, a triple-click the row)
 	function handleMousedown(e: MouseEvent) {
-		if (e.shiftKey || hasCommandKey(e)) e.preventDefault();
+		if (e.shiftKey || hasCommandKey(e) || e.detail > 1) e.preventDefault();
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
@@ -393,6 +394,7 @@ globe comes up on hover, so the list stays quiet -->
 			<div
 				class="mx-2 flex cursor-auto flex-col gap-3 border-t border-base-300 px-1 pt-3 pb-3 text-sm"
 				onclick={(e) => e.stopPropagation()}
+				onmousedown={(e) => e.stopPropagation()}
 			>
 				{#if marker.resolvedAt}
 					<!-- No icon: the circle right above says it already -->
