@@ -95,6 +95,20 @@ describe("handleReviewShortcut", () => {
 		expect(without.preventDefault).not.toHaveBeenCalled();
 	});
 
+	it("g switches to the shot grid and back, not with Cmd and not where there's no timeline", () => {
+		const toggleShotGrid = vi.fn();
+		const t = { ...targets(), toggleShotGrid };
+		const e = key("g");
+		handle(e, t);
+		handle(key("G", { metaKey: true }), t);
+		handle(key("g", { repeat: true }), t);
+		expect(toggleShotGrid).toHaveBeenCalledOnce();
+		expect(e.preventDefault).toHaveBeenCalled();
+		const without = key("g");
+		handle(without, targets());
+		expect(without.preventDefault).not.toHaveBeenCalled();
+	});
+
 	it("s steps through the safe zones, not with Cmd and not for landscape video", () => {
 		const cycleSafeZone = vi.fn();
 		const t = { ...targets(), cycleSafeZone };

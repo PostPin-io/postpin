@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { matchesSearch } from "#lib/search.ts";
 	// One field for both ways of adding someone: a name or address of an org member gives them access
 	// right away, an unknown e-mail address sends an invitation. On the organization itself only the
 	// invitation is left: everyone in it is in already.
@@ -50,8 +51,7 @@
 	const candidates = $derived(
 		query
 			? allCandidates.filter(
-					(m) =>
-						m.user.name.toLowerCase().includes(query) || m.user.email.toLowerCase().includes(query),
+					(m) => matchesSearch(m.user.name, query) || matchesSearch(m.user.email, query),
 				)
 			: allCandidates,
 	);

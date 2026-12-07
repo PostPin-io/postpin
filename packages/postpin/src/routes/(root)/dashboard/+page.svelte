@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { matchesSearch } from "#lib/search.ts";
 	import RelativeTime from "#lib/components/layout/RelativeTime.svelte";
 	import ExportThumbnail from "#lib/components/exports/ExportThumbnail.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
@@ -340,10 +341,10 @@
 			</div>
 		</header>
 
-		{@const query = searchQuery.trim().toLowerCase()}
+		{@const query = searchQuery.trim()}
 		{@const emptyMessage = query ? "No projects match your search." : "No projects yet."}
 		{@const sortedProjects = data.projects
-			.filter((project) => project.name.toLowerCase().includes(query))
+			.filter((project) => matchesSearch(project.name, query))
 			.sort((a, b) => {
 				const comparison =
 					sortField === "name"

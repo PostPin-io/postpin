@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { matchesSearch } from "#lib/search.ts";
 	import RelativeTime from "#lib/components/layout/RelativeTime.svelte";
 	import ExportThumbnail from "#lib/components/exports/ExportThumbnail.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
@@ -357,10 +358,10 @@
 			</div>
 		</header>
 
-		{@const query = searchQuery.trim().toLowerCase()}
+		{@const query = searchQuery.trim()}
 		{@const emptyMessage = query ? "No exports match your search." : "No exports yet."}
 		{@const sortedExports = exports
-			.filter((item) => item.name.toLowerCase().includes(query))
+			.filter((item) => matchesSearch(item.name, query))
 			.sort((a, b) => {
 				const comparison =
 					sortField === "name"

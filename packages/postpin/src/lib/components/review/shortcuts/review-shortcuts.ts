@@ -19,6 +19,8 @@ export type ReviewShortcutTargets = {
 	toggleLayout?(): void;
 	/** Steps through the safe-zone overlays; only for vertical video */
 	cycleSafeZone?(): void;
+	/** Switches between the video and the shot grid; only where the timeline is shown */
+	toggleShotGrid?(): void;
 };
 
 /**
@@ -34,6 +36,7 @@ export function handleReviewShortcut(
 		showShortcuts,
 		toggleLayout,
 		cycleSafeZone,
+		toggleShotGrid,
 	}: ReviewShortcutTargets,
 	{ apple = isApplePlatform() } = {},
 ) {
@@ -115,6 +118,12 @@ export function handleReviewShortcut(
 			// landscape video has no overlays: leave the key alone there
 			if (cmd || event.repeat || !cycleSafeZone) return;
 			cycleSafeZone();
+			break;
+		case "g":
+		case "G":
+			// no timeline (phones, share links, fullscreen) means no shot grid: leave the key alone there
+			if (cmd || event.repeat || !toggleShotGrid) return;
+			toggleShotGrid();
 			break;
 		default:
 			return;

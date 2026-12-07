@@ -1,3 +1,5 @@
+import { matchesSearch } from "#lib/search.ts";
+
 export type SortField = "updatedAt" | "createdAt" | "user" | "timecode";
 export type SortDirection = "asc" | "desc";
 
@@ -75,10 +77,7 @@ function searchableTexts(m: SearchableMarker): string[] {
 
 /** Case-insensitive search in name, description, responses, author and creation date. */
 export function searchMarkers<T extends SearchableMarker>(markers: T[], search: string): T[] {
-	const query = search.trim().toLowerCase();
-	return markers.filter((m) =>
-		searchableTexts(m).some((text) => text.toLowerCase().includes(query)),
-	);
+	return markers.filter((m) => searchableTexts(m).some((text) => matchesSearch(text, search)));
 }
 /**
  * Category filter AND text search, applied together.
