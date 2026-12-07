@@ -23,6 +23,7 @@ beforeEach(async () => {
 	w = await contentWorld();
 });
 
+const DAY = 24 * 60 * 60 * 1000;
 const linkOf = (id: string) => prisma.shareLink.findUniqueOrThrow({ where: { id } });
 
 describe("createShareLink", () => {
@@ -74,9 +75,23 @@ describe("createShareLink", () => {
 		await expectStatus(createShareLink({ exportId: w.otherExp.id, preset: "7d" }), 404);
 	});
 
+	it("a chosen date wins over the preset; without either, 7 days", async () => {
+		signIn(w.owner.user, w.org.id);
+		const expiresAt = new Date(Date.now() + 3 * DAY);
+		const chosen = await createShareLink({ exportId: w.exp1.id, expiresAt, preset: "24h" });
+		expect((await linkOf(chosen.id)).expiresAt).toEqual(expiresAt);
+
+		const plain = await createShareLink({ exportId: w.exp1.id });
+		const left = (await linkOf(plain.id)).expiresAt!.getTime() - Date.now();
+		expect(left).toBeGreaterThan(7 * DAY - 60_000);
+		expect(left).toBeLessThanOrEqual(7 * DAY);
+	});
+
 	it.each([
 		["unknown preset", { preset: "1y" }],
 		["note too long", { preset: "7d", note: "x".repeat(2001) }],
+		["a date in the past", { expiresAt: new Date(Date.now() - 1000) }],
+		["a date more than a year ahead", { expiresAt: new Date(Date.now() + 400 * DAY) }],
 	])("400 for %s", async (_, data) => {
 		signIn(w.owner.user, w.org.id);
 		// @ts-expect-error invalid on purpose
@@ -123,6 +138,18 @@ describe("updateShareLink / revokeShareLink", () => {
 		const link = await f.createShareLink(w.exp1, { expiresAt: new Date(Date.now() - 1000) });
 		await updateShareLink({ id: link.id, preset: "7d" });
 		expect((await linkOf(link.id)).expiresAt!.getTime()).toBeGreaterThan(Date.now());
+	});
+
+	it("a chosen date renews an expired link", async () => {
+		signIn(w.owner.user, w.org.id);
+		const link = await f.createShareLink(w.exp1, { expiresAt: new Date(Date.now() - 1000) });
+		const expiresAt = new Date(Date.now() + 3 * DAY);
+		await updateShareLink({ id: link.id, expiresAt });
+		expect((await linkOf(link.id)).expiresAt).toEqual(expiresAt);
+		await expectStatus(
+			updateShareLink({ id: link.id, expiresAt: new Date(Date.now() - 1000) }),
+			400,
+		);
 	});
 
 	it('"never" removes the expiry, a preset sets one again', async () => {
