@@ -33,7 +33,7 @@ does the real thing (opens the dialog, saves the link); the tour follows.
    with [plus]." Skipped by itself when the form opens right away (no links yet).
 3. `panels` (next): **Highlights:** panel layout and note of the form. **Title:** "What guests
    see". **Text:** "Switch the timeline and marker panels on or off. The note shows in their
-   player."
+   player. Markers you share with [globe] in the list show up there too, and guests can reply."
 4. `expiry` (next): **Highlights:** the expiry options. **Title:** "How long it works". **Text:**
    "You can renew or revoke the link anytime."
 5. `save` (click): **Highlights:** the save button. **Title:** "Create the link". **Text:** "Save
