@@ -1,5 +1,5 @@
 import { getCategories, getMarkers, getResponses } from "./markers.remote.ts";
-import { markersKey } from "./marker-scope.ts";
+import { markersKey, responsesKey } from "./marker-scope.ts";
 
 type StreamEvent =
 	| { type: "markers"; exportId: string }
@@ -34,7 +34,7 @@ export function liveMarkers(
 			if (markers || categories) jobs.push(getMarkers(key).refresh());
 			if (categories && projectId && !shareToken) jobs.push(getCategories(projectId).refresh());
 			const unique = responses.filter((id, i) => responses.indexOf(id) === i);
-			for (const id of unique) jobs.push(getResponses(id).refresh());
+			for (const id of unique) jobs.push(getResponses(responsesKey(id, shareToken)).refresh());
 			markers = categories = false;
 			responses = [];
 			void Promise.allSettled(jobs);

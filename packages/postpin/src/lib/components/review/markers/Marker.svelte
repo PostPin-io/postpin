@@ -8,6 +8,8 @@
 	import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
 	import MessageSquareReply from "@lucide/svelte/icons/message-square-reply";
 	import UserRound from "@lucide/svelte/icons/user-round";
+	import Globe from "@lucide/svelte/icons/globe";
+	import Lock from "@lucide/svelte/icons/lock";
 	import RangeEdgeIcon from "../timeline/RangeEdgeIcon.svelte";
 	import {
 		initials,
@@ -16,6 +18,9 @@
 		markerDateTimeFormat,
 	} from "./marker-list.ts";
 	import { getResponses } from "./markers.remote";
+	import { responsesKey } from "./marker-scope.ts";
+	import { isInternalNote, responseAuthorName } from "./reply-audience.ts";
+	import DeleteResponseButton from "./DeleteResponseButton.svelte";
 	import Timecode from "#lib/components/timecode/Timecode.svelte";
 	import RelativeTime from "#lib/components/layout/RelativeTime.svelte";
 	import CategoryBadge from "#lib/components/categories/CategoryBadge.svelte";
@@ -48,6 +53,8 @@
 		onrespond?: () => void;
 		/** Closes the marker as done, or opens it again */
 		onresolve?: () => void;
+		/** Shows it to the guests of the share links, or stops it */
+		onshare?: () => void;
 		marker: ReviewMarker;
 		frameRate: FrameRate;
 		startFrame: number;
@@ -77,6 +84,7 @@
 		onresize,
 		onrespond,
 		onresolve,
+		onshare,
 		mobile = false,
 		onedit,
 	}: Props = $props();
@@ -87,10 +95,12 @@
 
 	let responsesCollapsed = $state(false);
 
-	// Only fetched while expanded and when there are any; never for guests.
+	// Only fetched while expanded and when there are any; guests get what's shown to them.
 	// Not awaited: expanding a marker must not suspend the whole list
 	const responsesQuery = $derived(
-		expanded && !share && marker.responses.length > 0 ? getResponses(marker.id) : null,
+		expanded && marker.responses.length > 0
+			? getResponses(responsesKey(marker.id, share?.token))
+			: null,
 	);
 	const responses = $derived(responsesQuery?.current ?? []);
 
@@ -170,6 +180,43 @@
 	<CategoryBadge category={marker.category} class={classes} />
 {/snippet}
 
+<!-- Team: shown to the guests of the share links. A shared marker always says so; on the others the
+globe comes up on hover, so the list stays quiet -->
+{#snippet shareButton(size: number)}
+	{#if !share && marker.canShare}
+		<button
+			type="button"
+			class="btn btn-square shrink-0 btn-ghost btn-xs {marker.shared
+				? 'text-info'
+				: 'text-base-content/40 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:hidden'}"
+			title={marker.shared ? "Shared with guests · click to stop sharing" : "Share with guests"}
+			aria-label={marker.shared ? "Stop sharing with guests" : "Share with guests"}
+			onclick={(e) => {
+				e.stopPropagation();
+				onshare?.();
+			}}
+		>
+			<Globe {size} />
+		</button>
+	{:else if !share && marker.shared}
+		<span class="flex shrink-0 text-info" title="Shared with guests">
+			<Globe {size} aria-label="Shared with guests" />
+		</span>
+	{/if}
+{/snippet}
+
+<!-- Guests: what isn't theirs comes from the team, or from another guest by name -->
+{#snippet ownerBadge()}
+	{#if share && !marker.isOwn}
+		<span
+			class="badge max-w-24 shrink-0 truncate badge-soft badge-xs badge-info"
+			title={marker.guest ? `From ${marker.guest.name ?? "a guest"}` : "From the team"}
+		>
+			{marker.guest ? (marker.guest.name ?? "Guest") : "Team"}
+		</span>
+	{/if}
+{/snippet}
+
 <!-- Phones get a bigger target (md); in front of the title, far from the pencil -->
 {#snippet resolveButton(size: "sm" | "md" = "sm")}
 	{@const iconSize = size === "md" ? 22 : 18}
@@ -230,6 +277,12 @@
 		</button>
 
 		<div class="flex shrink-0 items-center gap-2 pr-1 text-xs font-medium text-base-content/70">
+			{@render ownerBadge()}
+			{#if !share && marker.shared}
+				<span class="text-info" title="Shared with guests">
+					<Globe size={12} aria-label="Shared with guests" />
+				</span>
+			{/if}
 			<span title={authorName}>{authorInitials}</span>
 			{#if marker.responses.length}
 				<span class="flex items-center gap-0.5">
@@ -251,7 +304,7 @@
 	<!-- A click selects the marker, one more opens it; the locate button (or ⌥-click) jumps there -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 	<article
-		class="mx-1 max-w-full cursor-pointer overflow-hidden rounded-box border border-l-4 bg-base-100 shadow-sm transition-[color,border-color,opacity] hover:border-primary/60 {cut
+		class="group mx-1 max-w-full cursor-pointer overflow-hidden rounded-box border border-l-4 bg-base-100 shadow-sm transition-[color,border-color,opacity] hover:border-primary/60 {cut
 			? 'opacity-50'
 			: resolvedClass} {active
 			? 'border-primary ring-1 ring-primary'
@@ -300,6 +353,8 @@
 				{/if}
 			</div>
 			<div class="flex min-h-8 shrink-0 items-center gap-2 pl-1">
+				{@render shareButton(14)}
+				{@render ownerBadge()}
 				{#if marker.responses.length > 0}
 					<span
 						class="flex items-center gap-1 text-xs text-base-content/60"
@@ -376,6 +431,7 @@
 					<ol class="w-full" aria-label="Responses">
 						{#each responses as response, index (response.id)}
 							{@const isLast = index === responses.length - 1}
+							{@const note = isInternalNote(marker, response, !!share)}
 							<li class="relative flex w-full gap-3 {isLast ? '' : 'pb-3'}">
 								<!-- Connector line to the next response -->
 								{#if !isLast}
@@ -391,14 +447,27 @@
 									<UserRound size={20} aria-hidden="true" />
 								</span>
 
+								<!-- An internal note where guests read along: yellow, with a lock -->
 								<div
-									class="min-w-0 flex-1 rounded-box border border-base-300 bg-base-200/40 px-3 py-2"
+									class="min-w-0 flex-1 rounded-box border px-3 py-2 {note
+										? 'border-warning/40 bg-warning/10'
+										: 'border-base-300 bg-base-200/40'}"
 								>
 									<p class="text-xs break-words whitespace-pre-wrap">{response.content}</p>
-									<div class="mt-1 text-[11px] text-base-content/60">
-										{response.author?.name ?? "Deleted User"} · {dateTimeFormat.format(
-											response.createdAt,
-										)}
+									<div class="mt-1 flex items-center gap-1 text-[11px] text-base-content/60">
+										{#if note}<Lock size={10} aria-hidden="true" />{/if}
+										<span class="min-w-0 flex-1 truncate">
+											{responseAuthorName(response)} · {dateTimeFormat.format(
+												response.createdAt,
+											)}{note ? " · Internal" : ""}
+										</span>
+										{#if response.canDelete}
+											<DeleteResponseButton
+												responseId={response.id}
+												visibleToGuests={response.visibleToGuests}
+												size={11}
+											/>
+										{/if}
 									</div>
 								</div>
 							</li>
@@ -434,19 +503,17 @@
 					<!-- Right next to the timecode, tinted so it reads as a button; the response window opens
 					below the list -->
 					<div class="flex shrink-0 items-center gap-2">
-						{#if !share}
-							<button
-								type="button"
-								class="btn gap-1 btn-soft px-2 btn-primary btn-xs"
-								title="Reply to this marker"
-								aria-label="Reply"
-								data-guide={active ? "first-review/open-responses" : undefined}
-								onclick={() => onrespond?.()}
-							>
-								<MessageSquareReply size={13} />
-								<span class="@max-xs:hidden">Reply</span>
-							</button>
-						{/if}
+						<button
+							type="button"
+							class="btn gap-1 btn-soft px-2 btn-primary btn-xs"
+							title="Reply to this marker"
+							aria-label="Reply"
+							data-guide={active ? "first-review/open-responses" : undefined}
+							onclick={() => onrespond?.()}
+						>
+							<MessageSquareReply size={13} />
+							<span class="@max-xs:hidden">Reply</span>
+						</button>
 						<div class="flex shrink-0 items-center gap-1 font-mono text-[11px]">
 							{#if marker.duration > 0}
 								<button
