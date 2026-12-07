@@ -4,6 +4,8 @@ packages:
 
 allowBuilds:
   "@prisma/engines": true
+  # swagger-ui-dist's install-time telemetry
+  "@scarf/scarf": false
   core-js: false
   electron: true
   electron-winstaller: false
