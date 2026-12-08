@@ -4,6 +4,8 @@ packages:
 
 allowBuilds:
   "@prisma/engines": true
+  # postinstall runs patch-package, which has no patches in the published package
+  "@byomakase/omakase-player": false
   core-js: false
   electron: true
   electron-winstaller: false
@@ -16,3 +18,10 @@ allowBuilds:
 
 patchedDependencies:
   "@marshallofsound/ipc@2.7.1": patches/@marshallofsound__ipc@2.7.1.patch
+
+overrides:
+  # Omakase Player bundles imscJS into its dist; the git dependency is never imported and pnpm
+  # blocks git dependencies of dependencies
+  smp-imsc: "-"
+  # one hls.js for the player and the frame grabber, instead of Omakase's pinned older one
+  "@byomakase/omakase-player>hls.js": "1.6.19"

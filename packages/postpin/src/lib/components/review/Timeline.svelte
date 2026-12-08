@@ -6,8 +6,8 @@
 	import type { SubtitleCue } from "@postpin-io/shared/logic/subtitles";
 	import RangeEdgeIcon from "#lib/components/review/RangeEdgeIcon.svelte";
 	import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
-	import { onMount } from "svelte";
-	import type { ThumbnailElement, ThumbnailImage } from "@videojs/html";
+	import { thumbnailAt, type ThumbnailImage } from "#lib/components/review/export-view.ts";
+	import SpriteTile from "#lib/components/review/SpriteTile.svelte";
 	import { seekToMarker, type TimelineMode } from "#lib/components/review/video-player.ts";
 	import {
 		adjacentCut,
@@ -80,8 +80,6 @@
 	}: Props = $props();
 
 	let hover = $state<{ time: number; x: number; y: number } | null>(null);
-	let preview = $state<ThumbnailElement>();
-	let thumbnailReady = $state(false);
 
 	// Most zoomed in: this many pixels per frame
 	const MAX_PIXELS_PER_FRAME = 20;
@@ -429,18 +427,11 @@
 		seek(lastFrame);
 	}
 
-	onMount(async () => {
-		// registers <media-thumbnail>; browser only
-		await import("@videojs/html/ui/thumbnail");
-		thumbnailReady = true;
-	});
-
-	// thumbnails has no attribute, and a property set before the element is defined would be lost
-	$effect(() => {
-		if (preview && thumbnailReady) preview.thumbnails = seekThumbnails;
-	});
-	$effect(() => {
-		if (preview && thumbnailReady && hover) preview.time = hover.time;
+	const previewTile = $derived.by(() => {
+		if (!hover || !seekThumbnails) return undefined;
+		const tile = thumbnailAt(seekThumbnails, hover.time);
+		if (!tile?.width || !tile.height) return undefined;
+		return { ...tile, width: tile.width, height: tile.height };
 	});
 
 	// 160x90, or 90x160 for vertical video: centered over the pointer, 8px above the ruler
@@ -758,14 +749,12 @@
 			</div>
 		</div>
 	</div>
-	{#if thumbnailReady && hover}
-		<!-- The element sets its own inline width/height to clip the sprite sheet to one tile. Moving it
-		with a reactive style attribute would overwrite those, so only this wrapper is positioned. -->
+	{#if hover && previewTile}
 		<div
 			class="pointer-events-none fixed z-50"
 			style="left: {hover.x - previewSize.width / 2}px; top: {hover.y - previewSize.height - 8}px"
 		>
-			<media-thumbnail bind:this={preview} class="rounded-sm shadow-lg"></media-thumbnail>
+			<SpriteTile tile={previewTile} class="rounded-sm shadow-lg" />
 		</div>
 	{/if}
 </div>

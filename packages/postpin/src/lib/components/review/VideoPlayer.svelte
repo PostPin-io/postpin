@@ -13,11 +13,12 @@
 	import { untrack, type Snippet } from "svelte";
 	import { fade } from "svelte/transition";
 	import LoadingAnimation from "#lib/components/layout/LoadingAnimation.svelte";
-	import { isBuffered, once } from "./video-seek.ts";
 	import { renditionQuality } from "@postpin-io/shared/media/hls";
 	import { blurhashDataUrl } from "#lib/components/media/blurhash.ts";
-	import type { HlsJsVideoElement } from "@videojs/html/media/hlsjs-video";
 	import type { FrameTiming } from "@postpin-io/shared/logic/timecode";
+	import type { OmakasePlayer } from "@byomakase/omakase-player";
+	import type Hls from "hls.js";
+	import { completion } from "./omakase.ts";
 
 	let {
 		source,
@@ -73,12 +74,24 @@
 		screenAspect?: number;
 	} = $props();
 
+	type Omakase = typeof import("@byomakase/omakase-player");
+
 	let container = $state<HTMLElement>();
 	let element = $state<HTMLElement>();
-	/** The element once <hlsjs-video> is defined and set up */
-	let media = $state<HlsJsVideoElement>();
+	// Omakase finds the element it renders into by id
+	const uid = $props.id();
+	const elementId = `video-player-${uid}`;
+	/** The library once loaded (browser only) and the player rendering into `element` */
+	let omakase = $state<Omakase>();
+	let player = $state<OmakasePlayer>();
+	/** The <video> Omakase made for the loaded source */
+	let media = $state<HTMLVideoElement>();
+	/** hls.js of an HLS source, for the renditions */
+	let hls = $state<Hls>();
 
 	const fps = $derived(timing.frameRate.fpsNumerator / timing.frameRate.fpsDenominator);
+	/** The frame of a time in the video, counted from its first frame */
+	const frameOf = (time: number) => Math.max(0, Math.floor(time * fps + 1e-3));
 
 	// A seek in flight owns currentTime until it lands; timeupdates from the old position would undo it
 	let seeking = false;
@@ -96,36 +109,36 @@
 	let reloads = $state(0);
 	let recentReloads: number[] = [];
 
+	/**
+	 * Paused, Omakase seeks by frame: it lands on the frame's start and checks the frame the browser
+	 * then presents, nudging until it's the right one. It refuses frame seeks while playing, so those
+	 * go by time.
+	 */
 	async function seekTo(time: number) {
-		const el = media;
-		if (!el) return;
+		const p = player;
+		const lib = omakase;
+		if (!p || !lib || !ready) return;
 		const id = ++seekId;
 		seeking = true;
 		seekPending = true;
 		seekTarget = time;
-		// hls.js loads the next segment for a cold seek to the last frames before a segment boundary, so the wrong
-		// frame shows. Seeking a little earlier first loads the right segment.
-		if (time > 0.1 && !isBuffered(el.buffered, time)) {
-			const preSeeked = once(el, "seeked");
-			el.currentTime = time - 0.1;
-			await preSeeked;
-			if (id !== seekId) return;
+		try {
+			await completion(
+				media && !media.paused
+					? p.player.seekTo(time)
+					: p.player.seekTo(frameOf(time), lib.MediaTemporalFormat.FRAME_COUNT),
+			);
+		} catch (error) {
+			console.warn("Seek failed", error);
 		}
-		const seeked = once(el, "seeked");
-		el.currentTime = time;
-		await seeked;
 		if (id === seekId) seeking = seekPending = false;
 	}
 
 	function updateQualities() {
-		const renditions = media?.videoRenditions;
 		// named by the short side, so a portrait 1080x1920 rendition is 1080p too
 		const heights: number[] = [];
-		for (let i = 0; i < (renditions?.length ?? 0); i++) {
-			const height = renditionQuality({
-				width: renditions![i]!.width ?? 0,
-				height: renditions![i]!.height ?? 0,
-			});
+		for (const level of hls?.levels ?? []) {
+			const height = renditionQuality({ width: level.width, height: level.height });
 			if (height && !heights.includes(height)) heights.push(height);
 		}
 		qualities = heights.sort((a, b) => b - a);
@@ -142,67 +155,54 @@
 		reloads++;
 	}
 
+	// One player per component; Omakase is browser only, so it's imported here rather than on top
 	$effect(() => {
 		const host = element;
 		if (!host) return;
-		let el: HlsJsVideoElement | undefined;
-		let frame = 0;
 		let disposed = false;
-		// Registers <hlsjs-video>; importing it only in the browser keeps it out of SSR
-		void import("@videojs/html/media/hlsjs-video").then(async () => {
-			await customElements.whenDefined("hlsjs-video");
+		let instance: OmakasePlayer | undefined;
+		let events: { unsubscribe(): void } | undefined;
+		void import("@byomakase/omakase-player").then((lib) => {
 			if (disposed) return;
-			// Listeners go on after the upgrade: the element only forwards media events it was asked for as itself
-			const video = host as HlsJsVideoElement;
-			const syncTime = () => {
-				if (!seeking) currentTime = video.currentTime;
-			};
-			// timeupdate fires only a few times a second; follow every frame while playing so the playhead moves smoothly
-			const followPlayback = () => {
-				syncTime();
-				if (!video.paused) frame = requestAnimationFrame(followPlayback);
-			};
-			video.addEventListener("timeupdate", syncTime);
-			video.addEventListener("play", () => {
-				paused = false;
-				cancelAnimationFrame(frame);
-				frame = requestAnimationFrame(followPlayback);
+			instance = new lib.OmakasePlayer({
+				playerHtmlElementId: elementId,
+				// our own controls, timeline and overlays stay; Omakase only plays
+				chromingTheme: lib.ChromingTheme.CHROMELESS,
+				playerControllerConfig: {
+					[lib.MainMediaType.HLS]: { hlsConfig: { capLevelToPlayerSize: true } },
+				},
 			});
-			video.addEventListener("pause", () => {
-				paused = true;
-				syncTime();
-			});
-			video.addEventListener("ratechange", () => (playbackRate = video.playbackRate));
-			video.addEventListener("volumechange", () => {
-				muted = video.muted;
-				volume = video.volume;
-			});
-			// Renditions can differ in size (resize), the aspect ratio stays
-			const updateSize = () => {
-				if (video.videoWidth > 0 && video.videoHeight > 0) {
-					videoSize = { width: video.videoWidth, height: video.videoHeight };
+			events = instance.player.onEvent$.subscribe((event) => {
+				const { PlayerEventType: E } = lib;
+				switch (event.type) {
+					// on every presented frame while playing (requestVideoFrameCallback)
+					case E.PLAYER_PLAYBACK_PROGRESS:
+					case E.PLAYER_SEEKED:
+						if (!seeking) currentTime = event.data.currentTime;
+						break;
+					case E.PLAYER_PLAY:
+						paused = false;
+						break;
+					case E.PLAYER_PAUSE:
+						paused = true;
+						// Omakase moves to the start of the frame on screen once paused
+						if (!seeking) currentTime = instance!.player.getCurrentTime();
+						break;
+					case E.PLAYER_MAIN_MEDIA_LOAD_ERROR:
+						onError();
+						break;
 				}
-			};
-			video.addEventListener("resize", updateSize);
-			video.addEventListener("loadedmetadata", () => {
-				updateSize();
-				ready = true;
-				updateQualities();
-				video.videoRenditions?.addEventListener("addrendition", updateQualities);
 			});
-			video.addEventListener("error", onError);
-			video.addEventListener("waiting", () => (buffering = true));
-			for (const type of ["playing", "canplay", "seeked", "emptied"]) {
-				video.addEventListener(type, () => (buffering = false));
-			}
-			el = video;
-			media = video;
+			omakase = lib;
+			player = instance;
 		});
 		return () => {
 			disposed = true;
-			cancelAnimationFrame(frame);
-			el?.pause();
+			events?.unsubscribe();
+			instance?.destroy();
+			player = undefined;
 			media = undefined;
+			hls = undefined;
 			ready = false;
 			seekPending = buffering = false;
 		};
@@ -222,40 +222,112 @@
 	const sourceKey = $derived(`${source.type} ${source.src}`);
 
 	$effect(() => {
-		const el = media;
-		if (!el) return;
+		const p = player;
+		const lib = omakase;
+		if (!p || !lib) return;
 		void sourceKey;
 		const attempt = reloads;
 		const { src, type } = untrack(() => source);
 		const resumeAt = untrack(() => currentTime);
-		el.addEventListener("loadedmetadata", () => void seekTo(resumeAt), { once: true });
-		if (type === HLS) {
-			// a changed URL makes the element fetch the playlists again, with freshly signed URLs
-			const url = attempt ? `${src}${src.includes("?") ? "&" : "?"}reload=${attempt}` : src;
-			el.source = {
-				src: url,
-				type,
-				preferPlayback: "mse",
-				engine: { hlsJs: { capLevelToPlayerSize: true } },
-			};
-		} else {
-			el.source = { src, type };
-		}
+		const { fpsNumerator, fpsDenominator } = untrack(() => timing.frameRate);
+		// a changed URL makes hls.js fetch the playlists again, with freshly signed URLs
+		const url =
+			type === HLS && attempt ? `${src}${src.includes("?") ? "&" : "?"}reload=${attempt}` : src;
+		ready = false;
+		let detach: (() => void) | undefined;
+		const loading = p.player
+			.loadMainMedia(url, {
+				mainMediaType: type === HLS ? lib.MainMediaType.HLS : lib.MainMediaType.MP4,
+				// frame seeks and the frame Omakase reports are counted in the export's frame rate
+				frameRate: `${fpsNumerator}/${fpsDenominator}`,
+			})
+			.subscribe({
+				next: () => {
+					const video = p.player.htmlMediaElement as HTMLVideoElement | undefined;
+					if (!video) return;
+					hls = p.player.getPlaybackEngine(lib.MainMediaType.HLS)?.hls;
+					detach = watchVideo(video);
+					media = video;
+					ready = true;
+					void seekTo(resumeAt);
+				},
+				error: onError,
+			});
+		return () => {
+			loading.unsubscribe();
+			detach?.();
+			media = undefined;
+			hls = undefined;
+		};
 	});
+
+	/** Follows what the <video> does on its own; returns the cleanup */
+	function watchVideo(video: HTMLVideoElement) {
+		// Renditions can differ in size (resize), the aspect ratio stays
+		const updateSize = () => {
+			if (video.videoWidth > 0 && video.videoHeight > 0) {
+				videoSize = { width: video.videoWidth, height: video.videoHeight };
+			}
+		};
+		const onRateChange = () => (playbackRate = video.playbackRate);
+		const onWaiting = () => (buffering = true);
+		const onFlowing = () => (buffering = false);
+		const flowing = ["playing", "canplay", "seeked", "emptied"];
+		// iPhone: inline rather than in the system player
+		video.playsInline = true;
+		updateSize();
+		updateQualities();
+		const engine = hls;
+		const { Events } = (engine?.constructor ?? {}) as Partial<typeof Hls>;
+		// a segment URL that expired mid-playback: fatal to hls.js, loading again signs it anew
+		const onHlsError = (_: unknown, data: { fatal: boolean }) => {
+			if (data.fatal) onError();
+		};
+		if (engine && Events) {
+			engine.on(Events.LEVELS_UPDATED, updateQualities);
+			engine.on(Events.ERROR, onHlsError);
+		}
+		video.addEventListener("resize", updateSize);
+		video.addEventListener("loadedmetadata", updateSize);
+		video.addEventListener("ratechange", onRateChange);
+		video.addEventListener("error", onError);
+		video.addEventListener("waiting", onWaiting);
+		for (const type of flowing) video.addEventListener(type, onFlowing);
+		return () => {
+			if (engine && Events) {
+				engine.off(Events.LEVELS_UPDATED, updateQualities);
+				engine.off(Events.ERROR, onHlsError);
+			}
+			video.removeEventListener("resize", updateSize);
+			video.removeEventListener("loadedmetadata", updateSize);
+			video.removeEventListener("ratechange", onRateChange);
+			video.removeEventListener("error", onError);
+			video.removeEventListener("waiting", onWaiting);
+			for (const type of flowing) video.removeEventListener(type, onFlowing);
+		};
+	}
 
 	$effect(() => {
 		const time = currentTime;
-		const el = media;
-		if (!el) return;
-		const shown = seeking ? seekTarget : el.currentTime;
-		if (Math.abs(shown - time) > 0.5 / fps) void seekTo(time);
+		const p = player;
+		if (!p || !ready) return;
+		const shown = seeking ? seekTarget : p.player.getCurrentTime();
+		// Paused, the frame counts; while playing, a time within half a frame is where it already is
+		const moved = untrack(() => paused)
+			? frameOf(shown) !== frameOf(time)
+			: Math.abs(shown - time) > 0.5 / fps;
+		if (moved) void seekTo(time);
 	});
 
 	$effect(() => {
-		const el = media;
-		if (!el || !ready) return;
-		if (paused && !el.paused) el.pause();
-		else if (!paused && el.paused) el.play().catch(() => (paused = true));
+		const p = player;
+		const video = media;
+		if (!p || !video || !ready) return;
+		if (paused && !video.paused) {
+			void completion(p.player.pause()).catch(() => undefined);
+		} else if (!paused && video.paused) {
+			completion(p.player.play()).catch(() => (paused = true));
+		}
 	});
 
 	// Pausing on purpose resets the speed; temporary pauses such as scrubbing keep it
@@ -265,7 +337,7 @@
 	}
 
 	export function toggleMute() {
-		if (media) media.muted = !media.muted;
+		muted = !muted;
 	}
 
 	// The container goes fullscreen rather than the video, so the control bar comes along
@@ -274,12 +346,10 @@
 		else void container?.requestFullscreen();
 	}
 
-	// iPhone: Safari has fullscreen only for <video> itself, played by the system player.
-	// <hlsjs-video> keeps its <video> in its shadow root.
+	// iPhone: Safari has fullscreen only for <video> itself, played by the system player
 	export function enterNativeFullscreen() {
 		type IosVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
-		const video = (element?.shadowRoot ?? element)?.querySelector<IosVideo>("video");
-		video?.webkitEnterFullscreen?.();
+		(media as IosVideo | undefined)?.webkitEnterFullscreen?.();
 	}
 
 	let controlsAwake = $state(false);
@@ -319,15 +389,23 @@
 	}
 
 	$effect(() => {
-		if (media && media.playbackRate !== playbackRate) media.playbackRate = playbackRate;
+		if (player && media && media.playbackRate !== playbackRate) {
+			void completion(player.player.setPlaybackRate(playbackRate)).catch(() => undefined);
+		}
+	});
+
+	// Omakase plays the sound through Web Audio, so volume and mute go through it, not the <video>
+	$effect(() => {
+		const audio = media && player?.player.audio;
+		if (audio && audio.muted !== muted)
+			void completion(audio.setMuted(muted)).catch(() => undefined);
 	});
 
 	$effect(() => {
-		if (media && media.muted !== muted) media.muted = muted;
-	});
-
-	$effect(() => {
-		if (media && media.volume !== volume) media.volume = volume;
+		const audio = media && player?.player.audio;
+		if (audio && audio.volume !== volume) {
+			void completion(audio.setVolume(volume)).catch(() => undefined);
+		}
 	});
 
 	// The poster goes onto the video only once it has loaded: the video would draw it line by line
@@ -361,22 +439,15 @@
 	});
 
 	$effect(() => {
-		const renditions = media?.videoRenditions;
+		const engine = hls;
 		const selected = quality;
 		void qualities; // the renditions only appear once the playlist has loaded
-		if (!renditions?.length) return;
-		let index = -1; // -1 lets hls.js choose
-		if (selected !== "auto") {
-			for (let i = 0; i < renditions.length; i++) {
-				const rendition = renditions[i]!;
-				const height = renditionQuality({
-					width: rendition.width ?? 0,
-					height: rendition.height ?? 0,
-				});
-				if (height === selected) index = i;
-			}
-		}
-		if (renditions.selectedIndex !== index) renditions.selectedIndex = index;
+		if (!engine?.levels.length) return;
+		const index =
+			selected === "auto" // -1 lets hls.js choose
+				? -1
+				: engine.levels.findIndex((level) => renditionQuality(level) === selected);
+		if (engine.currentLevel !== index) engine.currentLevel = index;
 	});
 
 	let indicator = $state<{ id: number; kind: "play" | "pause" }>();
@@ -416,12 +487,13 @@
 					aria-hidden="true"
 				></div>
 			{/if}
-			<hlsjs-video
+			<!-- svelte-ignore a11y_click_events_have_key_events -->
+			<div
 				bind:this={element}
-				playsinline
-				class="absolute inset-0 block"
+				id={elementId}
+				class="omakase-host absolute inset-0"
 				onclick={onVideoClick}
-			></hlsjs-video>
+			></div>
 			{#if overlay}{@render overlay()}{/if}
 		</div>
 
@@ -487,6 +559,18 @@
 		z-index: 50;
 		width: 100vw;
 		height: 100dvh;
+	}
+
+	/* Omakase's elements fill the box, the picture letterboxed in it */
+	.omakase-host :global(*:not(video)) {
+		width: 100%;
+		height: 100%;
+	}
+	.omakase-host :global(video) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
 	}
 
 	.indicator {

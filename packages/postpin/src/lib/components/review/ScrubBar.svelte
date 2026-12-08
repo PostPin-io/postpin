@@ -1,7 +1,8 @@
 <script lang="ts">
 	// The bar to seek along: on top of the menu bar, and over the picture in the vertical layout
 	import Diamond from "@lucide/svelte/icons/diamond";
-	import type { ThumbnailImage } from "@videojs/html";
+	import { thumbnailAt, type ThumbnailImage } from "#lib/components/review/export-view.ts";
+	import SpriteTile from "#lib/components/review/SpriteTile.svelte";
 	import {
 		frameAtSeconds,
 		secondsAtFrame,
@@ -98,9 +99,7 @@
 	const PREVIEW_HEIGHT = 128;
 	const preview = $derived.by(() => {
 		if (!scrubbing) return undefined;
-		const tile =
-			thumbnails.find((t) => currentTime >= t.startTime && currentTime < (t.endTime ?? Infinity)) ??
-			thumbnails.at(-1);
+		const tile = thumbnailAt(thumbnails, currentTime);
 		if (!tile?.width || !tile.height) return undefined;
 		return { ...tile, width: tile.width, height: tile.height };
 	});
@@ -115,30 +114,17 @@
 	onpointercancel={endScrub}
 >
 	{#if preview}
-		{@const scale = PREVIEW_HEIGHT / preview.height}
+		{@const width = (preview.width * PREVIEW_HEIGHT) / preview.height}
 		<!-- Kept inside the bar's width, so it doesn't leave the screen at either end -->
 		<div
-			class="pointer-events-none absolute bottom-full mb-2 overflow-hidden rounded-md border-2 border-white shadow-lg"
-			style:width="{preview.width * scale}px"
-			style:height="{PREVIEW_HEIGHT}px"
-			style:left="clamp(0px, calc({progress * 100}% - {(preview.width * scale) / 2}px), calc(100% - {preview.width *
-				scale}px))"
-			aria-hidden="true"
+			class="pointer-events-none absolute bottom-full mb-2"
+			style:left="clamp(0px, calc({progress * 100}% - {width / 2}px), calc(100% - {width}px))"
 		>
-			<div
-				class="relative origin-top-left overflow-hidden"
-				style:width="{preview.width}px"
-				style:height="{preview.height}px"
-				style:transform="scale({scale})"
-			>
-				<img
-					src={preview.url}
-					alt=""
-					class="absolute max-w-none"
-					style:left="{-(preview.coords?.x ?? 0)}px"
-					style:top="{-(preview.coords?.y ?? 0)}px"
-				/>
-			</div>
+			<SpriteTile
+				tile={preview}
+				height={PREVIEW_HEIGHT}
+				class="rounded-md border-2 border-white shadow-lg"
+			/>
 		</div>
 	{/if}
 	<div

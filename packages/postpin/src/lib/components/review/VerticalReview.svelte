@@ -3,7 +3,7 @@
 	// it, and the markers are drawn up from the bottom as a sheet, like the comments of a
 	// short-video app. The review's state stays in ExportReview; this is only the layout.
 	import type { Snippet } from "svelte";
-	import type { ThumbnailImage } from "@videojs/html";
+	import type { ThumbnailImage } from "#lib/components/review/export-view.ts";
 	import DiamondPlus from "@lucide/svelte/icons/diamond-plus";
 	import MessageSquareText from "@lucide/svelte/icons/message-square-text";
 	import Maximize from "@lucide/svelte/icons/maximize";
