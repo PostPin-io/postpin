@@ -1,7 +1,7 @@
 <script lang="ts">
-	import EditCategoriesModal from "../../categories/EditCategoriesModal.svelte";
-	import CategoryBadge from "../../categories/CategoryBadge.svelte";
-	import CategorySelector from "../../categories/CategorySelector.svelte";
+	import EditCategoriesModal from "#lib/components/categories/EditCategoriesModal.svelte";
+	import CategoryBadge from "#lib/components/categories/CategoryBadge.svelte";
+	import CategorySelector from "#lib/components/categories/CategorySelector.svelte";
 
 	import { updateMarker, deleteMarker, getCategories, getMarkers } from "./markers.remote";
 	import { markersKey } from "./marker-scope.ts";
@@ -13,7 +13,7 @@
 	import CircleArrowLeft from "@lucide/svelte/icons/circle-arrow-left";
 	import type { ReviewMarker } from "./types";
 	import type { FrameRate } from "@postpin-io/shared/types/TimelineSnapshot";
-	import { timecodeFormat } from "../timecode-format.svelte.ts";
+	import { timecodeFormat } from "#lib/components/timecode/timecode-format.svelte.ts";
 	import { lastFrameOf } from "@postpin-io/shared/logic/ranges";
 	import { framesFromSecondsInput } from "@postpin-io/shared/logic/timecode";
 	import MoveHorizontal from "@lucide/svelte/icons/move-horizontal";
@@ -21,10 +21,10 @@
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import { useShare } from "../share-context.ts";
-	import PointerSelector from "./PointerSelector.svelte";
-	import { usePointerSession } from "./pointer-session.svelte.ts";
+	import PointerSelector from "./pointers/PointerSelector.svelte";
+	import { usePointerSession } from "./pointers/pointer-session.svelte.ts";
 	import { useMarkerHistory } from "./marker-history.svelte.ts";
-	import { signalGuide } from "../../guides/guide-signals.svelte.ts";
+	import { signalGuide } from "#lib/components/guides/guide-signals.svelte.ts";
 
 	let {
 		marker,

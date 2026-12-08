@@ -21,7 +21,8 @@
 					},
 					"updatedAt": {
 						"type": "string",
-						"format": "date-time"
+						"format": "date-time",
+						"description": "The last change to the project or anything in it: timelines, exports, markers, categories"
 					},
 					"nleProjectId": {
 						"type": "string",
@@ -58,7 +59,8 @@
 					},
 					"updatedAt": {
 						"type": "string",
-						"format": "date-time"
+						"format": "date-time",
+						"description": "The last change to the timeline or anything in it: exports, markers"
 					},
 					"nleTimelineId": {
 						"type": "string",
@@ -83,7 +85,8 @@
 					},
 					"updatedAt": {
 						"type": "string",
-						"format": "date-time"
+						"format": "date-time",
+						"description": "The last change to the project or anything in it: timelines, exports, markers, categories"
 					},
 					"nleProjectId": {
 						"type": "string",
@@ -266,6 +269,15 @@
 						"type": "string",
 						"nullable": true
 					},
+					"guestId": {
+						"type": "string",
+						"nullable": true,
+						"description": "Written by a share-link guest; missing in snapshots taken before guests could reply"
+					},
+					"visibleToGuests": {
+						"type": "boolean",
+						"description": "Shown to guests; missing (= internal) in snapshots taken before guests could see responses"
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -378,6 +390,10 @@
 					"resolvedByGuestId": {
 						"type": "string",
 						"nullable": true
+					},
+					"shared": {
+						"type": "boolean",
+						"description": "Shown to share-link guests; missing in snapshots taken before markers could be shared"
 					},
 					"createdAt": {
 						"type": "string"
@@ -590,11 +606,18 @@
 			},
 			"DefaultSelection__36_ResponsePayload_": {
 				"properties": {
+					"visibleToGuests": {
+						"type": "boolean"
+					},
 					"content": {
 						"type": "string"
 					},
 					"markerId": {
 						"type": "string"
+					},
+					"guestId": {
+						"type": "string",
+						"nullable": true
 					},
 					"authorId": {
 						"type": "string",
@@ -612,7 +635,16 @@
 						"type": "string"
 					}
 				},
-				"required": ["content", "markerId", "authorId", "updatedAt", "createdAt", "id"],
+				"required": [
+					"visibleToGuests",
+					"content",
+					"markerId",
+					"guestId",
+					"authorId",
+					"updatedAt",
+					"createdAt",
+					"id"
+				],
 				"type": "object"
 			},
 			"ResponseModel": {
@@ -636,6 +668,9 @@
 					"nleId": {
 						"type": "string",
 						"nullable": true
+					},
+					"shared": {
+						"type": "boolean"
 					},
 					"resolvedByGuestId": {
 						"type": "string",
@@ -695,6 +730,7 @@
 					"syncHash",
 					"nleTimelineId",
 					"nleId",
+					"shared",
 					"resolvedByGuestId",
 					"resolvedById",
 					"resolvedAt",
@@ -729,6 +765,9 @@
 					"nleId": {
 						"type": "string",
 						"nullable": true
+					},
+					"shared": {
+						"type": "boolean"
 					},
 					"resolvedByGuestId": {
 						"type": "string",
@@ -794,6 +833,7 @@
 					"syncHash",
 					"nleTimelineId",
 					"nleId",
+					"shared",
 					"resolvedByGuestId",
 					"resolvedById",
 					"resolvedAt",

@@ -8,6 +8,9 @@ export type ProjectWithOrg = {
 	id: string;
 	name: string;
 	createdAt: string;
+	/**
+	 * The last change to the project or anything in it: timelines, exports, markers, categories
+	 */
 	updatedAt: string;
 	nleProjectId: string | null;
 	organization: {
@@ -20,6 +23,9 @@ export type Timeline = {
 	id: string;
 	name: string;
 	createdAt: string;
+	/**
+	 * The last change to the timeline or anything in it: exports, markers
+	 */
 	updatedAt: string;
 	nleTimelineId: string | null;
 };
@@ -28,6 +34,9 @@ export type ProjectWithTimelines = {
 	id: string;
 	name: string;
 	createdAt: string;
+	/**
+	 * The last change to the project or anything in it: timelines, exports, markers, categories
+	 */
 	updatedAt: string;
 	nleProjectId: string | null;
 	timelines: Array<Timeline>;
@@ -94,6 +103,14 @@ export type PostPinResponseSnapshot = {
 	id: string;
 	content: string;
 	authorId: string | null;
+	/**
+	 * Written by a share-link guest; missing in snapshots taken before guests could reply
+	 */
+	guestId?: string | null;
+	/**
+	 * Shown to guests; missing (= internal) in snapshots taken before guests could see responses
+	 */
+	visibleToGuests?: boolean;
 	createdAt: string;
 	updatedAt: string;
 };
@@ -135,6 +152,10 @@ export type PostPinMarkerSnapshotEntry = {
 	resolvedAt?: string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	/**
+	 * Shown to share-link guests; missing in snapshots taken before markers could be shared
+	 */
+	shared?: boolean;
 	createdAt: string;
 	responses: Array<PostPinResponseSnapshot>;
 	pointers: Array<PostPinPointerSnapshot>;
@@ -203,8 +224,10 @@ export type MarkerSetRestore = {
 };
 
 export type DefaultSelection36ResponsePayload = {
+	visibleToGuests: boolean;
 	content: string;
 	markerId: string;
+	guestId: string | null;
 	authorId: string | null;
 	updatedAt: string;
 	createdAt: string;
@@ -219,6 +242,7 @@ export type DefaultSelection36MarkerPayload = {
 	syncHash: string | null;
 	nleTimelineId: string | null;
 	nleId: string | null;
+	shared: boolean;
 	resolvedByGuestId: string | null;
 	resolvedById: string | null;
 	resolvedAt: string | null;
@@ -241,6 +265,7 @@ export type MarkerWithResponses = {
 	syncHash: string | null;
 	nleTimelineId: string | null;
 	nleId: string | null;
+	shared: boolean;
 	resolvedByGuestId: string | null;
 	resolvedById: string | null;
 	resolvedAt: string | null;

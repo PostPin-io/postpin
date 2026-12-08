@@ -21,6 +21,8 @@
 		onnavigate: (direction: -1 | 1) => void;
 		/** Closes the marker as done, or opens it again */
 		onresolve: (marker: ReviewMarker) => void;
+		/** Shows a marker to the guests of the share links, or stops it */
+		onshare: (marker: ReviewMarker) => void;
 		/** Once this marker is shown, the cursor goes into its title (a marker added to write in) */
 		focusTitleOf?: string | null;
 		/** The title has the cursor: focusTitleOf is used up */
@@ -37,6 +39,7 @@
 		onclose,
 		onnavigate,
 		onresolve,
+		onshare,
 		focusTitleOf = null,
 		onfocused,
 	}: Props = $props();
@@ -239,6 +242,7 @@
 						onclose={() => dialog?.close()}
 						onchangeposition={() => positionModal?.open(slot.marker.frame)}
 						onresolve={() => onresolve(slot.marker)}
+						onshare={() => onshare(slot.marker)}
 					/>
 				</div>
 			{/each}

@@ -3,7 +3,7 @@
 	import { page } from "$app/state";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import { getExport } from "#lib/components/review/export-view.remote.ts";
-	import VideoPlayer, { HLS } from "#lib/components/review/VideoPlayer.svelte";
+	import VideoPlayer, { HLS } from "#lib/components/review/player/VideoPlayer.svelte";
 	import ScreeningControls from "#lib/components/screening/ScreeningControls.svelte";
 	import ScreeningSlate from "#lib/components/screening/ScreeningSlate.svelte";
 	import {

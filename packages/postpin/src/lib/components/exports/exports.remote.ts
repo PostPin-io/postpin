@@ -1,6 +1,7 @@
 import { prisma } from "#lib/server/database.ts";
 import { deleteMediaFolders, purgeExports } from "#lib/server/media.ts";
 import { authorize } from "#lib/server/org-access.ts";
+import { touchTimeline } from "#lib/server/activity.ts";
 import { command } from "$app/server";
 import * as v from "valibot";
 
@@ -14,20 +15,19 @@ export const renameExport = command(
 
 		await prisma.export.update({
 			where: { id: data.id },
-			data: {
-				name: data.name,
-			},
+			data: { name: data.name, updatedAt: new Date() },
 		});
 	},
 );
 
 export const deleteExport = command(v.object({ id: v.string() }), async (data) => {
-	await authorize("export", "delete", { type: "export", id: data.id });
+	const { target } = await authorize("export", "delete", { type: "export", id: data.id });
 
 	const mediaIds = await prisma.$transaction(async (tx) => {
 		const ids = await purgeExports(tx, { id: data.id });
 		// exports without media are not removed by purgeExports
 		await tx.export.deleteMany({ where: { id: data.id } });
+		await touchTimeline(tx, target.timelineId!);
 		return ids;
 	});
 

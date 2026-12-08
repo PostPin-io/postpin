@@ -99,6 +99,12 @@ export function createSwitchBridge(): NleBridge {
 		setMarkers: (markers) => busy(() => current().setMarkers(markers)),
 		removeMarkers: (nleIds) => busy(() => current().removeMarkers(nleIds)),
 		clearMarkers: () => busy(() => current().clearMarkers()),
+		ensureCategories: (categories) =>
+			busy(async () => {
+				const bridge = current();
+				if (!bridge.ensureCategories) throw new Error("This program can't add categories");
+				return bridge.ensureCategories(categories);
+			}),
 		getRenderPresets: async () => current().getRenderPresets(),
 		renderPreview: (onProgress) => busy(() => current().renderPreview(onProgress)),
 		renderToDisk: (options, onProgress) => busy(() => current().renderToDisk(options, onProgress)),

@@ -7,6 +7,7 @@ import {
 } from "#lib/server/org-access.ts";
 import { query } from "$app/server";
 import { latestExportsWithAspect, PICTURE_SIZE } from "#lib/server/export-aspect.ts";
+import { projectActivity, withActivity } from "#lib/server/activity.ts";
 
 export const getProjects = query(async () => {
 	const member = await getActiveMember();
@@ -39,9 +40,11 @@ export const getProjects = query(async () => {
 		},
 	});
 
+	const activity = await projectActivity(projects, accessibleTimelines(member));
+
 	return {
 		canCreate: allowed("project", "create", { projectId: null }),
-		projects: projects.map((p) => ({
+		projects: withActivity(projects, activity).map((p) => ({
 			...p,
 			timelines: p.timelines.map(latestExportsWithAspect),
 			canRename: allowed("project", "rename", { projectId: p.id }),

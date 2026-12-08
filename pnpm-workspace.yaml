@@ -6,6 +6,8 @@ allowBuilds:
   "@prisma/engines": true
   # postinstall runs patch-package, which has no patches in the published package
   "@byomakase/omakase-player": false
+  # swagger-ui-dist's install-time telemetry
+  "@scarf/scarf": false
   core-js: false
   electron: true
   electron-winstaller: false

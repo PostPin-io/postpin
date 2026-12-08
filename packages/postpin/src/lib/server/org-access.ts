@@ -403,7 +403,7 @@ export async function authorize<A extends Area>(area: A, action: Action<A>, targ
 const MAX_BULK_IDS = 500;
 
 export async function authorizeMarkers(
-	action: "update" | "delete" | "resolve",
+	action: "update" | "delete" | "resolve" | "share",
 	exportId: string,
 	ids: string[],
 ) {
@@ -426,8 +426,10 @@ export async function authorizeMarkers(
 
 	const allowedForAll = can(member.role, "marker", action, { hasGrant: true, isOwn: false });
 	if (!allowedForAll) {
+		// Own markers only, where the role has the action at all (a reviewer can't share any)
+		const allowedForOwn = can(member.role, "marker", action, { hasGrant: true, isOwn: true });
 		const allOwn = markers.every((m) => m.authorId !== null && m.authorId === user.id);
-		if (!allOwn) error(403, "Not allowed");
+		if (!allowedForOwn || !allOwn) error(403, "Not allowed");
 	}
 
 	return { user, member, target, markers };

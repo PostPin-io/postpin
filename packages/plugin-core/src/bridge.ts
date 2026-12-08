@@ -31,6 +31,19 @@ export interface Capabilities {
 	 * e.g. with a tag in the marker comment that users can see
 	 */
 	customMarkerData: boolean;
+	/**
+	 * whether the host can add marker categories of its own (Baselight). Then a PostPin category
+	 * named after the host and a category ("Baselight VFX") the host lacks is added there, see
+	 * NleBridge.ensureCategories
+	 */
+	createsCategories?: boolean;
+}
+
+/** A category for the host to add: its name there (without the host's) and colour */
+export interface NewCategory {
+	name: string;
+	/** "#rrggbb" */
+	hex: string;
 }
 
 export interface NleMarker {
@@ -144,6 +157,12 @@ export interface NleBridge {
 	 */
 	removeMarkers(nleIds: string[]): Promise<void>;
 	clearMarkers(): Promise<void>;
+	/**
+	 * adds the categories the host doesn't have yet (by name, without case) and returns the palette
+	 * after. A category it couldn't add is missing from it. Only called when
+	 * Capabilities.createsCategories is set.
+	 */
+	ensureCategories?(categories: NewCategory[]): Promise<PaletteColor[]>;
 	getRenderPresets(): Promise<string[]>;
 	renderPreview(onProgress: (progress: RenderProgress) => void): Promise<string>;
 	/**

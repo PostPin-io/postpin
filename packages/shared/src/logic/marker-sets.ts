@@ -26,6 +26,10 @@ export interface PostPinResponseSnapshot {
 	id: string;
 	content: string;
 	authorId: string | null;
+	/** Written by a share-link guest; missing in snapshots taken before guests could reply */
+	guestId?: string | null;
+	/** Shown to guests; missing (= internal) in snapshots taken before guests could see responses */
+	visibleToGuests?: boolean;
 	createdAt: string;
 	updatedAt: string;
 }
@@ -61,6 +65,8 @@ export interface PostPinMarkerSnapshotEntry {
 	resolvedAt?: string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	/** Shown to share-link guests; missing in snapshots taken before markers could be shared */
+	shared?: boolean;
 	createdAt: string;
 	responses: PostPinResponseSnapshot[];
 	pointers: PostPinPointerSnapshot[];

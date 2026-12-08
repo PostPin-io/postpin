@@ -5,8 +5,14 @@
 	import Trash from "@lucide/svelte/icons/trash";
 	import Check from "@lucide/svelte/icons/check";
 	import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
+	import Globe from "@lucide/svelte/icons/globe";
+	import Lock from "@lucide/svelte/icons/lock";
 	import UpdateMarker from "./UpdateMarker.svelte";
+	import ReplyAudienceTabs from "./ReplyAudienceTabs.svelte";
+	import DeleteResponseButton from "./DeleteResponseButton.svelte";
 	import { createResponse, getResponses } from "./markers.remote";
+	import { responsesKey } from "./marker-scope.ts";
+	import { isInternalNote, replyAudience, responseAuthorName } from "./reply-audience.ts";
 	import { useShare } from "../share-context.ts";
 	import { useMarkerHistory } from "./marker-history.svelte.ts";
 	import type { ReviewMarker } from "./types";
@@ -23,9 +29,19 @@
 		onchangeposition: () => void;
 		/** Closes the marker as done, or opens it again */
 		onresolve: () => void;
+		/** Shows it to the guests of the share links, or stops it */
+		onshare: () => void;
 	}
-	let { marker, startFrame, frameRate, frameCount, onclose, onchangeposition, onresolve }: Props =
-		$props();
+	let {
+		marker,
+		startFrame,
+		frameRate,
+		frameCount,
+		onclose,
+		onchangeposition,
+		onresolve,
+		onshare,
+	}: Props = $props();
 
 	let updateMarkerComponent: UpdateMarker | null = $state(null);
 	let deleting = $state(false);
@@ -34,13 +50,17 @@
 	const getShare = useShare();
 	const share = $derived(getShare());
 
-	// Guests have no conversations. Not awaited: a card sliding in must not hold up the swipe
-	const responsesQuery = $derived(share ? null : getResponses(marker.id));
-	const responses = $derived(responsesQuery?.current ?? []);
+	// Guests read what's shown to them. Not awaited: a card sliding in must not hold up the swipe
+	const responsesQuery = $derived(getResponses(responsesKey(marker.id, share?.token)));
+	const responses = $derived(responsesQuery.current ?? []);
 
 	// Each card keeps its own draft, so it stays with its marker while swiping
 	let reply = $state("");
 	let sending = $state(false);
+	// Where guests see the marker, a reply goes to them unless "Internal" is picked
+	let toGuests = $state(true);
+	const audience = $derived(replyAudience(marker, !!share));
+	const internal = $derived(audience === "internal" || (audience === "choice" && !toGuests));
 
 	async function send() {
 		const content = reply.trim();
@@ -48,7 +68,12 @@
 		sending = true;
 		try {
 			// Tracked: a reply may reopen the marker, an undo step
-			const sent = createResponse({ markerId: marker.id, content });
+			const sent = createResponse({
+				markerId: marker.id,
+				content,
+				visibleToGuests: audience === "choice" && toGuests,
+				shareToken: share?.token,
+			});
 			await (markerHistory?.track(sent) ?? sent);
 			reply = "";
 		} finally {
@@ -102,7 +127,19 @@
 	<h2 class="min-w-0 truncate text-center text-lg font-semibold">
 		{marker.canUpdate ? "Edit Marker" : "View Marker"}
 	</h2>
-	<div class="justify-self-end">
+	<div class="flex items-center gap-1 justify-self-end">
+		<!-- Phones have no hover for the list's globe: sharing is up here -->
+		{#if !share && marker.canShare}
+			<button
+				type="button"
+				class="btn btn-square btn-ghost {marker.shared ? 'text-info' : 'text-base-content/50'}"
+				title={marker.shared ? "Shared with guests · tap to stop sharing" : "Share with guests"}
+				aria-label={marker.shared ? "Stop sharing with guests" : "Share with guests"}
+				onclick={onshare}
+			>
+				<Globe size={20} />
+			</button>
+		{/if}
 		<!-- Up here, away from the list rows: closing is a deliberate tap, not a slip next to the pencil -->
 		{#if marker.canResolve}
 			<button
@@ -145,47 +182,68 @@
 		</UpdateMarker>
 	{/key}
 
-	{#if !share}
-		<form
-			class="flex items-end gap-2 px-4 pb-4"
-			onsubmit={(event) => {
-				event.preventDefault();
-				void send();
-			}}
-		>
-			<textarea
-				class="textarea min-h-11 flex-1 resize-none"
-				rows="1"
-				placeholder="Write a response…"
-				aria-label="Response"
-				bind:value={reply}></textarea>
-			<button
-				type="submit"
-				class="btn btn-square btn-primary"
-				aria-label="Send response"
-				disabled={sending || !reply.trim()}
-			>
-				{#if sending}<span class="loading loading-sm loading-spinner"></span>{:else}<Send
-						size={20}
-					/>{/if}
-			</button>
-		</form>
-
-		<section class="flex flex-col gap-3 px-4 pb-4" aria-label="Responses">
-			<h3 class="font-semibold">Responses ({responses.length})</h3>
-			<!-- Newest first: right below the reply field, where a sent response shows up -->
-			{#each [...responses].reverse() as response (response.id)}
-				<div class="rounded-box border border-base-300 bg-base-200/40 px-3 py-2">
-					<p class="break-words whitespace-pre-wrap">{response.content}</p>
-					<p class="mt-1 text-xs text-base-content/60">
-						{response.author?.name ?? "Deleted User"} · {dateTimeFormat.format(response.createdAt)}
-					</p>
-				</div>
-			{:else}
-				<p class="text-sm text-base-content/60">No responses yet.</p>
-			{/each}
-		</section>
+	{#if audience !== "team"}
+		<div class="px-4 pb-2">
+			<ReplyAudienceTabs {marker} {audience} bind:toGuests />
+		</div>
 	{/if}
+	<form
+		class="flex items-end gap-2 px-4 pb-4"
+		onsubmit={(event) => {
+			event.preventDefault();
+			void send();
+		}}
+	>
+		<textarea
+			class="textarea min-h-11 flex-1 resize-none {internal
+				? 'border-warning/50 bg-warning/10'
+				: ''}"
+			rows="1"
+			placeholder={internal ? "Write an internal note…" : "Write a response…"}
+			aria-label="Response"
+			bind:value={reply}></textarea>
+		<button
+			type="submit"
+			class="btn btn-square btn-primary"
+			aria-label="Send response"
+			disabled={sending || !reply.trim()}
+		>
+			{#if sending}<span class="loading loading-sm loading-spinner"></span>{:else}<Send
+					size={20}
+				/>{/if}
+		</button>
+	</form>
+
+	<section class="flex flex-col gap-3 px-4 pb-4" aria-label="Responses">
+		<h3 class="font-semibold">Responses ({responses.length})</h3>
+		<!-- Newest first: right below the reply field, where a sent response shows up -->
+		{#each [...responses].reverse() as response (response.id)}
+			{@const note = isInternalNote(marker, response, !!share)}
+			<div
+				class="rounded-box border px-3 py-2 {note
+					? 'border-warning/40 bg-warning/10'
+					: 'border-base-300 bg-base-200/40'}"
+			>
+				<p class="break-words whitespace-pre-wrap">{response.content}</p>
+				<div class="mt-1 flex items-center gap-1 text-xs text-base-content/60">
+					{#if note}<Lock size={11} aria-hidden="true" />{/if}
+					<span class="min-w-0 flex-1">
+						{responseAuthorName(response)} · {dateTimeFormat.format(response.createdAt)}{note
+							? " · Internal"
+							: ""}
+					</span>
+					{#if response.canDelete}
+						<DeleteResponseButton
+							responseId={response.id}
+							visibleToGuests={response.visibleToGuests}
+						/>
+					{/if}
+				</div>
+			</div>
+		{:else}
+			<p class="text-sm text-base-content/60">No responses yet.</p>
+		{/each}
+	</section>
 </div>
 
 <footer class="flex shrink-0 justify-end border-t border-base-300 px-3 py-2">

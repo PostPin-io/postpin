@@ -4,8 +4,8 @@ import {
 	pointerStroke,
 	type Size,
 } from "@postpin-io/shared/logic/pointers";
-import { geometryOf } from "../pointer-actions.ts";
-import { haloOf } from "../pointer-style.ts";
+import { geometryOf } from "../pointers/pointer-actions.ts";
+import { haloOf } from "../pointers/pointer-style.ts";
 import type { ReviewPointer } from "../types.ts";
 
 /** Draws pointers on a canvas that holds just the frame, the way PointerOverlay shows them */

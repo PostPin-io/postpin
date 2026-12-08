@@ -120,7 +120,10 @@ program it is about. <program> is the program of the connected plugin (see Notes
    comes along as its color, and its name as a #tag in the description. Keep the tag, it keeps the
    category when the marker goes back." **Done when:** "Next". Not every marker has a tag: none
    without a category, and none for a category named after a color (e.g. "Resolve Blue", the color
-   says it already, `toNleMarker`). The text says "a marker's category", not "each marker".
+   says it already, `toNleMarker`; matched by name, so it gets that color even when PostPin's color
+   differs). In Baselight such a category ("Baselight VFX") is added to the scene when missing
+   (`createsCategories`), so it needs no tag either. The text says "a marker's category", not
+   "each marker".
 10. `add-marker`: **Title:** "Add a marker". **Text:** "Add a marker on the timeline in <program>,
     or change one. Markers without a #tag get a category named after their color." **Done when:**
     "Next".
@@ -183,11 +186,13 @@ version mismatch screen), so there is no case of syncs without sets.
 
 ## Notes
 
-- **Closed markers** carry a second tag, #Done, in the same first line ("#VFX #Done", or just
-  "#Done" without a category tag). Typing it in the program closes the marker in PostPin on the next
-  sync, removing it opens it again (`parseMarkerTags`). So no category may be called "Done"
-  (`isReservedCategoryName`). `see-markers` doesn't mention it: one tag is enough to learn in this
-  tutorial.
+- **Closed markers** stay in PostPin only: the program shows what's open. A pull leaves out the
+  markers closed in PostPin and takes the ones the program has out of it; opened again in PostPin,
+  the next pull brings a marker back. To close a marker in the program, the user types a second tag,
+  #Done, in the same first line ("#VFX #Done", or just "#Done" without a category tag): the next
+  push closes it in PostPin and takes it out of the program (`parseMarkerTags`). So no category may
+  be called "Done" (`isReservedCategoryName`). `see-markers` doesn't mention it: one tag is enough
+  to learn in this tutorial.
 - **When it starts** (rule 3): right after the plugin is connected, that's when the user is at the
   plugin anyway. From an install tutorial: its "Done" hands over to this tutorial at once, in the
   same full-screen frame, if an export with markers exists. A plugin signed in without an install
@@ -245,12 +250,25 @@ version mismatch screen), so there is no case of syncs without sets.
   preview (or a single marker there). The tutorial doesn't teach deleting or conflicts: the preview
   explains them where they happen.
 - **The preview** (`SyncPreviewModal`): the target's logo on top, two columns sorted by timecode,
-  what comes in left (+ new, ✎ changed), what goes away right (−), each line leaving a gap in the
-  other column. With something deleted on one side, "Add & update" (default, nothing is deleted)
-  and "Match" (the target becomes like the source: also deletes, and brings back markers deleted
-  on the target, tagged "was deleted"). Clicking a line leaves that marker out or takes it in.
+  what comes in left (+ new, ✎ changed), what goes away right (− deleted; for a pull also the
+  done markers taken out of the program, with the archive icon, the column then says "Removed"),
+  each line leaving a gap in the other column. Taking a done marker out deletes nothing, so it
+  happens in both modes; a push marks the markers it closes with the archive icon too. Markers
+  closed in PostPin that a pull leaves out get a note below the lines ("2 done markers stay in
+  PostPin only…"), and in the message after the sync when there was no preview. Always there: "Add & update" (default, nothing is deleted) and "Match" (the target becomes like the source: also deletes, and brings back markers deleted
+  on the target, tagged "was deleted"); greyed out when nothing was deleted on either side, as both
+  do the same then. Clicking a line leaves that marker out or takes it in.
   "Add & update" is the default the first time; after that the preview opens in the mode picked
   last, as long as the plugin runs. So the texts never say which tab is selected.
+  Above the lines, always, a "Filter" that folds open (folded by
+  default, it shows what's set while folded): the categories of the markers in the preview (both
+  sides, "All categories" by default) and "Open & done" / "Open" (empty circle) / "Done" (green
+  check circle, the same marks as in front of a marker's title in PostPin; done lines carry the
+  check too). Only the lines in the filter show and are applied, "Match" then works within the
+  filter. What changes nothing right now (a single category, a status no line has) is greyed out
+  with a tooltip why, never hidden, so the user sees everything the dialog can do. The dialog
+  keeps one height, the lines scroll. Filter and folding are remembered like
+  the mode, so the texts don't rely on them either and don't teach them.
 - **Clear all markers** (in the ⋯ menu of the program box) isn't part of the tutorial: it deletes
   the user's markers in the program (backed up first, the History can undo it).
 - **The History** (`MarkerHistoryModal`): one row per action (sync to either side, clear all,

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import StickyNote from "@lucide/svelte/icons/sticky-note";
 	import Logo from "#lib/components/layout/Logo.svelte";
+	import ThemeMenu from "#lib/components/layout/ThemeMenu.svelte";
 	import type { Snippet } from "svelte";
 
 	interface Props {
@@ -42,6 +43,8 @@
 			<StickyNote size={16} /> <span class="max-sm:hidden">Note</span>
 		</button>
 	{/if}
+	<!-- Guests have no account menu, where the team switches the theme -->
+	<ThemeMenu />
 	{#if guestName}
 		<span class="hidden text-sm sm:inline {overlay ? 'text-white/70' : 'text-base-content/60'}"
 			>{guestName}</span

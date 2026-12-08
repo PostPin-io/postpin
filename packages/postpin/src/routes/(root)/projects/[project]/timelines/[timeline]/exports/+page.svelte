@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { matchesSearch } from "#lib/search.ts";
+	import RelativeTime from "#lib/components/layout/RelativeTime.svelte";
 	import ExportThumbnail from "#lib/components/exports/ExportThumbnail.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import { page } from "$app/state";
@@ -34,8 +36,8 @@
 	type SortField = "name" | "created" | "updated";
 	const sortFields: { value: SortField; label: string }[] = [
 		{ value: "name", label: "Name" },
-		{ value: "created", label: "Created" },
 		{ value: "updated", label: "Updated" },
+		{ value: "created", label: "Created" },
 	];
 	let sortField: SortField = $state("updated");
 	let sortDirection: "asc" | "desc" = $state("desc");
@@ -356,10 +358,10 @@
 			</div>
 		</header>
 
-		{@const query = searchQuery.trim().toLowerCase()}
+		{@const query = searchQuery.trim()}
 		{@const emptyMessage = query ? "No exports match your search." : "No exports yet."}
 		{@const sortedExports = exports
-			.filter((item) => item.name.toLowerCase().includes(query))
+			.filter((item) => matchesSearch(item.name, query))
 			.sort((a, b) => {
 				const comparison =
 					sortField === "name"
@@ -395,18 +397,18 @@
 								<button
 									type="button"
 									class="flex cursor-pointer items-center gap-1 select-none hover:text-base-content"
-									onclick={() => sortBy("created")}
+									onclick={() => sortBy("updated")}
 								>
-									Created {@render chevronToggle("created")}
+									Updated {@render chevronToggle("updated")}
 								</button>
 							</th>
 							<th>
 								<button
 									type="button"
 									class="flex cursor-pointer items-center gap-1 select-none hover:text-base-content"
-									onclick={() => sortBy("updated")}
+									onclick={() => sortBy("created")}
 								>
-									Updated {@render chevronToggle("updated")}
+									Created {@render chevronToggle("created")}
 								</button>
 							</th>
 							<th><span class="sr-only">Actions</span></th>
@@ -456,10 +458,10 @@
 								</td>
 
 								<td class="whitespace-nowrap text-base-content/70">
-									{new Date(singleExport.createdAt).toLocaleDateString()}
+									<RelativeTime date={singleExport.updatedAt} />
 								</td>
 								<td class="whitespace-nowrap text-base-content/70">
-									{new Date(singleExport.updatedAt).toLocaleDateString()}
+									{new Date(singleExport.createdAt).toLocaleDateString()}
 								</td>
 
 								<td class="text-right whitespace-nowrap">
@@ -522,12 +524,12 @@
 							</h2>
 							<dl class="space-y-1 text-sm text-base-content/70">
 								<div class="flex justify-between gap-4">
-									<dt>Created</dt>
-									<dd>{new Date(singleExport.createdAt).toLocaleDateString()}</dd>
+									<dt>Last updated</dt>
+									<dd><RelativeTime date={singleExport.updatedAt} compact /></dd>
 								</div>
 								<div class="flex justify-between gap-4">
-									<dt>Last updated</dt>
-									<dd>{new Date(singleExport.updatedAt).toLocaleDateString()}</dd>
+									<dt>Created</dt>
+									<dd>{new Date(singleExport.createdAt).toLocaleDateString()}</dd>
 								</div>
 							</dl>
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RESOLVE_CAPABILITIES, fakeNle } from "./fakes.ts";
-import type { NleMarker } from "../src/bridge.ts";
+import type { Capabilities, NewCategory, NleMarker, PaletteColor } from "../src/bridge.ts";
 
 const api = vi.hoisted(() => ({
 	getMarkers: vi.fn(),
@@ -19,12 +19,15 @@ import {
 	applyPush,
 	clearMarkers,
 	frameOffset,
+	inScope,
 	planPull,
 	planPush,
 	previewPull,
+	previewCategories,
 	previewPush,
 	selectionFor,
 	type SyncMode,
+	type SyncScope,
 	type SyncPreview,
 } from "../src/sync.ts";
 import { syncHash } from "../src/syncHash.ts";
@@ -468,7 +471,16 @@ describe("previews", () => {
 		const preview = previewPush(await planPush({ nle, client, ...ids }));
 		expect(preview.target).toBe("postpin");
 		expect(preview.rows).toEqual([
-			{ key: "new:0", kind: "add", name: "New", frame: 100, categoryName: "VFX", changes: [] },
+			{
+				key: "new:0",
+				kind: "add",
+				name: "New",
+				frame: 100,
+				categoryName: "VFX",
+				changes: [],
+				sides: [{ categoryName: "VFX", resolved: false }],
+				takenOut: false,
+			},
 			{
 				key: "changed:0",
 				kind: "update",
@@ -476,6 +488,11 @@ describe("previews", () => {
 				frame: 120,
 				categoryName: "Resolve Blue",
 				changes: ['Name: "Marker" → "Renamed"', "Moved"],
+				sides: [
+					{ categoryName: "Resolve Blue", resolved: false },
+					{ categoryName: "Resolve Blue", resolved: false },
+				],
+				takenOut: false,
 			},
 		]);
 		expect(preview.removals.map((r) => [r.kind, r.name])).toEqual([["remove", "Marker"]]);
@@ -649,22 +666,120 @@ describe("clearMarkers", () => {
 describe("closed markers (#Done)", () => {
 	const closedAt = "2026-11-29T12:00:00.000Z";
 
-	it("a pull writes #Done, after the category tag or on its own", async () => {
+	it("a pull leaves out markers closed in PostPin and says so", async () => {
 		serverMarkers = [
 			serverMarker({ id: "a", categoryId: "c-vfx", description: "Sky", resolvedAt: closedAt }),
-			serverMarker({ id: "b", categoryId: "c-blue", description: "Hum", resolvedAt: closedAt }),
-			serverMarker({ id: "c", categoryId: "c-blue", description: null, resolvedAt: closedAt }),
+			serverMarker({ id: "b", name: "Open one" }),
 		];
 		const nle = fakeNle();
-		await pull(nle);
-		expect(nle.state.markers.map((m) => m.description)).toEqual([
-			"#VFX #Done\n\nSky",
-			"#Done\n\nHum",
-			"#Done",
+		const context = { nle, client, ...ids };
+		const plan = await planPull(context);
+		expect(plan.doneLeftOut.map((m) => m.id)).toEqual(["a"]);
+		const preview = previewPull(plan);
+		expect(preview.rows.map((r) => r.name)).toEqual(["Open one"]);
+		expect(preview.notes).toContain(
+			"1 done marker stays in PostPin only. Open it again there to bring it here.",
+		);
+		await applyPull(context, plan, { selected: selectionFor(preview, "add"), previewed: true });
+		expect(nle.state.markers.map((m) => m.title)).toEqual(["Open one"]);
+	});
+
+	it("says it in the report when there was no preview", async () => {
+		serverMarkers = [
+			serverMarker({ id: "a", resolvedAt: closedAt }),
+			serverMarker({ id: "b", resolvedAt: closedAt }),
+		];
+		const { report } = await pull(fakeNle());
+		expect(report.message).toBe(
+			"Nothing to sync. 2 done markers stay in PostPin only. Open one again there to bring it here.",
+		);
+	});
+
+	it("a pull takes markers closed in PostPin out of the NLE, with a backup, and unlinks them", async () => {
+		const base = synced({ id: "a" });
+		serverMarkers = [{ ...base, resolvedAt: closedAt }];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]);
+		const context = { nle, client, ...ids };
+		const plan = await planPull(context);
+		const preview = previewPull(plan);
+		expect(preview.rows).toEqual([
+			expect.objectContaining({ key: "done:0", kind: "done", takenOut: true }),
+		]);
+		// both modes take it out: it's no deletion
+		expect(selectionFor(preview, "add")).toEqual(new Set(["done:0"]));
+
+		const report = await applyPull(context, plan, {
+			selected: selectionFor(preview, "add"),
+			previewed: true,
+		});
+		expect(nle.state.markers).toEqual([]);
+		expect(report.message).toBe("Synced to Resolve: 1 done taken out.");
+		expect(api.createMarkerSet.mock.calls[0]![0].body.summary).toEqual({
+			nle: { added: 0, updated: 0, removed: 1 },
+		});
+		expect(linkBody().links).toEqual([
+			{ id: "a", nleId: null, syncHash: hashOf(serverMarkers[0]!) },
 		]);
 	});
 
-	it("a push closes markers tagged #Done in the NLE and reopens the ones that lost it", async () => {
+	it("also takes out done markers both sides agreed on (from before)", async () => {
+		serverMarkers = [synced({ id: "a", resolvedAt: closedAt })];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({ description: "#Done" })]);
+		await pull(nle);
+		expect(nle.state.markers).toEqual([]);
+	});
+
+	it("keeps a done marker changed in the NLE until a push took the change", async () => {
+		serverMarkers = [synced({ id: "a", resolvedAt: closedAt })];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [
+			nleMarker({ title: "Renamed", description: "#Done" }),
+		]);
+		const { plan } = await pull(nle);
+		expect(plan.done).toEqual([]);
+		expect(plan.keptInNle).toHaveLength(1);
+		expect(nle.state.markers).toHaveLength(1);
+	});
+
+	it("leaves the marker in the NLE when its row is left out", async () => {
+		serverMarkers = [{ ...synced({ id: "a" }), resolvedAt: closedAt }];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]);
+		const context = { nle, client, ...ids };
+		const plan = await planPull(context);
+		await applyPull(context, plan, { selected: new Set(), previewed: true });
+		expect(nle.state.markers).toHaveLength(1);
+		expect(api.linkMarkers).not.toHaveBeenCalled();
+	});
+
+	it("stays linked when the NLE can't remove it, so the next pull offers it again", async () => {
+		serverMarkers = [{ ...synced({ id: "a" }), resolvedAt: closedAt }];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]);
+		nle.removeMarkers.mockRejectedValueOnce(new Error("locked"));
+		const { report } = await pull(nle);
+		expect(report.warnings).toContain("Some markers couldn't be deleted: locked");
+		expect(api.linkMarkers).not.toHaveBeenCalled();
+	});
+
+	it("a done marker missing from the NLE isn't deleted there, nor brought back", async () => {
+		// taken out by an earlier sync, but still linked (e.g. the unlink failed)
+		serverMarkers = [synced({ id: "a", resolvedAt: closedAt })];
+		const pushPlan = await planPush({ nle: fakeNle(), client, ...ids });
+		expect(pushPlan.deletedInNle).toEqual([]);
+		const pullPlan = await planPull({ nle: fakeNle(), client, ...ids });
+		expect(pullPlan.deletedInNle).toEqual([]);
+		expect(pullPlan.add).toEqual([]);
+	});
+
+	it("a marker opened again in PostPin comes back with the next pull", async () => {
+		// taken out and unlinked as done, then opened again
+		serverMarkers = [
+			serverMarker({ id: "a", syncHash: hashOf(serverMarker({ resolvedAt: closedAt })) }),
+		];
+		const nle = fakeNle();
+		await pull(nle);
+		expect(nle.state.markers.map((m) => m.title)).toEqual(["Marker"]);
+	});
+
+	it("a push closes markers tagged #Done in the NLE, takes them out and reopens the ones that lost it", async () => {
 		serverMarkers = [
 			synced({ id: "a", nleId: "na" }),
 			synced({ id: "b", nleId: "nb", categoryId: "c-vfx", resolvedAt: closedAt }),
@@ -673,12 +788,42 @@ describe("closed markers (#Done)", () => {
 			nleMarker({ nleId: "na", description: "#done" }),
 			nleMarker({ nleId: "nb", description: "#VFX\n\n" }),
 		]);
-		const { plan } = await push(nle);
-		expect(previewPush(plan).rows.map((r) => r.changes)).toEqual([["Closed"], ["Reopened"]]);
+		const { plan, report } = await push(nle);
+		const rows = previewPush(plan).rows;
+		expect(rows.map((r) => r.changes)).toEqual([["Closed", "Taken out of Resolve"], ["Reopened"]]);
+		expect(rows.map((r) => r.takenOut)).toEqual([true, false]);
 		expect(pushBody().upserts).toEqual([
 			expect.objectContaining({ id: "a", resolved: true, description: "" }),
 			expect.objectContaining({ id: "b", resolved: false, categoryId: "c-vfx" }),
 		]);
+		expect(pushBody().summary).toEqual({
+			postpin: { added: 0, updated: 2, removed: 0 },
+			nle: { added: 0, updated: 0, removed: 1 },
+		});
+		expect(nle.state.markers.map((m) => m.nleId)).toEqual(["nb"]);
+		expect(linkBody().links).toEqual([{ id: "a", nleId: null, syncHash: expect.any(String) }]);
+		expect(report.message).toBe(
+			"Synced to PostPin: 2 updated. 1 done marker taken out of Resolve.",
+		);
+	});
+
+	it("a new marker typed with #Done is created closed and taken out", async () => {
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({ nleId: "n1", description: "#Done" })]);
+		await push(nle);
+		expect(pushBody().upserts[0]).toMatchObject({ resolved: true, nleId: "n1" });
+		expect(nle.state.markers).toEqual([]);
+		// the id PostPin gave the new marker
+		expect(linkBody().links).toEqual([{ id: "x0", nleId: null, syncHash: expect.any(String) }]);
+	});
+
+	it("a push keeps the closed markers in the NLE when it can't remove them", async () => {
+		serverMarkers = [synced({ id: "a" })];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({ description: "#Done" })]);
+		nle.removeMarkers.mockRejectedValueOnce(new Error("locked"));
+		const { report } = await push(nle);
+		expect(report.message).toBe("Synced to PostPin: 1 updated.");
+		expect(report.warnings).toContain("The closed markers couldn't be taken out: locked");
+		expect(api.linkMarkers).not.toHaveBeenCalled();
 	});
 
 	it("reads the category before #Done, also an unknown one", async () => {
@@ -692,16 +837,12 @@ describe("closed markers (#Done)", () => {
 		expect(pushBody().upserts[0]).toMatchObject({ resolved: true, description: "" });
 	});
 
-	it("a marker closed in PostPin only is pulled with the tag, not pushed back open", async () => {
+	it("a marker closed in PostPin only isn't pushed back open", async () => {
 		const base = synced();
 		serverMarkers = [{ ...base, resolvedAt: closedAt }];
 		const pushed = await push(fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]));
 		expect(pushed.plan.keptInPostPin).toHaveLength(1);
 		expect(pushed.plan.update).toEqual([]);
-
-		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]);
-		await pull(nle);
-		expect(nle.state.markers[0]!.description).toBe("#Done");
 	});
 
 	it("open markers keep the hash they had before markers could be closed", () => {
@@ -711,5 +852,271 @@ describe("closed markers (#Done)", () => {
 		);
 		// what syncHash gave for this state before markers could be closed
 		expect(syncHash({ ...state, resolved: false })).toBe("1lle7p082hh");
+	});
+});
+
+describe("filter", () => {
+	const closedAt = "2026-11-29T12:00:00.000Z";
+	const only = (...names: string[]): SyncScope => ({
+		categories: new Set(names.map((n) => n.toLowerCase())),
+		status: null,
+	});
+
+	/** plans, picks the mode's rows in the filter, applies them with the filter */
+	async function filteredPush(nle: ReturnType<typeof fakeNle>, scope: SyncScope, mode: SyncMode) {
+		const context = { nle, client, ...ids };
+		const plan = await planPush(context);
+		const selected = selectionFor(previewPush(plan), mode, scope);
+		return { plan, report: await applyPush(context, plan, { selected, scope, previewed: true }) };
+	}
+
+	async function filteredPull(nle: ReturnType<typeof fakeNle>, scope: SyncScope, mode: SyncMode) {
+		const context = { nle, client, ...ids };
+		const plan = await planPull(context);
+		const selected = selectionFor(previewPull(plan), mode, scope);
+		return { plan, report: await applyPull(context, plan, { selected, scope, previewed: true }) };
+	}
+
+	it("matches a marker when one of its sides is in the filter", () => {
+		const vfx = { categoryName: "VFX", resolved: false };
+		const sound = { categoryName: "Sound", resolved: true };
+		expect(inScope([vfx], only("vfx"))).toBe(true);
+		expect(inScope([sound], only("VFX"))).toBe(false);
+		expect(inScope([sound, vfx], only("VFX"))).toBe(true);
+		expect(inScope([vfx], { categories: null, status: "resolved" })).toBe(false);
+		expect(inScope([vfx, sound], { categories: null, status: "resolved" })).toBe(true);
+		// both conditions on the same side
+		expect(inScope([vfx, sound], { categories: new Set(["vfx"]), status: "resolved" })).toBe(false);
+	});
+
+	it("a push with match only creates and deletes markers in the filter", async () => {
+		serverMarkers = [
+			synced({ id: "gone-vfx", nleId: "g1", categoryId: "c-vfx" }),
+			synced({ id: "gone-blue", nleId: "g2" }),
+		];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [
+			nleMarker({ nleId: "a", title: "VFX one", description: "#VFX" }),
+			nleMarker({ nleId: "b", title: "Blue one" }),
+		]);
+		const { report } = await filteredPush(nle, only("VFX"), "match");
+		expect(pushBody().upserts.map((u: { name: string }) => u.name)).toEqual(["VFX one"]);
+		expect(pushBody().deleteIds).toEqual(["gone-vfx"]);
+		// an information in the message, no warning: the user chose the filter
+		expect(report.message).toBe("Synced to PostPin: 1 new, 1 deleted. 1 left out by the filter.");
+		expect(report.warnings).toEqual([]);
+	});
+
+	it("a pull with match leaves markers outside the filter on both sides alone", async () => {
+		deleted = [
+			{ markerId: "x", exportId: "e1", nleId: "n-old", nleTimelineId: null, syncHash: null },
+		];
+		serverMarkers = [
+			serverMarker({ id: "v", name: "VFX one", categoryId: "c-vfx" }),
+			serverMarker({ id: "b", name: "Blue one" }),
+		];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({ nleId: "n-old", title: "Old" })]);
+		await filteredPull(nle, only("VFX"), "match");
+		expect(nle.state.markers.map((m) => m.title)).toEqual(["Old", "VFX one"]);
+		expect(nle.removeMarkers).not.toHaveBeenCalled();
+		expect(linkBody().forgetDeleted).toEqual([]);
+	});
+
+	it("never takes rows outside the filter, even when they are selected", async () => {
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [
+			nleMarker({ nleId: "a", title: "VFX one", description: "#VFX" }),
+			nleMarker({ nleId: "b", title: "Blue one" }),
+		]);
+		const context = { nle, client, ...ids };
+		const plan = await planPush(context);
+		await applyPush(context, plan, {
+			selected: selectionFor(previewPush(plan), "add"),
+			scope: only("VFX"),
+		});
+		expect(pushBody().upserts.map((u: { name: string }) => u.name)).toEqual(["VFX one"]);
+	});
+
+	it("syncs a marker moved out of the filter's category, so PostPin learns it left", async () => {
+		serverMarkers = [synced({ categoryId: "c-vfx" })];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({ description: "" })]);
+		const { plan } = await filteredPush(nle, only("VFX"), "add");
+		expect(previewPush(plan).rows[0]!.changes).toEqual(["Category: VFX → Resolve Blue"]);
+		expect(pushBody().upserts).toEqual([
+			expect.objectContaining({ id: "m1", categoryId: "c-blue" }),
+		]);
+	});
+
+	it("an open-only push still closes a marker tagged #Done in the NLE", async () => {
+		serverMarkers = [
+			synced({ id: "a", nleId: "na" }),
+			synced({ id: "b", nleId: "nb", resolvedAt: closedAt }),
+		];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [
+			nleMarker({ nleId: "na", description: "#Done" }),
+			nleMarker({ nleId: "nb", title: "Renamed", description: "#Done" }),
+		]);
+		await filteredPush(nle, { categories: null, status: "open" }, "add");
+		expect(pushBody().upserts).toEqual([expect.objectContaining({ id: "a", resolved: true })]);
+	});
+
+	it("doesn't refresh links or warn about markers outside the filter", async () => {
+		const base = synced({ id: "kept", nleId: "n1" });
+		serverMarkers = [
+			{ ...base, name: "Changed in the browser" },
+			synced({ id: "relink", nleId: "old-id", categoryId: "c-blue" }),
+			synced({ id: "gone", nleId: "n-gone" }),
+		];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [
+			nleMarker({ nleId: "n1" }),
+			nleMarker({ nleId: "n2", customData: '{"__postpin":1,"id":"relink"}' }),
+		]);
+		const context = { nle, client, ...ids };
+		const plan = await planPush(context);
+		expect(plan.link).toHaveLength(1);
+		const report = await applyPush(context, plan, { selected: new Set(), scope: only("VFX") });
+		expect(api.syncMarkers).not.toHaveBeenCalled();
+		expect(report.warnings).toEqual([]);
+	});
+
+	it("lists the categories of both sides with their rows", async () => {
+		serverMarkers = [synced({ categoryId: "c-vfx" })];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [
+			nleMarker({ nleId: "n1", description: "" }),
+			nleMarker({ nleId: "n2", description: "#vfx" }),
+			nleMarker({ nleId: "n3", description: "#Sound\n\nhum" }),
+		]);
+		const preview = previewPush(await planPush({ nle, client, ...ids }));
+		expect(previewCategories(preview)).toEqual([
+			{ name: "Resolve Blue", rows: 1 },
+			{ name: "Sound", rows: 1 },
+			{ name: "VFX", rows: 2 },
+		]);
+		expect(preview.categoryColors.vfx).toBe("#FF0000");
+	});
+
+	it("a later sync without filter carries on with the markers left out", async () => {
+		serverMarkers = [
+			synced({ id: "v", nleId: "nv", categoryId: "c-vfx" }),
+			synced({ id: "b", nleId: "nb" }),
+		];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [
+			nleMarker({ nleId: "nv", title: "V2", description: "#VFX" }),
+			nleMarker({ nleId: "nb", title: "B2" }),
+		]);
+		await filteredPush(nle, only("VFX"), "add");
+		expect(pushBody().upserts.map((u: { id: string }) => u.id)).toEqual(["v"]);
+
+		api.syncMarkers.mockClear();
+		await push(nle);
+		expect(pushBody().upserts.map((u: { id: string; name: string }) => [u.id, u.name])).toEqual([
+			["v", "V2"],
+			["b", "B2"],
+		]);
+	});
+});
+
+describe("host categories", () => {
+	const BASELIGHT: Capabilities = {
+		hostName: "Baselight",
+		palette: [
+			{ id: "DefaultMarkCat", hex: "#808080", name: "Default Mark Category" },
+			{ id: "Notes", hex: "#FF0000" },
+		],
+		renderPresets: false,
+		renderToDisk: false,
+		snapshotClips: true,
+		customMarkerData: true,
+		createsCategories: true,
+	};
+
+	/** A Baselight-like NLE that adds categories to its palette */
+	function baselight(add = (c: NewCategory) => ({ id: c.name, hex: c.hex })) {
+		const palette = [...(BASELIGHT.palette as PaletteColor[])];
+		const nle = fakeNle(BASELIGHT);
+		nle.getCapabilities.mockImplementation(async () => ({ ...BASELIGHT, palette: [...palette] }));
+		const ensureCategories = vi.fn(async (categories: NewCategory[]) => {
+			for (const category of categories) palette.push(add(category));
+			return [...palette];
+		});
+		return { nle: Object.assign(nle, { ensureCategories }), ensureCategories, palette };
+	}
+
+	it("gives a category named after a host color that color, not the nearest one", async () => {
+		// red in PostPin, but named after Resolve's green
+		categories.push({ id: "c-green", name: "resolve green", color: "#FF0000" });
+		serverMarkers = [serverMarker({ id: "g", categoryId: "c-green" })];
+		const nle = fakeNle();
+		await pull(nle);
+		expect(nle.state.markers[0]).toMatchObject({ color: "Green", description: "" });
+	});
+
+	it("adds a missing Baselight category once and writes the markers into it, without tag", async () => {
+		categories.push({ id: "c-bl-vfx", name: "Baselight VFX", color: "#00FF00" });
+		serverMarkers = [
+			serverMarker({ id: "a", categoryId: "c-bl-vfx", description: "Sky" }),
+			serverMarker({ id: "b", categoryId: "c-bl-vfx" }),
+			serverMarker({ id: "c", categoryId: "c-vfx", description: "Fix" }),
+		];
+		const { nle, ensureCategories } = baselight();
+		const { report } = await pull(nle);
+		expect(ensureCategories).toHaveBeenCalledExactlyOnceWith([{ name: "VFX", hex: "#00FF00" }]);
+		expect(nle.state.markers.map((m) => [m.color, m.description])).toEqual([
+			["VFX", "Sky"],
+			["VFX", ""],
+			// a category not named after Baselight stays a tag
+			["Notes", "#VFX\n\nFix"],
+		]);
+		expect(report.warnings).toEqual([]);
+	});
+
+	it("doesn't add categories Baselight has, by name without case", async () => {
+		categories.push({ id: "c-notes", name: "Baselight notes", color: "#0000FF" });
+		serverMarkers = [serverMarker({ id: "a", categoryId: "c-notes" })];
+		const { nle, ensureCategories } = baselight();
+		await pull(nle);
+		expect(ensureCategories).not.toHaveBeenCalled();
+		expect(nle.state.markers[0]).toMatchObject({ color: "Notes", description: "" });
+	});
+
+	it("keeps the tag and warns when Baselight couldn't add the category", async () => {
+		categories.push({ id: "c-bl-vfx", name: "Baselight VFX", color: "#00FF00" });
+		serverMarkers = [serverMarker({ id: "a", categoryId: "c-bl-vfx" })];
+		const { nle, ensureCategories } = baselight();
+		ensureCategories.mockRejectedValueOnce(new Error("Scene is read only"));
+		const { report } = await pull(nle);
+		expect(nle.state.markers[0]!.description).toBe("#Baselight VFX");
+		expect(report.warnings).toEqual([
+			'The category "VFX" couldn\'t be added in Baselight, the markers carry it as tag: Scene is read only',
+		]);
+	});
+
+	it("keeps the tag when the category is missing from the palette after adding", async () => {
+		categories.push({ id: "c-bl-vfx", name: "Baselight VFX", color: "#00FF00" });
+		serverMarkers = [serverMarker({ id: "a", categoryId: "c-bl-vfx" })];
+		const { nle } = baselight(() => ({ id: "Other", hex: "#000000" }));
+		const { report } = await pull(nle);
+		expect(nle.state.markers[0]!.description).toBe("#Baselight VFX");
+		expect(report.warnings[0]).toMatch(/couldn't be added in Baselight/);
+	});
+
+	it("never asks hosts that can't add categories", async () => {
+		categories.push({ id: "c-res", name: "Resolve Teal", color: "#00FF00" });
+		serverMarkers = [serverMarker({ id: "a", categoryId: "c-res" })];
+		const nle = fakeNle();
+		const ensureCategories = vi.fn();
+		await pull(Object.assign(nle, { ensureCategories }));
+		expect(ensureCategories).not.toHaveBeenCalled();
+		expect(nle.state.markers[0]!.description).toBe("#Resolve Teal");
+	});
+
+	it("a mark in the added category comes back in the same PostPin category", async () => {
+		categories.push({ id: "c-bl-vfx", name: "Baselight VFX", color: "#00FF00" });
+		serverMarkers = [serverMarker({ id: "a", categoryId: "c-bl-vfx" })];
+		const { nle } = baselight();
+		await pull(nle);
+		serverMarkers = [];
+		nle.state.markers[0]!.customData = null;
+		await push(nle);
+		expect(api.createCategory).not.toHaveBeenCalled();
+		expect(pushBody().upserts[0]).toMatchObject({ categoryId: "c-bl-vfx", description: "" });
 	});
 });

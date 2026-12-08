@@ -190,6 +190,7 @@ export type ShareGuestWhereInput = {
 	shareLink?: Prisma.XOR<Prisma.ShareLinkScalarRelationFilter, Prisma.ShareLinkWhereInput>;
 	markers?: Prisma.MarkerListRelationFilter;
 	resolvedMarkers?: Prisma.MarkerListRelationFilter;
+	responses?: Prisma.ResponseListRelationFilter;
 	markerUndoSteps?: Prisma.MarkerUndoStepListRelationFilter;
 	markerClipboard?: Prisma.XOR<
 		Prisma.MarkerClipboardNullableScalarRelationFilter,
@@ -207,6 +208,7 @@ export type ShareGuestOrderByWithRelationInput = {
 	shareLink?: Prisma.ShareLinkOrderByWithRelationInput;
 	markers?: Prisma.MarkerOrderByRelationAggregateInput;
 	resolvedMarkers?: Prisma.MarkerOrderByRelationAggregateInput;
+	responses?: Prisma.ResponseOrderByRelationAggregateInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepOrderByRelationAggregateInput;
 	markerClipboard?: Prisma.MarkerClipboardOrderByWithRelationInput;
 };
@@ -225,6 +227,7 @@ export type ShareGuestWhereUniqueInput = Prisma.AtLeast<
 		shareLink?: Prisma.XOR<Prisma.ShareLinkScalarRelationFilter, Prisma.ShareLinkWhereInput>;
 		markers?: Prisma.MarkerListRelationFilter;
 		resolvedMarkers?: Prisma.MarkerListRelationFilter;
+		responses?: Prisma.ResponseListRelationFilter;
 		markerUndoSteps?: Prisma.MarkerUndoStepListRelationFilter;
 		markerClipboard?: Prisma.XOR<
 			Prisma.MarkerClipboardNullableScalarRelationFilter,
@@ -271,6 +274,7 @@ export type ShareGuestCreateInput = {
 	shareLink: Prisma.ShareLinkCreateNestedOneWithoutGuestsInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutGuestInput;
 	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByGuestInput;
+	responses?: Prisma.ResponseCreateNestedManyWithoutGuestInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutGuestInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutGuestInput;
 };
@@ -284,6 +288,7 @@ export type ShareGuestUncheckedCreateInput = {
 	lastViewedAt?: Date | string | null;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutGuestInput;
 	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByGuestInput;
+	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutGuestInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutGuestInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutGuestInput;
 };
@@ -297,6 +302,7 @@ export type ShareGuestUpdateInput = {
 	shareLink?: Prisma.ShareLinkUpdateOneRequiredWithoutGuestsNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutGuestNestedInput;
 	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByGuestNestedInput;
+	responses?: Prisma.ResponseUpdateManyWithoutGuestNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutGuestNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutGuestNestedInput;
 };
@@ -310,6 +316,7 @@ export type ShareGuestUncheckedUpdateInput = {
 	lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutGuestNestedInput;
 	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByGuestNestedInput;
+	responses?: Prisma.ResponseUncheckedUpdateManyWithoutGuestNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutGuestNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutGuestNestedInput;
 };
@@ -494,6 +501,34 @@ export type ShareGuestUpdateOneWithoutResolvedMarkersNestedInput = {
 	>;
 };
 
+export type ShareGuestCreateNestedOneWithoutResponsesInput = {
+	create?: Prisma.XOR<
+		Prisma.ShareGuestCreateWithoutResponsesInput,
+		Prisma.ShareGuestUncheckedCreateWithoutResponsesInput
+	>;
+	connectOrCreate?: Prisma.ShareGuestCreateOrConnectWithoutResponsesInput;
+	connect?: Prisma.ShareGuestWhereUniqueInput;
+};
+
+export type ShareGuestUpdateOneWithoutResponsesNestedInput = {
+	create?: Prisma.XOR<
+		Prisma.ShareGuestCreateWithoutResponsesInput,
+		Prisma.ShareGuestUncheckedCreateWithoutResponsesInput
+	>;
+	connectOrCreate?: Prisma.ShareGuestCreateOrConnectWithoutResponsesInput;
+	upsert?: Prisma.ShareGuestUpsertWithoutResponsesInput;
+	disconnect?: Prisma.ShareGuestWhereInput | boolean;
+	delete?: Prisma.ShareGuestWhereInput | boolean;
+	connect?: Prisma.ShareGuestWhereUniqueInput;
+	update?: Prisma.XOR<
+		Prisma.XOR<
+			Prisma.ShareGuestUpdateToOneWithWhereWithoutResponsesInput,
+			Prisma.ShareGuestUpdateWithoutResponsesInput
+		>,
+		Prisma.ShareGuestUncheckedUpdateWithoutResponsesInput
+	>;
+};
+
 export type ShareGuestCreateNestedManyWithoutShareLinkInput = {
 	create?:
 		| Prisma.XOR<
@@ -589,6 +624,7 @@ export type ShareGuestCreateWithoutMarkerUndoStepsInput = {
 	shareLink: Prisma.ShareLinkCreateNestedOneWithoutGuestsInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutGuestInput;
 	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByGuestInput;
+	responses?: Prisma.ResponseCreateNestedManyWithoutGuestInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutGuestInput;
 };
 
@@ -601,6 +637,7 @@ export type ShareGuestUncheckedCreateWithoutMarkerUndoStepsInput = {
 	lastViewedAt?: Date | string | null;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutGuestInput;
 	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByGuestInput;
+	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutGuestInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutGuestInput;
 };
 
@@ -641,6 +678,7 @@ export type ShareGuestUpdateWithoutMarkerUndoStepsInput = {
 	shareLink?: Prisma.ShareLinkUpdateOneRequiredWithoutGuestsNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutGuestNestedInput;
 	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByGuestNestedInput;
+	responses?: Prisma.ResponseUpdateManyWithoutGuestNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutGuestNestedInput;
 };
 
@@ -653,6 +691,7 @@ export type ShareGuestUncheckedUpdateWithoutMarkerUndoStepsInput = {
 	lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutGuestNestedInput;
 	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByGuestNestedInput;
+	responses?: Prisma.ResponseUncheckedUpdateManyWithoutGuestNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutGuestNestedInput;
 };
 
@@ -665,6 +704,7 @@ export type ShareGuestCreateWithoutMarkerClipboardInput = {
 	shareLink: Prisma.ShareLinkCreateNestedOneWithoutGuestsInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutGuestInput;
 	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByGuestInput;
+	responses?: Prisma.ResponseCreateNestedManyWithoutGuestInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutGuestInput;
 };
 
@@ -677,6 +717,7 @@ export type ShareGuestUncheckedCreateWithoutMarkerClipboardInput = {
 	lastViewedAt?: Date | string | null;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutGuestInput;
 	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByGuestInput;
+	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutGuestInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutGuestInput;
 };
 
@@ -717,6 +758,7 @@ export type ShareGuestUpdateWithoutMarkerClipboardInput = {
 	shareLink?: Prisma.ShareLinkUpdateOneRequiredWithoutGuestsNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutGuestNestedInput;
 	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByGuestNestedInput;
+	responses?: Prisma.ResponseUpdateManyWithoutGuestNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutGuestNestedInput;
 };
 
@@ -729,6 +771,7 @@ export type ShareGuestUncheckedUpdateWithoutMarkerClipboardInput = {
 	lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutGuestNestedInput;
 	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByGuestNestedInput;
+	responses?: Prisma.ResponseUncheckedUpdateManyWithoutGuestNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutGuestNestedInput;
 };
 
@@ -740,6 +783,7 @@ export type ShareGuestCreateWithoutMarkersInput = {
 	lastViewedAt?: Date | string | null;
 	shareLink: Prisma.ShareLinkCreateNestedOneWithoutGuestsInput;
 	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByGuestInput;
+	responses?: Prisma.ResponseCreateNestedManyWithoutGuestInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutGuestInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutGuestInput;
 };
@@ -752,6 +796,7 @@ export type ShareGuestUncheckedCreateWithoutMarkersInput = {
 	sessionTokenHash: string;
 	lastViewedAt?: Date | string | null;
 	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByGuestInput;
+	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutGuestInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutGuestInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutGuestInput;
 };
@@ -772,6 +817,7 @@ export type ShareGuestCreateWithoutResolvedMarkersInput = {
 	lastViewedAt?: Date | string | null;
 	shareLink: Prisma.ShareLinkCreateNestedOneWithoutGuestsInput;
 	markers?: Prisma.MarkerCreateNestedManyWithoutGuestInput;
+	responses?: Prisma.ResponseCreateNestedManyWithoutGuestInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutGuestInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutGuestInput;
 };
@@ -784,6 +830,7 @@ export type ShareGuestUncheckedCreateWithoutResolvedMarkersInput = {
 	sessionTokenHash: string;
 	lastViewedAt?: Date | string | null;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutGuestInput;
+	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutGuestInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutGuestInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutGuestInput;
 };
@@ -824,6 +871,7 @@ export type ShareGuestUpdateWithoutMarkersInput = {
 	lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	shareLink?: Prisma.ShareLinkUpdateOneRequiredWithoutGuestsNestedInput;
 	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByGuestNestedInput;
+	responses?: Prisma.ResponseUpdateManyWithoutGuestNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutGuestNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutGuestNestedInput;
 };
@@ -836,6 +884,7 @@ export type ShareGuestUncheckedUpdateWithoutMarkersInput = {
 	sessionTokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
 	lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByGuestNestedInput;
+	responses?: Prisma.ResponseUncheckedUpdateManyWithoutGuestNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutGuestNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutGuestNestedInput;
 };
@@ -868,6 +917,7 @@ export type ShareGuestUpdateWithoutResolvedMarkersInput = {
 	lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	shareLink?: Prisma.ShareLinkUpdateOneRequiredWithoutGuestsNestedInput;
 	markers?: Prisma.MarkerUpdateManyWithoutGuestNestedInput;
+	responses?: Prisma.ResponseUpdateManyWithoutGuestNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutGuestNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutGuestNestedInput;
 };
@@ -880,6 +930,87 @@ export type ShareGuestUncheckedUpdateWithoutResolvedMarkersInput = {
 	sessionTokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
 	lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutGuestNestedInput;
+	responses?: Prisma.ResponseUncheckedUpdateManyWithoutGuestNestedInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutGuestNestedInput;
+	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutGuestNestedInput;
+};
+
+export type ShareGuestCreateWithoutResponsesInput = {
+	id?: string;
+	createdAt?: Date | string;
+	name?: string | null;
+	sessionTokenHash: string;
+	lastViewedAt?: Date | string | null;
+	shareLink: Prisma.ShareLinkCreateNestedOneWithoutGuestsInput;
+	markers?: Prisma.MarkerCreateNestedManyWithoutGuestInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByGuestInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutGuestInput;
+	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutGuestInput;
+};
+
+export type ShareGuestUncheckedCreateWithoutResponsesInput = {
+	id?: string;
+	createdAt?: Date | string;
+	shareLinkId: string;
+	name?: string | null;
+	sessionTokenHash: string;
+	lastViewedAt?: Date | string | null;
+	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutGuestInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByGuestInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutGuestInput;
+	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutGuestInput;
+};
+
+export type ShareGuestCreateOrConnectWithoutResponsesInput = {
+	where: Prisma.ShareGuestWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.ShareGuestCreateWithoutResponsesInput,
+		Prisma.ShareGuestUncheckedCreateWithoutResponsesInput
+	>;
+};
+
+export type ShareGuestUpsertWithoutResponsesInput = {
+	update: Prisma.XOR<
+		Prisma.ShareGuestUpdateWithoutResponsesInput,
+		Prisma.ShareGuestUncheckedUpdateWithoutResponsesInput
+	>;
+	create: Prisma.XOR<
+		Prisma.ShareGuestCreateWithoutResponsesInput,
+		Prisma.ShareGuestUncheckedCreateWithoutResponsesInput
+	>;
+	where?: Prisma.ShareGuestWhereInput;
+};
+
+export type ShareGuestUpdateToOneWithWhereWithoutResponsesInput = {
+	where?: Prisma.ShareGuestWhereInput;
+	data: Prisma.XOR<
+		Prisma.ShareGuestUpdateWithoutResponsesInput,
+		Prisma.ShareGuestUncheckedUpdateWithoutResponsesInput
+	>;
+};
+
+export type ShareGuestUpdateWithoutResponsesInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	sessionTokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+	lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	shareLink?: Prisma.ShareLinkUpdateOneRequiredWithoutGuestsNestedInput;
+	markers?: Prisma.MarkerUpdateManyWithoutGuestNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByGuestNestedInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutGuestNestedInput;
+	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutGuestNestedInput;
+};
+
+export type ShareGuestUncheckedUpdateWithoutResponsesInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	shareLinkId?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	sessionTokenHash?: Prisma.StringFieldUpdateOperationsInput | string;
+	lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	markers?: Prisma.MarkerUncheckedUpdateManyWithoutGuestNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByGuestNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutGuestNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutGuestNestedInput;
 };
@@ -892,6 +1023,7 @@ export type ShareGuestCreateWithoutShareLinkInput = {
 	lastViewedAt?: Date | string | null;
 	markers?: Prisma.MarkerCreateNestedManyWithoutGuestInput;
 	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByGuestInput;
+	responses?: Prisma.ResponseCreateNestedManyWithoutGuestInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutGuestInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutGuestInput;
 };
@@ -904,6 +1036,7 @@ export type ShareGuestUncheckedCreateWithoutShareLinkInput = {
 	lastViewedAt?: Date | string | null;
 	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutGuestInput;
 	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByGuestInput;
+	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutGuestInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutGuestInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutGuestInput;
 };
@@ -977,6 +1110,7 @@ export type ShareGuestUpdateWithoutShareLinkInput = {
 	lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	markers?: Prisma.MarkerUpdateManyWithoutGuestNestedInput;
 	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByGuestNestedInput;
+	responses?: Prisma.ResponseUpdateManyWithoutGuestNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutGuestNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutGuestNestedInput;
 };
@@ -989,6 +1123,7 @@ export type ShareGuestUncheckedUpdateWithoutShareLinkInput = {
 	lastViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	markers?: Prisma.MarkerUncheckedUpdateManyWithoutGuestNestedInput;
 	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByGuestNestedInput;
+	responses?: Prisma.ResponseUncheckedUpdateManyWithoutGuestNestedInput;
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutGuestNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutGuestNestedInput;
 };
@@ -1008,6 +1143,7 @@ export type ShareGuestUncheckedUpdateManyWithoutShareLinkInput = {
 export type ShareGuestCountOutputType = {
 	markers: number;
 	resolvedMarkers: number;
+	responses: number;
 	markerUndoSteps: number;
 };
 
@@ -1016,6 +1152,7 @@ export type ShareGuestCountOutputTypeSelect<
 > = {
 	markers?: boolean | ShareGuestCountOutputTypeCountMarkersArgs;
 	resolvedMarkers?: boolean | ShareGuestCountOutputTypeCountResolvedMarkersArgs;
+	responses?: boolean | ShareGuestCountOutputTypeCountResponsesArgs;
 	markerUndoSteps?: boolean | ShareGuestCountOutputTypeCountMarkerUndoStepsArgs;
 };
 
@@ -1052,6 +1189,15 @@ export type ShareGuestCountOutputTypeCountResolvedMarkersArgs<
 /**
  * ShareGuestCountOutputType without action
  */
+export type ShareGuestCountOutputTypeCountResponsesArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	where?: Prisma.ResponseWhereInput;
+};
+
+/**
+ * ShareGuestCountOutputType without action
+ */
 export type ShareGuestCountOutputTypeCountMarkerUndoStepsArgs<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
@@ -1071,6 +1217,7 @@ export type ShareGuestSelect<
 		shareLink?: boolean | Prisma.ShareLinkDefaultArgs<ExtArgs>;
 		markers?: boolean | Prisma.ShareGuest$markersArgs<ExtArgs>;
 		resolvedMarkers?: boolean | Prisma.ShareGuest$resolvedMarkersArgs<ExtArgs>;
+		responses?: boolean | Prisma.ShareGuest$responsesArgs<ExtArgs>;
 		markerUndoSteps?: boolean | Prisma.ShareGuest$markerUndoStepsArgs<ExtArgs>;
 		markerClipboard?: boolean | Prisma.ShareGuest$markerClipboardArgs<ExtArgs>;
 		_count?: boolean | Prisma.ShareGuestCountOutputTypeDefaultArgs<ExtArgs>;
@@ -1129,6 +1276,7 @@ export type ShareGuestInclude<
 	shareLink?: boolean | Prisma.ShareLinkDefaultArgs<ExtArgs>;
 	markers?: boolean | Prisma.ShareGuest$markersArgs<ExtArgs>;
 	resolvedMarkers?: boolean | Prisma.ShareGuest$resolvedMarkersArgs<ExtArgs>;
+	responses?: boolean | Prisma.ShareGuest$responsesArgs<ExtArgs>;
 	markerUndoSteps?: boolean | Prisma.ShareGuest$markerUndoStepsArgs<ExtArgs>;
 	markerClipboard?: boolean | Prisma.ShareGuest$markerClipboardArgs<ExtArgs>;
 	_count?: boolean | Prisma.ShareGuestCountOutputTypeDefaultArgs<ExtArgs>;
@@ -1152,6 +1300,7 @@ export type $ShareGuestPayload<
 		shareLink: Prisma.$ShareLinkPayload<ExtArgs>;
 		markers: Prisma.$MarkerPayload<ExtArgs>[];
 		resolvedMarkers: Prisma.$MarkerPayload<ExtArgs>[];
+		responses: Prisma.$ResponsePayload<ExtArgs>[];
 		markerUndoSteps: Prisma.$MarkerUndoStepPayload<ExtArgs>[];
 		markerClipboard: Prisma.$MarkerClipboardPayload<ExtArgs> | null;
 	};
@@ -1740,6 +1889,17 @@ export interface Prisma__ShareGuestClient<
 		  >
 		| Null
 	>;
+	responses<T extends Prisma.ShareGuest$responsesArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.ShareGuest$responsesArgs<ExtArgs>>,
+	): Prisma.PrismaPromise<
+		| runtime.Types.Result.GetResult<
+				Prisma.$ResponsePayload<ExtArgs>,
+				T,
+				"findMany",
+				GlobalOmitOptions
+		  >
+		| Null
+	>;
 	markerUndoSteps<T extends Prisma.ShareGuest$markerUndoStepsArgs<ExtArgs> = {}>(
 		args?: Prisma.Subset<T, Prisma.ShareGuest$markerUndoStepsArgs<ExtArgs>>,
 	): Prisma.PrismaPromise<
@@ -2284,6 +2444,32 @@ export type ShareGuest$resolvedMarkersArgs<
 	take?: number;
 	skip?: number;
 	distinct?: Prisma.MarkerScalarFieldEnum | Prisma.MarkerScalarFieldEnum[];
+};
+
+/**
+ * ShareGuest.responses
+ */
+export type ShareGuest$responsesArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	/**
+	 * Select specific fields to fetch from the Response
+	 */
+	select?: Prisma.ResponseSelect<ExtArgs> | null;
+	/**
+	 * Omit specific fields from the Response
+	 */
+	omit?: Prisma.ResponseOmit<ExtArgs> | null;
+	/**
+	 * Choose, which related nodes to fetch as well
+	 */
+	include?: Prisma.ResponseInclude<ExtArgs> | null;
+	where?: Prisma.ResponseWhereInput;
+	orderBy?: Prisma.ResponseOrderByWithRelationInput | Prisma.ResponseOrderByWithRelationInput[];
+	cursor?: Prisma.ResponseWhereUniqueInput;
+	take?: number;
+	skip?: number;
+	distinct?: Prisma.ResponseScalarFieldEnum | Prisma.ResponseScalarFieldEnum[];
 };
 
 /**

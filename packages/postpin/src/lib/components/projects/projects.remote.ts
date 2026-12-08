@@ -65,9 +65,7 @@ export const renameProject = command(
 
 		await prisma.project.update({
 			where: { id: data.id },
-			data: {
-				name: data.name,
-			},
+			data: { name: data.name, updatedAt: new Date() },
 		});
 	},
 );

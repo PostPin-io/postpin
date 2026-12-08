@@ -19,7 +19,7 @@ export const shareLinkTour: TourDefinition = {
 		{
 			id: "panels",
 			title: "What guests see",
-			text: "Switch the timeline and marker panels on or off. The note shows in their player.",
+			text: `Switch the timeline and marker panels on or off. The note shows in their player. Markers you share with ${icon("globe")} in the list show up there too, and guests can reply.`,
 			advance: "next",
 		},
 		{

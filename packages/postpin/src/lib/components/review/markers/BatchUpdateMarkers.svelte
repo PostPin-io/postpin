@@ -3,6 +3,7 @@
 	import Trash from "@lucide/svelte/icons/trash";
 	import Check from "@lucide/svelte/icons/check";
 	import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
+	import Globe from "@lucide/svelte/icons/globe";
 	import ChevronsUpDown from "@lucide/svelte/icons/chevrons-up-down";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import ChevronsDownUp from "@lucide/svelte/icons/chevrons-down-up";
@@ -34,6 +35,8 @@
 		ondelete: () => void;
 		/** Closes the markers the user may close, or opens them again */
 		onresolve: (resolved: boolean) => void;
+		/** Shows the markers the user may share to the guests of the share links, or stops it */
+		onshare: (shared: boolean) => void;
 		/** Any of them is open in the list: the button closes them first, like Collapse All did */
 		expanded: boolean;
 		/** Opens or closes them in the list */
@@ -53,6 +56,7 @@
 		frameCount,
 		ondelete,
 		onresolve,
+		onshare,
 		expanded,
 		onexpand,
 		oncollapse,
@@ -72,6 +76,12 @@
 	// The button counts what it changes: closing skips the ones closed already
 	let resolveCount = $derived(
 		allResolved ? resolvable.length : resolvable.filter((m) => !m.resolvedAt).length,
+	);
+	// Sharing the same way: all of them shared already, the button stops it
+	let shareable = $derived(markers.filter((m) => m.canShare));
+	let allShared = $derived(shareable.length > 0 && shareable.every((m) => m.shared));
+	let shareCount = $derived(
+		allShared ? shareable.length : shareable.filter((m) => !m.shared).length,
 	);
 
 	// One value for all of them, or none: they differ ("Mixed")
@@ -214,6 +224,21 @@
 						onclick={() => onresolve(!allResolved)}
 					>
 						{#if allResolved}<RotateCcw size={20} />{:else}<Check size={20} />{/if}
+					</button>
+				{/if}
+				{#if shareable.length > 0}
+					<button
+						type="button"
+						class="btn btn-square btn-ghost {allShared ? 'text-info' : ''}"
+						title={allShared
+							? `Stop sharing ${shareCount} markers with guests`
+							: `Share ${shareCount} markers with guests`}
+						aria-label={allShared
+							? `Stop sharing ${shareCount} markers with guests`
+							: `Share ${shareCount} markers with guests`}
+						onclick={() => onshare(!allShared)}
+					>
+						<Globe size={20} />
 					</button>
 				{/if}
 				{#if deletable}

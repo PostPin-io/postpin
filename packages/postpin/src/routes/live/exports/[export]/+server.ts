@@ -5,8 +5,9 @@ import { MAX_STREAM_LIFETIME_MS, guestStreamLifetime, liveStream } from "#lib/se
 
 /**
  * Public path (see hooks.server.ts): access is checked here, the same way as getMarkers.
- * `?share=<token>` = as guest, who only hears about their own markers (multi-tab) and the
- * project's categories, which their markers show.
+ * `?share=<token>` = as guest, who hears about their own markers (multi-tab), the export's shared
+ * ones (standard links only: a screening shows none) and the project's categories, which the
+ * markers show.
  */
 export const GET: RequestHandler = async ({ params, url, request }) => {
 	const exportId = params.export;
@@ -20,6 +21,7 @@ export const GET: RequestHandler = async ({ params, url, request }) => {
 			liveChannel.guest(reader.guest.id),
 			liveChannel.project(reader.link.export.timeline.projectId),
 		];
+		if (reader.link.kind === "STANDARD") channels.push(liveChannel.sharedMarkers(exportId));
 		return liveStream(request, channels, guestStreamLifetime(reader.link.expiresAt));
 	}
 	const channels = [liveChannel.export(exportId)];

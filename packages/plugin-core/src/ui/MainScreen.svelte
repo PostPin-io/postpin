@@ -38,7 +38,7 @@
 		type SyncReport,
 	} from "../sync";
 	import { loadHistory, restoreFromHistory, type MarkerSetEntry } from "../history";
-	import SyncPreviewModal from "./SyncPreviewModal.svelte";
+	import SyncPreviewModal, { rememberedScope } from "./SyncPreviewModal.svelte";
 	import { parseTargets, rememberTargets, targetsKey } from "./targets";
 	import MarkerHistoryModal from "./MarkerHistoryModal.svelte";
 	import HistoryIcon from "@lucide/svelte/icons/history";
@@ -575,11 +575,14 @@
 	}
 
 	// The user's pick in the preview, null when cancelled. Without anything to show (only links to
-	// refresh) there's nothing to pick.
+	// refresh) there's nothing to pick, but the filter set last still holds: markers outside it keep
+	// their links and sync state.
 	async function choose(preview: SyncPreview): Promise<SyncChoices | null> {
-		if (!previewHasChanges(preview)) return { selected: new Set() };
+		if (!previewHasChanges(preview)) return { selected: new Set(), scope: rememberedScope() };
 		const answer = await syncPreview!.show(preview);
-		return answer.apply ? { selected: answer.selected, previewed: true } : null;
+		return answer.apply
+			? { selected: answer.selected, previewed: true, scope: answer.scope }
+			: null;
 	}
 
 	// Backups and the history live in a PostPin timeline: the marker one, else the upload one

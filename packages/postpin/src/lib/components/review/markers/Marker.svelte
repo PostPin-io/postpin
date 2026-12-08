@@ -8,7 +8,9 @@
 	import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
 	import MessageSquareReply from "@lucide/svelte/icons/message-square-reply";
 	import UserRound from "@lucide/svelte/icons/user-round";
-	import RangeEdgeIcon from "../RangeEdgeIcon.svelte";
+	import Globe from "@lucide/svelte/icons/globe";
+	import Lock from "@lucide/svelte/icons/lock";
+	import RangeEdgeIcon from "../timeline/RangeEdgeIcon.svelte";
 	import {
 		initials,
 		markerAuthorName,
@@ -16,8 +18,11 @@
 		markerDateTimeFormat,
 	} from "./marker-list.ts";
 	import { getResponses } from "./markers.remote";
-	import Timecode from "../Timecode.svelte";
-	import CategoryBadge from "../../categories/CategoryBadge.svelte";
+	import { responsesKey } from "./marker-scope.ts";
+	import { isInternalNote, responseAuthorName } from "./reply-audience.ts";
+	import DeleteResponseButton from "./DeleteResponseButton.svelte";
+	import Timecode from "#lib/components/timecode/Timecode.svelte";
+	import CategoryBadge from "#lib/components/categories/CategoryBadge.svelte";
 	import type { ReviewMarker } from "./types";
 	import Pencil from "@lucide/svelte/icons/pencil";
 	import MessageSquare from "@lucide/svelte/icons/message-square";
@@ -47,6 +52,8 @@
 		onrespond?: () => void;
 		/** Closes the marker as done, or opens it again */
 		onresolve?: () => void;
+		/** Shows it to the guests of the share links, or stops it */
+		onshare?: () => void;
 		marker: ReviewMarker;
 		frameRate: FrameRate;
 		startFrame: number;
@@ -76,6 +83,7 @@
 		onresize,
 		onrespond,
 		onresolve,
+		onshare,
 		mobile = false,
 		onedit,
 	}: Props = $props();
@@ -86,10 +94,12 @@
 
 	let responsesCollapsed = $state(false);
 
-	// Only fetched while expanded and when there are any; never for guests.
+	// Only fetched while expanded and when there are any; guests get what's shown to them.
 	// Not awaited: expanding a marker must not suspend the whole list
 	const responsesQuery = $derived(
-		expanded && !share && marker.responses.length > 0 ? getResponses(marker.id) : null,
+		expanded && marker.responses.length > 0
+			? getResponses(responsesKey(marker.id, share?.token))
+			: null,
 	);
 	const responses = $derived(responsesQuery?.current ?? []);
 
@@ -99,8 +109,23 @@
 	// Shared with the search, so a date typed as shown here is found
 	const dateTimeFormat = markerDateTimeFormat;
 	const dateFormat = markerDateFormat;
-	// Narrow cards: just the year, the full date stays in the tooltip
-	const yearFormat = new Intl.DateTimeFormat(undefined, { year: "numeric" });
+
+	// Without a name the card still says something: the first line of the description, quieter
+	// than a name, or "Untitled"
+	const name = $derived(marker.name?.trim() ?? "");
+	const fallbackTitle = $derived(
+		name
+			? ""
+			: (marker.description
+					?.split("\n")
+					.map((line) => line.trim())
+					.find(Boolean) ?? ""),
+	);
+	// Changed after it was made (its fields, closed state or pointers; not a reply), with a
+	// minute's grace for the edits right after creating it
+	const updated = $derived(
+		new Date(marker.updatedAt).getTime() - new Date(marker.createdAt).getTime() > 60_000,
+	);
 
 	// Phones: the author as initials ("Laurenz Jänsch" → "LJ", "Laurenz" → "LA"), full name as tooltip
 	const authorName = $derived(markerAuthorName(marker));
@@ -138,9 +163,10 @@
 		}
 	}
 
-	// Shift/cmd-clicks select markers, they don't select text
+	// Shift/cmd-clicks select markers, and a quick second click opens the selected one: none of
+	// them selects text (a double-click would mark the word under it, a triple-click the row)
 	function handleMousedown(e: MouseEvent) {
-		if (e.shiftKey || hasCommandKey(e)) e.preventDefault();
+		if (e.shiftKey || hasCommandKey(e) || e.detail > 1) e.preventDefault();
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
@@ -162,6 +188,104 @@
 
 {#snippet categoryBadge(classes: string)}
 	<CategoryBadge category={marker.category} class={classes} />
+{/snippet}
+
+<!-- Team: shown to the guests of the share links. Closed, a shared marker only says so; sharing
+is next to Reply in the open one, both are about who reads along -->
+{#snippet shareStatus()}
+	{#if !share && marker.shared}
+		<span class="flex shrink-0 text-info" title="Shared with guests">
+			<Globe size={13} aria-label="Shared with guests" />
+		</span>
+	{/if}
+{/snippet}
+
+{#snippet shareButton()}
+	{#if !share && marker.canShare}
+		<button
+			type="button"
+			class="btn shrink-0 gap-1 btn-ghost px-2 btn-xs {marker.shared
+				? 'text-info'
+				: 'text-base-content/60'}"
+			title={marker.shared ? "Shared with guests · click to stop sharing" : "Share with guests"}
+			aria-label={marker.shared ? "Stop sharing with guests" : "Share with guests"}
+			onclick={() => onshare?.()}
+		>
+			<Globe size={13} />
+			<span class="@max-3xs:hidden">{marker.shared ? "Shared" : "Share"}</span>
+		</button>
+	{:else if !share && marker.shared}
+		<span class="flex shrink-0 items-center gap-1 px-2 text-info" title="Shared with guests">
+			<Globe size={13} aria-hidden="true" />
+			<span class="@max-3xs:hidden">Shared</span>
+		</span>
+	{/if}
+{/snippet}
+
+<!-- Guests: what isn't theirs comes from the team, or from another guest by name -->
+{#snippet ownerBadge()}
+	{#if share && !marker.isOwn}
+		<span
+			class="badge max-w-24 shrink-0 truncate badge-soft badge-xs badge-info"
+			title={marker.guest ? `From ${marker.guest.name ?? "a guest"}` : "From the team"}
+		>
+			{marker.guest ? (marker.guest.name ?? "Guest") : "Team"}
+		</span>
+	{/if}
+{/snippet}
+
+{#snippet title()}
+	<!-- Open, the title is the card's heading: a size up, and it wraps (anywhere: a long word without
+	spaces too, instead of pushing the rest out) -->
+	<span
+		class="min-w-0 {expanded ? 'text-sm [overflow-wrap:anywhere]' : 'truncate text-xs'} {name
+			? 'font-semibold'
+			: fallbackTitle
+				? 'text-base-content/70'
+				: 'text-base-content/40 italic'} {resolved
+			? 'text-base-content/70 line-through decoration-base-content/40'
+			: ''}"
+	>
+		{name || fallbackTitle || "Untitled"}
+	</span>
+{/snippet}
+
+<!-- Shared, whose it is, the responses and the category -->
+{#snippet details()}
+	{#if !expanded}{@render shareStatus()}{/if}
+	{@render ownerBadge()}
+	{#if marker.responses.length > 0}
+		<span
+			class="flex items-center gap-1 text-xs text-base-content/60"
+			title="{marker.responses.length} {marker.responses.length === 1 ? 'response' : 'responses'}"
+		>
+			<MessageSquare size={12} />{marker.responses.length}
+		</span>
+	{/if}
+	<!-- Only a colored border: the card's edge has the color already, and a filled badge in every
+	row would be louder than the titles -->
+	<span class="flex max-w-28 min-w-0">
+		<CategoryBadge category={marker.category} outline class="px-2 badge-sm text-base-content/80" />
+	</span>
+{/snippet}
+
+{#snippet locateButton(classes = "")}
+	<!-- Jumping is its own button: a click only selects, to look through markers without the
+		playhead following -->
+	<button
+		type="button"
+		class="btn btn-square shrink-0 btn-ghost btn-sm {classes}"
+		title="Jump to the marker ({altKeyLabel} + click on it)"
+		aria-label="Jump to the marker"
+		data-guide={active ? "first-review/jump" : undefined}
+		onclick={(e) => {
+			e.stopPropagation();
+			onchoose?.();
+			onselect?.(marker.frame);
+		}}
+	>
+		<Locate size={16} />
+	</button>
 {/snippet}
 
 <!-- Phones get a bigger target (md); in front of the title, far from the pencil -->
@@ -224,6 +348,12 @@
 		</button>
 
 		<div class="flex shrink-0 items-center gap-2 pr-1 text-xs font-medium text-base-content/70">
+			{@render ownerBadge()}
+			{#if !share && marker.shared}
+				<span class="text-info" title="Shared with guests">
+					<Globe size={12} aria-label="Shared with guests" />
+				</span>
+			{/if}
 			<span title={authorName}>{authorInitials}</span>
 			{#if marker.responses.length}
 				<span class="flex items-center gap-0.5">
@@ -245,7 +375,7 @@
 	<!-- A click selects the marker, one more opens it; the locate button (or ⌥-click) jumps there -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 	<article
-		class="mx-1 max-w-full cursor-pointer overflow-hidden rounded-box border border-l-4 bg-base-100 shadow-sm transition-[color,border-color,opacity] hover:border-primary/60 {cut
+		class="group mx-1 max-w-full cursor-pointer overflow-hidden rounded-box border border-l-4 bg-base-100 shadow-sm transition-[color,border-color,opacity] hover:border-primary/60 {cut
 			? 'opacity-50'
 			: resolvedClass} {active
 			? 'border-primary ring-1 ring-primary'
@@ -274,65 +404,55 @@
 		and the jump. items-start: a title over several lines keeps the rest at the top -->
 		<div class="flex items-start gap-1 py-1 pr-1 pl-1">
 			{@render resolveButton()}
-			<div
-				class="flex min-h-8 min-w-0 flex-1 items-center"
-				data-guide={onexpand && !expanded
-					? `first-review/open${marker.isOwn && playing && marker.canUpdate ? " marker-ranges/expand" : ""}`
-					: undefined}
-			>
-				{#if marker.name?.trim()}
-					<!-- anywhere: a long word without spaces wraps too, instead of pushing the rest out -->
-					<span
-						class="min-w-0 text-xs font-semibold {expanded
-							? '[overflow-wrap:anywhere]'
-							: 'truncate'} {resolved
-							? 'text-base-content/70 line-through decoration-base-content/40'
-							: ''}"
-					>
-						{marker.name}
-					</span>
-				{/if}
-			</div>
-			<div class="flex min-h-8 shrink-0 items-center gap-2 pl-1">
-				{#if marker.responses.length > 0}
-					<span
-						class="flex items-center gap-1 text-xs text-base-content/60"
-						title="{marker.responses.length} {marker.responses.length === 1
-							? 'response'
-							: 'responses'}"
-					>
-						<MessageSquare size={12} />{marker.responses.length}
-					</span>
-				{/if}
-				<span class="flex max-w-28 min-w-0">
-					{@render categoryBadge("badge-sm px-2")}
-				</span>
-			</div>
-			<!-- Jumping is its own button: a click only selects, to look through markers without the
-			playhead following -->
-			<button
-				type="button"
-				class="btn btn-square shrink-0 btn-ghost btn-sm"
-				title="Jump to the marker ({altKeyLabel} + click on it)"
-				aria-label="Jump to the marker"
-				data-guide={active ? "first-review/jump" : undefined}
-				onclick={(e) => {
-					e.stopPropagation();
-					onchoose?.();
-					onselect?.(marker.frame);
-				}}
-			>
-				<Locate size={16} />
-			</button>
+			{#if expanded}
+				<!-- Open, the whole title shows, every line ending at the same edge: the details move down
+				next to the byline, only the jump stays (where it is when closed) -->
+				<div class="min-w-0 flex-1 py-1.5 leading-5">{@render title()}</div>
+				{@render locateButton()}
+			{:else}
+				<div
+					class="flex min-h-8 min-w-0 flex-1 items-center"
+					data-guide={onexpand
+						? `first-review/open${marker.isOwn && playing && marker.canUpdate ? " marker-ranges/expand" : ""}`
+						: undefined}
+				>
+					{@render title()}
+				</div>
+				<div class="flex min-h-8 shrink-0 items-center gap-2 pl-1">{@render details()}</div>
+				{@render locateButton()}
+			{/if}
 		</div>
 
 		{#if expanded}
 			<!-- Working in the open marker (reading, replying, typing a timecode) doesn't jump again -->
+			<!-- Hangs between the circle and the jump button (pl-10, pr-10: the header's padding, the
+			button and the gap), so the open card has the same three columns as a closed one: the
+			category and Reply stand under the other cards' categories -->
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 			<div
-				class="mx-2 flex cursor-auto flex-col gap-3 border-t border-base-300 px-1 pt-3 pb-3 text-sm"
+				class="flex cursor-auto flex-col gap-3 pr-10 pb-2.5 pl-10 text-sm"
 				onclick={(e) => e.stopPropagation()}
+				onmousedown={(e) => e.stopPropagation()}
 			>
+				<!-- Who and when, right under the title like a byline, the details on its right. An edit
+				only in the date's tooltip: nearly every marker has one, the word would say nothing -->
+				<div
+					class="-mt-2 flex min-h-6 items-center justify-between gap-3 text-xs text-base-content/60"
+				>
+					<p class="flex min-w-0 items-center gap-1.5">
+						<span class="min-w-0 truncate">{authorName}</span>
+						<span aria-hidden="true">·</span>
+						<span
+							class="shrink-0 tabular-nums"
+							title="Created {dateTimeFormat.format(marker.createdAt)}{updated
+								? ` · updated ${dateTimeFormat.format(marker.updatedAt)}`
+								: ''}"
+						>
+							{dateFormat.format(marker.createdAt)}
+						</span>
+					</p>
+					<div class="flex shrink-0 items-center gap-2">{@render details()}</div>
+				</div>
 				{#if marker.resolvedAt}
 					<!-- No icon: the circle right above says it already -->
 					<p class="flex items-center text-xs text-success">
@@ -370,6 +490,7 @@
 					<ol class="w-full" aria-label="Responses">
 						{#each responses as response, index (response.id)}
 							{@const isLast = index === responses.length - 1}
+							{@const note = isInternalNote(marker, response, !!share)}
 							<li class="relative flex w-full gap-3 {isLast ? '' : 'pb-3'}">
 								<!-- Connector line to the next response -->
 								{#if !isLast}
@@ -385,14 +506,27 @@
 									<UserRound size={20} aria-hidden="true" />
 								</span>
 
+								<!-- An internal note where guests read along: yellow, with a lock -->
 								<div
-									class="min-w-0 flex-1 rounded-box border border-base-300 bg-base-200/40 px-3 py-2"
+									class="min-w-0 flex-1 rounded-box border px-3 py-2 {note
+										? 'border-warning/40 bg-warning/10'
+										: 'border-base-300 bg-base-200/40'}"
 								>
 									<p class="text-xs break-words whitespace-pre-wrap">{response.content}</p>
-									<div class="mt-1 text-[11px] text-base-content/60">
-										{response.author?.name ?? "Deleted User"} · {dateTimeFormat.format(
-											response.createdAt,
-										)}
+									<div class="mt-1 flex items-center gap-1 text-[11px] text-base-content/60">
+										{#if note}<Lock size={10} aria-hidden="true" />{/if}
+										<span class="min-w-0 flex-1 truncate">
+											{responseAuthorName(response)} · {dateTimeFormat.format(
+												response.createdAt,
+											)}{note ? " · Internal" : ""}
+										</span>
+										{#if response.canDelete}
+											<DeleteResponseButton
+												responseId={response.id}
+												visibleToGuests={response.visibleToGuests}
+												size={11}
+											/>
+										{/if}
 									</div>
 								</div>
 							</li>
@@ -400,84 +534,70 @@
 					</ol>
 				{/if}
 
+				<!-- Only the actions: where it is on the left, replying on the right. The line sets them off
+				from what was written above -->
 				<div
 					class="@container flex items-center justify-between gap-3 text-xs text-base-content/60 {hasBody
 						? 'border-t border-base-300 pt-2'
 						: ''}"
 				>
-					<!-- Getting narrower: the author becomes initials first, then the date just the year -->
-					<div class="flex min-w-0 items-center gap-3">
-						<span class="truncate @max-md:hidden">By {authorName}</span>
-						<span class="shrink-0 @md:hidden" title={authorName}>{authorInitials}</span>
-
-						<span
-							class="shrink-0 font-normal text-base-content/60 tabular-nums"
-							title={dateTimeFormat.format(marker.createdAt)}
-						>
-							<span class="@max-xs:hidden">{dateFormat.format(marker.createdAt)}</span>
-							<span class="@xs:hidden">{yearFormat.format(marker.createdAt)}</span>
-						</span>
-					</div>
-
-					<!-- Right next to the timecode, tinted so it reads as a button; the response window opens
-					below the list -->
-					<div class="flex shrink-0 items-center gap-2">
-						{#if !share}
+					<div class="flex min-w-0 items-center gap-1 font-mono text-[11px]">
+						{#if marker.duration > 0}
 							<button
 								type="button"
-								class="btn gap-1 btn-soft px-2 btn-primary btn-xs"
-								title="Reply to this marker"
-								aria-label="Reply"
-								data-guide={active ? "first-review/open-responses" : undefined}
-								onclick={() => onrespond?.()}
+								class="cursor-pointer opacity-80 hover:opacity-100"
+								title={showOut
+									? "Range end – click to show the start"
+									: "Range start – click to show the end"}
+								aria-label={showOut ? "Show range start" : "Show range end"}
+								data-guide={active && marker.canUpdate ? "marker-ranges/range-end" : undefined}
+								onclick={() => (showOut = !showOut)}
 							>
-								<MessageSquareReply size={13} />
-								<span class="@max-xs:hidden">Reply</span>
+								<!-- The same half diamonds as on the timeline -->
+								<RangeEdgeIcon
+									edge={showOut ? "end" : "start"}
+									size={12}
+									fill={marker.category.color}
+									strokeWidth={0}
+								/>
 							</button>
 						{/if}
-						<div class="flex shrink-0 items-center gap-1 font-mono text-[11px]">
-							{#if marker.duration > 0}
-								<button
-									type="button"
-									class="cursor-pointer opacity-80 hover:opacity-100"
-									title={showOut
-										? "Range end – click to show the start"
-										: "Range start – click to show the end"}
-									aria-label={showOut ? "Show range start" : "Show range end"}
-									data-guide={active && marker.canUpdate ? "marker-ranges/range-end" : undefined}
-									onclick={() => (showOut = !showOut)}
-								>
-									<!-- The same half diamonds as on the timeline -->
-									<RangeEdgeIcon
-										edge={showOut ? "end" : "start"}
-										size={12}
-										fill={marker.category.color}
-										strokeWidth={0}
-									/>
-								</button>
-							{/if}
-							{#if showOut && marker.duration > 0}
-								<Timecode
-									bind:frame={
-										() => lastFrameOf(marker),
-										(end) => onresize?.(Math.max(end - marker.frame + 1, 1))
-									}
-									{frameRate}
-									{startFrame}
-									{frameCount}
-									editable={marker.canUpdate}
-								/>
-							{:else}
-								<Timecode
-									bind:frame={() => marker.frame, (f) => onreposition?.(f)}
-									guide={active && marker.canUpdate ? "marker-ranges/timecode" : undefined}
-									{frameRate}
-									{startFrame}
-									{frameCount}
-									editable={marker.canUpdate}
-								/>
-							{/if}
-						</div>
+						{#if showOut && marker.duration > 0}
+							<Timecode
+								bind:frame={
+									() => lastFrameOf(marker),
+									(end) => onresize?.(Math.max(end - marker.frame + 1, 1))
+								}
+								{frameRate}
+								{startFrame}
+								{frameCount}
+								editable={marker.canUpdate}
+							/>
+						{:else}
+							<Timecode
+								bind:frame={() => marker.frame, (f) => onreposition?.(f)}
+								guide={active && marker.canUpdate ? "marker-ranges/timecode" : undefined}
+								{frameRate}
+								{startFrame}
+								{frameCount}
+								editable={marker.canUpdate}
+							/>
+						{/if}
+					</div>
+					<div class="flex shrink-0 items-center gap-1">
+						{@render shareButton()}
+						<!-- Tinted so it reads as a button; the response window opens below the list -->
+						<button
+							type="button"
+							class="btn shrink-0 gap-1 btn-soft px-2 btn-primary btn-xs"
+							title="Reply to this marker"
+							aria-label="Reply"
+							data-guide={active ? "first-review/open-responses" : undefined}
+							onclick={() => onrespond?.()}
+						>
+							<MessageSquareReply size={13} />
+							<span class="@max-3xs:hidden">Reply</span>
+						</button>
 					</div>
 				</div>
 			</div>

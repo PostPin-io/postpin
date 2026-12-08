@@ -127,6 +127,32 @@ export function rgbaToHex(rgba: unknown): string | null {
 		.join("")}`;
 }
 
+/** "#rrggbb" as FLAPI's RGBA colour, 0 to 1; null when it isn't one */
+export function hexToRgba(hex: string): number[] | null {
+	const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+	if (!match) return null;
+	const value = parseInt(match[1]!, 16);
+	const channel = (shift: number) => Math.round((((value >> shift) & 0xff) / 255) * 1000) / 1000;
+	return [channel(16), channel(8), channel(0), 1];
+}
+
+/**
+ * The categories to add: the ones the scene has under no name, neither as mark nor as strip
+ * category (set_category would overwrite a strip category's colour), once each
+ */
+export function categoriesToAdd<T extends { name: string }>(
+	wanted: T[],
+	existing: Pick<CategoryInfo, "Key" | "Name">[],
+): T[] {
+	const taken = new Set(existing.flatMap((c) => [c.Key, c.Name].map((n) => n?.toLowerCase())));
+	const result = new Map<string, T>();
+	for (const category of wanted) {
+		const key = category.name.trim().toLowerCase();
+		if (key && !taken.has(key) && !result.has(key)) result.set(key, category);
+	}
+	return [...result.values()];
+}
+
 const FALLBACK_HEX = "#808080";
 
 /** Mark categories as PostPin's palette: the category key is the id, its name is shown */

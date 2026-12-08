@@ -3,11 +3,14 @@ import * as v from "valibot";
 import type { RedisEnv } from "../env/index.ts";
 
 /**
- * Channel names: members listen per export and project, guests only to their own markers.
- * Every guest also listens to their link: whether it was deleted, and a screening's playhead.
+ * Channel names: members listen per export and project, guests to their own markers and (on
+ * standard links) to the export's shared ones. Every guest also listens to their link: whether
+ * it was deleted, and a screening's playhead.
  */
 export const liveChannel = {
 	export: (exportId: string) => `live:export:${exportId}`,
+	/** Changes guests may see: every marker change (cheap to reload), responses shown to guests */
+	sharedMarkers: (exportId: string) => `live:export-shared:${exportId}`,
 	guest: (guestId: string) => `live:guest:${guestId}`,
 	project: (projectId: string) => `live:project:${projectId}`,
 	shareLink: (linkId: string) => `live:share-link:${linkId}`,

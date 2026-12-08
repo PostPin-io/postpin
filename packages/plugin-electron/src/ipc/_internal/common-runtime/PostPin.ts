@@ -42,6 +42,21 @@ export function $eipc_validator$_Capabilities(value: any): boolean {
 
 	// Capabilities.customMarkerData
 	if (!(typeof value.customMarkerData === "boolean")) return false;
+
+	// Capabilities.createsCategories
+	if (typeof value.createsCategories !== "undefined") {
+		if (!(typeof value.createsCategories === "boolean")) return false;
+	}
+	return true;
+}
+export function $eipc_validator$_NewCategory(value: any): boolean {
+	if (!value || typeof value !== "object") return false;
+
+	// NewCategory.name
+	if (!(typeof value.name === "string")) return false;
+
+	// NewCategory.hex
+	if (!(typeof value.hex === "string")) return false;
 	return true;
 }
 export function $eipc_validator$_NleMarker(value: any): boolean {

@@ -50,6 +50,7 @@ export type MarkerMinAggregateOutputType = {
 	resolvedAt: Date | null;
 	resolvedById: string | null;
 	resolvedByGuestId: string | null;
+	shared: boolean | null;
 	nleId: string | null;
 	nleTimelineId: string | null;
 	syncHash: string | null;
@@ -70,6 +71,7 @@ export type MarkerMaxAggregateOutputType = {
 	resolvedAt: Date | null;
 	resolvedById: string | null;
 	resolvedByGuestId: string | null;
+	shared: boolean | null;
 	nleId: string | null;
 	nleTimelineId: string | null;
 	syncHash: string | null;
@@ -90,6 +92,7 @@ export type MarkerCountAggregateOutputType = {
 	resolvedAt: number;
 	resolvedById: number;
 	resolvedByGuestId: number;
+	shared: number;
 	nleId: number;
 	nleTimelineId: number;
 	syncHash: number;
@@ -121,6 +124,7 @@ export type MarkerMinAggregateInputType = {
 	resolvedAt?: true;
 	resolvedById?: true;
 	resolvedByGuestId?: true;
+	shared?: true;
 	nleId?: true;
 	nleTimelineId?: true;
 	syncHash?: true;
@@ -141,6 +145,7 @@ export type MarkerMaxAggregateInputType = {
 	resolvedAt?: true;
 	resolvedById?: true;
 	resolvedByGuestId?: true;
+	shared?: true;
 	nleId?: true;
 	nleTimelineId?: true;
 	syncHash?: true;
@@ -161,6 +166,7 @@ export type MarkerCountAggregateInputType = {
 	resolvedAt?: true;
 	resolvedById?: true;
 	resolvedByGuestId?: true;
+	shared?: true;
 	nleId?: true;
 	nleTimelineId?: true;
 	syncHash?: true;
@@ -269,6 +275,7 @@ export type MarkerGroupByOutputType = {
 	resolvedAt: Date | null;
 	resolvedById: string | null;
 	resolvedByGuestId: string | null;
+	shared: boolean;
 	nleId: string | null;
 	nleTimelineId: string | null;
 	syncHash: string | null;
@@ -309,6 +316,7 @@ export type MarkerWhereInput = {
 	resolvedAt?: Prisma.DateTimeNullableFilter<"Marker"> | Date | string | null;
 	resolvedById?: Prisma.StringNullableFilter<"Marker"> | string | null;
 	resolvedByGuestId?: Prisma.StringNullableFilter<"Marker"> | string | null;
+	shared?: Prisma.BoolFilter<"Marker"> | boolean;
 	nleId?: Prisma.StringNullableFilter<"Marker"> | string | null;
 	nleTimelineId?: Prisma.StringNullableFilter<"Marker"> | string | null;
 	syncHash?: Prisma.StringNullableFilter<"Marker"> | string | null;
@@ -343,6 +351,7 @@ export type MarkerOrderByWithRelationInput = {
 	resolvedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
 	resolvedById?: Prisma.SortOrderInput | Prisma.SortOrder;
 	resolvedByGuestId?: Prisma.SortOrderInput | Prisma.SortOrder;
+	shared?: Prisma.SortOrder;
 	nleId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	nleTimelineId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	syncHash?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -376,6 +385,7 @@ export type MarkerWhereUniqueInput = Prisma.AtLeast<
 		resolvedAt?: Prisma.DateTimeNullableFilter<"Marker"> | Date | string | null;
 		resolvedById?: Prisma.StringNullableFilter<"Marker"> | string | null;
 		resolvedByGuestId?: Prisma.StringNullableFilter<"Marker"> | string | null;
+		shared?: Prisma.BoolFilter<"Marker"> | boolean;
 		nleId?: Prisma.StringNullableFilter<"Marker"> | string | null;
 		nleTimelineId?: Prisma.StringNullableFilter<"Marker"> | string | null;
 		syncHash?: Prisma.StringNullableFilter<"Marker"> | string | null;
@@ -412,6 +422,7 @@ export type MarkerOrderByWithAggregationInput = {
 	resolvedAt?: Prisma.SortOrderInput | Prisma.SortOrder;
 	resolvedById?: Prisma.SortOrderInput | Prisma.SortOrder;
 	resolvedByGuestId?: Prisma.SortOrderInput | Prisma.SortOrder;
+	shared?: Prisma.SortOrder;
 	nleId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	nleTimelineId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	syncHash?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -440,6 +451,7 @@ export type MarkerScalarWhereWithAggregatesInput = {
 	resolvedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Marker"> | Date | string | null;
 	resolvedById?: Prisma.StringNullableWithAggregatesFilter<"Marker"> | string | null;
 	resolvedByGuestId?: Prisma.StringNullableWithAggregatesFilter<"Marker"> | string | null;
+	shared?: Prisma.BoolWithAggregatesFilter<"Marker"> | boolean;
 	nleId?: Prisma.StringNullableWithAggregatesFilter<"Marker"> | string | null;
 	nleTimelineId?: Prisma.StringNullableWithAggregatesFilter<"Marker"> | string | null;
 	syncHash?: Prisma.StringNullableWithAggregatesFilter<"Marker"> | string | null;
@@ -454,6 +466,7 @@ export type MarkerCreateInput = {
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	resolvedAt?: Date | string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -482,6 +495,7 @@ export type MarkerUncheckedCreateInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -498,6 +512,7 @@ export type MarkerUpdateInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -526,6 +541,7 @@ export type MarkerUncheckedUpdateInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -548,6 +564,7 @@ export type MarkerCreateManyInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -562,6 +579,7 @@ export type MarkerUpdateManyMutationInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -582,6 +600,7 @@ export type MarkerUncheckedUpdateManyInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -617,6 +636,7 @@ export type MarkerCountOrderByAggregateInput = {
 	resolvedAt?: Prisma.SortOrder;
 	resolvedById?: Prisma.SortOrder;
 	resolvedByGuestId?: Prisma.SortOrder;
+	shared?: Prisma.SortOrder;
 	nleId?: Prisma.SortOrder;
 	nleTimelineId?: Prisma.SortOrder;
 	syncHash?: Prisma.SortOrder;
@@ -642,6 +662,7 @@ export type MarkerMaxOrderByAggregateInput = {
 	resolvedAt?: Prisma.SortOrder;
 	resolvedById?: Prisma.SortOrder;
 	resolvedByGuestId?: Prisma.SortOrder;
+	shared?: Prisma.SortOrder;
 	nleId?: Prisma.SortOrder;
 	nleTimelineId?: Prisma.SortOrder;
 	syncHash?: Prisma.SortOrder;
@@ -662,6 +683,7 @@ export type MarkerMinOrderByAggregateInput = {
 	resolvedAt?: Prisma.SortOrder;
 	resolvedById?: Prisma.SortOrder;
 	resolvedByGuestId?: Prisma.SortOrder;
+	shared?: Prisma.SortOrder;
 	nleId?: Prisma.SortOrder;
 	nleTimelineId?: Prisma.SortOrder;
 	syncHash?: Prisma.SortOrder;
@@ -1250,6 +1272,7 @@ export type MarkerCreateWithoutAuthorInput = {
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	resolvedAt?: Date | string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1276,6 +1299,7 @@ export type MarkerUncheckedCreateWithoutAuthorInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1305,6 +1329,7 @@ export type MarkerCreateWithoutResolvedByInput = {
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	resolvedAt?: Date | string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1331,6 +1356,7 @@ export type MarkerUncheckedCreateWithoutResolvedByInput = {
 	guestId?: string | null;
 	resolvedAt?: Date | string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1397,6 +1423,7 @@ export type MarkerScalarWhereInput = {
 	resolvedAt?: Prisma.DateTimeNullableFilter<"Marker"> | Date | string | null;
 	resolvedById?: Prisma.StringNullableFilter<"Marker"> | string | null;
 	resolvedByGuestId?: Prisma.StringNullableFilter<"Marker"> | string | null;
+	shared?: Prisma.BoolFilter<"Marker"> | boolean;
 	nleId?: Prisma.StringNullableFilter<"Marker"> | string | null;
 	nleTimelineId?: Prisma.StringNullableFilter<"Marker"> | string | null;
 	syncHash?: Prisma.StringNullableFilter<"Marker"> | string | null;
@@ -1439,6 +1466,7 @@ export type MarkerCreateWithoutPointersInput = {
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	resolvedAt?: Date | string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1466,6 +1494,7 @@ export type MarkerUncheckedCreateWithoutPointersInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1509,6 +1538,7 @@ export type MarkerUpdateWithoutPointersInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1536,6 +1566,7 @@ export type MarkerUncheckedUpdateWithoutPointersInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1551,6 +1582,7 @@ export type MarkerCreateWithoutCategoryInput = {
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	resolvedAt?: Date | string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1577,6 +1609,7 @@ export type MarkerUncheckedCreateWithoutCategoryInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1634,6 +1667,7 @@ export type MarkerCreateWithoutResponsesInput = {
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	resolvedAt?: Date | string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1661,6 +1695,7 @@ export type MarkerUncheckedCreateWithoutResponsesInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1704,6 +1739,7 @@ export type MarkerUpdateWithoutResponsesInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1731,6 +1767,7 @@ export type MarkerUncheckedUpdateWithoutResponsesInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1746,6 +1783,7 @@ export type MarkerCreateWithoutExportInput = {
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	resolvedAt?: Date | string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1772,6 +1810,7 @@ export type MarkerUncheckedCreateWithoutExportInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1829,6 +1868,7 @@ export type MarkerCreateWithoutGuestInput = {
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	resolvedAt?: Date | string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1855,6 +1895,7 @@ export type MarkerUncheckedCreateWithoutGuestInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1884,6 +1925,7 @@ export type MarkerCreateWithoutResolvedByGuestInput = {
 	createdAt?: Date | string;
 	updatedAt?: Date | string;
 	resolvedAt?: Date | string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -1910,6 +1952,7 @@ export type MarkerUncheckedCreateWithoutResolvedByGuestInput = {
 	guestId?: string | null;
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -2000,6 +2043,7 @@ export type MarkerCreateManyAuthorInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -2019,6 +2063,7 @@ export type MarkerCreateManyResolvedByInput = {
 	guestId?: string | null;
 	resolvedAt?: Date | string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -2033,6 +2078,7 @@ export type MarkerUpdateWithoutAuthorInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2059,6 +2105,7 @@ export type MarkerUncheckedUpdateWithoutAuthorInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2080,6 +2127,7 @@ export type MarkerUncheckedUpdateManyWithoutAuthorInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2094,6 +2142,7 @@ export type MarkerUpdateWithoutResolvedByInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2120,6 +2169,7 @@ export type MarkerUncheckedUpdateWithoutResolvedByInput = {
 	guestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2141,6 +2191,7 @@ export type MarkerUncheckedUpdateManyWithoutResolvedByInput = {
 	guestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2160,6 +2211,7 @@ export type MarkerCreateManyCategoryInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -2174,6 +2226,7 @@ export type MarkerUpdateWithoutCategoryInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2200,6 +2253,7 @@ export type MarkerUncheckedUpdateWithoutCategoryInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2221,6 +2275,7 @@ export type MarkerUncheckedUpdateManyWithoutCategoryInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2240,6 +2295,7 @@ export type MarkerCreateManyExportInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -2254,6 +2310,7 @@ export type MarkerUpdateWithoutExportInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2280,6 +2337,7 @@ export type MarkerUncheckedUpdateWithoutExportInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2301,6 +2359,7 @@ export type MarkerUncheckedUpdateManyWithoutExportInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2320,6 +2379,7 @@ export type MarkerCreateManyGuestInput = {
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
 	resolvedByGuestId?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -2339,6 +2399,7 @@ export type MarkerCreateManyResolvedByGuestInput = {
 	guestId?: string | null;
 	resolvedAt?: Date | string | null;
 	resolvedById?: string | null;
+	shared?: boolean;
 	nleId?: string | null;
 	nleTimelineId?: string | null;
 	syncHash?: string | null;
@@ -2353,6 +2414,7 @@ export type MarkerUpdateWithoutGuestInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2379,6 +2441,7 @@ export type MarkerUncheckedUpdateWithoutGuestInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2400,6 +2463,7 @@ export type MarkerUncheckedUpdateManyWithoutGuestInput = {
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedByGuestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2414,6 +2478,7 @@ export type MarkerUpdateWithoutResolvedByGuestInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2440,6 +2505,7 @@ export type MarkerUncheckedUpdateWithoutResolvedByGuestInput = {
 	guestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2461,6 +2527,7 @@ export type MarkerUncheckedUpdateManyWithoutResolvedByGuestInput = {
 	guestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	resolvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	resolvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	shared?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	nleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	syncHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -2530,6 +2597,7 @@ export type MarkerSelect<
 		resolvedAt?: boolean;
 		resolvedById?: boolean;
 		resolvedByGuestId?: boolean;
+		shared?: boolean;
 		nleId?: boolean;
 		nleTimelineId?: boolean;
 		syncHash?: boolean;
@@ -2564,6 +2632,7 @@ export type MarkerSelectCreateManyAndReturn<
 		resolvedAt?: boolean;
 		resolvedById?: boolean;
 		resolvedByGuestId?: boolean;
+		shared?: boolean;
 		nleId?: boolean;
 		nleTimelineId?: boolean;
 		syncHash?: boolean;
@@ -2595,6 +2664,7 @@ export type MarkerSelectUpdateManyAndReturn<
 		resolvedAt?: boolean;
 		resolvedById?: boolean;
 		resolvedByGuestId?: boolean;
+		shared?: boolean;
 		nleId?: boolean;
 		nleTimelineId?: boolean;
 		syncHash?: boolean;
@@ -2623,6 +2693,7 @@ export type MarkerSelectScalar = {
 	resolvedAt?: boolean;
 	resolvedById?: boolean;
 	resolvedByGuestId?: boolean;
+	shared?: boolean;
 	nleId?: boolean;
 	nleTimelineId?: boolean;
 	syncHash?: boolean;
@@ -2645,6 +2716,7 @@ export type MarkerOmit<
 	| "resolvedAt"
 	| "resolvedById"
 	| "resolvedByGuestId"
+	| "shared"
 	| "nleId"
 	| "nleTimelineId"
 	| "syncHash",
@@ -2723,6 +2795,10 @@ export type $MarkerPayload<
 			 */
 			duration: number;
 			createdAt: Date;
+			/**
+			 * Set by hand when its content changes (fields, closed state, pointers), see markerChanged().
+			 * Not by the sync's bookkeeping (nleId, syncHash), nor by new responses
+			 */
 			updatedAt: Date;
 			exportId: string;
 			categoryId: string;
@@ -2735,6 +2811,12 @@ export type $MarkerPayload<
 			resolvedAt: Date | null;
 			resolvedById: string | null;
 			resolvedByGuestId: string | null;
+			/**
+			 * Shown to the guests of the export's share links (not screenings), who can then reply to it.
+			 * A guest's own markers are always shown to that guest. Copies don't keep it, and a cut into
+			 * another export drops it: other exports have other guests
+			 */
+			shared: boolean;
 			nleId: string | null;
 			/**
 			 * NLE timeline the marker was last synced with, so a sync can tell "deleted in the NLE" from
@@ -3403,6 +3485,7 @@ export interface MarkerFieldRefs {
 	readonly resolvedAt: Prisma.FieldRef<"Marker", "DateTime">;
 	readonly resolvedById: Prisma.FieldRef<"Marker", "String">;
 	readonly resolvedByGuestId: Prisma.FieldRef<"Marker", "String">;
+	readonly shared: Prisma.FieldRef<"Marker", "Boolean">;
 	readonly nleId: Prisma.FieldRef<"Marker", "String">;
 	readonly nleTimelineId: Prisma.FieldRef<"Marker", "String">;
 	readonly syncHash: Prisma.FieldRef<"Marker", "String">;

@@ -1,13 +1,13 @@
 import { error } from "@sveltejs/kit";
 import type { Prisma } from "@postpin-io/shared/db";
 import {
-	changedState,
+	changedFields,
+	changedMarkers,
 	COALESCE_MS,
 	conflictingMarkers,
 	exportsOf,
 	MARKER_STATE_FORMAT,
 	MAX_UNDO_STEPS,
-	onlyResolutionChanged,
 	stepLabel,
 	UNDO_RETENTION_MS,
 	type MarkerState,
@@ -21,10 +21,14 @@ import {
 	categoryResolver,
 	deleteMarkersRecorded,
 	existingIds,
+	guestIdsOf,
 	resolutionOf,
+	responseOf,
+	sharingOf,
 	snapshotInclude,
 	toSnapshotEntry,
 } from "#lib/server/marker-sets.ts";
+import { markerChanged, touchExports } from "#lib/server/activity.ts";
 
 // The web app's undo history, see shared/src/logic/marker-history.ts. Every marker action of the
 // review page runs through recordStep(); undoStep() and redoStep() go back and forth between the
@@ -80,7 +84,9 @@ export async function recordStep<T>(
 	const result = await run();
 	const scope = [...new Set([...input.ids, ...created(result)])];
 	const after = await markerState(tx, scope);
-	if (!changedState(scope, before, after)) return result;
+	const changed = changedMarkers(scope, before, after);
+	if (changed.length === 0) return result;
+	await stampChanges(tx, changed, before, after);
 
 	const owner = ownerWhere(actor);
 	await tx.markerUndoStep.deleteMany({ where: { ...owner, undoneAt: { not: null } } });
@@ -122,6 +128,26 @@ export async function recordStep<T>(
 	});
 	await pruneHistory(tx, actor);
 	return result;
+}
+
+/**
+ * The changed markers' updatedAt, and their export's where they left it (deleted, or moved by a
+ * cut): see lib/server/activity.ts
+ */
+async function stampChanges(tx: Tx, changed: string[], before: MarkerState, after: MarkerState) {
+	if (changed.length === 0) return;
+	const was = new Map(before.markers.map((m) => [m.id, m]));
+	const is = new Map(after.markers.map((m) => [m.id, m]));
+	const now = new Date();
+	await tx.marker.updateMany({
+		where: { id: { in: changed.filter((id) => is.has(id)) } },
+		data: markerChanged(now),
+	});
+	const left = changed.flatMap((id) => {
+		const a = was.get(id);
+		return a && a.exportId !== is.get(id)?.exportId ? [a.exportId] : [];
+	});
+	await touchExports(tx, left, now);
 }
 
 const json = (state: MarkerState) => state as unknown as Prisma.InputJsonValue;
@@ -195,6 +221,7 @@ export async function moveInHistory(
 			}
 
 			await applyState(tx, step.markerIds, current, target);
+			await stampChanges(tx, changedMarkers(step.markerIds, current, target), current, target);
 			await tx.markerUndoStep.update({
 				where: { id: step.id },
 				data: { undoneAt: direction === "undo" ? new Date() : null },
@@ -232,8 +259,16 @@ async function mayApply(
 		} catch {
 			return false;
 		}
-		// Only their own markers, which never leave the link's export
-		return [...now.values(), ...wanted.values()].every((m) => m.guestId === actor.guestId);
+		// Only their own markers, which never leave the link's export. Sharing is the team's: a step
+		// that would share or unshare one (the team changed it since) can't be taken back
+		return (
+			[...now.values(), ...wanted.values()].every((m) => m.guestId === actor.guestId) &&
+			scope.every((id) => {
+				const a = now.get(id);
+				const b = wanted.get(id);
+				return !a || !b || !changedFields(a, b).includes("shared");
+			})
+		);
 	}
 
 	const checks = new Map<
@@ -255,7 +290,10 @@ async function mayApply(
 			return false;
 		}
 	}
-	const may = (action: "create" | "update" | "delete" | "resolve", m: MarkerStateEntry) => {
+	const may = (
+		action: "create" | "update" | "delete" | "resolve" | "share",
+		m: MarkerStateEntry,
+	) => {
 		const check = checks.get(m.exportId)!;
 		return check.allowed("marker", action, {
 			projectId: check.projectId,
@@ -272,7 +310,14 @@ async function mayApply(
 		if (!a || !b) return true;
 		if (a.exportId !== b.exportId) return may("delete", a) && may("create", b);
 		if (conflictingMarkers([id], current, target, target).length === 0) return true;
-		return onlyResolutionChanged(a, b) ? may("resolve", a) : may("update", a);
+		// Closing and sharing have rights of their own; everything else is editing
+		return changedFields(a, b).every((field) =>
+			field === "resolvedAt"
+				? may("resolve", a)
+				: field === "shared"
+					? may("share", a)
+					: may("update", a),
+		);
 	});
 }
 
@@ -310,9 +355,8 @@ async function applyState(tx: Tx, scope: string[], current: MarkerState, target:
 		]),
 		(ids) => tx.user.findMany({ where: { id: { in: ids } }, select: { id: true } }),
 	);
-	const guests = await existingIds(
-		target.markers.flatMap((m) => [m.guestId, m.resolvedByGuestId ?? null]),
-		(ids) => tx.shareGuest.findMany({ where: { id: { in: ids } }, select: { id: true } }),
+	const guests = await existingIds(target.markers.flatMap(guestIdsOf), (ids) =>
+		tx.shareGuest.findMany({ where: { id: { in: ids } }, select: { id: true } }),
 	);
 	const user = (id: string | null) => (id && users.has(id) ? id : null);
 
@@ -324,6 +368,7 @@ async function applyState(tx: Tx, scope: string[], current: MarkerState, target:
 			duration: m.duration,
 			categoryId: await categoryOf(m),
 			...resolutionOf(m, users, guests),
+			...sharingOf(m),
 		};
 		const existing = now.get(m.id);
 		if (existing && existing.exportId === m.exportId) {
@@ -338,6 +383,18 @@ async function applyState(tx: Tx, scope: string[], current: MarkerState, target:
 				where: { id: m.id },
 				data: { ...content, exportId: m.exportId, ...link },
 			});
+			// Who reads its responses changes with the export (pasteMarkers): back as they were then
+			const visible = m.responses.filter((r) => r.visibleToGuests).map((r) => r.id);
+			await tx.response.updateMany({
+				where: { markerId: m.id, id: { notIn: visible }, visibleToGuests: true },
+				data: { visibleToGuests: false },
+			});
+			if (visible.length > 0) {
+				await tx.response.updateMany({
+					where: { markerId: m.id, id: { in: visible } },
+					data: { visibleToGuests: true },
+				});
+			}
 			continue;
 		}
 		await tx.marker.create({
@@ -349,14 +406,7 @@ async function applyState(tx: Tx, scope: string[], current: MarkerState, target:
 				createdAt: new Date(m.createdAt),
 				authorId: user(m.authorId),
 				guestId: m.guestId && guests.has(m.guestId) ? m.guestId : null,
-				responses: {
-					create: m.responses.map((r) => ({
-						id: r.id,
-						content: r.content,
-						authorId: user(r.authorId),
-						createdAt: new Date(r.createdAt),
-					})),
-				},
+				responses: { create: m.responses.map(responseOf(users, guests)) },
 				pointers: {
 					create: m.pointers.map((p) => ({
 						id: p.id,

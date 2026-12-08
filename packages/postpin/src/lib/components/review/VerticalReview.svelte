@@ -10,7 +10,7 @@
 	import Minimize from "@lucide/svelte/icons/minimize";
 	import Play from "@lucide/svelte/icons/play";
 	import Pause from "@lucide/svelte/icons/pause";
-	import ScrubBar from "./ScrubBar.svelte";
+	import ScrubBar from "./player/ScrubBar.svelte";
 	import NotebookPen from "@lucide/svelte/icons/notebook-pen";
 	import { contrastColor } from "../categories/category-color.ts";
 	import { initials, markerAuthorName } from "./markers/marker-list.ts";

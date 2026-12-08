@@ -32,3 +32,6 @@ code:
 - Roles: the only guide for guests. What a guest may do is decided by the share link (panel
   visibility, who may leave markers), not by a role, so each step is **optional**: a panel the link
   hides (timeline, markers) is skipped, as is `set-marker` on a link that doesn't allow markers.
+- Guests also see the markers the team shares (marked "Team") and can reply to them and to their
+  own with [message-square-reply]. A step on replying would be optional: there is nothing to reply
+  to before the guest left a marker or the team shared one.

@@ -2,7 +2,9 @@ model Project {
   id              String       @id @default(cuid())
   name            String
   createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  /// Set by hand, not on every write: renaming it, deleting a timeline. What the lists show as
+  /// "Updated" also takes its categories and timelines in, see postpin's lib/server/activity.ts
+  updatedAt       DateTime     @default(now())
   creator         User?        @relation(fields: [creatorId], references: [id], onDelete: SetNull)
   creatorId       String?
   timelines       Timeline[]
@@ -25,7 +27,9 @@ model Timeline {
   id            String        @id @default(cuid())
   name          String
   createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  /// Set by hand, not on every write: renaming it, deleting an export (not linking it to the
+  /// NLE). See lib/server/activity.ts for what the lists show as "Updated"
+  updatedAt     DateTime      @default(now())
   project       Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
   projectId     String
   exports       Export[]
@@ -43,7 +47,10 @@ model Export {
   id                   String      @id @default(cuid())
   name                 String
   createdAt            DateTime    @default(now())
-  updatedAt            DateTime    @updatedAt
+  /// Set by hand, not on every write: renaming it, the finished upload, new cuts, subtitles,
+  /// markers leaving it. Not the upload's steps or the worker's processing. Changes of its markers
+  /// count through the activity query, see lib/server/activity.ts
+  updatedAt            DateTime    @default(now())
   timeline             Timeline    @relation(fields: [timelineId], references: [id], onDelete: Cascade)
   timelineId           String
   media                Media?      @relation(fields: [mediaId], references: [id], onDelete: Cascade)
@@ -125,6 +132,7 @@ model ShareGuest {
 
   markers         Marker[]
   resolvedMarkers Marker[]        @relation("MarkerResolvedByGuest")
+  responses       Response[]
   markerUndoSteps MarkerUndoStep[]
   markerClipboard MarkerClipboard?
 

@@ -13,7 +13,9 @@ model Marker {
   duration Int @default(0)
 
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  /// Set by hand when its content changes (fields, closed state, pointers), see markerChanged().
+  /// Not by the sync's bookkeeping (nleId, syncHash), nor by new responses
+  updatedAt DateTime @default(now())
 
   export   Export @relation(fields: [exportId], references: [id], onDelete: Cascade)
   exportId String
@@ -38,6 +40,11 @@ model Marker {
   resolvedByGuest   ShareGuest? @relation("MarkerResolvedByGuest", fields: [resolvedByGuestId], references: [id], onDelete: SetNull)
   resolvedByGuestId String?
 
+  /// Shown to the guests of the export's share links (not screenings), who can then reply to it.
+  /// A guest's own markers are always shown to that guest. Copies don't keep it, and a cut into
+  /// another export drops it: other exports have other guests
+  shared Boolean @default(false)
+
   // id of the marker in the NLE, e.g. "<session origin id>:<memory location number>" in Pro Tools.
   // Unique per export, since every export of a timeline gets the same NLE markers.
   nleId String?
@@ -50,7 +57,8 @@ model Marker {
 
   @@unique([exportId, nleId])
   @@index([guestId])
-  @@index([exportId])
+  /// also for the newest change per export, see lib/server/activity.ts
+  @@index([exportId, updatedAt])
   @@index([categoryId])
   @@index([resolvedById])
   @@index([resolvedByGuestId])
@@ -136,15 +144,26 @@ model Response {
   marker   Marker @relation(fields: [markerId], references: [id], onDelete: Cascade)
   markerId String
 
-  id       String  @id @default(cuid())
+  id       String      @id @default(cuid())
   content  String
-  author   User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  author   User?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
   authorId String?
+  /// Written by a share-link guest. At most one of authorId / guestId (CHECK).
+  guest    ShareGuest? @relation(fields: [guestId], references: [id], onDelete: SetNull)
+  guestId  String?
+
+  /// Shown to the guests who see the marker (its guest, or all guests while it's shared).
+  /// False: an internal note of the team. Guests' responses are visible when written. Only set
+  /// where guests saw the marker when it was written, so sharing a marker later shows none of the
+  /// notes written before. A copy or cut into another export makes all of them internal: other
+  /// guests read there
+  visibleToGuests Boolean @default(false)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([markerId])
+  @@index([guestId])
   @@map("response")
 }
 
