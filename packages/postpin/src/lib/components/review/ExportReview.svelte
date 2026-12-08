@@ -60,6 +60,7 @@
 	import { getMarkers, getCategories } from "#lib/components/review/markers/markers.remote.ts";
 	import { defaultCategory } from "#lib/components/review/markers/default-category.svelte.ts";
 	import type { TimelineMode } from "#lib/components/review/player/video-player.ts";
+	import { loadSheetsInTurn } from "#lib/components/review/player/sprite-sheets.svelte.ts";
 	import type { InOut } from "#lib/components/review/timeline/timeline-view.ts";
 	import {
 		defaultLayout,
@@ -819,8 +820,17 @@
 	}
 
 	const seekThumbnails = $derived(
-		spriteInfo?.seekSprites ? seekThumbnailTiles(spriteInfo.seekSprites, spriteInfo.urls) : [],
+		spriteInfo?.seekSprites
+			? seekThumbnailTiles(spriteInfo.seekSprites, spriteInfo.urls, spriteInfo.smallUrls)
+			: [],
 	);
+	// The small sheets load ahead, one after the other: over a slow connection they are what the
+	// scrub bar's previews and a slow seek show while a full sheet is still on its way
+	// (untracked: the loading reads which sheets are there, and should not start over on each one)
+	$effect(() => {
+		const urls = spriteInfo?.smallUrls ?? [];
+		return untrack(() => loadSheetsInTurn(urls));
+	});
 
 	let viewMode: "shot-grid" | "timeline" = $state("timeline");
 	// The shot grid needs the timeline's space: back to the video on phones

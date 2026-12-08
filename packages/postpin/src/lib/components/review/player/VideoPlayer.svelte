@@ -11,7 +11,6 @@
 
 <script lang="ts">
 	import { untrack, type Snippet } from "svelte";
-	import { SvelteMap } from "svelte/reactivity";
 	import { fade } from "svelte/transition";
 	import LoadingAnimation from "#lib/components/layout/LoadingAnimation.svelte";
 	import { renditionQuality } from "@postpin-io/shared/media/hls";
@@ -24,6 +23,7 @@
 	import omakaseChromeCss from "./omakase-chrome.css?inline";
 	import type { ThumbnailImage } from "#lib/components/review/export-view.ts";
 	import { seekTileAt, tilePictureRect } from "./seek-previews.ts";
+	import { loadSheet, loadedSheet } from "./sprite-sheets.svelte.ts";
 
 	let {
 		source,
@@ -456,44 +456,45 @@
 
 	// A seek the network keeps waiting shows the sprite tile of its target instead of the old frame,
 	// until the video has the real one. Only after the loading delay, so seeks within the buffer
-	// don't flash a tile, and the tile is a soft stand-in (one keyframe per segment, 160px wide)
-	// that must never be taken for the frame itself.
+	// don't flash a tile, and the tile is a soft stand-in (one keyframe per segment) that must never
+	// be taken for the frame itself.
 	const seekTile = $derived(seekPending ? seekTileAt(seekThumbnails, pendingTime) : undefined);
-	// Sheets load when a seek first needs them; the scrub bar's hover previews have usually fetched them already
-	const sheets = new SvelteMap<string, HTMLImageElement>();
-	// Bookkeeping only: the loaded sheets above are what the picture reacts to
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const requestedSheets = new Set<string>();
+	// The full tile's sheet loads when a seek first needs it (hover previews have usually fetched
+	// it); until then the small tile from the sheets loaded ahead stands in, so even a slow
+	// connection shows the target at once
 	$effect(() => {
-		const url = seekTile?.url;
-		if (!url || requestedSheets.has(url)) return;
-		requestedSheets.add(url);
-		const image = new Image();
-		image.onload = () => sheets.set(url, image);
-		image.onerror = () => requestedSheets.delete(url);
-		image.src = url;
+		if (seekTile) void loadSheet(seekTile.url);
 	});
-	const shownSeekTile = $derived(
-		showLoading && seekTile && sheets.has(seekTile.url) ? seekTile : undefined,
-	);
+	const seekSource = $derived.by(() => {
+		if (!seekTile) return undefined;
+		const full = loadedSheet(seekTile.url);
+		if (full) return { sheet: full, coords: seekTile.coords ?? { x: 0, y: 0 }, factor: 1 };
+		const { fallback } = seekTile;
+		const small = fallback && loadedSheet(fallback.url);
+		if (!fallback || !small) return undefined;
+		return { sheet: small, coords: fallback.coords, factor: fallback.width / seekTile.width };
+	});
+	const shownSeekTile = $derived(showLoading && seekSource ? seekTile : undefined);
 	let seekCanvas = $state<HTMLCanvasElement>();
 	$effect(() => {
 		const canvas = seekCanvas;
 		const tile = shownSeekTile;
-		const sheet = tile && sheets.get(tile.url);
-		if (!canvas || !tile || !sheet) return;
+		const source = seekSource;
+		if (!canvas || !tile || !source) return;
 		const ratio = videoSize ? videoSize.width / videoSize.height : aspectRatio;
+		// in the full tile's pixels; the small tile's are `factor` of those
 		const rect = tilePictureRect(tile, ratio);
-		canvas.width = Math.max(1, Math.round(rect.width));
-		canvas.height = Math.max(1, Math.round(rect.height));
+		const { sheet, coords, factor } = source;
+		canvas.width = Math.max(1, Math.round(rect.width * factor));
+		canvas.height = Math.max(1, Math.round(rect.height * factor));
 		canvas
 			.getContext("2d")
 			?.drawImage(
 				sheet,
-				(tile.coords?.x ?? 0) + rect.x,
-				(tile.coords?.y ?? 0) + rect.y,
-				rect.width,
-				rect.height,
+				coords.x + rect.x * factor,
+				coords.y + rect.y * factor,
+				rect.width * factor,
+				rect.height * factor,
 				0,
 				0,
 				canvas.width,
@@ -561,7 +562,10 @@
 				<!-- Scaled like the video (object-fit: contain), so it covers the old frame exactly -->
 				<canvas
 					bind:this={seekCanvas}
-					class="pointer-events-none absolute inset-0 h-full w-full object-contain blur-xs"
+					class="pointer-events-none absolute inset-0 h-full w-full object-contain {seekSource &&
+					seekSource.factor < 1
+						? 'blur-sm'
+						: 'blur-xs'}"
 					aria-hidden="true"
 				></canvas>
 			{/if}

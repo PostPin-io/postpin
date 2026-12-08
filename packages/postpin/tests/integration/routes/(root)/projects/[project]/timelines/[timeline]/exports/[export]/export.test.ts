@@ -294,6 +294,30 @@ describe("getSeekSprites", () => {
 			`/postpin-test/${mediaId}/sprite-0`,
 			`/postpin-test/${mediaId}/sprite-1`,
 		]);
+		// rendered before there were two sizes: no small sheets
+		expect(res.smallUrls).toEqual([]);
+	});
+
+	it("also signs the sheets of the small tiles", async () => {
+		const sprites = {
+			interval: 1,
+			tileWidth: 320,
+			tileHeight: 180,
+			columns: 10,
+			rows: 10,
+			count: 450,
+			sheets: 5,
+			small: { tileWidth: 80, tileHeight: 45, columns: 20, rows: 20, sheets: 2 },
+		};
+		await prisma.media.update({ where: { id: mediaId }, data: { seekSprites: sprites } });
+		signIn(w.owner.user, w.org.id);
+
+		const res = await getSeekSprites({ mediaId });
+		expect(res.urls).toHaveLength(5);
+		expect(res.smallUrls.map((u) => new URL(u).pathname)).toEqual([
+			`/postpin-test/${mediaId}/sprite-0_small`,
+			`/postpin-test/${mediaId}/sprite-1_small`,
+		]);
 	});
 });
 

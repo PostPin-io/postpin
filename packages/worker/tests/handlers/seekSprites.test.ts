@@ -1,5 +1,6 @@
+import { Readable } from "node:stream";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeFfmpegRun, fakeJob } from "../helpers.ts";
+import { fakeJob } from "../helpers.ts";
 import { ffmpegLib, prisma, resetMocks, s3Client, sharedStorage } from "./mocks.ts";
 
 vi.mock("../../src/lib/database.ts", async () => (await import("./mocks.ts")).database);
@@ -36,6 +37,17 @@ const probeOf = (width: number, height: number, rotation?: number) => ({
 	format: {},
 });
 // in the processing flow: movieBarcode is its parent
+/** ffmpeg writing the full sheets to stdout and the small ones to pipe 3 */
+const fakeRun = (full: Buffer[], small: Buffer[], error?: Error) => ({
+	stdout: Readable.from(full),
+	outputs: [Readable.from(small)],
+	done: error ? Promise.reject(error) : Promise.resolve(),
+});
+/** the -filter_complex graph the job ran */
+const filterGraph = () => {
+	const args: string[] = ffmpegLib.ffmpeg.mock.calls[0]![0];
+	return args[args.indexOf("-filter_complex") + 1];
+};
 const job = () => ({
 	...fakeJob("seekSprites", { mediaId: "m1" }, { "bull:transcode:1": { proxyId: "proxy-1" } }),
 	parent: { id: "barcode-1", queueKey: "bull:light" },
@@ -47,7 +59,10 @@ beforeEach(() => {
 	prisma.mediaFile.findUniqueOrThrow.mockResolvedValue(proxy(150));
 	// the probe hasn't stored the size yet: the job asks the original
 	ffmpegLib.ffprobe.mockResolvedValue(probeOf(1920, 1080));
-	ffmpegLib.ffmpeg.mockImplementation(() => fakeFfmpegRun([Buffer.concat([jpeg(0), jpeg(1)])]));
+	// 150 keyframes: two full sheets of 100, one small sheet of 400
+	ffmpegLib.ffmpeg.mockImplementation(() =>
+		fakeRun([Buffer.concat([jpeg(0), jpeg(1)])], [jpeg(9)]),
+	);
 });
 
 describe("seekSprites", () => {
@@ -86,16 +101,28 @@ describe("seekSprites", () => {
 			"-i",
 			"https://s3/m1/proxy-proxy-1",
 		]);
-		// 854x480 -> 320x179.9, rounded to an even 180
-		expect(args[args.indexOf("-vf") + 1]).toBe(
-			"scale=320:180:force_original_aspect_ratio=decrease,pad=320:180:(ow-iw)/2:(oh-ih)/2,tile=10x10",
+		// 854x480 -> 320x179.9, rounded to an even 180; the small tiles a quarter of that
+		expect(filterGraph()).toBe(
+			"[0:v]scale=320:180:force_original_aspect_ratio=decrease,pad=320:180:(ow-iw)/2:(oh-ih)/2,split[full][small];" +
+				"[full]tile=10x10[sheets];[small]scale=80:45,tile=20x20[smallSheets]",
 		);
+		// the full sheets on stdout, the small ones on the extra pipe
+		const pipeOf = (label: string) =>
+			args.slice(args.indexOf(label)).find((a) => a.startsWith("pipe:"));
+		expect(pipeOf("[sheets]")).toBe("pipe:1");
+		expect(pipeOf("[smallSheets]")).toBe("pipe:3");
+		expect(ffmpegLib.ffmpeg.mock.calls[0]![2]).toBe(1);
 	});
 
 	it("uploads one JPEG per sheet and stores the sprite layout", async () => {
 		await expect(seekSprites(job() as never)).resolves.toEqual({ proxyId: "proxy-1" });
-		expect(s3Client.putObject.mock.calls.map(([p]) => [p.Key, p.Body])).toEqual([
+		expect(
+			s3Client.putObject.mock.calls
+				.map(([p]) => [p.Key, p.Body])
+				.sort(([a], [b]) => (a < b ? -1 : 1)),
+		).toEqual([
 			["m1/sprite-0", jpeg(0)],
+			["m1/sprite-0_small", jpeg(9)],
 			["m1/sprite-1", jpeg(1)],
 		]);
 		expect(s3Client.putObject.mock.calls[0]![0]).toMatchObject({
@@ -113,6 +140,7 @@ describe("seekSprites", () => {
 					rows: 10,
 					count: 150,
 					sheets: 2,
+					small: { tileWidth: 80, tileHeight: 45, columns: 20, rows: 20, sheets: 1 },
 				},
 			},
 		});
@@ -137,10 +165,10 @@ describe("seekSprites", () => {
 		prisma.mediaFile.findUniqueOrThrow.mockResolvedValue(row);
 		prisma.mediaFile.findFirst.mockResolvedValue(original);
 		await seekSprites(job() as never);
-		const args: string[] = ffmpegLib.ffmpeg.mock.calls[0]![0];
-		expect(args[args.indexOf("-vf") + 1]).toBe(
-			"scale=180:320:force_original_aspect_ratio=decrease,pad=180:320:(ow-iw)/2:(oh-ih)/2,tile=10x10",
+		expect(filterGraph()).toContain(
+			"scale=180:320:force_original_aspect_ratio=decrease,pad=180:320:(ow-iw)/2:(oh-ih)/2,",
 		);
+		expect(filterGraph()).toContain("[small]scale=45:80,");
 		expect(prisma.media.update.mock.calls[0]![0].data.seekSprites).toMatchObject({
 			tileWidth: 180,
 			tileHeight: 320,
@@ -185,9 +213,19 @@ describe("seekSprites", () => {
 		expect(prisma.media.update).not.toHaveBeenCalled();
 	});
 
+	it("fails when ffmpeg wrote a different number of small sheets", async () => {
+		ffmpegLib.ffmpeg.mockImplementation(() =>
+			fakeRun([Buffer.concat([jpeg(0), jpeg(1)])], [jpeg(8), jpeg(9)]),
+		);
+		await expect(seekSprites(job() as never)).rejects.toThrow(
+			"Expected small sheets for 150 keyframes, ffmpeg wrote 2",
+		);
+		expect(prisma.media.update).not.toHaveBeenCalled();
+	});
+
 	it("fails with ffmpeg's error after uploading what it wrote", async () => {
 		ffmpegLib.ffmpeg.mockImplementation(() =>
-			fakeFfmpegRun([jpeg(0)], new Error("ffmpeg exited with code 1")),
+			fakeRun([jpeg(0)], [], new Error("ffmpeg exited with code 1")),
 		);
 		await expect(seekSprites(job() as never)).rejects.toThrow("ffmpeg exited with code 1");
 		expect(s3Client.putObject).toHaveBeenCalledOnce();

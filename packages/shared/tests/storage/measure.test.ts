@@ -21,6 +21,8 @@ describe("measureMediaImages", () => {
 			.mockResolvedValueOnce({
 				Contents: [
 					{ Key: "m1/sprite-1", Size: 50 },
+					// the small sheets count as seek sprites too
+					{ Key: "m1/sprite-0_small", Size: 25 },
 					{ Key: "m1/shotThumbnails-0", Size: 7 },
 					{ Key: "m1/shotThumbnails-12", Size: 3 },
 					// with a generation in the key, still a shot thumbnail
@@ -30,7 +32,7 @@ describe("measureMediaImages", () => {
 
 		const sizes = await measureMediaImages({ listObjectsV2 } as unknown as S3, env, "m1");
 
-		expect(sizes).toEqual({ thumbnailSize: 40n, seekSpritesSize: 150n, shotThumbnailsSize: 20n });
+		expect(sizes).toEqual({ thumbnailSize: 40n, seekSpritesSize: 175n, shotThumbnailsSize: 20n });
 		expect(listObjectsV2).toHaveBeenNthCalledWith(1, {
 			Bucket: "bucket",
 			Prefix: "m1/",

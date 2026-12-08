@@ -19,6 +19,7 @@ describe("getS3ObjectPath", () => {
 		[{ mediaId: "m1", type: "original" }, "m1/original"],
 		[{ mediaId: "m1", type: "proxy", proxyId: "p1" }, "m1/proxy-p1"],
 		[{ mediaId: "m1", type: "sprite", index: 3 }, "m1/sprite-3"],
+		[{ mediaId: "m1", type: "sprite", index: 3, small: true }, "m1/sprite-3_small"],
 		// index 0 is a real index, not "missing"
 		[{ mediaId: "m1", type: "shotThumbnails", index: 0 }, "m1/shotThumbnails-0"],
 		[

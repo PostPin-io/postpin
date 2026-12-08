@@ -1,20 +1,19 @@
 import { getQueue, Queues } from "@postpin-io/shared/queue";
 import { prisma } from "../lib/database.ts";
 import { env } from "../lib/env.ts";
-import { TILE_WIDTH } from "../handlers/seekSprites.ts";
 import type { DataMigration } from "./index.ts";
 
 /**
- * Seek sprites from before the tiles had twice the size: queued to render again. Only queues
- * them; until a job is done the old sprites keep working, and one that fails leaves them.
+ * Seek sprites from before there were two sizes (320px tiles and the small ones loaded ahead):
+ * queued to render again. Only queues them; until a job is done the old sprites keep working,
+ * and one that fails leaves them.
  */
 export const sharperSeekSprites: DataMigration = {
 	name: "2026-12-08-sharper-seek-sprites",
 	async run({ progress }) {
 		const outdated = await prisma.$queryRaw<{ id: string }[]>`
 			SELECT id FROM media
-			WHERE "seekSprites" IS NOT NULL
-				AND GREATEST(("seekSprites"->>'tileWidth')::numeric, ("seekSprites"->>'tileHeight')::numeric) < ${TILE_WIDTH}`;
+			WHERE "seekSprites" IS NOT NULL AND "seekSprites"->'small' IS NULL`;
 		console.log(`Rendering the seek sprites of ${outdated.length} media again`);
 		if (outdated.length > 0) {
 			const queue = getQueue(Queues.light, env);

@@ -124,6 +124,41 @@ describe("seekThumbnailTiles", () => {
 	it("empty without sheet URLs", () => {
 		expect(seekThumbnailTiles(sprites, [])).toEqual([]);
 	});
+
+	it("has no fallback on sprites from before there were small tiles", () => {
+		const tiles = seekThumbnailTiles(sprites, ["s0", "s1"], ["small0"]);
+		expect(tiles.every((t) => t.fallback === undefined)).toBe(true);
+	});
+
+	it("gives each tile its small tile as the fallback, many to a sheet", () => {
+		const withSmall = {
+			...sprites,
+			small: { tileWidth: 40, tileHeight: 22, columns: 4, rows: 1, sheets: 2 },
+		};
+		const tiles = seekThumbnailTiles(withSmall, ["s0", "s1"], ["small0", "small1"]);
+		expect(tiles.map((t) => [t.fallback?.url, t.fallback?.coords.x, t.fallback?.coords.y])).toEqual(
+			[
+				["small0", 0, 0],
+				["small0", 40, 0],
+				["small0", 80, 0],
+				["small0", 120, 0],
+				["small1", 0, 0],
+				["small1", 40, 0],
+				["small1", 80, 0],
+				["small1", 120, 0],
+			],
+		);
+		expect(tiles[0]!.fallback).toMatchObject({ width: 40, height: 22 });
+	});
+
+	it("leaves the fallback out while the small sheets aren't signed", () => {
+		const withSmall = {
+			...sprites,
+			small: { tileWidth: 40, tileHeight: 22, columns: 4, rows: 1, sheets: 2 },
+		};
+		const tiles = seekThumbnailTiles(withSmall, ["s0", "s1"]);
+		expect(tiles[0]!.fallback).toBeUndefined();
+	});
 });
 
 describe("parsePlayheads", () => {

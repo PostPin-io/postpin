@@ -3,4 +3,4 @@
 "@postpin-io/postpin": minor
 ---
 
-Seek previews are sharper: the sprites are rendered at twice the size (320 px), so the preview over the scrub bar stays crisp on HiDPI screens and phones, and the stand-in during a slow seek looks less washed out. Existing exports get their sprites rendered again after the update; until then the old ones keep working
+Seek previews are sharper and show up at once, even over a slow connection: the sprites now come in two sizes. Small ones are loaded ahead when the review opens and show immediately, the sharp ones (320 px, crisp on HiDPI screens and phones) replace them as soon as they have loaded. The stand-in during a slow seek works the same way. Existing exports get their sprites rendered again after the update; until then the old ones keep working

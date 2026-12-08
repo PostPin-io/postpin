@@ -29,13 +29,11 @@ beforeEach(() => {
 });
 
 describe("sharperSeekSprites", () => {
-	it("queues the sprites with tiles smaller than now to render again", async () => {
+	it("queues the sprites without the small size to render again", async () => {
 		prisma.$queryRaw.mockResolvedValue([{ id: "m1" }, { id: "m2" }]);
 		await run();
-		// the long side compared with the current tile size
-		const [strings, ...values] = prisma.$queryRaw.mock.calls[0]!;
-		expect((strings as string[]).join("?")).toContain("GREATEST");
-		expect(values).toEqual([320]);
+		const [strings] = prisma.$queryRaw.mock.calls[0]!;
+		expect((strings as string[]).join("?")).toContain(`"seekSprites"->'small' IS NULL`);
 		const jobs = queue.addBulk.mock.calls[0]![0];
 		expect(jobs).toEqual([
 			expect.objectContaining({ name: "seekSprites", data: { mediaId: "m1" } }),

@@ -16,14 +16,24 @@ export async function seekSpriteUrls(mediaId: string, lifetime = DEFAULT_LIFETIM
 		select: { seekSprites: true },
 	});
 	if (!media?.seekSprites) return null;
-	const { sheets } = v.parse(seekSprites, media.seekSprites);
+	const { sheets, small } = v.parse(seekSprites, media.seekSprites);
+	const sign = (count: number, isSmall: boolean) =>
+		Promise.all(
+			Array.from({ length: count }, (_, index) =>
+				getPresignedUrl(
+					s3PresignClient,
+					env,
+					{ mediaId, type: "sprite", index, small: isSmall },
+					"get",
+					lifetime,
+				),
+			),
+		);
 	return {
 		seekSprites: media.seekSprites as SeekSprites,
-		urls: await Promise.all(
-			Array.from({ length: sheets }, (_, index) =>
-				getPresignedUrl(s3PresignClient, env, { mediaId, type: "sprite", index }, "get", lifetime),
-			),
-		),
+		urls: await sign(sheets, false),
+		/** The sheets of the small tiles, loaded ahead; none on sprites from before there were two sizes */
+		smallUrls: await sign(small?.sheets ?? 0, true),
 	};
 }
 

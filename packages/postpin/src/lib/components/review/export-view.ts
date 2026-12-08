@@ -160,6 +160,16 @@ export interface ThumbnailImage {
 	height?: number;
 	/** where the tile sits in the sheet */
 	coords?: { x: number; y: number };
+	/** The same picture as a small tile, from sheets loaded ahead: shown until the sheet is there */
+	fallback?: SpriteTileImage;
+}
+
+/** A tile with everything needed to cut it out of its sheet */
+export interface SpriteTileImage {
+	url: string;
+	width: number;
+	height: number;
+	coords: { x: number; y: number };
 }
 
 /** The tile for a time in seconds, the last one past the end */
@@ -170,21 +180,45 @@ export function thumbnailAt(thumbnails: readonly ThumbnailImage[], time: number)
 	);
 }
 
-/** One thumbnail per sprite tile, laid out row by row across the sheets. */
-export function seekThumbnailTiles(sprites: SeekSprites, urls: string[]): ThumbnailImage[] {
-	if (urls.length === 0) return [];
-	const perSheet = sprites.columns * sprites.rows;
-	return Array.from({ length: sprites.count }, (_, i) => ({
-		url: urls[Math.floor(i / perSheet)]!,
-		startTime: i * sprites.interval,
-		endTime: (i + 1) * sprites.interval,
-		width: sprites.tileWidth,
-		height: sprites.tileHeight,
+/** Tile `i` of sheets laid out row by row, `columns` x `rows` to a sheet */
+function tileInSheets(
+	i: number,
+	urls: string[],
+	layout: { tileWidth: number; tileHeight: number; columns: number; rows: number },
+): SpriteTileImage | undefined {
+	const perSheet = layout.columns * layout.rows;
+	const url = urls[Math.floor(i / perSheet)];
+	if (!url) return undefined;
+	return {
+		url,
+		width: layout.tileWidth,
+		height: layout.tileHeight,
 		coords: {
-			x: (i % sprites.columns) * sprites.tileWidth,
-			y: Math.floor((i % perSheet) / sprites.columns) * sprites.tileHeight,
+			x: (i % layout.columns) * layout.tileWidth,
+			y: Math.floor((i % perSheet) / layout.columns) * layout.tileHeight,
 		},
-	}));
+	};
+}
+
+/**
+ * One thumbnail per sprite tile, laid out row by row across the sheets. With the sheets of the
+ * small tiles, each one has its small tile as the fallback.
+ */
+export function seekThumbnailTiles(
+	sprites: SeekSprites,
+	urls: string[],
+	smallUrls: string[] = [],
+): ThumbnailImage[] {
+	if (urls.length === 0) return [];
+	return Array.from({ length: sprites.count }, (_, i) => {
+		const fallback = sprites.small && tileInSheets(i, smallUrls, sprites.small);
+		return {
+			...tileInSheets(i, urls, sprites)!,
+			startTime: i * sprites.interval,
+			endTime: (i + 1) * sprites.interval,
+			...(fallback && { fallback }),
+		};
+	});
 }
 
 /** Last playhead position in seconds per export, most recently saved last */

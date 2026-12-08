@@ -14,10 +14,20 @@ export interface S3Object {
 	 * so the generation stays the second part of the key (see shotThumbnailGeneration).
 	 */
 	large?: boolean;
+	/** Seek sprites: a sheet of the small tiles, see SeekSprites. A suffix like `large` */
+	small?: boolean;
 }
 
-export function getS3ObjectPath({ mediaId, type, proxyId, index, generation, large }: S3Object) {
-	return `${mediaId}/${type}${proxyId ? `-${proxyId}` : ""}${generation ? `-${generation}` : ""}${index !== undefined ? `-${index}` : ""}${large ? "_large" : ""}`;
+export function getS3ObjectPath({
+	mediaId,
+	type,
+	proxyId,
+	index,
+	generation,
+	large,
+	small,
+}: S3Object) {
+	return `${mediaId}/${type}${proxyId ? `-${proxyId}` : ""}${generation ? `-${generation}` : ""}${index !== undefined ? `-${index}` : ""}${large ? "_large" : ""}${small ? "_small" : ""}`;
 }
 
 export function getPresignedUrl(
