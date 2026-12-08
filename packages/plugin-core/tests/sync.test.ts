@@ -479,6 +479,7 @@ describe("previews", () => {
 				categoryName: "VFX",
 				changes: [],
 				sides: [{ categoryName: "VFX", resolved: false }],
+				takenOut: false,
 			},
 			{
 				key: "changed:0",
@@ -491,6 +492,7 @@ describe("previews", () => {
 					{ categoryName: "Resolve Blue", resolved: false },
 					{ categoryName: "Resolve Blue", resolved: false },
 				],
+				takenOut: false,
 			},
 		]);
 		expect(preview.removals.map((r) => [r.kind, r.name])).toEqual([["remove", "Marker"]]);
@@ -664,22 +666,120 @@ describe("clearMarkers", () => {
 describe("closed markers (#Done)", () => {
 	const closedAt = "2026-11-29T12:00:00.000Z";
 
-	it("a pull writes #Done, after the category tag or on its own", async () => {
+	it("a pull leaves out markers closed in PostPin and says so", async () => {
 		serverMarkers = [
 			serverMarker({ id: "a", categoryId: "c-vfx", description: "Sky", resolvedAt: closedAt }),
-			serverMarker({ id: "b", categoryId: "c-blue", description: "Hum", resolvedAt: closedAt }),
-			serverMarker({ id: "c", categoryId: "c-blue", description: null, resolvedAt: closedAt }),
+			serverMarker({ id: "b", name: "Open one" }),
 		];
 		const nle = fakeNle();
-		await pull(nle);
-		expect(nle.state.markers.map((m) => m.description)).toEqual([
-			"#VFX #Done\n\nSky",
-			"#Done\n\nHum",
-			"#Done",
+		const context = { nle, client, ...ids };
+		const plan = await planPull(context);
+		expect(plan.doneLeftOut.map((m) => m.id)).toEqual(["a"]);
+		const preview = previewPull(plan);
+		expect(preview.rows.map((r) => r.name)).toEqual(["Open one"]);
+		expect(preview.notes).toContain(
+			"1 done marker stays in PostPin only. Open it again there to bring it here.",
+		);
+		await applyPull(context, plan, { selected: selectionFor(preview, "add"), previewed: true });
+		expect(nle.state.markers.map((m) => m.title)).toEqual(["Open one"]);
+	});
+
+	it("says it in the report when there was no preview", async () => {
+		serverMarkers = [
+			serverMarker({ id: "a", resolvedAt: closedAt }),
+			serverMarker({ id: "b", resolvedAt: closedAt }),
+		];
+		const { report } = await pull(fakeNle());
+		expect(report.message).toBe(
+			"Nothing to sync. 2 done markers stay in PostPin only. Open one again there to bring it here.",
+		);
+	});
+
+	it("a pull takes markers closed in PostPin out of the NLE, with a backup, and unlinks them", async () => {
+		const base = synced({ id: "a" });
+		serverMarkers = [{ ...base, resolvedAt: closedAt }];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]);
+		const context = { nle, client, ...ids };
+		const plan = await planPull(context);
+		const preview = previewPull(plan);
+		expect(preview.rows).toEqual([
+			expect.objectContaining({ key: "done:0", kind: "done", takenOut: true }),
+		]);
+		// both modes take it out: it's no deletion
+		expect(selectionFor(preview, "add")).toEqual(new Set(["done:0"]));
+
+		const report = await applyPull(context, plan, {
+			selected: selectionFor(preview, "add"),
+			previewed: true,
+		});
+		expect(nle.state.markers).toEqual([]);
+		expect(report.message).toBe("Synced to Resolve: 1 done taken out.");
+		expect(api.createMarkerSet.mock.calls[0]![0].body.summary).toEqual({
+			nle: { added: 0, updated: 0, removed: 1 },
+		});
+		expect(linkBody().links).toEqual([
+			{ id: "a", nleId: null, syncHash: hashOf(serverMarkers[0]!) },
 		]);
 	});
 
-	it("a push closes markers tagged #Done in the NLE and reopens the ones that lost it", async () => {
+	it("also takes out done markers both sides agreed on (from before)", async () => {
+		serverMarkers = [synced({ id: "a", resolvedAt: closedAt })];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({ description: "#Done" })]);
+		await pull(nle);
+		expect(nle.state.markers).toEqual([]);
+	});
+
+	it("keeps a done marker changed in the NLE until a push took the change", async () => {
+		serverMarkers = [synced({ id: "a", resolvedAt: closedAt })];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [
+			nleMarker({ title: "Renamed", description: "#Done" }),
+		]);
+		const { plan } = await pull(nle);
+		expect(plan.done).toEqual([]);
+		expect(plan.keptInNle).toHaveLength(1);
+		expect(nle.state.markers).toHaveLength(1);
+	});
+
+	it("leaves the marker in the NLE when its row is left out", async () => {
+		serverMarkers = [{ ...synced({ id: "a" }), resolvedAt: closedAt }];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]);
+		const context = { nle, client, ...ids };
+		const plan = await planPull(context);
+		await applyPull(context, plan, { selected: new Set(), previewed: true });
+		expect(nle.state.markers).toHaveLength(1);
+		expect(api.linkMarkers).not.toHaveBeenCalled();
+	});
+
+	it("stays linked when the NLE can't remove it, so the next pull offers it again", async () => {
+		serverMarkers = [{ ...synced({ id: "a" }), resolvedAt: closedAt }];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]);
+		nle.removeMarkers.mockRejectedValueOnce(new Error("locked"));
+		const { report } = await pull(nle);
+		expect(report.warnings).toContain("Some markers couldn't be deleted: locked");
+		expect(api.linkMarkers).not.toHaveBeenCalled();
+	});
+
+	it("a done marker missing from the NLE isn't deleted there, nor brought back", async () => {
+		// taken out by an earlier sync, but still linked (e.g. the unlink failed)
+		serverMarkers = [synced({ id: "a", resolvedAt: closedAt })];
+		const pushPlan = await planPush({ nle: fakeNle(), client, ...ids });
+		expect(pushPlan.deletedInNle).toEqual([]);
+		const pullPlan = await planPull({ nle: fakeNle(), client, ...ids });
+		expect(pullPlan.deletedInNle).toEqual([]);
+		expect(pullPlan.add).toEqual([]);
+	});
+
+	it("a marker opened again in PostPin comes back with the next pull", async () => {
+		// taken out and unlinked as done, then opened again
+		serverMarkers = [
+			serverMarker({ id: "a", syncHash: hashOf(serverMarker({ resolvedAt: closedAt })) }),
+		];
+		const nle = fakeNle();
+		await pull(nle);
+		expect(nle.state.markers.map((m) => m.title)).toEqual(["Marker"]);
+	});
+
+	it("a push closes markers tagged #Done in the NLE, takes them out and reopens the ones that lost it", async () => {
 		serverMarkers = [
 			synced({ id: "a", nleId: "na" }),
 			synced({ id: "b", nleId: "nb", categoryId: "c-vfx", resolvedAt: closedAt }),
@@ -688,12 +788,42 @@ describe("closed markers (#Done)", () => {
 			nleMarker({ nleId: "na", description: "#done" }),
 			nleMarker({ nleId: "nb", description: "#VFX\n\n" }),
 		]);
-		const { plan } = await push(nle);
-		expect(previewPush(plan).rows.map((r) => r.changes)).toEqual([["Closed"], ["Reopened"]]);
+		const { plan, report } = await push(nle);
+		const rows = previewPush(plan).rows;
+		expect(rows.map((r) => r.changes)).toEqual([["Closed", "Taken out of Resolve"], ["Reopened"]]);
+		expect(rows.map((r) => r.takenOut)).toEqual([true, false]);
 		expect(pushBody().upserts).toEqual([
 			expect.objectContaining({ id: "a", resolved: true, description: "" }),
 			expect.objectContaining({ id: "b", resolved: false, categoryId: "c-vfx" }),
 		]);
+		expect(pushBody().summary).toEqual({
+			postpin: { added: 0, updated: 2, removed: 0 },
+			nle: { added: 0, updated: 0, removed: 1 },
+		});
+		expect(nle.state.markers.map((m) => m.nleId)).toEqual(["nb"]);
+		expect(linkBody().links).toEqual([{ id: "a", nleId: null, syncHash: expect.any(String) }]);
+		expect(report.message).toBe(
+			"Synced to PostPin: 2 updated. 1 done marker taken out of Resolve.",
+		);
+	});
+
+	it("a new marker typed with #Done is created closed and taken out", async () => {
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({ nleId: "n1", description: "#Done" })]);
+		await push(nle);
+		expect(pushBody().upserts[0]).toMatchObject({ resolved: true, nleId: "n1" });
+		expect(nle.state.markers).toEqual([]);
+		// the id PostPin gave the new marker
+		expect(linkBody().links).toEqual([{ id: "x0", nleId: null, syncHash: expect.any(String) }]);
+	});
+
+	it("a push keeps the closed markers in the NLE when it can't remove them", async () => {
+		serverMarkers = [synced({ id: "a" })];
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({ description: "#Done" })]);
+		nle.removeMarkers.mockRejectedValueOnce(new Error("locked"));
+		const { report } = await push(nle);
+		expect(report.message).toBe("Synced to PostPin: 1 updated.");
+		expect(report.warnings).toContain("The closed markers couldn't be taken out: locked");
+		expect(api.linkMarkers).not.toHaveBeenCalled();
 	});
 
 	it("reads the category before #Done, also an unknown one", async () => {
@@ -707,16 +837,12 @@ describe("closed markers (#Done)", () => {
 		expect(pushBody().upserts[0]).toMatchObject({ resolved: true, description: "" });
 	});
 
-	it("a marker closed in PostPin only is pulled with the tag, not pushed back open", async () => {
+	it("a marker closed in PostPin only isn't pushed back open", async () => {
 		const base = synced();
 		serverMarkers = [{ ...base, resolvedAt: closedAt }];
 		const pushed = await push(fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]));
 		expect(pushed.plan.keptInPostPin).toHaveLength(1);
 		expect(pushed.plan.update).toEqual([]);
-
-		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]);
-		await pull(nle);
-		expect(nle.state.markers[0]!.description).toBe("#Done");
 	});
 
 	it("open markers keep the hash they had before markers could be closed", () => {

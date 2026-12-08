@@ -171,6 +171,15 @@ const MARKERS: NleMarker[] = [
 		color: "Red",
 		customData: null,
 	},
+	// Pulled before and closed in PostPin since: the pull takes it out
+	{
+		nleId: "m3",
+		title: "Match the wide shot",
+		description: "#Grade #Done",
+		frame: 90_780,
+		color: "Blue",
+		customData: '{"__postpin":1,"id":"pm-5"}',
+	},
 ];
 
 export function demoNle(program: ProgramId): NleBridge {
