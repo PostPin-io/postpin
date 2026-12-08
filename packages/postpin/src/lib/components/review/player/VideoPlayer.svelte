@@ -19,6 +19,8 @@
 	import type { OmakasePlayer } from "@byomakase/omakase-player";
 	import type Hls from "hls.js";
 	import { completion } from "./omakase.ts";
+	// Inlined as a data: URL: a stylesheet fetched separately would show the black box until it arrives
+	import omakaseChromeCss from "./omakase-chrome.css?inline";
 
 	let {
 		source,
@@ -168,6 +170,8 @@
 				playerHtmlElementId: elementId,
 				// our own controls, timeline and overlays stay; Omakase only plays
 				chromingTheme: lib.ChromingTheme.CHROMELESS,
+				// the player sits in a shadow root: our overrides go in through Omakase's own stylesheet hook
+				chromingStyleUrl: `data:text/css,${encodeURIComponent(omakaseChromeCss)}`,
 				playerControllerConfig: {
 					[lib.MainMediaType.HLS]: { hlsConfig: { capLevelToPlayerSize: true } },
 				},
