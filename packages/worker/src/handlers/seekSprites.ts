@@ -11,9 +11,13 @@ import { s3Client } from "../lib/storage.ts";
 import { env } from "../lib/env.ts";
 import { orientBox } from "@postpin-io/shared/media/hls";
 import { displayedPicture } from "../lib/picture.ts";
+import { storeImageSizes } from "../lib/image-sizes.ts";
 
-/** The tiles' long side: 160x90 for 16:9, 90x160 for 9:16 */
-const TILE_WIDTH = 160;
+/**
+ * The tiles' long side: 320x180 for 16:9, 180x320 for 9:16. The scrub bar shows them at half that
+ * (160 CSS pixels), so they stay sharp on HiDPI screens and scaled up as a seek's stand-in
+ */
+export const TILE_WIDTH = 320;
 const COLUMNS = 10;
 const ROWS = 10;
 
@@ -117,6 +121,13 @@ export async function seekSprites(job: TypedJob<typeof Queues.light, "seekSprite
 			} satisfies SeekSprites,
 		},
 	});
+
+	// Rendered again on its own (reorient, sharper sprites): nothing after it measures the images
+	if (!job.parent) {
+		await storeImageSizes(mediaId).catch((err: unknown) =>
+			console.error(`Measuring the images of ${mediaId} failed`, err),
+		);
+	}
 
 	// movieBarcode is this job's parent and reads the proxy from here
 	return { proxyId: proxy.id };

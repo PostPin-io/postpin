@@ -10,6 +10,8 @@ vi.mock("../../src/lib/ffmpeg.ts", async (importOriginal) => ({
 	probedRotation: (await importOriginal<typeof import("../../src/lib/ffmpeg.ts")>()).probedRotation,
 }));
 vi.mock("@postpin-io/shared/storage", async () => (await import("./mocks.ts")).sharedStorage);
+const imageSizes = vi.hoisted(() => ({ storeImageSizes: vi.fn(async (_mediaId: string) => {}) }));
+vi.mock("../../src/lib/image-sizes.ts", () => imageSizes);
 
 import { seekSprites } from "../../src/handlers/seekSprites.ts";
 
@@ -33,11 +35,15 @@ const probeOf = (width: number, height: number, rotation?: number) => ({
 	],
 	format: {},
 });
-const job = () =>
-	fakeJob("seekSprites", { mediaId: "m1" }, { "bull:transcode:1": { proxyId: "proxy-1" } });
+// in the processing flow: movieBarcode is its parent
+const job = () => ({
+	...fakeJob("seekSprites", { mediaId: "m1" }, { "bull:transcode:1": { proxyId: "proxy-1" } }),
+	parent: { id: "barcode-1", queueKey: "bull:light" },
+});
 
 beforeEach(() => {
 	resetMocks();
+	imageSizes.storeImageSizes.mockClear();
 	prisma.mediaFile.findUniqueOrThrow.mockResolvedValue(proxy(150));
 	// the probe hasn't stored the size yet: the job asks the original
 	ffmpegLib.ffprobe.mockResolvedValue(probeOf(1920, 1080));
@@ -80,9 +86,9 @@ describe("seekSprites", () => {
 			"-i",
 			"https://s3/m1/proxy-proxy-1",
 		]);
-		// 854x480 -> 160x89.9, rounded to an even 90
+		// 854x480 -> 320x179.9, rounded to an even 180
 		expect(args[args.indexOf("-vf") + 1]).toBe(
-			"scale=160:90:force_original_aspect_ratio=decrease,pad=160:90:(ow-iw)/2:(oh-ih)/2,tile=10x10",
+			"scale=320:180:force_original_aspect_ratio=decrease,pad=320:180:(ow-iw)/2:(oh-ih)/2,tile=10x10",
 		);
 	});
 
@@ -101,8 +107,8 @@ describe("seekSprites", () => {
 			data: {
 				seekSprites: {
 					interval: 2.002,
-					tileWidth: 160,
-					tileHeight: 90,
+					tileWidth: 320,
+					tileHeight: 180,
 					columns: 10,
 					rows: 10,
 					count: 150,
@@ -115,7 +121,7 @@ describe("seekSprites", () => {
 	it("rounds the tile height to an even number for other aspect ratios", async () => {
 		prisma.mediaFile.findUniqueOrThrow.mockResolvedValue(proxy(150, 640, 480));
 		await seekSprites(job() as never);
-		expect(prisma.media.update.mock.calls[0]![0].data.seekSprites.tileHeight).toBe(120);
+		expect(prisma.media.update.mock.calls[0]![0].data.seekSprites.tileHeight).toBe(240);
 	});
 
 	it.each([
@@ -133,11 +139,11 @@ describe("seekSprites", () => {
 		await seekSprites(job() as never);
 		const args: string[] = ffmpegLib.ffmpeg.mock.calls[0]![0];
 		expect(args[args.indexOf("-vf") + 1]).toBe(
-			"scale=90:160:force_original_aspect_ratio=decrease,pad=90:160:(ow-iw)/2:(oh-ih)/2,tile=10x10",
+			"scale=180:320:force_original_aspect_ratio=decrease,pad=180:320:(ow-iw)/2:(oh-ih)/2,tile=10x10",
 		);
 		expect(prisma.media.update.mock.calls[0]![0].data.seekSprites).toMatchObject({
-			tileWidth: 90,
-			tileHeight: 160,
+			tileWidth: 180,
+			tileHeight: 320,
 		});
 	});
 
@@ -148,8 +154,8 @@ describe("seekSprites", () => {
 		await seekSprites(job() as never);
 		expect(ffmpegLib.ffprobe).toHaveBeenCalledWith("https://s3/m1/original");
 		expect(prisma.media.update.mock.calls[0]![0].data.seekSprites).toMatchObject({
-			tileWidth: 90,
-			tileHeight: 160,
+			tileWidth: 180,
+			tileHeight: 320,
 		});
 	});
 
@@ -158,9 +164,17 @@ describe("seekSprites", () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		await seekSprites(job() as never);
 		expect(prisma.media.update.mock.calls[0]![0].data.seekSprites).toMatchObject({
-			tileWidth: 160,
-			tileHeight: 90,
+			tileWidth: 320,
+			tileHeight: 180,
 		});
+	});
+
+	it("measures the images when rendered again on its own, not in the processing flow", async () => {
+		await seekSprites(job() as never);
+		expect(imageSizes.storeImageSizes).not.toHaveBeenCalled();
+		prisma.mediaFile.findFirstOrThrow.mockResolvedValue(proxy(150));
+		await seekSprites(fakeJob("seekSprites", { mediaId: "m1" }) as never);
+		expect(imageSizes.storeImageSizes).toHaveBeenCalledWith("m1");
 	});
 
 	it("fails when ffmpeg wrote a different number of sheets than the keyframes need", async () => {

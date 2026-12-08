@@ -1,3 +1,4 @@
+import { sharperSeekSprites } from "./sharper-seek-sprites.ts";
 import { thumbnailBlurhash } from "./thumbnail-blurhash.ts";
 
 /**
@@ -15,4 +16,4 @@ export interface DataMigration {
 }
 
 /** In the order they run. Append only */
-export const dataMigrations: DataMigration[] = [thumbnailBlurhash];
+export const dataMigrations: DataMigration[] = [thumbnailBlurhash, sharperSeekSprites];

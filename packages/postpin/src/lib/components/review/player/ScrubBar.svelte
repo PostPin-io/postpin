@@ -92,16 +92,21 @@
 	}
 
 	const overlay = $derived(variant === "overlay");
-	// Phones: the tile this high above the bar. Elsewhere at its own size (160x90 or 90x160), as
-	// the sprites aren't sharper than that
+	// Phones: the tile this high above the bar. Elsewhere 160x90 or 90x160: sprites rendered at
+	// twice that are sharp on HiDPI screens, older ones show at their own size
 	const MOBILE_PREVIEW_HEIGHT = 128;
+	const PREVIEW_LONG_SIDE = 160;
 	// Room for the timecode under a narrow (portrait) tile, or on its own while there are no sprites
 	const MIN_PREVIEW_WIDTH = 96;
 	const preview = $derived.by(() => {
 		const shown = scrubbing ? frame : hoverFrame;
 		if (shown === null) return undefined;
 		const tile = seekTileAt(thumbnails, secondsAtFrame(shown, timing));
-		const scale = tile && mobile ? MOBILE_PREVIEW_HEIGHT / tile.height : 1;
+		const scale = !tile
+			? 1
+			: mobile
+				? MOBILE_PREVIEW_HEIGHT / tile.height
+				: PREVIEW_LONG_SIDE / Math.max(tile.width, tile.height);
 		return {
 			tile,
 			scale,
