@@ -1,5 +1,13 @@
 # @postpin-io/plugin-core
 
+## 0.11.0
+
+### Minor Changes
+
+- A PostPin category named after the program and one of its colours or categories ("Resolve Green", "Baselight VFX") now always gets exactly that one when syncing to the program, matched by name without case, instead of the colour nearest to its colour in PostPin, which could pick a similar one and write the category into the marker as a tag. Baselight adds a category it doesn't have yet: syncing "Baselight VFX" to a scene without "VFX" creates the mark category "VFX" in PostPin's colour, and the marks go into it instead of carrying "#Baselight VFX" in their note. A name the scene already uses, also for a strip category, is never overwritten; a category that couldn't be added stays a tag, with a warning
+- Done markers stay in PostPin only, the program shows what's open: a pull no longer brings markers closed in PostPin into the program and takes the ones it has out of it, and a push takes out the markers it closes (#Done typed in the program). Opened again in PostPin, a marker comes back with the next pull. Taking a done marker out deletes nothing, so it happens in "Add & update" too; the preview shows these lines with the archive icon on the right ("Removed"), each can be left out, and the backup lets the history undo it. A done marker missing from the program no longer counts as deleted there. When a pull leaves out done markers, the preview, or the message without one, says how many stay in PostPin only
+- The plugins' sync preview can filter the markers: by category (one or several) and by open or done. Only the markers in the filter are synced; the others stay as they are on both sides and keep their sync state, so a later sync without filter carries on as before. A marker counts as in the filter when it is on either side, so one moved from "VFX" to "Sound" in the program still reaches PostPin with the filter "VFX". "Match" then makes the target like the source within the filter only, and the message after the sync says how many changed markers the filter left out. The filter stays set until the plugin closes. The preview keeps one height and always shows every option, the modes and the filter; what changes nothing right now is greyed out and says why
+
 ## 0.10.0
 
 ### Minor Changes
