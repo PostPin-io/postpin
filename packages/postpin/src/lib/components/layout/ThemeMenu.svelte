@@ -1,33 +1,19 @@
-<script lang="ts" module>
-	import Monitor from "@lucide/svelte/icons/monitor";
-	import Moon from "@lucide/svelte/icons/moon";
-	import Sun from "@lucide/svelte/icons/sun";
-	import type { ThemePreference } from "#lib/theme.svelte.ts";
-
-	/** The choices, in the order the account menu and the share view list them */
-	export const THEME_OPTIONS: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
-		{ value: "system", label: "System", icon: Monitor },
-		{ value: "light", label: "Light", icon: Sun },
-		{ value: "dark", label: "Dark", icon: Moon },
-	];
-</script>
-
 <script lang="ts">
 	import { theme } from "#lib/theme.svelte.ts";
+	import { THEME_OPTIONS } from "./theme-options.ts";
 
-	// The button shows the picked theme, like the layout toggle shows the current layout
 	const current = $derived(
 		THEME_OPTIONS.find((option) => option.value === theme.preference) ?? THEME_OPTIONS[0],
 	);
 
-	function pick(value: ThemePreference) {
+	function choose(event: MouseEvent, value: (typeof THEME_OPTIONS)[number]["value"]) {
 		theme.set(value);
-		// The dropdown stays open while it has focus
-		(document.activeElement as HTMLElement | null)?.blur();
+		// daisyUI's dropdown stays open while it has focus
+		(event.currentTarget as HTMLElement).blur();
 	}
 </script>
 
-<!-- For headers without the account menu, e.g. guests on a share link -->
+<!-- For headers without an account menu (share links): its icon shows the current choice -->
 <div class="dropdown dropdown-end">
 	<div
 		tabindex="0"
@@ -38,9 +24,10 @@
 	>
 		<current.icon size={16} />
 	</div>
+	<!-- Normal text in the menu, also when the header lies over the picture with light text -->
 	<ul
 		tabindex="-1"
-		class="menu dropdown-content z-20 mt-2 w-36 rounded-box bg-base-100 p-2 text-base-content shadow [text-shadow:none]"
+		class="menu dropdown-content z-10 mt-2 w-36 rounded-box bg-base-100 p-2 text-base-content shadow [text-shadow:none]"
 	>
 		{#each THEME_OPTIONS as { value, label, icon: Icon } (value)}
 			<li>
@@ -48,7 +35,7 @@
 					type="button"
 					class:menu-active={theme.preference === value}
 					aria-pressed={theme.preference === value}
-					onclick={() => pick(value)}
+					onclick={(event) => choose(event, value)}
 				>
 					<Icon class="size-4" />
 					{label}

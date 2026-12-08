@@ -22,6 +22,7 @@
 </script>
 
 <script lang="ts">
+	import Archive from "@lucide/svelte/icons/archive";
 	import ChevronDown from "@lucide/svelte/icons/chevron-down";
 	import Circle from "@lucide/svelte/icons/circle";
 	import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
@@ -144,9 +145,12 @@
 		if (scope.status) parts.push(scope.status === "open" ? "Open" : "Done");
 		return parts.join(" · ");
 	});
-	const removalCount = $derived(lines.filter((r) => r.kind === "remove").length);
-	const incoming = $derived(lines.filter((r) => r.kind !== "remove"));
-	const writing = $derived(incoming.filter((r) => selected.has(r.key)).length);
+	// The right column: deleted, and done markers taken out of the program
+	const leaving = (row: DiffRow) => row.kind === "remove" || row.kind === "done";
+	const incoming = $derived(lines.filter((r) => !leaving(r)));
+	const outgoing = $derived(lines.filter(leaving));
+	// Taking a done marker out deletes nothing (it stays in PostPin), so it's applied, not deleted
+	const writing = $derived(lines.filter((r) => r.kind !== "remove" && selected.has(r.key)).length);
 	const deleting = $derived(lines.filter((r) => r.kind === "remove" && selected.has(r.key)).length);
 	const applyLabel = $derived(
 		writing && deleting
@@ -180,9 +184,11 @@
 			"flex min-w-0 cursor-pointer items-center gap-1.5 rounded px-1.5 py-0.5 text-left hover:brightness-125",
 			row.kind === "remove"
 				? "bg-error/10"
-				: row.kind === "update"
-					? "bg-warning/10"
-					: "bg-success/10",
+				: row.kind === "done"
+					? "bg-base-content/5"
+					: row.kind === "update"
+						? "bg-warning/10"
+						: "bg-success/10",
 			!on && "opacity-35",
 		]}
 		aria-pressed={on}
@@ -191,6 +197,11 @@
 	>
 		{#if row.kind === "remove"}
 			<Minus class="size-3 shrink-0 text-error" strokeWidth={3} aria-label="deleted" />
+		{:else if row.kind === "done"}
+			<Archive
+				class="size-3 shrink-0 text-base-content/60"
+				aria-label="taken out, stays in PostPin"
+			/>
 		{:else if row.kind === "update"}
 			<Pencil class="size-3 shrink-0 text-warning" aria-label="changed" />
 		{:else}
@@ -205,6 +216,12 @@
 		{/if}
 		{#if row.kind === "restore"}
 			<span class="badge badge-ghost badge-xs shrink-0">was deleted</span>
+		{/if}
+		{#if row.takenOut && row.kind !== "done"}
+			<Archive
+				class="size-3 shrink-0 text-base-content/60"
+				aria-label="taken out of {hostLabel}, stays in PostPin"
+			/>
 		{/if}
 	</button>
 {/snippet}
@@ -372,7 +389,9 @@
 
 			<div class="grid grid-cols-2 gap-x-2 border-b border-base-content/10 pb-1 font-semibold">
 				<span class="text-base-content/70">Added / changed ({incoming.length})</span>
-				<span class="text-base-content/70">Deleted ({removalCount})</span>
+				<span class="text-base-content/70">
+					{outgoing.some((r) => r.kind === "done") ? "Removed" : "Deleted"} ({outgoing.length})
+				</span>
 			</div>
 
 			<!-- Takes the room that's left and scrolls -->
@@ -387,7 +406,7 @@
 				{:else}
 					<div class="grid grid-cols-2 gap-x-2 gap-y-0.5">
 						{#each lines as row (row.key)}
-							{#if row.kind === "remove"}
+							{#if leaving(row)}
 								<div></div>
 								{@render cell(row)}
 							{:else}

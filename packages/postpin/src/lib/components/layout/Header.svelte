@@ -14,7 +14,7 @@
 	import SharingSetupModal from "#lib/components/sharing/SharingSetupModal.svelte";
 	import { isOrgWide, toRole } from "#lib/roles.ts";
 	import { theme } from "#lib/theme.svelte.ts";
-	import { THEME_OPTIONS } from "#lib/components/layout/ThemeMenu.svelte";
+	import { THEME_OPTIONS } from "#lib/components/layout/theme-options.ts";
 
 	import type { Snippet } from "svelte";
 	import Logo from "#lib/components/layout/Logo.svelte";
