@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cachedLookup } from "../../src/storage/dns-cache.ts";
 
 const s3 = vi.hoisted(() => ({
 	S3: vi.fn(function (this: Record<string, unknown>, config: unknown) {
@@ -56,6 +57,10 @@ describe("createS3Client", () => {
 			credentials: { accessKeyId: "key", secretAccessKey: "secret" },
 			requestChecksumCalculation: "WHEN_REQUIRED",
 			responseChecksumValidation: "WHEN_REQUIRED",
+			requestHandler: {
+				httpAgent: { lookup: cachedLookup },
+				httpsAgent: { lookup: cachedLookup },
+			},
 		});
 	});
 });

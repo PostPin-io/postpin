@@ -1,5 +1,6 @@
 import { S3 } from "@aws-sdk/client-s3";
 import type { S3Env } from "../env/index.ts";
+import { cachedLookup } from "./dns-cache.ts";
 export * from "./paths.ts";
 export * from "./multipart.ts";
 export * from "./measure.ts";
@@ -17,6 +18,11 @@ function buildClient(env: S3Env, endpoint: string | undefined): S3 {
 		},
 		requestChecksumCalculation: "WHEN_REQUIRED",
 		responseChecksumValidation: "WHEN_REQUIRED",
+		// the SDK's own keep-alive agents, only with the cached lookup, see dns-cache.ts
+		requestHandler: {
+			httpAgent: { lookup: cachedLookup },
+			httpsAgent: { lookup: cachedLookup },
+		},
 	});
 }
 
