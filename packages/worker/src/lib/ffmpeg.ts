@@ -68,11 +68,34 @@ export const ProbeResult = v.object({
 });
 export type ProbeResult = v.InferOutput<typeof ProbeResult>;
 
+/**
+ * ffmpeg resolves the host on every connection and gives up when that fails, also when the DNS
+ * doesn't answer for a moment. With these it connects again (after 1, 3, 7 and 15 s), also when a
+ * read breaks off or S3 answers with a 5xx. Only for HTTP inputs: other protocols don't know them.
+ */
+const RECONNECT = [
+	"-reconnect",
+	"1",
+	"-reconnect_on_network_error",
+	"1",
+	"-reconnect_on_http_error",
+	"5xx",
+	"-reconnect_delay_max",
+	"30",
+];
+const isUrl = (input: string | undefined) => !!input && /^https?:\/\//.test(input);
+
+/** `args` with the reconnect options before every `-i` that reads a URL */
+export function withReconnect(args: string[]): string[] {
+	return args.flatMap((arg, i) => (arg === "-i" && isUrl(args[i + 1]) ? [...RECONNECT, arg] : arg));
+}
+
 export async function ffprobe(pathOrUrl: string): Promise<ProbeResult> {
 	return new Promise((resolve, reject) => {
 		const ffprobeProcess = childProcess.spawn("ffprobe", [
 			"-v",
 			"error",
+			...(isUrl(pathOrUrl) ? RECONNECT : []),
 			"-show_format",
 			"-show_streams",
 			"-of",
@@ -115,7 +138,7 @@ function parseTimestamp(timestamp: string) {
 
 export function ffmpeg(args: string[], onProgress?: (fraction: number) => void, outputs = 0) {
 	// data goes to stdout, progress goes to stderr
-	const proc = childProcess.spawn("ffmpeg", args, {
+	const proc = childProcess.spawn("ffmpeg", withReconnect(args), {
 		stdio: ["ignore", "pipe", "pipe", ...Array<"pipe">(outputs).fill("pipe")],
 	});
 

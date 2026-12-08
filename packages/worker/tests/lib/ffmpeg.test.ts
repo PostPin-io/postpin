@@ -4,7 +4,7 @@ import { FakeProcess } from "../helpers.ts";
 const childProcess = vi.hoisted(() => ({ spawn: vi.fn() }));
 vi.mock("node:child_process", () => childProcess);
 
-import { ProbeResult, ffmpeg, ffprobe } from "../../src/lib/ffmpeg.ts";
+import { ProbeResult, ffmpeg, ffprobe, withReconnect } from "../../src/lib/ffmpeg.ts";
 import * as v from "valibot";
 import { PassThrough } from "node:stream";
 
@@ -78,7 +78,7 @@ describe("ProbeResult", () => {
 
 describe("ffprobe", () => {
 	it("runs ffprobe with JSON output and resolves the parsed result", async () => {
-		const result = ffprobe("https://s3/original");
+		const result = ffprobe("/tmp/original.mov");
 		expect(childProcess.spawn).toHaveBeenCalledWith("ffprobe", [
 			"-v",
 			"error",
@@ -86,7 +86,7 @@ describe("ffprobe", () => {
 			"-show_streams",
 			"-of",
 			"json",
-			"https://s3/original",
+			"/tmp/original.mov",
 		]);
 		// output may arrive in several chunks
 		const json = JSON.stringify(probeOutput);
@@ -198,5 +198,55 @@ describe("ffmpeg", () => {
 		proc.close(0);
 		await run.done;
 		expect(onProgress).not.toHaveBeenCalled();
+	});
+});
+
+describe("withReconnect", () => {
+	const reconnect = [
+		"-reconnect",
+		"1",
+		"-reconnect_on_network_error",
+		"1",
+		"-reconnect_on_http_error",
+		"5xx",
+		"-reconnect_delay_max",
+		"30",
+	];
+
+	it("puts the reconnect options before every input read from a URL", () => {
+		const args = ["-ss", "2", "-i", "https://s3/a?sig", "-i", "http://rustfs:9000/b", "pipe:1"];
+		expect(withReconnect(args)).toEqual([
+			"-ss",
+			"2",
+			...reconnect,
+			"-i",
+			"https://s3/a?sig",
+			...reconnect,
+			"-i",
+			"http://rustfs:9000/b",
+			"pipe:1",
+		]);
+	});
+
+	it("leaves files and pipes alone", () => {
+		const args = ["-i", "/tmp/in.mov", "-i", "pipe:0", "out.mp4"];
+		expect(withReconnect(args)).toEqual(args);
+	});
+
+	it("gives ffprobe the options for a URL", async () => {
+		const done = ffprobe("https://s3/a?sig");
+		proc.stdout.emit("data", Buffer.from(JSON.stringify(probeOutput)));
+		proc.emit("close", 0);
+		await done;
+		expect(childProcess.spawn).toHaveBeenCalledWith("ffprobe", [
+			"-v",
+			"error",
+			...reconnect,
+			"-show_format",
+			"-show_streams",
+			"-of",
+			"json",
+			"https://s3/a?sig",
+		]);
 	});
 });
