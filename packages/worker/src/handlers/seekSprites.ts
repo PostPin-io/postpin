@@ -17,7 +17,7 @@ const TILE_WIDTH = 160;
 const COLUMNS = 10;
 const ROWS = 10;
 
-/** Timeline hover previews: one tile per keyframe of the 480p proxy, 100 tiles per JPEG sheet */
+/** Seek previews on the scrub bar: one tile per keyframe of the 480p proxy, 100 tiles per JPEG sheet */
 export async function seekSprites(job: TypedJob<typeof Queues.light, "seekSprites">) {
 	const { mediaId } = job.data;
 	// the transcode is this job's child when the server encodes, and returns its smallest proxy

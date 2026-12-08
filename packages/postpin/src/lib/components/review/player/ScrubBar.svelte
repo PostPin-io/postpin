@@ -1,12 +1,15 @@
 <script lang="ts">
 	// The bar to seek along: on top of the menu bar, and over the picture in the vertical layout
 	import Diamond from "@lucide/svelte/icons/diamond";
-	import type { ThumbnailImage } from "@videojs/html";
+	import type { ThumbnailImage } from "#lib/components/review/export-view.ts";
 	import {
 		frameAtSeconds,
 		secondsAtFrame,
 		type FrameTiming,
 	} from "@postpin-io/shared/logic/timecode";
+	import { timecodeFormat } from "#lib/components/timecode/timecode-format.svelte.ts";
+	import SpriteTile from "./SpriteTile.svelte";
+	import { barPosition as positionOnBar, frameAtBarX, seekTileAt } from "./seek-previews.ts";
 
 	let {
 		markers,
@@ -33,7 +36,10 @@
 		paused?: boolean;
 		/** The markers as diamonds on the bar; a tap close to one lands on it */
 		showMarkers?: boolean;
-		/** Seek sprites: the frame under the finger is shown above the bar while dragging */
+		/**
+		 * Seek sprites: the frame under the mouse is shown above the bar, and the frame under the
+		 * finger while dragging
+		 */
 		thumbnails?: ThumbnailImage[];
 		/** "overlay": thin and light over the picture, thicker while dragging */
 		variant?: "bar" | "overlay";
@@ -43,35 +49,24 @@
 
 	const frame = $derived(frameAtSeconds(currentTime, timing));
 
-	// Position of a frame on the bar, 0 to 1 (the middle of the frame)
-	const barPosition = (f: number) =>
-		Math.min(1, Math.max(0, (f - timing.startFrameIndex + 0.5) / durationFrames));
+	const barTiming = $derived({ startFrameIndex: timing.startFrameIndex, durationFrames });
+	const barPosition = (f: number) => positionOnBar(f, barTiming);
 	const progress = $derived(barPosition(frame));
-
-	// A tap this close to a marker lands on it: a diamond is hard to hit exactly with a finger
-	const SNAP_PX = 8;
 
 	let scrubbing = $state(false);
 	let resumeAfterScrub = false;
+	// The frame under the mouse; touch has no hover
+	let hoverFrame = $state<number | null>(null);
 
-	function scrubTo(event: PointerEvent & { currentTarget: HTMLElement }) {
+	// Where a click at the pointer lands, so the preview shows exactly that frame
+	function frameAtPointer(event: PointerEvent & { currentTarget: HTMLElement }) {
 		const rect = event.currentTarget.getBoundingClientRect();
-		const x = event.clientX - rect.left;
-		const fraction = Math.min(1, Math.max(0, x / rect.width));
-		const offset = Math.min(durationFrames - 1, Math.floor(fraction * durationFrames));
-		let target = timing.startFrameIndex + offset;
-
-		if (showMarkers) {
-			let nearest = SNAP_PX;
-			for (const marker of markers) {
-				const distance = Math.abs(barPosition(marker.frame) * rect.width - x);
-				if (distance <= nearest) {
-					nearest = distance;
-					target = marker.frame;
-				}
-			}
-		}
-		currentTime = secondsAtFrame(target, timing);
+		return frameAtBarX(
+			event.clientX - rect.left,
+			rect.width,
+			barTiming,
+			showMarkers ? markers.map((marker) => marker.frame) : [],
+		);
 	}
 
 	function startScrub(event: PointerEvent & { currentTarget: HTMLElement }) {
@@ -80,11 +75,14 @@
 		scrubbing = true;
 		resumeAfterScrub = !paused;
 		paused = true;
-		scrubTo(event);
+		currentTime = secondsAtFrame(frameAtPointer(event), timing);
 	}
 
-	function moveScrub(event: PointerEvent & { currentTarget: HTMLElement }) {
-		if (scrubbing) scrubTo(event);
+	function movePointer(event: PointerEvent & { currentTarget: HTMLElement }) {
+		if (durationFrames <= 0) return;
+		const target = frameAtPointer(event);
+		if (event.pointerType !== "touch") hoverFrame = target;
+		if (scrubbing) currentTime = secondsAtFrame(target, timing);
 	}
 
 	function endScrub() {
@@ -94,15 +92,23 @@
 	}
 
 	const overlay = $derived(variant === "overlay");
-	// The sprite tile of the frame under the finger, shown this high above the bar
-	const PREVIEW_HEIGHT = 128;
+	// Phones: the tile this high above the bar. Elsewhere at its own size (160x90 or 90x160), as
+	// the sprites aren't sharper than that
+	const MOBILE_PREVIEW_HEIGHT = 128;
+	// Room for the timecode under a narrow (portrait) tile, or on its own while there are no sprites
+	const MIN_PREVIEW_WIDTH = 96;
 	const preview = $derived.by(() => {
-		if (!scrubbing) return undefined;
-		const tile =
-			thumbnails.find((t) => currentTime >= t.startTime && currentTime < (t.endTime ?? Infinity)) ??
-			thumbnails.at(-1);
-		if (!tile?.width || !tile.height) return undefined;
-		return { ...tile, width: tile.width, height: tile.height };
+		const shown = scrubbing ? frame : hoverFrame;
+		if (shown === null) return undefined;
+		const tile = seekTileAt(thumbnails, secondsAtFrame(shown, timing));
+		const scale = tile && mobile ? MOBILE_PREVIEW_HEIGHT / tile.height : 1;
+		return {
+			tile,
+			scale,
+			width: Math.max(tile ? tile.width * scale : 0, MIN_PREVIEW_WIDTH),
+			position: barPosition(shown),
+			label: timecodeFormat.position(shown, timing.frameRate, timing.startFrameIndex),
+		};
 	});
 </script>
 
@@ -110,35 +116,32 @@
 <div
 	class="relative w-full cursor-pointer touch-none {mobile ? 'py-3' : 'py-1'}"
 	onpointerdown={startScrub}
-	onpointermove={moveScrub}
+	onpointermove={movePointer}
 	onpointerup={endScrub}
 	onpointercancel={endScrub}
+	onpointerleave={() => (hoverFrame = null)}
 >
 	{#if preview}
-		{@const scale = PREVIEW_HEIGHT / preview.height}
+		{@const { tile, scale } = preview}
 		<!-- Kept inside the bar's width, so it doesn't leave the screen at either end -->
 		<div
-			class="pointer-events-none absolute bottom-full mb-2 overflow-hidden rounded-md border-2 border-white shadow-lg"
-			style:width="{preview.width * scale}px"
-			style:height="{PREVIEW_HEIGHT}px"
-			style:left="clamp(0px, calc({progress * 100}% - {(preview.width * scale) / 2}px), calc(100% - {preview.width *
-				scale}px))"
+			class="pointer-events-none absolute bottom-full z-30 mb-2 flex flex-col items-center gap-1"
+			style:width="{preview.width}px"
+			style:left="clamp(0px, calc({preview.position * 100}% - {preview.width / 2}px), calc(100% - {preview.width}px))"
 			aria-hidden="true"
 		>
-			<div
-				class="relative origin-top-left overflow-hidden"
-				style:width="{preview.width}px"
-				style:height="{preview.height}px"
-				style:transform="scale({scale})"
-			>
-				<img
-					src={preview.url}
-					alt=""
-					class="absolute max-w-none"
-					style:left="{-(preview.coords?.x ?? 0)}px"
-					style:top="{-(preview.coords?.y ?? 0)}px"
+			{#if tile}
+				<SpriteTile
+					{tile}
+					height={tile.height * scale}
+					class="rounded-md border-2 border-white shadow-lg"
 				/>
-			</div>
+			{/if}
+			<span
+				class="rounded bg-black/75 px-1.5 py-0.5 font-mono text-xs whitespace-nowrap text-white tabular-nums"
+			>
+				{preview.label}
+			</span>
 		</div>
 	{/if}
 	<div

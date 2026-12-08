@@ -1,0 +1,14 @@
+/*
+ * Goes into Omakase's shadow DOM (chromingStyleUrl), where the page's CSS doesn't reach.
+ * Omakase paints its box black and puts its logo behind the video: the letterbox shows the page
+ * instead, as with the plain <video> before, and the poster placeholder behind it stays visible.
+ * Fullscreen turns our container black itself.
+ */
+media-controller,
+media-controller.media-controller-chromeless {
+	background-color: transparent;
+}
+
+media-controller .omakase-background-image {
+	display: none;
+}

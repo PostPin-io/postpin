@@ -6,8 +6,6 @@
 	import type { SubtitleCue } from "@postpin-io/shared/logic/subtitles";
 	import RangeEdgeIcon from "#lib/components/review/timeline/RangeEdgeIcon.svelte";
 	import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
-	import { onMount } from "svelte";
-	import type { ThumbnailElement, ThumbnailImage } from "@videojs/html";
 	import { seekToMarker, type TimelineMode } from "#lib/components/review/player/video-player.ts";
 	import {
 		adjacentCut,
@@ -46,7 +44,6 @@
 		videoPositionSeconds: number;
 		paused: boolean;
 		playbackRate: number;
-		seekThumbnails: ThumbnailImage[] | undefined;
 		mode?: TimelineMode;
 		/** In and out point for the next marker, set with I and O */
 		inOut?: InOut;
@@ -70,7 +67,6 @@
 		paused = $bindable(true),
 		playbackRate = $bindable(1),
 		markers,
-		seekThumbnails,
 		mode = "full",
 		inOut = $bindable({ in: null, out: null }),
 		onCollapsedHeight,
@@ -78,10 +74,6 @@
 		selectedMarkerId = null,
 		subtitleTracks = [],
 	}: Props = $props();
-
-	let hover = $state<{ time: number; x: number; y: number } | null>(null);
-	let preview = $state<ThumbnailElement>();
-	let thumbnailReady = $state(false);
 
 	// Most zoomed in: this many pixels per frame
 	const MAX_PIXELS_PER_FRAME = 20;
@@ -254,7 +246,7 @@
 
 	function moveMarkerDrag(event: PointerEvent) {
 		if (!markerDrag) return;
-		// Keep the ruler from scrubbing and showing thumbnails meanwhile
+		// Keep the ruler from scrubbing meanwhile
 		event.stopPropagation();
 		const delta = frameAtClientX(event.clientX) - markerDrag.grabFrame;
 		const { origin, mode } = markerDrag;
@@ -428,34 +420,6 @@
 	export function seekToEnd() {
 		seek(lastFrame);
 	}
-
-	onMount(async () => {
-		// registers <media-thumbnail>; browser only
-		await import("@videojs/html/ui/thumbnail");
-		thumbnailReady = true;
-	});
-
-	// thumbnails has no attribute, and a property set before the element is defined would be lost
-	$effect(() => {
-		if (preview && thumbnailReady) preview.thumbnails = seekThumbnails;
-	});
-	$effect(() => {
-		if (preview && thumbnailReady && hover) preview.time = hover.time;
-	});
-
-	// 160x90, or 90x160 for vertical video: centered over the pointer, 8px above the ruler
-	const previewSize = $derived({
-		width: seekThumbnails?.[0]?.width ?? 160,
-		height: seekThumbnails?.[0]?.height ?? 90,
-	});
-
-	function showPreview(event: PointerEvent & { currentTarget: HTMLElement }) {
-		if (!seekThumbnails || seekThumbnails.length === 0) return;
-		const frame = clampFrame(frameAtClientX(event.clientX));
-		const ruler = event.currentTarget.getBoundingClientRect();
-		// time in the video, which starts at the timeline's first frame
-		hover = { time: (frame - firstFrame) / fps, x: event.clientX, y: ruler.top };
-	}
 </script>
 
 <!-- <pre>{JSON.stringify({ markers }, null, 2)}</pre> -->
@@ -537,11 +501,7 @@
 					onpointerdown={startScrub}
 					onpointerup={endScrub}
 					onpointercancel={endScrub}
-					onpointermove={(event) => {
-						scrub(event);
-						showPreview(event);
-					}}
-					onpointerleave={() => (hover = null)}
+					onpointermove={scrub}
 				>
 					{#each ticks as tickFrame (tickFrame)}
 						<div
@@ -758,14 +718,4 @@
 			</div>
 		</div>
 	</div>
-	{#if thumbnailReady && hover}
-		<!-- The element sets its own inline width/height to clip the sprite sheet to one tile. Moving it
-		with a reactive style attribute would overwrite those, so only this wrapper is positioned. -->
-		<div
-			class="pointer-events-none fixed z-50"
-			style="left: {hover.x - previewSize.width / 2}px; top: {hover.y - previewSize.height - 8}px"
-		>
-			<media-thumbnail bind:this={preview} class="rounded-sm shadow-lg"></media-thumbnail>
-		</div>
-	{/if}
 </div>

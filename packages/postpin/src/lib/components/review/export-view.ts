@@ -1,4 +1,3 @@
-import type { ThumbnailImage } from "@videojs/html";
 import type { SeekSprites } from "@postpin-io/shared/types/SeekSprites";
 import { TIMELINE_MODES, type TimelineMode } from "#lib/components/review/player/video-player.ts";
 
@@ -150,6 +149,25 @@ export function parseQuality(raw: string | null): number | "auto" {
 
 export function parseTimelineMode(raw: string | null): TimelineMode {
 	return TIMELINE_MODES.find((mode) => mode === raw) ?? "full";
+}
+
+/** One tile of a seek sprite sheet: the picture shown for times from startTime to endTime */
+export interface ThumbnailImage {
+	url: string;
+	startTime: number;
+	endTime?: number;
+	width?: number;
+	height?: number;
+	/** where the tile sits in the sheet */
+	coords?: { x: number; y: number };
+}
+
+/** The tile for a time in seconds, the last one past the end */
+export function thumbnailAt(thumbnails: readonly ThumbnailImage[], time: number) {
+	return (
+		thumbnails.find((t) => time >= t.startTime && time < (t.endTime ?? Infinity)) ??
+		thumbnails.at(-1)
+	);
 }
 
 /** One thumbnail per sprite tile, laid out row by row across the sheets. */

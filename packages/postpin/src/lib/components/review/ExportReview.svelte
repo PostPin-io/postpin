@@ -935,6 +935,7 @@
 		{markers}
 		timing={snapshot!}
 		durationFrames={snapshot!.durationFrameCount}
+		thumbnails={seekThumbnails}
 		bind:currentTime={videoPosition}
 		bind:paused={videoPaused}
 		bind:playbackRate={videoPlaybackRate}
@@ -1108,6 +1109,7 @@
 							fullscreenControls={menuBar}
 							{overlay}
 							{screenAspect}
+							{seekThumbnails}
 						/>
 					{/key}
 				{:else if viewMode !== "shot-grid" && media.status !== "FAILED"}
@@ -1134,7 +1136,6 @@
 			bind:this={timeline}
 			snapshot={snapshot!}
 			{markers}
-			{seekThumbnails}
 			mode={timelineMode}
 			bind:inOut
 			onCollapsedHeight={(height) => (timelineCollapsedHeight = height)}
@@ -1435,7 +1436,7 @@
 				{#if isMarkerVisible}
 					<Pane
 						size={layout.main[1]}
-						minSize={20}
+						minSize={25}
 						maxSize={50}
 						class="flex flex-col overflow-hidden"
 					>
