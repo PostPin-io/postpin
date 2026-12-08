@@ -1435,7 +1435,7 @@
 				{#if isMarkerVisible}
 					<Pane
 						size={layout.main[1]}
-						minSize={20}
+						minSize={25}
 						maxSize={50}
 						class="flex flex-col overflow-hidden"
 					>
