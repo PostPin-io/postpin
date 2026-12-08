@@ -1,4 +1,4 @@
-import { getQueue, Queues, type TypedQueue } from "@postpin-io/shared/queue";
+import { getQueue, mediaJobRetries, Queues, type TypedQueue } from "@postpin-io/shared/queue";
 import { displaySize } from "@postpin-io/shared/media/hls";
 import { newShotThumbnailsGeneration } from "@postpin-io/shared/types/ShotThumbnails";
 import type { TypedJob } from "../lib/worker.ts";
@@ -70,7 +70,7 @@ async function queueRenders(
 	},
 ) {
 	lightQueue ??= getQueue(Queues.light, env);
-	const opts = { removeOnComplete: 100, removeOnFail: 100 };
+	const opts = { ...mediaJobRetries, removeOnComplete: 100, removeOnFail: 100 };
 	// Only what was there: a media whose processing failed keeps failing the same way
 	if (media.seekSprites) {
 		// a retry finds the job of an earlier attempt under the same id and adds nothing

@@ -1,5 +1,5 @@
 import { WaitingChildrenError } from "bullmq";
-import { getQueue, Queues } from "@postpin-io/shared/queue";
+import { getQueue, mediaJobRetries, Queues } from "@postpin-io/shared/queue";
 import {
 	displaySize,
 	h264Level,
@@ -66,6 +66,7 @@ export async function verifyProxies(
 	await job.updateData({ ...job.data, fallback: true });
 	heavyQueue ??= getQueue(Queues.heavy, env);
 	await heavyQueue.add("transcode", proxyTranscodeMessage(mediaId), {
+		...mediaJobRetries,
 		parent: { id: job.id!, queue: job.queueQualifiedName },
 		failParentOnFailure: true,
 	});

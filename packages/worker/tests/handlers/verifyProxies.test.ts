@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WaitingChildrenError } from "bullmq";
+import { mediaJobRetries } from "@postpin-io/shared/queue";
 import { fakeJob } from "../helpers.ts";
 import { ffmpegLib, prisma, resetMocks, sharedStorage } from "./mocks.ts";
 
@@ -96,7 +97,11 @@ describe("verifyProxies", () => {
 		expect(queue.add).toHaveBeenCalledWith(
 			"transcode",
 			expect.objectContaining({ mediaId: "m1", renditions: expect.any(Array) }),
-			{ parent: { id: "job-1", queue: "bull:media-light" }, failParentOnFailure: true },
+			{
+				...mediaJobRetries,
+				parent: { id: "job-1", queue: "bull:media-light" },
+				failParentOnFailure: true,
+			},
 		);
 		expect(j.moveToWaitingChildren).toHaveBeenCalledWith("token");
 	});

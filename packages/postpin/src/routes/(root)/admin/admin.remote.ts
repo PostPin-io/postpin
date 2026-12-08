@@ -10,6 +10,8 @@ import { HeadBucketCommand } from "@aws-sdk/client-s3";
 import { sendEmail } from "#lib/server/email.ts";
 import { testEmail } from "#lib/server/emails/templates.ts";
 import { version } from "$app/env";
+import type { Job } from "bullmq";
+import { restartMediaProcessing } from "#lib/server/media.ts";
 
 const heavyQueue = getQueue(Queues.heavy, env);
 const lightQueue = getQueue(Queues.light, env);
@@ -93,12 +95,31 @@ const JobRef = v.object({
 });
 const queues = { heavy: heavyQueue, light: lightQueue, maintenance: maintenanceQueue };
 
+/** The topmost job of the flow `job` belongs to, `job` itself when it has no parent */
+async function flowRoot(job: Job): Promise<Job> {
+	let current = job;
+	while (current.parent?.id) {
+		const name = current.parent.queueKey.split(":").at(-1);
+		const queue = Object.values(queues).find((q) => q.name === name);
+		const parent = await queue?.getJob(current.parent.id);
+		if (!parent) break;
+		current = parent;
+	}
+	return current;
+}
+
 export const retryJob = command(JobRef, async ({ queue, id }) => {
 	requireSystemAdmin();
 	const job = await queues[queue].getJob(id);
 	if (!job) error(404, "Job not found");
 	if ((await job.getState()) !== "failed") error(400, "Only failed jobs can be retried");
-	await job.retry();
+	// A media processing job failed the flow above it: the whole flow runs again
+	const root = await flowRoot(job);
+	if (root.name === "setMediaProcessingDone") {
+		await restartMediaProcessing((root.data as { mediaId: string }).mediaId);
+	} else {
+		await job.retry();
+	}
 	await getQueueOverview().refresh();
 });
 export const removeJob = command(JobRef, async ({ queue, id }) => {

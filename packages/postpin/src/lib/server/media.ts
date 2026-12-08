@@ -4,6 +4,7 @@ import {
 	getFlowProducer,
 	getQueue,
 	JobLabels,
+	mediaJobRetries,
 	Queues,
 	type TypedFlowChildJob,
 	type TypedFlowProducer,
@@ -24,7 +25,7 @@ const transcodeJob = (mediaId: string): TypedFlowChildJob => ({
 	name: "transcode",
 	queueName: Queues.heavy,
 	data: proxyTranscodeMessage(mediaId),
-	opts: { failParentOnFailure: true },
+	opts: { ...mediaJobRetries, failParentOnFailure: true },
 });
 
 // The plugin's proxies: checked before sprites and barcode read the smallest one. Proxies that don't
@@ -33,7 +34,7 @@ const verifyProxiesJob = (mediaId: string): TypedFlowChildJob => ({
 	name: "verifyProxies",
 	queueName: Queues.light,
 	data: { mediaId },
-	opts: { failParentOnFailure: true },
+	opts: { ...mediaJobRetries, failParentOnFailure: true },
 });
 
 const lightJob = <N extends "probe" | "sceneDetect" | "cutList" | "shotThumbnails">(
@@ -45,7 +46,7 @@ const lightJob = <N extends "probe" | "sceneDetect" | "cutList" | "shotThumbnail
 		name,
 		queueName: Queues.light,
 		data,
-		opts: { failParentOnFailure: true },
+		opts: { ...mediaJobRetries, failParentOnFailure: true },
 		...(children && { children }),
 	}) as TypedFlowChildJob;
 
@@ -80,26 +81,26 @@ export async function startMediaProcessing(
 		name: "setMediaProcessingDone",
 		queueName: Queues.light,
 		data: { mediaId },
-		opts: { jobId: mediaId },
+		opts: { ...mediaJobRetries, jobId: mediaId },
 		children: [
 			...shots.slice(0, 1),
 			{
 				name: "thumbnail",
 				queueName: Queues.light,
 				data: { mediaId, frame: 1, size: { width: 320 } },
-				opts: { failParentOnFailure: true },
+				opts: { ...mediaJobRetries, failParentOnFailure: true },
 			},
 			{
 				name: "movieBarcode",
 				queueName: Queues.light,
 				data: { mediaId },
-				opts: { failParentOnFailure: true },
+				opts: { ...mediaJobRetries, failParentOnFailure: true },
 				children: [
 					{
 						name: "seekSprites",
 						queueName: Queues.light,
 						data: { mediaId },
-						opts: { failParentOnFailure: true },
+						opts: { ...mediaJobRetries, failParentOnFailure: true },
 						// both return the smallest proxy, which sprites and barcode read
 						children: [transcode ? transcodeJob(mediaId) : verifyProxiesJob(mediaId)],
 					},
@@ -116,6 +117,43 @@ export async function startMediaProcessing(
 }
 
 /**
+ * Runs a failed processing flow again, all of it: BullMQ's retry of one job leaves the parents it
+ * failed (failParentOnFailure) failed, so they would never run. The tree is copied from the old
+ * flow, which knows what startMediaProcessing was asked for, and the old flow is removed first,
+ * as the new root takes its id.
+ */
+export async function restartMediaProcessing(mediaId: string) {
+	const flow = await flowProducer.getFlow({ id: mediaId, queueName: Queues.light });
+	if (flow?.job.name !== "setMediaProcessingDone") throw new Error("No processing flow found");
+	if ((await flow.job.getState()) !== "failed") throw new Error("The processing hasn't failed");
+
+	const copy = ({ job, children }: FlowNode): TypedFlowChildJob => {
+		// verifyProxies queues its fallback transcode itself and remembers that in its data:
+		// started fresh, it checks the proxies again (none left after a fallback, so it falls back)
+		const fresh = job.name === "verifyProxies";
+		return {
+			name: job.name,
+			queueName: job.queueName,
+			data: fresh ? { mediaId } : job.data,
+			opts: { ...mediaJobRetries, failParentOnFailure: true },
+			...(!fresh && children?.length && { children: children.map(copy) }),
+		} as TypedFlowChildJob;
+	};
+	const children = (flow.children ?? []).map(copy);
+
+	await flow.job.remove();
+	await flowProducer.add({
+		name: "setMediaProcessingDone",
+		queueName: Queues.light,
+		data: { mediaId },
+		opts: { ...mediaJobRetries, jobId: mediaId },
+		children,
+	});
+	await prisma.media.update({ where: { id: mediaId }, data: { status: "PROCESSING" } });
+}
+type FlowNode = NonOptional<Awaited<ReturnType<TypedFlowProducer["getFlow"]>>>;
+
+/**
  * Renders the shot thumbnails again, after the shots of the snapshot changed. Store `generation`
  * as the media's shotThumbnailsGeneration together with the new snapshot first: an older render
  * that is still running then doesn't publish.
@@ -125,7 +163,12 @@ export async function renderShotThumbnails(mediaId: string, generation: string) 
 		"shotThumbnails",
 		{ mediaId, generation },
 		// unique: the processing flow's job may still be kept under the plain id
-		{ jobId: `shotThumbnails-${mediaId}-${Date.now()}`, removeOnComplete: 100, removeOnFail: 100 },
+		{
+			...mediaJobRetries,
+			jobId: `shotThumbnails-${mediaId}-${Date.now()}`,
+			removeOnComplete: 100,
+			removeOnFail: 100,
+		},
 	);
 }
 
