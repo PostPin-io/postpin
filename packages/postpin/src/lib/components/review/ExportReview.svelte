@@ -293,7 +293,15 @@
 	let allMarkers = $derived(
 		isMarkerVisible ? await getMarkers(markersKey(exportId, shareToken)) : [],
 	);
-	let markers = $derived(markerFilter.apply(allMarkers, !shareToken));
+	// Team only: guests have no categories
+	const creatableCategories = $derived(!share && projectId ? await getCategories(projectId) : []);
+	let markers = $derived(
+		markerFilter.apply(
+			allMarkers,
+			markerFilter.categoryIds(share ? undefined : projectId, creatableCategories),
+			!shareToken,
+		),
+	);
 	// Other tabs and reviewers: their marker changes show up without a reload. Same condition as
 	// loading the markers; guests also need a name, the stream answers 401 without one.
 	liveMarkers(() => ({
@@ -302,8 +310,6 @@
 		projectId,
 		enabled: isMarkerVisible && (!share || !!share.guestName),
 	}));
-	// Team only: guests have no categories
-	const creatableCategories = $derived(!share && projectId ? await getCategories(projectId) : []);
 	const newMarkerColor = $derived(
 		(creatableCategories.find((c) => c.id === defaultCategory.id) ?? creatableCategories[0])?.color,
 	);
