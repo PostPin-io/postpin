@@ -12,17 +12,17 @@
 	} from "./admin.remote";
 	import { getDataMigrations } from "./data-migrations.remote";
 
-	let stateFilter = $state<Filter>("failed");
+	let stateFilter = $state<Filter>("active");
 	let jobsQuery = $derived(getJobs({ state: stateFilter }));
 	let testMail = $state<{ ok: boolean; message: string } | null>(null);
 	let sending = $state(false);
 
 	type Filter = "failed" | "active" | "waiting" | "delayed" | "completed" | undefined;
 	const FILTERS: { value: Filter; label: string }[] = [
-		{ value: "failed", label: "Failed" },
 		{ value: "active", label: "Active" },
 		{ value: "waiting", label: "Waiting" },
 		{ value: "delayed", label: "Delayed" },
+		{ value: "failed", label: "Failed" },
 		{ value: "completed", label: "Completed" },
 		{ value: undefined, label: "All" },
 	];

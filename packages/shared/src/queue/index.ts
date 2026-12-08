@@ -60,6 +60,15 @@ export const JobLabels: {
 	reorient: "Checking the orientation",
 };
 
+/**
+ * For media jobs: storage or the database briefly unreachable (a DNS hiccup, a restart) shouldn't
+ * fail a video's processing. A flow's parent only fails once a child used up its attempts.
+ */
+export const mediaJobRetries = {
+	attempts: 3,
+	backoff: { type: "exponential", delay: 15_000 },
+} as const satisfies JobsOptions;
+
 export const Queues = {
 	heavy: "media-heavy",
 	light: "media-light",
