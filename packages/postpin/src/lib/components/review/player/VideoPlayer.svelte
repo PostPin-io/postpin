@@ -11,6 +11,7 @@
 
 <script lang="ts">
 	import { untrack, type Snippet } from "svelte";
+	import { SvelteMap } from "svelte/reactivity";
 	import { fade } from "svelte/transition";
 	import LoadingAnimation from "#lib/components/layout/LoadingAnimation.svelte";
 	import { renditionQuality } from "@postpin-io/shared/media/hls";
@@ -21,6 +22,8 @@
 	import { completion } from "./omakase.ts";
 	// Inlined as a data: URL: a stylesheet fetched separately would show the black box until it arrives
 	import omakaseChromeCss from "./omakase-chrome.css?inline";
+	import type { ThumbnailImage } from "#lib/components/review/export-view.ts";
+	import { seekTileAt, tilePictureRect } from "./seek-previews.ts";
 
 	let {
 		source,
@@ -42,6 +45,7 @@
 		fullscreenControls,
 		overlay,
 		screenAspect,
+		seekThumbnails = [],
 	}: {
 		source: VideoSource;
 		poster?: string;
@@ -74,6 +78,8 @@
 		 * overlays): the video and the overlay then share that box, letterboxed in black
 		 */
 		screenAspect?: number;
+		/** Seek sprites: while a seek waits for the network, the picture shows the tile of its target */
+		seekThumbnails?: ThumbnailImage[];
 	} = $props();
 
 	type Omakase = typeof import("@byomakase/omakase-player");
@@ -105,6 +111,8 @@
 
 	// Until a seek lands, or while playback waits for data, the picture is an old frame
 	let seekPending = $state(false);
+	// Where the pending seek goes; the seek tile shows this time
+	let pendingTime = $state(0);
 	let buffering = $state(false);
 	let showLoading = $state(false);
 
@@ -124,6 +132,7 @@
 		seeking = true;
 		seekPending = true;
 		seekTarget = time;
+		pendingTime = time;
 		try {
 			await completion(
 				media && !media.paused
@@ -359,7 +368,9 @@
 	let controlsAwake = $state(false);
 	let controlsTimer: ReturnType<typeof setTimeout> | undefined;
 	const fullscreenView = $derived(fullscreen || cssFullscreen);
-	const showControls = $derived(fullscreenView && (controlsAwake || paused));
+	// A mouse resting on the controls keeps them, e.g. while looking at a seek preview on the bar
+	let controlsHovered = $state(false);
+	const showControls = $derived(fullscreenView && (controlsAwake || paused || controlsHovered));
 
 	function wakeControls() {
 		if (!fullscreenView) return;
@@ -385,6 +396,7 @@
 	$effect(() => () => clearTimeout(controlsTimer));
 	$effect(() => {
 		if (fullscreenView) wakeControls();
+		else controlsHovered = false;
 	});
 
 	function onVideoClick() {
@@ -440,6 +452,53 @@
 		// in the picture's aspect ratio, so background-size: contain letterboxes it like the video
 		const width = 16;
 		return blurhashDataUrl(posterBlurhash, width, Math.max(1, Math.round(width / ratio)));
+	});
+
+	// A seek the network keeps waiting shows the sprite tile of its target instead of the old frame,
+	// until the video has the real one. Only after the loading delay, so seeks within the buffer
+	// don't flash a tile, and the tile is a soft stand-in (one keyframe per segment, 160px wide)
+	// that must never be taken for the frame itself.
+	const seekTile = $derived(seekPending ? seekTileAt(seekThumbnails, pendingTime) : undefined);
+	// Sheets load when a seek first needs them; the scrub bar's hover previews have usually fetched them already
+	const sheets = new SvelteMap<string, HTMLImageElement>();
+	// Bookkeeping only: the loaded sheets above are what the picture reacts to
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	const requestedSheets = new Set<string>();
+	$effect(() => {
+		const url = seekTile?.url;
+		if (!url || requestedSheets.has(url)) return;
+		requestedSheets.add(url);
+		const image = new Image();
+		image.onload = () => sheets.set(url, image);
+		image.onerror = () => requestedSheets.delete(url);
+		image.src = url;
+	});
+	const shownSeekTile = $derived(
+		showLoading && seekTile && sheets.has(seekTile.url) ? seekTile : undefined,
+	);
+	let seekCanvas = $state<HTMLCanvasElement>();
+	$effect(() => {
+		const canvas = seekCanvas;
+		const tile = shownSeekTile;
+		const sheet = tile && sheets.get(tile.url);
+		if (!canvas || !tile || !sheet) return;
+		const ratio = videoSize ? videoSize.width / videoSize.height : aspectRatio;
+		const rect = tilePictureRect(tile, ratio);
+		canvas.width = Math.max(1, Math.round(rect.width));
+		canvas.height = Math.max(1, Math.round(rect.height));
+		canvas
+			.getContext("2d")
+			?.drawImage(
+				sheet,
+				(tile.coords?.x ?? 0) + rect.x,
+				(tile.coords?.y ?? 0) + rect.y,
+				rect.width,
+				rect.height,
+				0,
+				0,
+				canvas.width,
+				canvas.height,
+			);
 	});
 
 	$effect(() => {
@@ -498,6 +557,14 @@
 				class="omakase-host absolute inset-0"
 				onclick={onVideoClick}
 			></div>
+			{#if shownSeekTile}
+				<!-- Scaled like the video (object-fit: contain), so it covers the old frame exactly -->
+				<canvas
+					bind:this={seekCanvas}
+					class="pointer-events-none absolute inset-0 h-full w-full object-contain blur-xs"
+					aria-hidden="true"
+				></canvas>
+			{/if}
 			{#if overlay}{@render overlay()}{/if}
 		</div>
 
@@ -512,14 +579,17 @@
 		{/if}
 
 		{#if showLoading}
+			<!-- Over a seek tile only a small spinner in the corner: the tile is what scrubbing is about -->
 			<div
-				class="pointer-events-none absolute inset-0 flex items-center justify-center bg-base-100/50"
+				class="pointer-events-none absolute inset-0 flex {shownSeekTile
+					? 'items-end justify-end p-3'
+					: 'items-center justify-center bg-base-100/50'}"
 				role="status"
 				aria-live="polite"
 				aria-label="Loading frame"
 				transition:fade={{ duration: 100 }}
 			>
-				<LoadingAnimation class="size-16" />
+				<LoadingAnimation class={shownSeekTile ? "size-8" : "size-16"} />
 			</div>
 		{/if}
 
@@ -543,6 +613,8 @@
 			class="absolute inset-x-0 bottom-0 bg-base-100/90 backdrop-blur transition-opacity duration-200"
 			class:opacity-0={!showControls}
 			class:pointer-events-none={!showControls}
+			onpointerenter={(event) => (controlsHovered = event.pointerType === "mouse")}
+			onpointerleave={() => (controlsHovered = false)}
 		>
 			{@render fullscreenControls()}
 		</div>

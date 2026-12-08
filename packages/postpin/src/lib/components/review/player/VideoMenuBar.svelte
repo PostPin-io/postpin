@@ -30,11 +30,13 @@
 		type FrameTiming,
 	} from "@postpin-io/shared/logic/timecode";
 	import type { Snippet } from "svelte";
+	import type { ThumbnailImage } from "#lib/components/review/export-view.ts";
 
 	let {
 		markers,
 		timing,
 		durationFrames,
+		thumbnails = [],
 		currentTime = $bindable(0),
 		paused = $bindable(true),
 		playbackRate = $bindable(1),
@@ -75,6 +77,8 @@
 		timing: FrameTiming;
 		/** Length of the timeline; sizes the scrub bar */
 		durationFrames: number;
+		/** Seek sprites: the frame under the pointer is shown above the scrub bar */
+		thumbnails?: ThumbnailImage[];
 		currentTime?: number;
 		paused?: boolean;
 		playbackRate?: number;
@@ -179,6 +183,7 @@
 		bind:currentTime
 		bind:paused
 		{showMarkers}
+		{thumbnails}
 		{mobile}
 	/>
 	<!-- Below 48rem the centered play would push the add-marker button over the speed: play leaves
