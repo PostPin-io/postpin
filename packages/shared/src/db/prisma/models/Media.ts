@@ -291,6 +291,10 @@ export type MediaWhereInput = {
 		Prisma.ThumbnailWhereInput
 	> | null;
 	export?: Prisma.XOR<Prisma.ExportNullableScalarRelationFilter, Prisma.ExportWhereInput> | null;
+	processingTask?: Prisma.XOR<
+		Prisma.ProcessingTaskNullableScalarRelationFilter,
+		Prisma.ProcessingTaskWhereInput
+	> | null;
 };
 
 export type MediaOrderByWithRelationInput = {
@@ -313,6 +317,7 @@ export type MediaOrderByWithRelationInput = {
 	proxies?: Prisma.MediaFileOrderByRelationAggregateInput;
 	thumbnail?: Prisma.ThumbnailOrderByWithRelationInput;
 	export?: Prisma.ExportOrderByWithRelationInput;
+	processingTask?: Prisma.ProcessingTaskOrderByWithRelationInput;
 };
 
 export type MediaWhereUniqueInput = Prisma.AtLeast<
@@ -342,6 +347,10 @@ export type MediaWhereUniqueInput = Prisma.AtLeast<
 			Prisma.ThumbnailWhereInput
 		> | null;
 		export?: Prisma.XOR<Prisma.ExportNullableScalarRelationFilter, Prisma.ExportWhereInput> | null;
+		processingTask?: Prisma.XOR<
+			Prisma.ProcessingTaskNullableScalarRelationFilter,
+			Prisma.ProcessingTaskWhereInput
+		> | null;
 	},
 	"id" | "originalId"
 >;
@@ -409,6 +418,7 @@ export type MediaCreateInput = {
 	proxies?: Prisma.MediaFileCreateNestedManyWithoutProxyOfInput;
 	thumbnail?: Prisma.ThumbnailCreateNestedOneWithoutMediaInput;
 	export?: Prisma.ExportCreateNestedOneWithoutMediaInput;
+	processingTask?: Prisma.ProcessingTaskCreateNestedOneWithoutMediaInput;
 };
 
 export type MediaUncheckedCreateInput = {
@@ -430,6 +440,7 @@ export type MediaUncheckedCreateInput = {
 	proxies?: Prisma.MediaFileUncheckedCreateNestedManyWithoutProxyOfInput;
 	thumbnail?: Prisma.ThumbnailUncheckedCreateNestedOneWithoutMediaInput;
 	export?: Prisma.ExportUncheckedCreateNestedOneWithoutMediaInput;
+	processingTask?: Prisma.ProcessingTaskUncheckedCreateNestedOneWithoutMediaInput;
 };
 
 export type MediaUpdateInput = {
@@ -451,6 +462,7 @@ export type MediaUpdateInput = {
 	proxies?: Prisma.MediaFileUpdateManyWithoutProxyOfNestedInput;
 	thumbnail?: Prisma.ThumbnailUpdateOneWithoutMediaNestedInput;
 	export?: Prisma.ExportUpdateOneWithoutMediaNestedInput;
+	processingTask?: Prisma.ProcessingTaskUpdateOneWithoutMediaNestedInput;
 };
 
 export type MediaUncheckedUpdateInput = {
@@ -472,6 +484,7 @@ export type MediaUncheckedUpdateInput = {
 	proxies?: Prisma.MediaFileUncheckedUpdateManyWithoutProxyOfNestedInput;
 	thumbnail?: Prisma.ThumbnailUncheckedUpdateOneWithoutMediaNestedInput;
 	export?: Prisma.ExportUncheckedUpdateOneWithoutMediaNestedInput;
+	processingTask?: Prisma.ProcessingTaskUncheckedUpdateOneWithoutMediaNestedInput;
 };
 
 export type MediaCreateManyInput = {
@@ -709,6 +722,32 @@ export type MediaUpdateOneRequiredWithoutThumbnailNestedInput = {
 	>;
 };
 
+export type MediaCreateNestedOneWithoutProcessingTaskInput = {
+	create?: Prisma.XOR<
+		Prisma.MediaCreateWithoutProcessingTaskInput,
+		Prisma.MediaUncheckedCreateWithoutProcessingTaskInput
+	>;
+	connectOrCreate?: Prisma.MediaCreateOrConnectWithoutProcessingTaskInput;
+	connect?: Prisma.MediaWhereUniqueInput;
+};
+
+export type MediaUpdateOneRequiredWithoutProcessingTaskNestedInput = {
+	create?: Prisma.XOR<
+		Prisma.MediaCreateWithoutProcessingTaskInput,
+		Prisma.MediaUncheckedCreateWithoutProcessingTaskInput
+	>;
+	connectOrCreate?: Prisma.MediaCreateOrConnectWithoutProcessingTaskInput;
+	upsert?: Prisma.MediaUpsertWithoutProcessingTaskInput;
+	connect?: Prisma.MediaWhereUniqueInput;
+	update?: Prisma.XOR<
+		Prisma.XOR<
+			Prisma.MediaUpdateToOneWithWhereWithoutProcessingTaskInput,
+			Prisma.MediaUpdateWithoutProcessingTaskInput
+		>,
+		Prisma.MediaUncheckedUpdateWithoutProcessingTaskInput
+	>;
+};
+
 export type MediaCreateNestedOneWithoutExportInput = {
 	create?: Prisma.XOR<
 		Prisma.MediaCreateWithoutExportInput,
@@ -755,6 +794,7 @@ export type MediaCreateWithoutOriginalInput = {
 	proxies?: Prisma.MediaFileCreateNestedManyWithoutProxyOfInput;
 	thumbnail?: Prisma.ThumbnailCreateNestedOneWithoutMediaInput;
 	export?: Prisma.ExportCreateNestedOneWithoutMediaInput;
+	processingTask?: Prisma.ProcessingTaskCreateNestedOneWithoutMediaInput;
 };
 
 export type MediaUncheckedCreateWithoutOriginalInput = {
@@ -775,6 +815,7 @@ export type MediaUncheckedCreateWithoutOriginalInput = {
 	proxies?: Prisma.MediaFileUncheckedCreateNestedManyWithoutProxyOfInput;
 	thumbnail?: Prisma.ThumbnailUncheckedCreateNestedOneWithoutMediaInput;
 	export?: Prisma.ExportUncheckedCreateNestedOneWithoutMediaInput;
+	processingTask?: Prisma.ProcessingTaskUncheckedCreateNestedOneWithoutMediaInput;
 };
 
 export type MediaCreateOrConnectWithoutOriginalInput = {
@@ -803,6 +844,7 @@ export type MediaCreateWithoutProxiesInput = {
 	original: Prisma.MediaFileCreateNestedOneWithoutOriginalOfInput;
 	thumbnail?: Prisma.ThumbnailCreateNestedOneWithoutMediaInput;
 	export?: Prisma.ExportCreateNestedOneWithoutMediaInput;
+	processingTask?: Prisma.ProcessingTaskCreateNestedOneWithoutMediaInput;
 };
 
 export type MediaUncheckedCreateWithoutProxiesInput = {
@@ -823,6 +865,7 @@ export type MediaUncheckedCreateWithoutProxiesInput = {
 	shotThumbnailsSize?: bigint | number | null;
 	thumbnail?: Prisma.ThumbnailUncheckedCreateNestedOneWithoutMediaInput;
 	export?: Prisma.ExportUncheckedCreateNestedOneWithoutMediaInput;
+	processingTask?: Prisma.ProcessingTaskUncheckedCreateNestedOneWithoutMediaInput;
 };
 
 export type MediaCreateOrConnectWithoutProxiesInput = {
@@ -871,6 +914,7 @@ export type MediaUpdateWithoutOriginalInput = {
 	proxies?: Prisma.MediaFileUpdateManyWithoutProxyOfNestedInput;
 	thumbnail?: Prisma.ThumbnailUpdateOneWithoutMediaNestedInput;
 	export?: Prisma.ExportUpdateOneWithoutMediaNestedInput;
+	processingTask?: Prisma.ProcessingTaskUpdateOneWithoutMediaNestedInput;
 };
 
 export type MediaUncheckedUpdateWithoutOriginalInput = {
@@ -891,6 +935,7 @@ export type MediaUncheckedUpdateWithoutOriginalInput = {
 	proxies?: Prisma.MediaFileUncheckedUpdateManyWithoutProxyOfNestedInput;
 	thumbnail?: Prisma.ThumbnailUncheckedUpdateOneWithoutMediaNestedInput;
 	export?: Prisma.ExportUncheckedUpdateOneWithoutMediaNestedInput;
+	processingTask?: Prisma.ProcessingTaskUncheckedUpdateOneWithoutMediaNestedInput;
 };
 
 export type MediaUpsertWithoutProxiesInput = {
@@ -931,6 +976,7 @@ export type MediaUpdateWithoutProxiesInput = {
 	original?: Prisma.MediaFileUpdateOneRequiredWithoutOriginalOfNestedInput;
 	thumbnail?: Prisma.ThumbnailUpdateOneWithoutMediaNestedInput;
 	export?: Prisma.ExportUpdateOneWithoutMediaNestedInput;
+	processingTask?: Prisma.ProcessingTaskUpdateOneWithoutMediaNestedInput;
 };
 
 export type MediaUncheckedUpdateWithoutProxiesInput = {
@@ -951,6 +997,7 @@ export type MediaUncheckedUpdateWithoutProxiesInput = {
 	shotThumbnailsSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
 	thumbnail?: Prisma.ThumbnailUncheckedUpdateOneWithoutMediaNestedInput;
 	export?: Prisma.ExportUncheckedUpdateOneWithoutMediaNestedInput;
+	processingTask?: Prisma.ProcessingTaskUncheckedUpdateOneWithoutMediaNestedInput;
 };
 
 export type MediaCreateWithoutThumbnailInput = {
@@ -971,6 +1018,7 @@ export type MediaCreateWithoutThumbnailInput = {
 	original: Prisma.MediaFileCreateNestedOneWithoutOriginalOfInput;
 	proxies?: Prisma.MediaFileCreateNestedManyWithoutProxyOfInput;
 	export?: Prisma.ExportCreateNestedOneWithoutMediaInput;
+	processingTask?: Prisma.ProcessingTaskCreateNestedOneWithoutMediaInput;
 };
 
 export type MediaUncheckedCreateWithoutThumbnailInput = {
@@ -991,6 +1039,7 @@ export type MediaUncheckedCreateWithoutThumbnailInput = {
 	shotThumbnailsSize?: bigint | number | null;
 	proxies?: Prisma.MediaFileUncheckedCreateNestedManyWithoutProxyOfInput;
 	export?: Prisma.ExportUncheckedCreateNestedOneWithoutMediaInput;
+	processingTask?: Prisma.ProcessingTaskUncheckedCreateNestedOneWithoutMediaInput;
 };
 
 export type MediaCreateOrConnectWithoutThumbnailInput = {
@@ -1039,6 +1088,7 @@ export type MediaUpdateWithoutThumbnailInput = {
 	original?: Prisma.MediaFileUpdateOneRequiredWithoutOriginalOfNestedInput;
 	proxies?: Prisma.MediaFileUpdateManyWithoutProxyOfNestedInput;
 	export?: Prisma.ExportUpdateOneWithoutMediaNestedInput;
+	processingTask?: Prisma.ProcessingTaskUpdateOneWithoutMediaNestedInput;
 };
 
 export type MediaUncheckedUpdateWithoutThumbnailInput = {
@@ -1058,6 +1108,119 @@ export type MediaUncheckedUpdateWithoutThumbnailInput = {
 	seekSpritesSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
 	shotThumbnailsSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
 	proxies?: Prisma.MediaFileUncheckedUpdateManyWithoutProxyOfNestedInput;
+	export?: Prisma.ExportUncheckedUpdateOneWithoutMediaNestedInput;
+	processingTask?: Prisma.ProcessingTaskUncheckedUpdateOneWithoutMediaNestedInput;
+};
+
+export type MediaCreateWithoutProcessingTaskInput = {
+	id?: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	status?: $Enums.MediaStatus;
+	reservedUntil?: Date | string | null;
+	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
+	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	thumbnailSize?: bigint | number | null;
+	seekSpritesSize?: bigint | number | null;
+	shotThumbnailsSize?: bigint | number | null;
+	original: Prisma.MediaFileCreateNestedOneWithoutOriginalOfInput;
+	proxies?: Prisma.MediaFileCreateNestedManyWithoutProxyOfInput;
+	thumbnail?: Prisma.ThumbnailCreateNestedOneWithoutMediaInput;
+	export?: Prisma.ExportCreateNestedOneWithoutMediaInput;
+};
+
+export type MediaUncheckedCreateWithoutProcessingTaskInput = {
+	id?: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	status?: $Enums.MediaStatus;
+	reservedUntil?: Date | string | null;
+	originalId: string;
+	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	shotThumbnailsGeneration?: string | null;
+	reorientPending?: boolean;
+	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	thumbnailSize?: bigint | number | null;
+	seekSpritesSize?: bigint | number | null;
+	shotThumbnailsSize?: bigint | number | null;
+	proxies?: Prisma.MediaFileUncheckedCreateNestedManyWithoutProxyOfInput;
+	thumbnail?: Prisma.ThumbnailUncheckedCreateNestedOneWithoutMediaInput;
+	export?: Prisma.ExportUncheckedCreateNestedOneWithoutMediaInput;
+};
+
+export type MediaCreateOrConnectWithoutProcessingTaskInput = {
+	where: Prisma.MediaWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.MediaCreateWithoutProcessingTaskInput,
+		Prisma.MediaUncheckedCreateWithoutProcessingTaskInput
+	>;
+};
+
+export type MediaUpsertWithoutProcessingTaskInput = {
+	update: Prisma.XOR<
+		Prisma.MediaUpdateWithoutProcessingTaskInput,
+		Prisma.MediaUncheckedUpdateWithoutProcessingTaskInput
+	>;
+	create: Prisma.XOR<
+		Prisma.MediaCreateWithoutProcessingTaskInput,
+		Prisma.MediaUncheckedCreateWithoutProcessingTaskInput
+	>;
+	where?: Prisma.MediaWhereInput;
+};
+
+export type MediaUpdateToOneWithWhereWithoutProcessingTaskInput = {
+	where?: Prisma.MediaWhereInput;
+	data: Prisma.XOR<
+		Prisma.MediaUpdateWithoutProcessingTaskInput,
+		Prisma.MediaUncheckedUpdateWithoutProcessingTaskInput
+	>;
+};
+
+export type MediaUpdateWithoutProcessingTaskInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
+	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	seekSpritesSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	shotThumbnailsSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	original?: Prisma.MediaFileUpdateOneRequiredWithoutOriginalOfNestedInput;
+	proxies?: Prisma.MediaFileUpdateManyWithoutProxyOfNestedInput;
+	thumbnail?: Prisma.ThumbnailUpdateOneWithoutMediaNestedInput;
+	export?: Prisma.ExportUpdateOneWithoutMediaNestedInput;
+};
+
+export type MediaUncheckedUpdateWithoutProcessingTaskInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
+	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
+	originalId?: Prisma.StringFieldUpdateOperationsInput | string;
+	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	reorientPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	movieBarcode?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	sceneScores?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	thumbnailSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	seekSpritesSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	shotThumbnailsSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	proxies?: Prisma.MediaFileUncheckedUpdateManyWithoutProxyOfNestedInput;
+	thumbnail?: Prisma.ThumbnailUncheckedUpdateOneWithoutMediaNestedInput;
 	export?: Prisma.ExportUncheckedUpdateOneWithoutMediaNestedInput;
 };
 
@@ -1079,6 +1242,7 @@ export type MediaCreateWithoutExportInput = {
 	original: Prisma.MediaFileCreateNestedOneWithoutOriginalOfInput;
 	proxies?: Prisma.MediaFileCreateNestedManyWithoutProxyOfInput;
 	thumbnail?: Prisma.ThumbnailCreateNestedOneWithoutMediaInput;
+	processingTask?: Prisma.ProcessingTaskCreateNestedOneWithoutMediaInput;
 };
 
 export type MediaUncheckedCreateWithoutExportInput = {
@@ -1099,6 +1263,7 @@ export type MediaUncheckedCreateWithoutExportInput = {
 	shotThumbnailsSize?: bigint | number | null;
 	proxies?: Prisma.MediaFileUncheckedCreateNestedManyWithoutProxyOfInput;
 	thumbnail?: Prisma.ThumbnailUncheckedCreateNestedOneWithoutMediaInput;
+	processingTask?: Prisma.ProcessingTaskUncheckedCreateNestedOneWithoutMediaInput;
 };
 
 export type MediaCreateOrConnectWithoutExportInput = {
@@ -1147,6 +1312,7 @@ export type MediaUpdateWithoutExportInput = {
 	original?: Prisma.MediaFileUpdateOneRequiredWithoutOriginalOfNestedInput;
 	proxies?: Prisma.MediaFileUpdateManyWithoutProxyOfNestedInput;
 	thumbnail?: Prisma.ThumbnailUpdateOneWithoutMediaNestedInput;
+	processingTask?: Prisma.ProcessingTaskUpdateOneWithoutMediaNestedInput;
 };
 
 export type MediaUncheckedUpdateWithoutExportInput = {
@@ -1167,6 +1333,7 @@ export type MediaUncheckedUpdateWithoutExportInput = {
 	shotThumbnailsSize?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
 	proxies?: Prisma.MediaFileUncheckedUpdateManyWithoutProxyOfNestedInput;
 	thumbnail?: Prisma.ThumbnailUncheckedUpdateOneWithoutMediaNestedInput;
+	processingTask?: Prisma.ProcessingTaskUncheckedUpdateOneWithoutMediaNestedInput;
 };
 
 /**
@@ -1227,6 +1394,7 @@ export type MediaSelect<
 		proxies?: boolean | Prisma.Media$proxiesArgs<ExtArgs>;
 		thumbnail?: boolean | Prisma.Media$thumbnailArgs<ExtArgs>;
 		export?: boolean | Prisma.Media$exportArgs<ExtArgs>;
+		processingTask?: boolean | Prisma.Media$processingTaskArgs<ExtArgs>;
 		_count?: boolean | Prisma.MediaCountOutputTypeDefaultArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["media"]
@@ -1325,6 +1493,7 @@ export type MediaInclude<
 	proxies?: boolean | Prisma.Media$proxiesArgs<ExtArgs>;
 	thumbnail?: boolean | Prisma.Media$thumbnailArgs<ExtArgs>;
 	export?: boolean | Prisma.Media$exportArgs<ExtArgs>;
+	processingTask?: boolean | Prisma.Media$processingTaskArgs<ExtArgs>;
 	_count?: boolean | Prisma.MediaCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type MediaIncludeCreateManyAndReturn<
@@ -1347,6 +1516,10 @@ export type $MediaPayload<
 		proxies: Prisma.$MediaFilePayload<ExtArgs>[];
 		thumbnail: Prisma.$ThumbnailPayload<ExtArgs> | null;
 		export: Prisma.$ExportPayload<ExtArgs> | null;
+		/**
+		 * its steps while a remote worker runs them, see ProcessingTask
+		 */
+		processingTask: Prisma.$ProcessingTaskPayload<ExtArgs> | null;
 	};
 	scalars: runtime.Types.Extensions.GetPayloadResult<
 		{
@@ -1939,6 +2112,19 @@ export interface Prisma__MediaClient<
 		ExtArgs,
 		GlobalOmitOptions
 	>;
+	processingTask<T extends Prisma.Media$processingTaskArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.Media$processingTaskArgs<ExtArgs>>,
+	): Prisma.Prisma__ProcessingTaskClient<
+		runtime.Types.Result.GetResult<
+			Prisma.$ProcessingTaskPayload<ExtArgs>,
+			T,
+			"findUniqueOrThrow",
+			GlobalOmitOptions
+		> | null,
+		null,
+		ExtArgs,
+		GlobalOmitOptions
+	>;
 	/**
 	 * Attaches callbacks for the resolution and/or rejection of the Promise.
 	 * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2478,6 +2664,27 @@ export type Media$exportArgs<
 	 */
 	include?: Prisma.ExportInclude<ExtArgs> | null;
 	where?: Prisma.ExportWhereInput;
+};
+
+/**
+ * Media.processingTask
+ */
+export type Media$processingTaskArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	/**
+	 * Select specific fields to fetch from the ProcessingTask
+	 */
+	select?: Prisma.ProcessingTaskSelect<ExtArgs> | null;
+	/**
+	 * Omit specific fields from the ProcessingTask
+	 */
+	omit?: Prisma.ProcessingTaskOmit<ExtArgs> | null;
+	/**
+	 * Choose, which related nodes to fetch as well
+	 */
+	include?: Prisma.ProcessingTaskInclude<ExtArgs> | null;
+	where?: Prisma.ProcessingTaskWhereInput;
 };
 
 /**

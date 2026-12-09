@@ -58,7 +58,7 @@ describe("worker entry", () => {
 		expect(heavy).toMatchObject({
 			name: "media-heavy",
 			handlers: { heavy: true },
-			opts: { concurrency: 1 },
+			opts: { concurrency: 8 },
 		});
 		expect(light).toMatchObject({
 			name: "media-light",

@@ -4,18 +4,32 @@ import { withPlayableLength } from "@postpin-io/shared/logic/ranges";
 import { applyProbe, isWebUpload } from "@postpin-io/shared/logic/web-upload";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import type { TypedJob } from "../lib/worker.ts";
-import { ffprobe, probedRotation, probedTimecode, type ProbeResult } from "../lib/ffmpeg.ts";
-import { getOriginalUrl } from "../lib/storage.ts";
+import { probedRotation, probedTimecode, type ProbeResult } from "../lib/ffmpeg.ts";
 import { prisma } from "../lib/database.ts";
+import { delegate } from "../lib/delegation.ts";
 
-export async function probe(job: TypedJob<typeof Queues.light, "probe">) {
-	console.log(`🎉 Processing job ${job.id} of type ${job.name}`, job.data);
-	const metadata = await ffprobe(await getOriginalUrl(job.data.mediaId));
+export function probe(job: TypedJob<typeof Queues.light, "probe">, token?: string) {
+	return delegate(job, token, {
+		step: "probe",
+		prepare: async () => ({ input: { source: { kind: "original" } }, outputs: [] }),
+		apply: async (job, _prepared, metadata) => {
+			// a remote worker's output is what its ffprobe() parsed; a malformed one throws here and
+			// the probe runs on the server instead
+			if (!Array.isArray(metadata.streams) || typeof metadata.format?.format_name !== "string") {
+				throw new Error("not a probe result");
+			}
+			await storeProbe(job.data.mediaId, metadata);
+			console.log("Done ✅");
+		},
+	});
+}
+
+async function storeProbe(mediaId: string, metadata: ProbeResult) {
 	const videoStream = metadata.streams.find((stream) => stream.codec_type === "video");
 	const audioStream = metadata.streams.find((stream) => stream.codec_type === "audio");
 	await prisma.media.update({
 		where: {
-			id: job.data.mediaId,
+			id: mediaId,
 		},
 		data: {
 			original: {
@@ -40,8 +54,7 @@ export async function probe(job: TypedJob<typeof Queues.light, "probe">) {
 			},
 		},
 	});
-	await updateSnapshot(job.data.mediaId, metadata);
-	console.log("Done ✅");
+	await updateSnapshot(mediaId, metadata);
 }
 
 /**

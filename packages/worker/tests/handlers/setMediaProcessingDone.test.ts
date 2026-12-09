@@ -3,6 +3,7 @@ import { fakeJob } from "../helpers.ts";
 import { prisma, resetMocks } from "./mocks.ts";
 
 vi.mock("../../src/lib/database.ts", async () => (await import("./mocks.ts")).database);
+vi.mock("../../src/lib/env.ts", async () => (await import("./mocks.ts")).env);
 const storeImageSizes = vi.hoisted(() => vi.fn());
 vi.mock("../../src/lib/image-sizes.ts", () => ({ storeImageSizes }));
 

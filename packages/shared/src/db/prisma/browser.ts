@@ -158,6 +158,30 @@ export type InviteLink = Prisma.InviteLinkModel;
  */
 export type MemberGrant = Prisma.MemberGrantModel;
 /**
+ * Model WorkerKey
+ * A key remote workers (the headless worker, its Docker image) connect with. Only its hash is
+ * stored; the secret is shown once, when it is created.
+ */
+export type WorkerKey = Prisma.WorkerKeyModel;
+/**
+ * Model ProcessingWorker
+ * A machine that runs media steps for the server: one per worker key and machine, or a PostPin
+ * Desktop whose user offers it. Its id comes from the machine, which keeps it.
+ */
+export type ProcessingWorker = Prisma.ProcessingWorkerModel;
+/**
+ * Model ProcessingTask
+ * The media steps of one media, handed to a remote worker as a whole, so it reads the original
+ * once and the steps after the transcode find its proxies. See the worker's lib/delegation.ts
+ */
+export type ProcessingTask = Prisma.ProcessingTaskModel;
+/**
+ * Model ProcessingStep
+ * One BullMQ job of a task's media that its remote worker runs. The job waits (delayed) until
+ * the step is done, then stores the result; a failed step runs on the server instead
+ */
+export type ProcessingStep = Prisma.ProcessingStepModel;
+/**
  * Model Project
  *
  */

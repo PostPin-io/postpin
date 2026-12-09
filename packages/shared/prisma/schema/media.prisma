@@ -1,14 +1,14 @@
 model Media {
-  id                       String      @id @default(cuid())
-  createdAt                DateTime    @default(now())
-  updatedAt                DateTime    @updatedAt
-  status                   MediaStatus @default(PENDING)
+  id                       String          @id @default(cuid())
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+  status                   MediaStatus     @default(PENDING)
   /// Unfinished uploads: their original's size counts against the quotas until then. Renewed
   /// by init-upload and resume-upload, as long as the part URLs they hand out are valid
   reservedUntil            DateTime?
-  original                 MediaFile   @relation("MediaOriginal", fields: [originalId], references: [id], onDelete: Cascade)
-  originalId               String      @unique
-  proxies                  MediaFile[] @relation("MediaProxies")
+  original                 MediaFile       @relation("MediaOriginal", fields: [originalId], references: [id], onDelete: Cascade)
+  originalId               String          @unique
+  proxies                  MediaFile[]     @relation("MediaProxies")
   thumbnail                Thumbnail?
   export                   Export?
   seekSprites              Json?
@@ -16,7 +16,7 @@ model Media {
   /// The newest requested render of the shot thumbnails; only its job may publish, see ShotThumbnails
   shotThumbnailsGeneration String?
   /// Reorient stored the original's rotation but hasn't queued the renders yet, see reorient()
-  reorientPending          Boolean     @default(false)
+  reorientPending          Boolean         @default(false)
   movieBarcode             Json?
   /// Web uploads: picture changes the cut detection found, see SceneScores
   sceneScores              Json?
@@ -24,6 +24,8 @@ model Media {
   thumbnailSize            BigInt?
   seekSpritesSize          BigInt?
   shotThumbnailsSize       BigInt?
+  /// its steps while a remote worker runs them, see ProcessingTask
+  processingTask           ProcessingTask?
 
   @@map("media")
 }

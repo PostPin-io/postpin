@@ -151,6 +151,42 @@ export interface HlsArgsOptions {
 	audioBitRate?: number;
 	/** global options, e.g. `["-progress", "pipe:1"]` */
 	globalArgs?: readonly string[];
+	/** libx264 when left out; the hardware ones are much faster at a slightly lower quality */
+	encoder?: H264Encoder;
+}
+
+/**
+ * H.264 encoders hlsArgs() knows. All of them write High profile at the rendition's level,
+ * yuv420p, no B-frames and a keyframe exactly every 2s, which verifyProxies checks.
+ */
+export const H264_ENCODERS = ["libx264", "h264_videotoolbox", "h264_nvenc"] as const;
+export type H264Encoder = (typeof H264_ENCODERS)[number];
+
+/** The video encoder's own options; the shared ones (profile, level, rates) follow in hlsArgs() */
+function encoderArgs(encoder: H264Encoder): string[] {
+	switch (encoder) {
+		case "libx264":
+			return ["-c:v", "libx264", "-preset", "faster"];
+		// -g: the encoder's own keyframe interval (12 frames by default) would put more keyframes
+		// between the forced ones, and seek sprites expect exactly one per segment
+		case "h264_videotoolbox":
+			return ["-c:v", "h264_videotoolbox", "-allow_sw", "0", "-realtime", "0", "-g", "100000"];
+		case "h264_nvenc":
+			return [
+				"-c:v",
+				"h264_nvenc",
+				"-preset",
+				"p4",
+				"-rc",
+				"vbr",
+				"-g",
+				"100000",
+				"-forced-idr",
+				"1",
+				"-no-scenecut",
+				"1",
+			];
+	}
 }
 
 /**
@@ -165,6 +201,7 @@ export function hlsArgs({
 	hasAudio,
 	audioBitRate = PROXY_AUDIO.bitRate,
 	globalArgs = [],
+	encoder = "libx264",
 }: HlsArgsOptions): string[] {
 	if (renditions.length === 0) throw new Error("hlsArgs needs at least one rendition");
 	if (outputs.length !== renditions.length) {
@@ -186,10 +223,7 @@ export function hlsArgs({
 		// drops source timecode tracks, which the mp4 segment muxer can't write
 		"-map_metadata",
 		"-1",
-		"-c:v",
-		"libx264",
-		"-preset",
-		"faster",
+		...encoderArgs(encoder),
 		"-profile:v",
 		"high",
 		"-level:v",

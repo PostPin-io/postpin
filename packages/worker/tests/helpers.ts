@@ -59,4 +59,6 @@ export const env = {
 	REDIS_HOST: "redis",
 	REDIS_PORT: 6379,
 	REDIS_USE_SSL: false,
+	// 0: no remote workers, every step runs here (lib/delegation.ts has its own tests)
+	REMOTE_WORKER_TIMEOUT: 0,
 };

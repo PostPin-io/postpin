@@ -288,6 +288,8 @@ export type UserWhereInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetListRelationFilter;
 	inviteLinks?: Prisma.InviteLinkListRelationFilter;
 	guideProgress?: Prisma.GuideProgressListRelationFilter;
+	createdWorkerKeys?: Prisma.WorkerKeyListRelationFilter;
+	processingWorkers?: Prisma.ProcessingWorkerListRelationFilter;
 };
 
 export type UserOrderByWithRelationInput = {
@@ -324,6 +326,8 @@ export type UserOrderByWithRelationInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetOrderByRelationAggregateInput;
 	inviteLinks?: Prisma.InviteLinkOrderByRelationAggregateInput;
 	guideProgress?: Prisma.GuideProgressOrderByRelationAggregateInput;
+	createdWorkerKeys?: Prisma.WorkerKeyOrderByRelationAggregateInput;
+	processingWorkers?: Prisma.ProcessingWorkerOrderByRelationAggregateInput;
 };
 
 export type UserWhereUniqueInput = Prisma.AtLeast<
@@ -370,6 +374,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<
 		createdCategoryPresets?: Prisma.CategoryPresetListRelationFilter;
 		inviteLinks?: Prisma.InviteLinkListRelationFilter;
 		guideProgress?: Prisma.GuideProgressListRelationFilter;
+		createdWorkerKeys?: Prisma.WorkerKeyListRelationFilter;
+		processingWorkers?: Prisma.ProcessingWorkerListRelationFilter;
 	},
 	"id" | "email"
 >;
@@ -443,6 +449,8 @@ export type UserCreateInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateInput = {
@@ -478,6 +486,8 @@ export type UserUncheckedCreateInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserUpdateInput = {
@@ -513,6 +523,8 @@ export type UserUpdateInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateInput = {
@@ -548,6 +560,8 @@ export type UserUncheckedUpdateInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateManyInput = {
@@ -1239,6 +1253,62 @@ export type UserUpdateOneWithoutCreatedGrantsNestedInput = {
 	>;
 };
 
+export type UserCreateNestedOneWithoutCreatedWorkerKeysInput = {
+	create?: Prisma.XOR<
+		Prisma.UserCreateWithoutCreatedWorkerKeysInput,
+		Prisma.UserUncheckedCreateWithoutCreatedWorkerKeysInput
+	>;
+	connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedWorkerKeysInput;
+	connect?: Prisma.UserWhereUniqueInput;
+};
+
+export type UserUpdateOneWithoutCreatedWorkerKeysNestedInput = {
+	create?: Prisma.XOR<
+		Prisma.UserCreateWithoutCreatedWorkerKeysInput,
+		Prisma.UserUncheckedCreateWithoutCreatedWorkerKeysInput
+	>;
+	connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedWorkerKeysInput;
+	upsert?: Prisma.UserUpsertWithoutCreatedWorkerKeysInput;
+	disconnect?: Prisma.UserWhereInput | boolean;
+	delete?: Prisma.UserWhereInput | boolean;
+	connect?: Prisma.UserWhereUniqueInput;
+	update?: Prisma.XOR<
+		Prisma.XOR<
+			Prisma.UserUpdateToOneWithWhereWithoutCreatedWorkerKeysInput,
+			Prisma.UserUpdateWithoutCreatedWorkerKeysInput
+		>,
+		Prisma.UserUncheckedUpdateWithoutCreatedWorkerKeysInput
+	>;
+};
+
+export type UserCreateNestedOneWithoutProcessingWorkersInput = {
+	create?: Prisma.XOR<
+		Prisma.UserCreateWithoutProcessingWorkersInput,
+		Prisma.UserUncheckedCreateWithoutProcessingWorkersInput
+	>;
+	connectOrCreate?: Prisma.UserCreateOrConnectWithoutProcessingWorkersInput;
+	connect?: Prisma.UserWhereUniqueInput;
+};
+
+export type UserUpdateOneWithoutProcessingWorkersNestedInput = {
+	create?: Prisma.XOR<
+		Prisma.UserCreateWithoutProcessingWorkersInput,
+		Prisma.UserUncheckedCreateWithoutProcessingWorkersInput
+	>;
+	connectOrCreate?: Prisma.UserCreateOrConnectWithoutProcessingWorkersInput;
+	upsert?: Prisma.UserUpsertWithoutProcessingWorkersInput;
+	disconnect?: Prisma.UserWhereInput | boolean;
+	delete?: Prisma.UserWhereInput | boolean;
+	connect?: Prisma.UserWhereUniqueInput;
+	update?: Prisma.XOR<
+		Prisma.XOR<
+			Prisma.UserUpdateToOneWithWhereWithoutProcessingWorkersInput,
+			Prisma.UserUpdateWithoutProcessingWorkersInput
+		>,
+		Prisma.UserUncheckedUpdateWithoutProcessingWorkersInput
+	>;
+};
+
 export type UserCreateNestedOneWithoutCreatedProjectsInput = {
 	create?: Prisma.XOR<
 		Prisma.UserCreateWithoutCreatedProjectsInput,
@@ -1383,6 +1453,8 @@ export type UserCreateWithoutSessionsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -1417,6 +1489,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -1479,6 +1553,8 @@ export type UserUpdateWithoutSessionsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -1513,6 +1589,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutAccountsInput = {
@@ -1547,6 +1625,8 @@ export type UserCreateWithoutAccountsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutAccountsInput = {
@@ -1581,6 +1661,8 @@ export type UserUncheckedCreateWithoutAccountsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutAccountsInput = {
@@ -1643,6 +1725,8 @@ export type UserUpdateWithoutAccountsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -1677,6 +1761,8 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutTwoFactorsInput = {
@@ -1711,6 +1797,8 @@ export type UserCreateWithoutTwoFactorsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutTwoFactorsInput = {
@@ -1745,6 +1833,8 @@ export type UserUncheckedCreateWithoutTwoFactorsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutTwoFactorsInput = {
@@ -1807,6 +1897,8 @@ export type UserUpdateWithoutTwoFactorsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutTwoFactorsInput = {
@@ -1841,6 +1933,8 @@ export type UserUncheckedUpdateWithoutTwoFactorsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutPasskeysInput = {
@@ -1875,6 +1969,8 @@ export type UserCreateWithoutPasskeysInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutPasskeysInput = {
@@ -1909,6 +2005,8 @@ export type UserUncheckedCreateWithoutPasskeysInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutPasskeysInput = {
@@ -1971,6 +2069,8 @@ export type UserUpdateWithoutPasskeysInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutPasskeysInput = {
@@ -2005,6 +2105,8 @@ export type UserUncheckedUpdateWithoutPasskeysInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutGuideProgressInput = {
@@ -2039,6 +2141,8 @@ export type UserCreateWithoutGuideProgressInput = {
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutGuideProgressInput = {
@@ -2073,6 +2177,8 @@ export type UserUncheckedCreateWithoutGuideProgressInput = {
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutGuideProgressInput = {
@@ -2135,6 +2241,8 @@ export type UserUpdateWithoutGuideProgressInput = {
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutGuideProgressInput = {
@@ -2169,6 +2277,8 @@ export type UserUncheckedUpdateWithoutGuideProgressInput = {
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutMarkerUndoStepsInput = {
@@ -2203,6 +2313,8 @@ export type UserCreateWithoutMarkerUndoStepsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutMarkerUndoStepsInput = {
@@ -2237,6 +2349,8 @@ export type UserUncheckedCreateWithoutMarkerUndoStepsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutMarkerUndoStepsInput = {
@@ -2299,6 +2413,8 @@ export type UserUpdateWithoutMarkerUndoStepsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutMarkerUndoStepsInput = {
@@ -2333,6 +2449,8 @@ export type UserUncheckedUpdateWithoutMarkerUndoStepsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutMarkerClipboardInput = {
@@ -2367,6 +2485,8 @@ export type UserCreateWithoutMarkerClipboardInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutMarkerClipboardInput = {
@@ -2401,6 +2521,8 @@ export type UserUncheckedCreateWithoutMarkerClipboardInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutMarkerClipboardInput = {
@@ -2463,6 +2585,8 @@ export type UserUpdateWithoutMarkerClipboardInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutMarkerClipboardInput = {
@@ -2497,6 +2621,8 @@ export type UserUncheckedUpdateWithoutMarkerClipboardInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutMarkersInput = {
@@ -2531,6 +2657,8 @@ export type UserCreateWithoutMarkersInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutMarkersInput = {
@@ -2565,6 +2693,8 @@ export type UserUncheckedCreateWithoutMarkersInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutMarkersInput = {
@@ -2607,6 +2737,8 @@ export type UserCreateWithoutResolvedMarkersInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutResolvedMarkersInput = {
@@ -2641,6 +2773,8 @@ export type UserUncheckedCreateWithoutResolvedMarkersInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutResolvedMarkersInput = {
@@ -2703,6 +2837,8 @@ export type UserUpdateWithoutMarkersInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutMarkersInput = {
@@ -2737,6 +2873,8 @@ export type UserUncheckedUpdateWithoutMarkersInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUpsertWithoutResolvedMarkersInput = {
@@ -2791,6 +2929,8 @@ export type UserUpdateWithoutResolvedMarkersInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutResolvedMarkersInput = {
@@ -2825,6 +2965,8 @@ export type UserUncheckedUpdateWithoutResolvedMarkersInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutCreatedCategoriesInput = {
@@ -2859,6 +3001,8 @@ export type UserCreateWithoutCreatedCategoriesInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutCreatedCategoriesInput = {
@@ -2893,6 +3037,8 @@ export type UserUncheckedCreateWithoutCreatedCategoriesInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutCreatedCategoriesInput = {
@@ -2955,6 +3101,8 @@ export type UserUpdateWithoutCreatedCategoriesInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutCreatedCategoriesInput = {
@@ -2989,6 +3137,8 @@ export type UserUncheckedUpdateWithoutCreatedCategoriesInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutCreatedCategoryPresetsInput = {
@@ -3023,6 +3173,8 @@ export type UserCreateWithoutCreatedCategoryPresetsInput = {
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutCreatedCategoryPresetsInput = {
@@ -3057,6 +3209,8 @@ export type UserUncheckedCreateWithoutCreatedCategoryPresetsInput = {
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutCreatedCategoryPresetsInput = {
@@ -3119,6 +3273,8 @@ export type UserUpdateWithoutCreatedCategoryPresetsInput = {
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutCreatedCategoryPresetsInput = {
@@ -3153,6 +3309,8 @@ export type UserUncheckedUpdateWithoutCreatedCategoryPresetsInput = {
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutResponsesInput = {
@@ -3187,6 +3345,8 @@ export type UserCreateWithoutResponsesInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutResponsesInput = {
@@ -3221,6 +3381,8 @@ export type UserUncheckedCreateWithoutResponsesInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutResponsesInput = {
@@ -3283,6 +3445,8 @@ export type UserUpdateWithoutResponsesInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutResponsesInput = {
@@ -3317,6 +3481,8 @@ export type UserUncheckedUpdateWithoutResponsesInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutMarkerSetsInput = {
@@ -3351,6 +3517,8 @@ export type UserCreateWithoutMarkerSetsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutMarkerSetsInput = {
@@ -3385,6 +3553,8 @@ export type UserUncheckedCreateWithoutMarkerSetsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutMarkerSetsInput = {
@@ -3447,6 +3617,8 @@ export type UserUpdateWithoutMarkerSetsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutMarkerSetsInput = {
@@ -3481,6 +3653,8 @@ export type UserUncheckedUpdateWithoutMarkerSetsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutLastActiveOrganizationInput = {
@@ -3515,6 +3689,8 @@ export type UserCreateWithoutLastActiveOrganizationInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutLastActiveOrganizationInput = {
@@ -3549,6 +3725,8 @@ export type UserUncheckedCreateWithoutLastActiveOrganizationInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutLastActiveOrganizationInput = {
@@ -3643,6 +3821,8 @@ export type UserCreateWithoutMembershipsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutMembershipsInput = {
@@ -3677,6 +3857,8 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutMembershipsInput = {
@@ -3739,6 +3921,8 @@ export type UserUpdateWithoutMembershipsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutMembershipsInput = {
@@ -3773,6 +3957,8 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutInvitationsInput = {
@@ -3807,6 +3993,8 @@ export type UserCreateWithoutInvitationsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutInvitationsInput = {
@@ -3841,6 +4029,8 @@ export type UserUncheckedCreateWithoutInvitationsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutInvitationsInput = {
@@ -3903,6 +4093,8 @@ export type UserUpdateWithoutInvitationsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutInvitationsInput = {
@@ -3937,6 +4129,8 @@ export type UserUncheckedUpdateWithoutInvitationsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutInviteLinksInput = {
@@ -3971,6 +4165,8 @@ export type UserCreateWithoutInviteLinksInput = {
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutInviteLinksInput = {
@@ -4005,6 +4201,8 @@ export type UserUncheckedCreateWithoutInviteLinksInput = {
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutInviteLinksInput = {
@@ -4067,6 +4265,8 @@ export type UserUpdateWithoutInviteLinksInput = {
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutInviteLinksInput = {
@@ -4101,6 +4301,8 @@ export type UserUncheckedUpdateWithoutInviteLinksInput = {
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutCreatedGrantsInput = {
@@ -4135,6 +4337,8 @@ export type UserCreateWithoutCreatedGrantsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutCreatedGrantsInput = {
@@ -4169,6 +4373,8 @@ export type UserUncheckedCreateWithoutCreatedGrantsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutCreatedGrantsInput = {
@@ -4231,6 +4437,8 @@ export type UserUpdateWithoutCreatedGrantsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutCreatedGrantsInput = {
@@ -4265,6 +4473,352 @@ export type UserUncheckedUpdateWithoutCreatedGrantsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
+};
+
+export type UserCreateWithoutCreatedWorkerKeysInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	email: string;
+	emailVerified?: boolean;
+	image?: string | null;
+	storageQuota?: bigint | number | null;
+	guidesEnabled?: boolean;
+	twoFactorEnabled?: boolean | null;
+	uploadedExports?: Prisma.ExportCreateNestedManyWithoutUploadedByInput;
+	sessions?: Prisma.SessionCreateNestedManyWithoutUserInput;
+	accounts?: Prisma.AccountCreateNestedManyWithoutUserInput;
+	twoFactors?: Prisma.TwoFactorCreateNestedManyWithoutUserInput;
+	passkeys?: Prisma.PasskeyCreateNestedManyWithoutUserInput;
+	createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatorInput;
+	memberships?: Prisma.MemberCreateNestedManyWithoutUserInput;
+	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
+	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
+	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
+	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
+	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
+	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
+	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
+	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
+	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
+	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
+	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
+};
+
+export type UserUncheckedCreateWithoutCreatedWorkerKeysInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	email: string;
+	emailVerified?: boolean;
+	image?: string | null;
+	storageQuota?: bigint | number | null;
+	guidesEnabled?: boolean;
+	twoFactorEnabled?: boolean | null;
+	lastActiveOrganizationId?: string | null;
+	uploadedExports?: Prisma.ExportUncheckedCreateNestedManyWithoutUploadedByInput;
+	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput;
+	accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput;
+	twoFactors?: Prisma.TwoFactorUncheckedCreateNestedManyWithoutUserInput;
+	passkeys?: Prisma.PasskeyUncheckedCreateNestedManyWithoutUserInput;
+	createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatorInput;
+	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
+	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
+	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
+	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
+	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
+	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
+	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
+	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
+	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
+};
+
+export type UserCreateOrConnectWithoutCreatedWorkerKeysInput = {
+	where: Prisma.UserWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.UserCreateWithoutCreatedWorkerKeysInput,
+		Prisma.UserUncheckedCreateWithoutCreatedWorkerKeysInput
+	>;
+};
+
+export type UserUpsertWithoutCreatedWorkerKeysInput = {
+	update: Prisma.XOR<
+		Prisma.UserUpdateWithoutCreatedWorkerKeysInput,
+		Prisma.UserUncheckedUpdateWithoutCreatedWorkerKeysInput
+	>;
+	create: Prisma.XOR<
+		Prisma.UserCreateWithoutCreatedWorkerKeysInput,
+		Prisma.UserUncheckedCreateWithoutCreatedWorkerKeysInput
+	>;
+	where?: Prisma.UserWhereInput;
+};
+
+export type UserUpdateToOneWithWhereWithoutCreatedWorkerKeysInput = {
+	where?: Prisma.UserWhereInput;
+	data: Prisma.XOR<
+		Prisma.UserUpdateWithoutCreatedWorkerKeysInput,
+		Prisma.UserUncheckedUpdateWithoutCreatedWorkerKeysInput
+	>;
+};
+
+export type UserUpdateWithoutCreatedWorkerKeysInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	email?: Prisma.StringFieldUpdateOperationsInput | string;
+	emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	guidesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null;
+	uploadedExports?: Prisma.ExportUpdateManyWithoutUploadedByNestedInput;
+	sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput;
+	accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput;
+	twoFactors?: Prisma.TwoFactorUpdateManyWithoutUserNestedInput;
+	passkeys?: Prisma.PasskeyUpdateManyWithoutUserNestedInput;
+	createdProjects?: Prisma.ProjectUpdateManyWithoutCreatorNestedInput;
+	memberships?: Prisma.MemberUpdateManyWithoutUserNestedInput;
+	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
+	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
+	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
+	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
+	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
+	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
+	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
+	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
+	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
+	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
+};
+
+export type UserUncheckedUpdateWithoutCreatedWorkerKeysInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	email?: Prisma.StringFieldUpdateOperationsInput | string;
+	emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	guidesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null;
+	lastActiveOrganizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	uploadedExports?: Prisma.ExportUncheckedUpdateManyWithoutUploadedByNestedInput;
+	sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput;
+	accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput;
+	twoFactors?: Prisma.TwoFactorUncheckedUpdateManyWithoutUserNestedInput;
+	passkeys?: Prisma.PasskeyUncheckedUpdateManyWithoutUserNestedInput;
+	createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatorNestedInput;
+	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
+	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
+	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
+	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
+	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
+	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
+	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
+	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
+	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
+};
+
+export type UserCreateWithoutProcessingWorkersInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	email: string;
+	emailVerified?: boolean;
+	image?: string | null;
+	storageQuota?: bigint | number | null;
+	guidesEnabled?: boolean;
+	twoFactorEnabled?: boolean | null;
+	uploadedExports?: Prisma.ExportCreateNestedManyWithoutUploadedByInput;
+	sessions?: Prisma.SessionCreateNestedManyWithoutUserInput;
+	accounts?: Prisma.AccountCreateNestedManyWithoutUserInput;
+	twoFactors?: Prisma.TwoFactorCreateNestedManyWithoutUserInput;
+	passkeys?: Prisma.PasskeyCreateNestedManyWithoutUserInput;
+	createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatorInput;
+	memberships?: Prisma.MemberCreateNestedManyWithoutUserInput;
+	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
+	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
+	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
+	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
+	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
+	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
+	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
+	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
+	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
+	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
+	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+};
+
+export type UserUncheckedCreateWithoutProcessingWorkersInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	email: string;
+	emailVerified?: boolean;
+	image?: string | null;
+	storageQuota?: bigint | number | null;
+	guidesEnabled?: boolean;
+	twoFactorEnabled?: boolean | null;
+	lastActiveOrganizationId?: string | null;
+	uploadedExports?: Prisma.ExportUncheckedCreateNestedManyWithoutUploadedByInput;
+	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput;
+	accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput;
+	twoFactors?: Prisma.TwoFactorUncheckedCreateNestedManyWithoutUserInput;
+	passkeys?: Prisma.PasskeyUncheckedCreateNestedManyWithoutUserInput;
+	createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatorInput;
+	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
+	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
+	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
+	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
+	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
+	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
+	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
+	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
+	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+};
+
+export type UserCreateOrConnectWithoutProcessingWorkersInput = {
+	where: Prisma.UserWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.UserCreateWithoutProcessingWorkersInput,
+		Prisma.UserUncheckedCreateWithoutProcessingWorkersInput
+	>;
+};
+
+export type UserUpsertWithoutProcessingWorkersInput = {
+	update: Prisma.XOR<
+		Prisma.UserUpdateWithoutProcessingWorkersInput,
+		Prisma.UserUncheckedUpdateWithoutProcessingWorkersInput
+	>;
+	create: Prisma.XOR<
+		Prisma.UserCreateWithoutProcessingWorkersInput,
+		Prisma.UserUncheckedCreateWithoutProcessingWorkersInput
+	>;
+	where?: Prisma.UserWhereInput;
+};
+
+export type UserUpdateToOneWithWhereWithoutProcessingWorkersInput = {
+	where?: Prisma.UserWhereInput;
+	data: Prisma.XOR<
+		Prisma.UserUpdateWithoutProcessingWorkersInput,
+		Prisma.UserUncheckedUpdateWithoutProcessingWorkersInput
+	>;
+};
+
+export type UserUpdateWithoutProcessingWorkersInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	email?: Prisma.StringFieldUpdateOperationsInput | string;
+	emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	guidesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null;
+	uploadedExports?: Prisma.ExportUpdateManyWithoutUploadedByNestedInput;
+	sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput;
+	accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput;
+	twoFactors?: Prisma.TwoFactorUpdateManyWithoutUserNestedInput;
+	passkeys?: Prisma.PasskeyUpdateManyWithoutUserNestedInput;
+	createdProjects?: Prisma.ProjectUpdateManyWithoutCreatorNestedInput;
+	memberships?: Prisma.MemberUpdateManyWithoutUserNestedInput;
+	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
+	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
+	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
+	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
+	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
+	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
+	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
+	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
+	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
+	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+};
+
+export type UserUncheckedUpdateWithoutProcessingWorkersInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	email?: Prisma.StringFieldUpdateOperationsInput | string;
+	emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	guidesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null;
+	lastActiveOrganizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	uploadedExports?: Prisma.ExportUncheckedUpdateManyWithoutUploadedByNestedInput;
+	sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput;
+	accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput;
+	twoFactors?: Prisma.TwoFactorUncheckedUpdateManyWithoutUserNestedInput;
+	passkeys?: Prisma.PasskeyUncheckedUpdateManyWithoutUserNestedInput;
+	createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatorNestedInput;
+	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
+	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
+	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
+	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
+	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
+	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
+	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
+	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
+	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
 };
 
 export type UserCreateWithoutCreatedProjectsInput = {
@@ -4299,6 +4853,8 @@ export type UserCreateWithoutCreatedProjectsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutCreatedProjectsInput = {
@@ -4333,6 +4889,8 @@ export type UserUncheckedCreateWithoutCreatedProjectsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutCreatedProjectsInput = {
@@ -4395,6 +4953,8 @@ export type UserUpdateWithoutCreatedProjectsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutCreatedProjectsInput = {
@@ -4429,6 +4989,8 @@ export type UserUncheckedUpdateWithoutCreatedProjectsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutUploadedExportsInput = {
@@ -4463,6 +5025,8 @@ export type UserCreateWithoutUploadedExportsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutUploadedExportsInput = {
@@ -4497,6 +5061,8 @@ export type UserUncheckedCreateWithoutUploadedExportsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutUploadedExportsInput = {
@@ -4559,6 +5125,8 @@ export type UserUpdateWithoutUploadedExportsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutUploadedExportsInput = {
@@ -4593,6 +5161,8 @@ export type UserUncheckedUpdateWithoutUploadedExportsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutCreatedShareLinksInput = {
@@ -4627,6 +5197,8 @@ export type UserCreateWithoutCreatedShareLinksInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutCreatedShareLinksInput = {
@@ -4661,6 +5233,8 @@ export type UserUncheckedCreateWithoutCreatedShareLinksInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutCreatedShareLinksInput = {
@@ -4723,6 +5297,8 @@ export type UserUpdateWithoutCreatedShareLinksInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutCreatedShareLinksInput = {
@@ -4757,6 +5333,8 @@ export type UserUncheckedUpdateWithoutCreatedShareLinksInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateWithoutSentShareLinkMailsInput = {
@@ -4791,6 +5369,8 @@ export type UserCreateWithoutSentShareLinkMailsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerCreateNestedManyWithoutUserInput;
 };
 
 export type UserUncheckedCreateWithoutSentShareLinkMailsInput = {
@@ -4825,6 +5405,8 @@ export type UserUncheckedCreateWithoutSentShareLinkMailsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
 	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutCreatedByInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedCreateNestedManyWithoutUserInput;
 };
 
 export type UserCreateOrConnectWithoutSentShareLinkMailsInput = {
@@ -4887,6 +5469,8 @@ export type UserUpdateWithoutSentShareLinkMailsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutSentShareLinkMailsInput = {
@@ -4921,6 +5505,8 @@ export type UserUncheckedUpdateWithoutSentShareLinkMailsInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserCreateManyLastActiveOrganizationInput = {
@@ -4968,6 +5554,8 @@ export type UserUpdateWithoutLastActiveOrganizationInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateWithoutLastActiveOrganizationInput = {
@@ -5002,6 +5590,8 @@ export type UserUncheckedUpdateWithoutLastActiveOrganizationInput = {
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
 	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+	createdWorkerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutCreatedByNestedInput;
+	processingWorkers?: Prisma.ProcessingWorkerUncheckedUpdateManyWithoutUserNestedInput;
 };
 
 export type UserUncheckedUpdateManyWithoutLastActiveOrganizationInput = {
@@ -5042,6 +5632,8 @@ export type UserCountOutputType = {
 	createdCategoryPresets: number;
 	inviteLinks: number;
 	guideProgress: number;
+	createdWorkerKeys: number;
+	processingWorkers: number;
 };
 
 export type UserCountOutputTypeSelect<
@@ -5067,6 +5659,8 @@ export type UserCountOutputTypeSelect<
 	createdCategoryPresets?: boolean | UserCountOutputTypeCountCreatedCategoryPresetsArgs;
 	inviteLinks?: boolean | UserCountOutputTypeCountInviteLinksArgs;
 	guideProgress?: boolean | UserCountOutputTypeCountGuideProgressArgs;
+	createdWorkerKeys?: boolean | UserCountOutputTypeCountCreatedWorkerKeysArgs;
+	processingWorkers?: boolean | UserCountOutputTypeCountProcessingWorkersArgs;
 };
 
 /**
@@ -5261,6 +5855,24 @@ export type UserCountOutputTypeCountGuideProgressArgs<
 	where?: Prisma.GuideProgressWhereInput;
 };
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountCreatedWorkerKeysArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	where?: Prisma.WorkerKeyWhereInput;
+};
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountProcessingWorkersArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	where?: Prisma.ProcessingWorkerWhereInput;
+};
+
 export type UserSelect<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetSelect<
@@ -5298,6 +5910,8 @@ export type UserSelect<
 		createdCategoryPresets?: boolean | Prisma.User$createdCategoryPresetsArgs<ExtArgs>;
 		inviteLinks?: boolean | Prisma.User$inviteLinksArgs<ExtArgs>;
 		guideProgress?: boolean | Prisma.User$guideProgressArgs<ExtArgs>;
+		createdWorkerKeys?: boolean | Prisma.User$createdWorkerKeysArgs<ExtArgs>;
+		processingWorkers?: boolean | Prisma.User$processingWorkersArgs<ExtArgs>;
 		_count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["user"]
@@ -5398,6 +6012,8 @@ export type UserInclude<
 	createdCategoryPresets?: boolean | Prisma.User$createdCategoryPresetsArgs<ExtArgs>;
 	inviteLinks?: boolean | Prisma.User$inviteLinksArgs<ExtArgs>;
 	guideProgress?: boolean | Prisma.User$guideProgressArgs<ExtArgs>;
+	createdWorkerKeys?: boolean | Prisma.User$createdWorkerKeysArgs<ExtArgs>;
+	processingWorkers?: boolean | Prisma.User$processingWorkersArgs<ExtArgs>;
 	_count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type UserIncludeCreateManyAndReturn<
@@ -5438,6 +6054,8 @@ export type $UserPayload<
 		createdCategoryPresets: Prisma.$CategoryPresetPayload<ExtArgs>[];
 		inviteLinks: Prisma.$InviteLinkPayload<ExtArgs>[];
 		guideProgress: Prisma.$GuideProgressPayload<ExtArgs>[];
+		createdWorkerKeys: Prisma.$WorkerKeyPayload<ExtArgs>[];
+		processingWorkers: Prisma.$ProcessingWorkerPayload<ExtArgs>[];
 	};
 	scalars: runtime.Types.Extensions.GetPayloadResult<
 		{
@@ -6205,6 +6823,28 @@ export interface Prisma__UserClient<
 	): Prisma.PrismaPromise<
 		| runtime.Types.Result.GetResult<
 				Prisma.$GuideProgressPayload<ExtArgs>,
+				T,
+				"findMany",
+				GlobalOmitOptions
+		  >
+		| Null
+	>;
+	createdWorkerKeys<T extends Prisma.User$createdWorkerKeysArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.User$createdWorkerKeysArgs<ExtArgs>>,
+	): Prisma.PrismaPromise<
+		| runtime.Types.Result.GetResult<
+				Prisma.$WorkerKeyPayload<ExtArgs>,
+				T,
+				"findMany",
+				GlobalOmitOptions
+		  >
+		| Null
+	>;
+	processingWorkers<T extends Prisma.User$processingWorkersArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.User$processingWorkersArgs<ExtArgs>>,
+	): Prisma.PrismaPromise<
+		| runtime.Types.Result.GetResult<
+				Prisma.$ProcessingWorkerPayload<ExtArgs>,
 				T,
 				"findMany",
 				GlobalOmitOptions
@@ -7245,6 +7885,60 @@ export type User$guideProgressArgs<
 	take?: number;
 	skip?: number;
 	distinct?: Prisma.GuideProgressScalarFieldEnum | Prisma.GuideProgressScalarFieldEnum[];
+};
+
+/**
+ * User.createdWorkerKeys
+ */
+export type User$createdWorkerKeysArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	/**
+	 * Select specific fields to fetch from the WorkerKey
+	 */
+	select?: Prisma.WorkerKeySelect<ExtArgs> | null;
+	/**
+	 * Omit specific fields from the WorkerKey
+	 */
+	omit?: Prisma.WorkerKeyOmit<ExtArgs> | null;
+	/**
+	 * Choose, which related nodes to fetch as well
+	 */
+	include?: Prisma.WorkerKeyInclude<ExtArgs> | null;
+	where?: Prisma.WorkerKeyWhereInput;
+	orderBy?: Prisma.WorkerKeyOrderByWithRelationInput | Prisma.WorkerKeyOrderByWithRelationInput[];
+	cursor?: Prisma.WorkerKeyWhereUniqueInput;
+	take?: number;
+	skip?: number;
+	distinct?: Prisma.WorkerKeyScalarFieldEnum | Prisma.WorkerKeyScalarFieldEnum[];
+};
+
+/**
+ * User.processingWorkers
+ */
+export type User$processingWorkersArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	/**
+	 * Select specific fields to fetch from the ProcessingWorker
+	 */
+	select?: Prisma.ProcessingWorkerSelect<ExtArgs> | null;
+	/**
+	 * Omit specific fields from the ProcessingWorker
+	 */
+	omit?: Prisma.ProcessingWorkerOmit<ExtArgs> | null;
+	/**
+	 * Choose, which related nodes to fetch as well
+	 */
+	include?: Prisma.ProcessingWorkerInclude<ExtArgs> | null;
+	where?: Prisma.ProcessingWorkerWhereInput;
+	orderBy?:
+		| Prisma.ProcessingWorkerOrderByWithRelationInput
+		| Prisma.ProcessingWorkerOrderByWithRelationInput[];
+	cursor?: Prisma.ProcessingWorkerWhereUniqueInput;
+	take?: number;
+	skip?: number;
+	distinct?: Prisma.ProcessingWorkerScalarFieldEnum | Prisma.ProcessingWorkerScalarFieldEnum[];
 };
 
 /**

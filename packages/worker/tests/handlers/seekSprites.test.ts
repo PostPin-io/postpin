@@ -52,7 +52,6 @@ describe("seekSprites", () => {
 			where: { proxyOfId: "m1", status: "COMPLETED" },
 			orderBy: { height: "asc" },
 		});
-		expect(prisma.mediaFile.findUniqueOrThrow).not.toHaveBeenCalled();
 		expect(ffmpegLib.ffmpeg).toHaveBeenCalled();
 	});
 
@@ -165,9 +164,7 @@ describe("seekSprites", () => {
 
 	it("fails when ffmpeg wrote a different number of sheets than the keyframes need", async () => {
 		prisma.mediaFile.findUniqueOrThrow.mockResolvedValue(proxy(201));
-		await expect(seekSprites(job() as never)).rejects.toThrow(
-			"Expected sheets for 201 keyframes, ffmpeg wrote 2",
-		);
+		await expect(seekSprites(job() as never)).rejects.toThrow("Expected 3 sheets, ffmpeg wrote 2");
 		expect(prisma.media.update).not.toHaveBeenCalled();
 	});
 

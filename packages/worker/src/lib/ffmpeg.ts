@@ -85,17 +85,40 @@ const RECONNECT = [
 ];
 const isUrl = (input: string | undefined) => !!input && /^https?:\/\//.test(input);
 
-/** `args` with the reconnect options before every `-i` that reads a URL */
+export interface FfmpegConfig {
+	ffmpeg: string;
+	ffprobe: string;
+	/**
+	 * Options before every https input, e.g. `-tls_verify 1 -ca_file …`: remote workers check the
+	 * storage's certificate. The server's own worker reads its storage as before.
+	 */
+	tlsArgs: string[];
+}
+
+/** The binaries on the PATH; remote workers point this at the ones they ship */
+const config: FfmpegConfig = { ffmpeg: "ffmpeg", ffprobe: "ffprobe", tlsArgs: [] };
+
+export function configureFfmpeg(next: Partial<FfmpegConfig>) {
+	Object.assign(config, next);
+}
+
+/** Options before an input: reconnecting for URLs, the TLS options for https */
+function inputArgs(input: string | undefined) {
+	if (!isUrl(input)) return [];
+	return input!.startsWith("https:") ? [...RECONNECT, ...config.tlsArgs] : RECONNECT;
+}
+
+/** `args` with the reconnect (and TLS) options before every `-i` that reads a URL */
 export function withReconnect(args: string[]): string[] {
-	return args.flatMap((arg, i) => (arg === "-i" && isUrl(args[i + 1]) ? [...RECONNECT, arg] : arg));
+	return args.flatMap((arg, i) => (arg === "-i" ? [...inputArgs(args[i + 1]), arg] : arg));
 }
 
 export async function ffprobe(pathOrUrl: string): Promise<ProbeResult> {
 	return new Promise((resolve, reject) => {
-		const ffprobeProcess = childProcess.spawn("ffprobe", [
+		const ffprobeProcess = childProcess.spawn(config.ffprobe, [
 			"-v",
 			"error",
-			...(isUrl(pathOrUrl) ? RECONNECT : []),
+			...inputArgs(pathOrUrl),
 			"-show_format",
 			"-show_streams",
 			"-of",
@@ -138,7 +161,7 @@ function parseTimestamp(timestamp: string) {
 
 export function ffmpeg(args: string[], onProgress?: (fraction: number) => void, outputs = 0) {
 	// data goes to stdout, progress goes to stderr
-	const proc = childProcess.spawn("ffmpeg", withReconnect(args), {
+	const proc = childProcess.spawn(config.ffmpeg, withReconnect(args), {
 		stdio: ["ignore", "pipe", "pipe", ...Array<"pipe">(outputs).fill("pipe")],
 	});
 
