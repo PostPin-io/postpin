@@ -203,6 +203,8 @@ describe("ffmpeg", () => {
 
 describe("withReconnect", () => {
 	const reconnect = [
+		"-rw_timeout",
+		"60000000",
 		"-reconnect",
 		"1",
 		"-reconnect_on_network_error",

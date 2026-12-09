@@ -9,10 +9,14 @@
 # runtime image needs no node_modules at all.
 
 ARG NODE_VERSION=26
-ARG FFMPEG_VERSION=9.0.2
 
-# Static ffmpeg/ffprobe builds: a fraction of Debian's ffmpeg with its X11/Mesa/Vulkan dependencies
-FROM mwader/static-ffmpeg:${FFMPEG_VERSION} AS ffmpeg
+# Our own static ffmpeg/ffprobe (tools/ffmpeg), the same build as PostPin Desktop and the worker
+# binary: the release pinned in versions.json, checked against its SHA-256
+FROM node:${NODE_VERSION}-alpine AS ffmpeg
+ARG TARGETARCH
+RUN apk add --no-cache xz
+COPY tools/ffmpeg/fetch.mjs tools/ffmpeg/versions.json tools/ffmpeg/LICENSE.md /tools/ffmpeg/
+RUN node /tools/ffmpeg/fetch.mjs "linux-$([ "$TARGETARCH" = arm64 ] && echo arm64 || echo x64)" /ffmpeg
 
 # --- Build (glibc, for native build tools like esbuild) -------------------------------------------
 FROM node:${NODE_VERSION}-slim AS build
@@ -44,7 +48,8 @@ FROM node:${NODE_VERSION}-alpine AS runtime
 # npm is not needed at runtime
 RUN apk add --no-cache tini \
 	&& rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
-COPY --from=ffmpeg /ffmpeg /ffprobe /usr/local/bin/
+COPY --from=ffmpeg /ffmpeg/ffmpeg /ffmpeg/ffprobe /usr/local/bin/
+COPY --from=ffmpeg /ffmpeg/LICENSE.md /ffmpeg/BUILDCONF.txt /usr/local/share/ffmpeg/
 WORKDIR /app
 ENV NODE_ENV=production \
 	MIGRATIONS_DIR=/app/migrations

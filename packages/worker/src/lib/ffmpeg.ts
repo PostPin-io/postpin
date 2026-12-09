@@ -72,8 +72,12 @@ export type ProbeResult = v.InferOutput<typeof ProbeResult>;
  * ffmpeg resolves the host on every connection and gives up when that fails, also when the DNS
  * doesn't answer for a moment. With these it connects again (after 1, 3, 7 and 15 s), also when a
  * read breaks off or S3 answers with a 5xx. Only for HTTP inputs: other protocols don't know them.
+ * rw_timeout: a connection that stops answering counts as broken after 60 s; without it ffmpeg
+ * would wait on it forever.
  */
 const RECONNECT = [
+	"-rw_timeout",
+	"60000000",
 	"-reconnect",
 	"1",
 	"-reconnect_on_network_error",

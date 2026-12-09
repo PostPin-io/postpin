@@ -6,6 +6,7 @@
 // The same as environment variables: POSTPIN_URL, POSTPIN_WORKER_KEY, POSTPIN_WORKER_CONCURRENCY,
 // POSTPIN_WORKER_NAME, POSTPIN_WORKER_NO_UPDATE=1. Its id is kept in POSTPIN_WORKER_DIR
 // (default: the user's config folder), so it shows up as the same worker after a restart.
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as os from "node:os";
@@ -113,10 +114,22 @@ async function main() {
 		process.env["FFMPEG_PATH"] ?? (binDir ? path.join(binDir, `ffmpeg${exe}`) : "ffmpeg");
 	const ffprobePath =
 		process.env["FFPROBE_PATH"] ?? (binDir ? path.join(binDir, `ffprobe${exe}`) : "ffprobe");
+	for (const bin of [ffmpegPath, ffprobePath]) {
+		if (spawnSync(bin, ["-version"], { stdio: "ignore" }).status !== 0) {
+			console.error(`Cannot run ${bin}: set FFMPEG_PATH and FFPROBE_PATH, or put both on the PATH`);
+			process.exit(1);
+		}
+	}
+	const tls = tlsArgs();
+	if (process.platform === "linux" && !tls.includes("-ca_file")) {
+		console.warn(
+			"No CA certificates found: https downloads will fail. Install ca-certificates or set SSL_CERT_FILE",
+		);
+	}
 	configureFfmpeg({
 		ffmpeg: ffmpegPath,
 		ffprobe: ffprobePath,
-		tlsArgs: tlsArgs(),
+		tlsArgs: tls,
 		logOutput: process.env["POSTPIN_WORKER_VERBOSE"] === "1",
 	});
 	if (binary) cleanUpOldFiles();
