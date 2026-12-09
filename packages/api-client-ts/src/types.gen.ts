@@ -764,7 +764,7 @@ export type WorkerHelloResponse2 = WorkerHelloResponses[keyof WorkerHelloRespons
 export type WorkerPollData = {
 	body: WorkerPoll;
 	headers: {
-		"X-PostPin-Worker": string;
+		"x-postpin-worker": string;
 	};
 	path?: never;
 	query?: never;
@@ -783,7 +783,7 @@ export type WorkerPollResponse2 = WorkerPollResponses[keyof WorkerPollResponses]
 export type StartStepData = {
 	body?: never;
 	headers: {
-		"X-PostPin-Worker": string;
+		"x-postpin-worker": string;
 	};
 	path: {
 		stepId: string;
@@ -813,7 +813,7 @@ export type StepSourceData = {
 			  };
 	};
 	headers: {
-		"X-PostPin-Worker": string;
+		"x-postpin-worker": string;
 	};
 	path: {
 		stepId: string;
@@ -839,7 +839,7 @@ export type StepUploadData = {
 		key: string;
 	};
 	headers: {
-		"X-PostPin-Worker": string;
+		"x-postpin-worker": string;
 	};
 	path: {
 		stepId: string;
@@ -865,7 +865,7 @@ export type StepMultipartStartData = {
 		key: string;
 	};
 	headers: {
-		"X-PostPin-Worker": string;
+		"x-postpin-worker": string;
 	};
 	path: {
 		stepId: string;
@@ -893,7 +893,7 @@ export type StepMultipartPartsData = {
 		key: string;
 	};
 	headers: {
-		"X-PostPin-Worker": string;
+		"x-postpin-worker": string;
 	};
 	path: {
 		stepId: string;
@@ -927,7 +927,7 @@ export type StepMultipartCompleteData = {
 		key: string;
 	};
 	headers: {
-		"X-PostPin-Worker": string;
+		"x-postpin-worker": string;
 	};
 	path: {
 		stepId: string;
@@ -952,7 +952,7 @@ export type StepMultipartAbortData = {
 		key: string;
 	};
 	headers: {
-		"X-PostPin-Worker": string;
+		"x-postpin-worker": string;
 	};
 	path: {
 		stepId: string;
@@ -976,7 +976,7 @@ export type CompleteStepData = {
 		result: unknown;
 	};
 	headers: {
-		"X-PostPin-Worker": string;
+		"x-postpin-worker": string;
 	};
 	path: {
 		stepId: string;
@@ -999,7 +999,7 @@ export type FailStepData = {
 		error: string;
 	};
 	headers: {
-		"X-PostPin-Worker": string;
+		"x-postpin-worker": string;
 	};
 	path: {
 		stepId: string;

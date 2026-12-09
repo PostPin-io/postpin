@@ -1372,7 +1372,7 @@ export function RegisterRoutes(server: any) {
 		request: { in: "request", name: "request", required: true, dataType: "object" },
 		workerId: {
 			in: "header",
-			name: "X-PostPin-Worker",
+			name: "x-postpin-worker",
 			required: true,
 			dataType: "union",
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
@@ -1433,7 +1433,7 @@ export function RegisterRoutes(server: any) {
 		request: { in: "request", name: "request", required: true, dataType: "object" },
 		workerId: {
 			in: "header",
-			name: "X-PostPin-Worker",
+			name: "x-postpin-worker",
 			required: true,
 			dataType: "union",
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
@@ -1494,7 +1494,7 @@ export function RegisterRoutes(server: any) {
 		request: { in: "request", name: "request", required: true, dataType: "object" },
 		workerId: {
 			in: "header",
-			name: "X-PostPin-Worker",
+			name: "x-postpin-worker",
 			required: true,
 			dataType: "union",
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
@@ -1580,7 +1580,7 @@ export function RegisterRoutes(server: any) {
 		request: { in: "request", name: "request", required: true, dataType: "object" },
 		workerId: {
 			in: "header",
-			name: "X-PostPin-Worker",
+			name: "x-postpin-worker",
 			required: true,
 			dataType: "union",
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
@@ -1651,7 +1651,7 @@ export function RegisterRoutes(server: any) {
 		request: { in: "request", name: "request", required: true, dataType: "object" },
 		workerId: {
 			in: "header",
-			name: "X-PostPin-Worker",
+			name: "x-postpin-worker",
 			required: true,
 			dataType: "union",
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
@@ -1724,7 +1724,7 @@ export function RegisterRoutes(server: any) {
 		request: { in: "request", name: "request", required: true, dataType: "object" },
 		workerId: {
 			in: "header",
-			name: "X-PostPin-Worker",
+			name: "x-postpin-worker",
 			required: true,
 			dataType: "union",
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
@@ -1798,7 +1798,7 @@ export function RegisterRoutes(server: any) {
 		request: { in: "request", name: "request", required: true, dataType: "object" },
 		workerId: {
 			in: "header",
-			name: "X-PostPin-Worker",
+			name: "x-postpin-worker",
 			required: true,
 			dataType: "union",
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
@@ -1885,7 +1885,7 @@ export function RegisterRoutes(server: any) {
 		request: { in: "request", name: "request", required: true, dataType: "object" },
 		workerId: {
 			in: "header",
-			name: "X-PostPin-Worker",
+			name: "x-postpin-worker",
 			required: true,
 			dataType: "union",
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
@@ -1958,7 +1958,7 @@ export function RegisterRoutes(server: any) {
 		request: { in: "request", name: "request", required: true, dataType: "object" },
 		workerId: {
 			in: "header",
-			name: "X-PostPin-Worker",
+			name: "x-postpin-worker",
 			required: true,
 			dataType: "union",
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
@@ -2026,7 +2026,7 @@ export function RegisterRoutes(server: any) {
 		request: { in: "request", name: "request", required: true, dataType: "object" },
 		workerId: {
 			in: "header",
-			name: "X-PostPin-Worker",
+			name: "x-postpin-worker",
 			required: true,
 			dataType: "union",
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],

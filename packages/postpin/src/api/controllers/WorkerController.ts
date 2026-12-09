@@ -48,7 +48,7 @@ export class WorkerController extends Controller {
 	@Post("poll")
 	public async workerPoll(
 		@Request() request: AuthenticatedRequest,
-		@Header("X-PostPin-Worker") workerId: string | undefined,
+		@Header("x-postpin-worker") workerId: string | undefined,
 		@Body() body: WorkerPoll,
 	): Promise<WorkerPollResponse> {
 		return apiCall(poll(request.user, workerId, body));
@@ -57,7 +57,7 @@ export class WorkerController extends Controller {
 	@Post("steps/{stepId}/start")
 	public async startStep(
 		@Request() request: AuthenticatedRequest,
-		@Header("X-PostPin-Worker") workerId: string | undefined,
+		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
 	): Promise<void> {
 		await apiCall(startStep(request.user, workerId, stepId));
@@ -67,7 +67,7 @@ export class WorkerController extends Controller {
 	@Post("steps/{stepId}/source")
 	public async stepSource(
 		@Request() request: AuthenticatedRequest,
-		@Header("X-PostPin-Worker") workerId: string | undefined,
+		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
 		@Body() body: { source: { kind: "original" } | { kind: "proxy"; proxyId: string } },
 	): Promise<{ url: string }> {
@@ -78,7 +78,7 @@ export class WorkerController extends Controller {
 	@Post("steps/{stepId}/upload")
 	public async stepUpload(
 		@Request() request: AuthenticatedRequest,
-		@Header("X-PostPin-Worker") workerId: string | undefined,
+		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
 		@Body() body: { key: string; contentType: string },
 	): Promise<{ url: string }> {
@@ -89,7 +89,7 @@ export class WorkerController extends Controller {
 	@Post("steps/{stepId}/multipart")
 	public async stepMultipartStart(
 		@Request() request: AuthenticatedRequest,
-		@Header("X-PostPin-Worker") workerId: string | undefined,
+		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
 		@Body() body: { key: string; contentType: string },
 	): Promise<{ uploadId: string }> {
@@ -100,7 +100,7 @@ export class WorkerController extends Controller {
 	@Post("steps/{stepId}/multipart/parts")
 	public async stepMultipartParts(
 		@Request() request: AuthenticatedRequest,
-		@Header("X-PostPin-Worker") workerId: string | undefined,
+		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
 		@Body() body: { key: string; uploadId: string; partNumbers: number[] },
 	): Promise<{ parts: { partNumber: number; url: string }[] }> {
@@ -110,7 +110,7 @@ export class WorkerController extends Controller {
 	@Post("steps/{stepId}/multipart/complete")
 	public async stepMultipartComplete(
 		@Request() request: AuthenticatedRequest,
-		@Header("X-PostPin-Worker") workerId: string | undefined,
+		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
 		@Body() body: { key: string; uploadId: string; parts: { partNumber: number; etag: string }[] },
 	): Promise<void> {
@@ -120,7 +120,7 @@ export class WorkerController extends Controller {
 	@Post("steps/{stepId}/multipart/abort")
 	public async stepMultipartAbort(
 		@Request() request: AuthenticatedRequest,
-		@Header("X-PostPin-Worker") workerId: string | undefined,
+		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
 		@Body() body: { key: string; uploadId: string },
 	): Promise<void> {
@@ -131,7 +131,7 @@ export class WorkerController extends Controller {
 	@Post("steps/{stepId}/complete")
 	public async completeStep(
 		@Request() request: AuthenticatedRequest,
-		@Header("X-PostPin-Worker") workerId: string | undefined,
+		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
 		@Body() body: { result: unknown },
 	): Promise<void> {
@@ -142,7 +142,7 @@ export class WorkerController extends Controller {
 	@Post("steps/{stepId}/fail")
 	public async failStep(
 		@Request() request: AuthenticatedRequest,
-		@Header("X-PostPin-Worker") workerId: string | undefined,
+		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
 		@Body() body: { error: string },
 	): Promise<void> {

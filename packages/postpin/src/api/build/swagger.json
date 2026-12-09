@@ -1930,7 +1930,7 @@
 				"parameters": [
 					{
 						"in": "header",
-						"name": "X-PostPin-Worker",
+						"name": "x-postpin-worker",
 						"required": true,
 						"schema": {
 							"type": "string"
@@ -1965,7 +1965,7 @@
 				"parameters": [
 					{
 						"in": "header",
-						"name": "X-PostPin-Worker",
+						"name": "x-postpin-worker",
 						"required": true,
 						"schema": {
 							"type": "string"
@@ -2012,7 +2012,7 @@
 				"parameters": [
 					{
 						"in": "header",
-						"name": "X-PostPin-Worker",
+						"name": "x-postpin-worker",
 						"required": true,
 						"schema": {
 							"type": "string"
@@ -2101,7 +2101,7 @@
 				"parameters": [
 					{
 						"in": "header",
-						"name": "X-PostPin-Worker",
+						"name": "x-postpin-worker",
 						"required": true,
 						"schema": {
 							"type": "string"
@@ -2167,7 +2167,7 @@
 				"parameters": [
 					{
 						"in": "header",
-						"name": "X-PostPin-Worker",
+						"name": "x-postpin-worker",
 						"required": true,
 						"schema": {
 							"type": "string"
@@ -2246,7 +2246,7 @@
 				"parameters": [
 					{
 						"in": "header",
-						"name": "X-PostPin-Worker",
+						"name": "x-postpin-worker",
 						"required": true,
 						"schema": {
 							"type": "string"
@@ -2305,7 +2305,7 @@
 				"parameters": [
 					{
 						"in": "header",
-						"name": "X-PostPin-Worker",
+						"name": "x-postpin-worker",
 						"required": true,
 						"schema": {
 							"type": "string"
@@ -2373,7 +2373,7 @@
 				"parameters": [
 					{
 						"in": "header",
-						"name": "X-PostPin-Worker",
+						"name": "x-postpin-worker",
 						"required": true,
 						"schema": {
 							"type": "string"
@@ -2426,7 +2426,7 @@
 				"parameters": [
 					{
 						"in": "header",
-						"name": "X-PostPin-Worker",
+						"name": "x-postpin-worker",
 						"required": true,
 						"schema": {
 							"type": "string"
@@ -2474,7 +2474,7 @@
 				"parameters": [
 					{
 						"in": "header",
-						"name": "X-PostPin-Worker",
+						"name": "x-postpin-worker",
 						"required": true,
 						"schema": {
 							"type": "string"

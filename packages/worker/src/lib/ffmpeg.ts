@@ -93,10 +93,42 @@ export interface FfmpegConfig {
 	 * storage's certificate. The server's own worker reads its storage as before.
 	 */
 	tlsArgs: string[];
+	/**
+	 * Prints ffmpeg's output. The headless worker leaves it off: a failure's message carries the
+	 * last lines anyway
+	 */
+	logOutput: boolean;
 }
 
 /** The binaries on the PATH; remote workers point this at the ones they ship */
-const config: FfmpegConfig = { ffmpeg: "ffmpeg", ffprobe: "ffprobe", tlsArgs: [] };
+const config: FfmpegConfig = {
+	ffmpeg: "ffmpeg",
+	ffprobe: "ffprobe",
+	tlsArgs: [],
+	logOutput: true,
+};
+
+/** Keeps the last lines of ffmpeg's output, without the progress lines, for error messages */
+function outputTail(lines = 3) {
+	let text = "";
+	return {
+		add(chunk: string) {
+			text = (text + chunk).slice(-4000);
+		},
+		toString() {
+			const kept = text
+				.split(/[\r\n]+/)
+				.map((line) => line.trim())
+				.filter((line) => line && !/^(frame|size)=/.test(line));
+			return kept.slice(-lines).join(" / ");
+		},
+	};
+}
+
+const failure = (what: string, code: number | null, tail: ReturnType<typeof outputTail>) => {
+	const last = tail.toString();
+	return new Error(`${what} exited with code ${code}${last ? `: ${last}` : ""}`);
+};
 
 export function configureFfmpeg(next: Partial<FfmpegConfig>) {
 	Object.assign(config, next);
@@ -134,8 +166,10 @@ export async function ffprobe(pathOrUrl: string): Promise<ProbeResult> {
 			output += data.toString();
 		});
 
+		const tail = outputTail();
 		ffprobeProcess.stderr.on("data", (data) => {
-			console.error(`ffprobe error: ${data}`);
+			tail.add(String(data));
+			if (config.logOutput) console.error(`ffprobe error: ${data}`);
 		});
 
 		ffprobeProcess.on("close", (code) => {
@@ -148,7 +182,7 @@ export async function ffprobe(pathOrUrl: string): Promise<ProbeResult> {
 					reject(new Error(`Failed to parse ffprobe output: ${error}`));
 				}
 			} else {
-				reject(new Error(`ffprobe exited with code ${code}`));
+				reject(failure("ffprobe", code, tail));
 			}
 		});
 	});
@@ -166,9 +200,11 @@ export function ffmpeg(args: string[], onProgress?: (fraction: number) => void, 
 	});
 
 	let duration = 0;
+	const tail = outputTail();
 	proc.stderr!.on("data", (data: Buffer) => {
 		const text = data.toString();
-		console.log(text);
+		tail.add(text);
+		if (config.logOutput) console.log(text);
 		const durationMatch = text.match(/Duration: (\d+:\d+:[\d.]+)/);
 		if (durationMatch) duration = parseTimestamp(durationMatch[1]!);
 		const timeMatch = text.match(/time=(\d+:\d+:[\d.]+)/);
@@ -179,9 +215,7 @@ export function ffmpeg(args: string[], onProgress?: (fraction: number) => void, 
 
 	const done = new Promise<void>((resolve, reject) => {
 		proc.on("error", reject);
-		proc.on("close", (code) =>
-			code === 0 ? resolve() : reject(new Error(`ffmpeg exited with code ${code}`)),
-		);
+		proc.on("close", (code) => (code === 0 ? resolve() : reject(failure("ffmpeg", code, tail))));
 	});
 
 	return { stdout: proc.stdout as Readable, outputs: proc.stdio.slice(3) as Readable[], done };

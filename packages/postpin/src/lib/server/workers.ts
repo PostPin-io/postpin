@@ -244,7 +244,8 @@ export async function poll(
 				.map((s) => ({
 					id: s.id,
 					name: s.name as WorkerTask["steps"][number]["name"],
-					input: s.input,
+					// the step's column also keeps what only the server's apply needs
+					input: (s.input as { input?: unknown } | null)?.input ?? null,
 					outputs: s.outputs,
 				})),
 		})),

@@ -2,6 +2,9 @@
 # PostPin media worker (ffmpeg transcoding, thumbnails, probing). Build from the repo root:
 #   docker build -f packages/worker/Dockerfile --build-arg POSTPIN_VERSION=1.2.3 .
 #
+# One image for both kinds of worker: the server's own (database, Redis, bucket) and, with
+# POSTPIN_URL and POSTPIN_WORKER_KEY set, a remote worker on any machine (see docker-start.sh).
+#
 # The worker is bundled with esbuild and migrations run through shared's own migrator, so the
 # runtime image needs no node_modules at all.
 
@@ -49,8 +52,12 @@ COPY --from=build /app/packages/shared/dist/migrate.mjs ./migrate.mjs
 COPY packages/shared/prisma/migrations ./migrations
 COPY --from=build /app/packages/worker/dist packages/worker/dist
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY --chmod=755 packages/worker/docker-start.sh /usr/local/bin/worker-start.sh
 
 ARG POSTPIN_VERSION
+# the remote worker reports both to the server
+ENV POSTPIN_VERSION=${POSTPIN_VERSION} \
+	POSTPIN_DOCKER=1
 LABEL org.opencontainers.image.title="PostPin Worker" \
 	org.opencontainers.image.description="PostPin media worker (ffmpeg transcoding, thumbnails, probing)" \
 	org.opencontainers.image.source="https://github.com/PostPin-io/postpin" \
@@ -58,4 +65,4 @@ LABEL org.opencontainers.image.title="PostPin Worker" \
 
 USER node
 ENTRYPOINT ["/sbin/tini", "--", "entrypoint.sh"]
-CMD ["node", "--enable-source-maps", "packages/worker/dist/index.mjs"]
+CMD ["worker-start.sh"]

@@ -5,7 +5,8 @@
 # migrates while the other waits.
 set -e
 
-if [ "${SKIP_MIGRATIONS:-false}" != "true" ]; then
+# A remote worker (POSTPIN_WORKER_KEY) has no database to migrate
+if [ "${SKIP_MIGRATIONS:-false}" != "true" ] && [ -z "${POSTPIN_WORKER_KEY:-}" ]; then
 	echo "Running database migrations…"
 	node /app/migrate.mjs
 fi
