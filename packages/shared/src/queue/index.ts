@@ -63,10 +63,12 @@ export const JobLabels: {
 /**
  * For media jobs: storage or the database briefly unreachable (a DNS hiccup, a restart) shouldn't
  * fail a video's processing. A flow's parent only fails once a child used up its attempts.
+ * The waits (1, 2, 4 and 8 minutes) span about a quarter of an hour, because DNS outages on the
+ * server lasted up to seven minutes and ffmpeg's own reconnects give up after about 30 seconds.
  */
 export const mediaJobRetries = {
-	attempts: 3,
-	backoff: { type: "exponential", delay: 15_000 },
+	attempts: 5,
+	backoff: { type: "exponential", delay: 60_000 },
 } as const satisfies JobsOptions;
 
 export const Queues = {
