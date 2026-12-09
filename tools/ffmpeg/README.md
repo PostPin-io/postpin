@@ -95,7 +95,7 @@ checked against `versions.json`.
 
 `test/run.mjs` exits non-zero on the first failing build and prints every check:
 
-- the build configuration (GPL, x264, no network) and that only system libraries are linked (on
+- the build configuration (GPL, x264, only file, pipe and http(s) as protocols) and that only system libraries are linked (on
   Linux: none at all)
 - with `--universal`: arm64 and x86_64; with `--signed`: a valid signature with hardened runtime
 - every clip in `test/fixtures/` decodes, and ffprobe reports the codec in its file name

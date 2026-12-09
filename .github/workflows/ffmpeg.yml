@@ -137,7 +137,7 @@ jobs:
           tar -C dist/ffmpeg-linux-x64 -cJf "$base-linux-x64.tar.xz" .
           (cd dist/ffmpeg-windows-x64 && zip -9 -r "../../$base-windows-x64.zip" .)
           # GPL: the exact sources next to the binaries
-          for s in ffmpeg x264 zlib; do curl -fsSLo "source-$s.$(node -p "require('./tools/ffmpeg/versions.json').$s.url.split('.').slice(-2).join('.')")" "$(node -p "require('./tools/ffmpeg/versions.json').$s.url")"; done
+          for s in ffmpeg x264 zlib mbedtls nvcodec; do curl -fsSLo "source-$s.$(node -p "require('./tools/ffmpeg/versions.json').$s.url.split('.').slice(-2).join('.')")" "$(node -p "require('./tools/ffmpeg/versions.json').$s.url")"; done
           shasum -a 256 "$base"-* source-* > SHA256SUMS
       # --latest=false: "latest" must stay the PostPin release, Desktop's updater and the
       # self-hosting docs (releases/latest/download/compose.yml) read it

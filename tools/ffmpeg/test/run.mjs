@@ -80,14 +80,10 @@ const probe = (file) =>
 
 // ─── the build itself ───────────────────────────────────────────────────────
 
-check("buildconf: GPL with x264, no network", () => {
+// the protocols are checked below ("https and tls protocols")
+check("buildconf: GPL with x264", () => {
 	const conf = run(FFMPEG, ["-hide_banner", "-buildconf"]).stdout;
-	for (const flag of [
-		"--enable-gpl",
-		"--enable-libx264",
-		"--disable-network",
-		"--disable-everything",
-	]) {
+	for (const flag of ["--enable-gpl", "--enable-libx264", "--disable-everything"]) {
 		assert(conf.includes(flag), `${flag} missing`);
 	}
 });
@@ -313,6 +309,38 @@ check("composite: clips placed on black, with the audio", () => {
 		black(values[0]) && !black(values[1]) && black(values[2]) && !black(values[3]),
 		`luma at ${at.join(", ")} s: ${values.map((v) => v.toFixed(1)).join(", ")}`,
 	);
+});
+
+// ─── https: remote workers read presigned S3 URLs ───────────────────────────
+
+check("https and tls protocols", () => {
+	const { stdout } = run(FFMPEG, ["-hide_banner", "-protocols"]);
+	const input = stdout.split("Output:")[0];
+	for (const name of ["https", "tls", "http", "tcp"]) {
+		assert(new RegExp(`^\\s*${name}$`, "m").test(input), `${name} missing`);
+	}
+});
+
+// needs the network, so only a warning; verifies the certificate like the workers do
+warn("https download with certificate check", () => {
+	const caFile = ["/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt"].find(
+		(file) => {
+			try {
+				return statSync(file).isFile();
+			} catch {
+				return false;
+			}
+		},
+	);
+	run(FFPROBE, [
+		"-v",
+		"error",
+		"-tls_verify",
+		"1",
+		...(process.platform === "linux" && caFile ? ["-ca_file", caFile] : []),
+		"-show_format",
+		"https://raw.githubusercontent.com/PostPin-io/postpin/main/tools/ffmpeg/test/fixtures/h264.mp4",
+	]);
 });
 
 // ─── hardware, where the machine has it ─────────────────────────────────────

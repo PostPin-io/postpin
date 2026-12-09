@@ -66,6 +66,15 @@ elif [ "$PLATFORM" = linux-x64 ]; then
   # the pinned zlib, not whatever libz.a the build machine has
   fetch zlib
   (cd "$SRC/zlib" && ./configure --prefix="$PREFIX" --static && make -j"$JOBS" && make install)
+  # TLS for https; the static libraries only, without the programs and tests
+  fetch mbedtls
+  (cd "$SRC/mbedtls" && make -j"$JOBS" lib && mkdir -p "$PREFIX/include" "$PREFIX/lib" \
+    && cp -R include/mbedtls include/psa "$PREFIX/include/" && cp library/*.a "$PREFIX/lib/")
+fi
+if [ "$PLATFORM" = windows-x64 ]; then
+  # header-only: ffmpeg loads nvEncodeAPI64.dll at runtime, machines without NVIDIA just lack it
+  fetch nvcodec
+  make -C "$SRC/nvcodec" PREFIX="$PREFIX" install
 fi
 
 fetch ffmpeg

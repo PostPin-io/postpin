@@ -3,10 +3,12 @@
 COMMON_FLAGS=(
   --enable-gpl --enable-libx264 --enable-zlib
   --enable-static --disable-shared
-  --disable-everything --disable-autodetect --disable-network
+  --disable-everything --disable-autodetect
   --disable-doc --disable-debug --disable-ffplay
   --enable-ffmpeg --enable-ffprobe
-  --enable-protocol=file,pipe
+  # https: the remote workers (PostPin Desktop, the headless worker) read originals and proxies
+  # straight from presigned S3 URLs. TLS comes from the OS on macOS/Windows, mbedTLS on Linux
+  --enable-protocol=file,pipe,http,https,tcp,tls
   --enable-demuxer=mov,matroska,mxf,avi,wav,aiff,mpegts,image2,ac3,eac3,flac
   --enable-decoder=h264,hevc,prores,dnxhd,cfhd,qtrle,v210,r210,rawvideo,hap,jpeg2000,ffv1,mjpeg,mpeg2video,mpeg4,vp9,av1,aac,mp3,alac,flac,opus,ac3,eac3,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_s16be,pcm_s24be,pcm_s32be
   --enable-parser=h264,hevc,aac,ac3,flac,opus,mpegaudio,mpeg4video,vp9,av1
@@ -19,6 +21,7 @@ COMMON_FLAGS=(
 )
 
 MACOS_FLAGS=(
+  --enable-securetransport
   --enable-videotoolbox --enable-audiotoolbox
   --enable-encoder=h264_videotoolbox,hevc_videotoolbox
   --enable-hwaccel=h264_videotoolbox,hevc_videotoolbox,prores_videotoolbox
@@ -26,10 +29,14 @@ MACOS_FLAGS=(
 
 # --disable-autodetect also turns these off; without w32threads ffmpeg would run single-threaded
 WINDOWS_FLAGS=(
+  --enable-schannel
   --enable-w32threads
+  # NVENC loads the driver's DLL at runtime; the headers (nv-codec-headers) are all it needs here
+  --enable-ffnvcodec --enable-nvenc --enable-encoder=h264_nvenc
   --enable-d3d11va --enable-dxva2
   --enable-hwaccel=h264_d3d11va,hevc_d3d11va,h264_dxva2,hevc_dxva2
 )
 # No hardware encoders: VAAPI/NVENC would need the distro's shared libraries, the static build has
-# none. Threads are on anyway, --disable-autodetect leaves pthreads alone
-LINUX_FLAGS=()
+# none. Threads are on anyway, --disable-autodetect leaves pthreads alone.
+# mbedTLS is Apache-2.0, which ffmpeg only takes as (L)GPL version 3: the Linux build is GPLv3
+LINUX_FLAGS=(--enable-mbedtls --enable-version3)
