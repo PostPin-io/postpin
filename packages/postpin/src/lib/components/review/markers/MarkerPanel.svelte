@@ -292,8 +292,9 @@
 		setEditorFolded(panelOpen);
 	}
 
-	// Markers open on purpose only: a click on the selected one, Expand All (to go through them one
-	// by one) or the batch panel for the selected ones. Selecting alone keeps the list short
+	// Markers open on purpose only: a click on the selected one, their arrow, Expand All (to go
+	// through them one by one) or the batch panel for the selected ones. Selecting alone keeps the
+	// list short
 	let allExpanded = $state(false);
 	const openedIds = new SvelteSet<string>();
 	const closedIds = new SvelteSet<string>();
@@ -855,13 +856,12 @@
 							cut={cutIds.has(marker.id)}
 							playing={playingIds.has(marker.id)}
 							expanded={isExpanded(marker.id)}
+							selectedAlone={selectedMarkerId === marker.id}
 							onchoose={() => {
 								selectedMarkerIds = [marker.id];
 								anchorMarkerId = marker.id;
 							}}
-							onexpand={selectedMarkerId === marker.id
-								? (expanded) => setExpanded([marker.id], expanded)
-								: undefined}
+							onexpand={(expanded) => setExpanded([marker.id], expanded)}
 							onrange={() => selectRange(marker.id)}
 							ontoggle={() => toggleMarkerSelection(marker.id)}
 							onselect={(frame) => {

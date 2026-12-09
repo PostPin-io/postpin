@@ -34,8 +34,10 @@
 		cut?: boolean;
 		/** Description, responses and details are shown */
 		expanded?: boolean;
-		/** Only while it's the one selected marker: a click on it opens or closes it */
+		/** The arrow in front of the title opens or closes it, and a click while it's selectedAlone */
 		onexpand?: (expanded: boolean) => void;
+		/** The one selected marker: a click on it opens or closes it, instead of selecting it */
+		selectedAlone?: boolean;
 		/** The playhead is in this range, or this is the last marker it passed: shown in its red */
 		playing?: boolean;
 		/** Jumps to the frame */
@@ -70,6 +72,7 @@
 		active = false,
 		cut = false,
 		expanded = false,
+		selectedAlone = false,
 		playing = false,
 		onselect,
 		frameRate,
@@ -144,8 +147,12 @@
 	const resolvedClass = $derived(resolved ? "bg-success/10 opacity-70 hover:opacity-100" : "");
 
 	// A click selects the marker without moving the playhead, so one can look through markers
-	// while watching; a click on the selected one opens it. Opening is on purpose, so going
-	// through markers keeps the list short. ⌥ jumps there instead, ⇧ and ⌘ select several
+	// while watching; a click on the selected one opens or closes it, like its arrow does for any
+	// marker. A double-click switches it once: the first click selects it, the second opens it,
+	// or the first one switched it already and the second does nothing (it would switch it back).
+	// ⌥ jumps there instead, ⇧ and ⌘ select several
+	let switchedOnFirstClick = false;
+
 	function handleClick(e: MouseEvent) {
 		if (e.shiftKey) {
 			e.preventDefault();
@@ -156,15 +163,19 @@
 		} else if (e.altKey) {
 			onchoose?.();
 			onselect?.(marker.frame);
-		} else if (onexpand) {
-			onexpand(!expanded);
+		} else if (e.detail > 1) {
+			if (e.detail === 2 && !switchedOnFirstClick) onexpand?.(!expanded);
+		} else if (selectedAlone) {
+			switchedOnFirstClick = true;
+			onexpand?.(!expanded);
 		} else {
+			switchedOnFirstClick = false;
 			onchoose?.();
 		}
 	}
 
-	// Shift/cmd-clicks select markers, and a quick second click opens the selected one: none of
-	// them selects text (a double-click would mark the word under it, a triple-click the row)
+	// Shift/cmd-clicks select markers, and a quick second click opens one: none of them selects
+	// text (a double-click would mark the word under it, a triple-click the row)
 	function handleMousedown(e: MouseEvent) {
 		if (e.shiftKey || hasCommandKey(e) || e.detail > 1) e.preventDefault();
 	}
@@ -173,10 +184,15 @@
 		// Space stays with the player (play/pause), so one can keep watching while picking markers
 		if (e.target === e.currentTarget && e.key === "Enter") {
 			e.preventDefault();
-			if (onexpand) onexpand(!expanded);
+			if (selectedAlone) onexpand?.(!expanded);
 			else onchoose?.();
 		}
 	}
+
+	// The arrow shows on hover only, so the list stays calm: and always on the selected marker (where
+	// the guides point at it) and on open ones, which it closes. Hidden it keeps its place, so the
+	// titles don't move
+	const chevronHidden = $derived(!active && !expanded);
 
 	// The header's line already sets off the open part; the footer gets its own only below content
 	const hasBody = $derived(
@@ -267,6 +283,31 @@ is next to Reply in the open one, both are about who reads along -->
 	<span class="flex max-w-28 min-w-0">
 		<CategoryBadge category={marker.category} outline class="px-2 badge-sm text-base-content/80" />
 	</span>
+{/snippet}
+
+<!-- Opens and closes the marker, whether it's selected or not. No button look: a quiet arrow at the
+card's left edge like in a file tree, so the list doesn't get busier; the done circle stays next to
+the title, like a to-do's. Its hit area is the row's height -->
+{#snippet chevronButton()}
+	<button
+		type="button"
+		class="-mr-1 flex h-8 w-5 shrink-0 cursor-pointer items-center justify-center rounded-field text-base-content/40 transition-opacity hover:text-base-content focus-visible:opacity-100 {chevronHidden
+			? 'opacity-0 group-hover:opacity-100'
+			: ''}"
+		title={expanded ? "Close" : "Open"}
+		aria-label={expanded ? "Close marker" : "Open marker"}
+		aria-expanded={expanded}
+		data-guide={active && !expanded
+			? `first-review/open${marker.isOwn && playing && marker.canUpdate ? " marker-ranges/expand" : ""}`
+			: undefined}
+		onclick={(e) => {
+			e.stopPropagation();
+			onexpand?.(!expanded);
+		}}
+		onmousedown={(e) => e.preventDefault()}
+	>
+		{#if expanded}<ChevronDown size={16} />{:else}<ChevronRight size={16} />{/if}
+	</button>
 {/snippet}
 
 {#snippet locateButton(classes = "")}
@@ -372,7 +413,8 @@ is next to Reply in the open one, both are about who reads along -->
 		</button>
 	</article>
 {:else}
-	<!-- A click selects the marker, one more opens it; the locate button (or ⌥-click) jumps there -->
+	<!-- A click selects the marker, one more (or the arrow) opens it; the locate button (or ⌥-click)
+	jumps there -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 	<article
 		class="group mx-1 max-w-full cursor-pointer overflow-hidden rounded-box border border-l-4 bg-base-100 shadow-sm transition-[color,border-color,opacity] hover:border-primary/60 {cut
@@ -390,7 +432,7 @@ is next to Reply in the open one, both are about who reads along -->
 		aria-expanded={expanded}
 		title={cut
 			? `Cut – paste with ${commandKeyLabel()}V, Esc to cancel`
-			: onexpand
+			: selectedAlone
 				? expanded
 					? "Click to close"
 					: "Click to open"
@@ -399,10 +441,12 @@ is next to Reply in the open one, both are about who reads along -->
 		onmousedown={handleMousedown}
 		onkeydown={handleKeydown}
 	>
-		<!-- Left what it's about (done, title), right the details (responses, category; the timecode
-		is in the open card, where it's edited too)
-		and the jump. items-start: a title over several lines keeps the rest at the top -->
+		<!-- Left the arrow that opens it and what it's about (done, title), right the details
+		(responses, category; the timecode is in the open card, where it's edited too) and the jump.
+		items-start: a title over several lines keeps the rest at the top. Hidden, the arrow's place
+		reads as the card's padding -->
 		<div class="flex items-start gap-1 py-1 pr-1 pl-1">
+			{@render chevronButton()}
 			{@render resolveButton()}
 			{#if expanded}
 				<!-- Open, the whole title shows, every line ending at the same edge: the details move down
@@ -410,12 +454,7 @@ is next to Reply in the open one, both are about who reads along -->
 				<div class="min-w-0 flex-1 py-1.5 leading-5">{@render title()}</div>
 				{@render locateButton()}
 			{:else}
-				<div
-					class="flex min-h-8 min-w-0 flex-1 items-center"
-					data-guide={onexpand
-						? `first-review/open${marker.isOwn && playing && marker.canUpdate ? " marker-ranges/expand" : ""}`
-						: undefined}
-				>
+				<div class="flex min-h-8 min-w-0 flex-1 items-center">
 					{@render title()}
 				</div>
 				<div class="flex min-h-8 shrink-0 items-center gap-2 pl-1">{@render details()}</div>
@@ -425,12 +464,12 @@ is next to Reply in the open one, both are about who reads along -->
 
 		{#if expanded}
 			<!-- Working in the open marker (reading, replying, typing a timecode) doesn't jump again -->
-			<!-- Hangs between the circle and the jump button (pl-10, pr-10: the header's padding, the
-			button and the gap), so the open card has the same three columns as a closed one: the
-			category and Reply stand under the other cards' categories -->
+			<!-- Hangs under the title, between the circle and the jump button (pl-15: the header's padding,
+			arrow, circle and gap; pr-10: the button and the gap), so the open card has the same columns
+			as a closed one: the category and Reply stand under the other cards' categories -->
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 			<div
-				class="flex cursor-auto flex-col gap-3 pr-10 pb-2.5 pl-10 text-sm"
+				class="flex cursor-auto flex-col gap-3 pr-10 pb-2.5 pl-15 text-sm"
 				onclick={(e) => e.stopPropagation()}
 				onmousedown={(e) => e.stopPropagation()}
 			>
