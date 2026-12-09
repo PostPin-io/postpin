@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+	customDateRange,
+	dateInputValue,
 	editLinkValues,
+	endOfDay,
 	formatExpiry,
 	formatLastViewed,
 	formatViews,
+	isValidCustomDate,
 	newLinkValues,
 	orderedLinks,
 	partitionLinks,
@@ -35,13 +39,17 @@ describe("formatExpiry", () => {
 	it("never", () => expect(formatExpiry(null, now)).toBe("Never expires"));
 });
 
+// Local dates (the date input works in the browser's time zone), so the tests pass in any zone
+const localNow = new Date(2026, 10, 9, 12, 0);
+
 describe("form values", () => {
-	it("new links: markers on, timeline off, 7 days", () =>
+	it("new links: markers on, timeline off, 7 days, no day picked", () =>
 		expect(newLinkValues()).toEqual({
 			timelinePanelVisible: false,
 			markerPanelVisible: true,
 			note: "",
 			preset: "7d",
+			customDate: "",
 		}));
 
 	it("editing keeps the expiry unless a preset is picked", () => {
@@ -52,14 +60,46 @@ describe("form values", () => {
 		});
 		expect(values).toMatchObject({ note: "", preset: null });
 		expect(toUpdateInput("l1", values)).not.toHaveProperty("preset");
+		expect(toUpdateInput("l1", values)).not.toHaveProperty("expiresAt");
 		expect(toUpdateInput("l1", { ...values, preset: "24h" })).toMatchObject({ preset: "24h" });
 	});
 
-	it("create always sends a preset", () =>
-		expect(toCreateInput("e1", { ...newLinkValues(), preset: null })).toMatchObject({
-			exportId: "e1",
-			preset: "7d",
-		}));
+	it("custom sends the end of the picked day instead of a preset", () => {
+		const values = {
+			...newLinkValues(),
+			preset: "custom" as const,
+			customDate: "2026-11-12",
+		};
+		const expiresAt = new Date(2026, 10, 12, 23, 59, 59, 999);
+		expect(toCreateInput("e1", values)).toEqual(expect.objectContaining({ expiresAt }));
+		expect(toCreateInput("e1", values)).not.toHaveProperty("preset");
+		expect(toUpdateInput("l1", values)).toEqual(expect.objectContaining({ expiresAt }));
+	});
+
+	it("create without a choice leaves the preset to the server's default", () =>
+		expect(toCreateInput("e1", { ...newLinkValues(), preset: null })).not.toHaveProperty("preset"));
+});
+
+describe("custom expiry dates", () => {
+	it("endOfDay: the last millisecond of the day, local time", () => {
+		expect(endOfDay("2026-11-12")).toEqual(new Date(2026, 10, 12, 23, 59, 59, 999));
+		// the end of the year rolls over correctly
+		expect(endOfDay("2026-12-31")).toEqual(new Date(2026, 11, 31, 23, 59, 59, 999));
+		expect(endOfDay("")).toBeNull();
+		expect(endOfDay("12.11.2026")).toBeNull();
+	});
+
+	it("dateInputValue pads month and day", () =>
+		expect(dateInputValue(new Date(2026, 0, 5))).toBe("2026-01-05"));
+
+	it("today up to a year ahead can be picked", () => {
+		expect(customDateRange(localNow)).toEqual({ min: "2026-11-09", max: "2027-11-09" });
+		expect(isValidCustomDate("2026-11-09", localNow)).toBe(true);
+		expect(isValidCustomDate("2027-11-09", localNow)).toBe(true);
+		expect(isValidCustomDate("2026-11-08", localNow)).toBe(false);
+		expect(isValidCustomDate("2027-11-10", localNow)).toBe(false);
+		expect(isValidCustomDate("", localNow)).toBe(false);
+	});
 });
 
 describe("formatLastViewed", () => {

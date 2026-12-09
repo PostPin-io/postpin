@@ -1,5 +1,6 @@
 import {
 	DEFAULT_SHARE_LINK_PRESET,
+	MAX_CUSTOM_EXPIRY_DAYS,
 	shareLinkPath,
 	type ShareLinkPreset,
 	type ShareLinkStatus,
@@ -79,19 +80,54 @@ export function remainingTime(expiresAt: Date | null, now = new Date()) {
 
 // ─── Form ───────────────────────────────────────────────────────────────────
 
+/** A preset, or "custom": until the end of the day in customDate */
+export type ExpiryChoice = ShareLinkPreset | "custom";
+
 export type ShareLinkFormValues = {
 	timelinePanelVisible: boolean;
 	markerPanelVisible: boolean;
 	note: string;
 	/** null = keep the current expiry (editing only) */
-	preset: ShareLinkPreset | null;
+	preset: ExpiryChoice | null;
+	/** The day a "custom" link expires at the end of, as YYYY-MM-DD in the user's time zone; "" until one is picked */
+	customDate: string;
 };
+
+/** YYYY-MM-DD of a moment, in the browser's time zone (what <input type="date"> takes) */
+export function dateInputValue(date: Date) {
+	const pad = (n: number) => String(n).padStart(2, "0");
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** The last millisecond of a YYYY-MM-DD day in the browser's time zone; null if it isn't a date */
+export function endOfDay(day: string): Date | null {
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+	if (!match) return null;
+	const [year, month, date] = match.slice(1).map(Number) as [number, number, number];
+	const end = new Date(year, month - 1, date + 1);
+	end.setMilliseconds(-1);
+	return end;
+}
+
+/** The days a custom expiry can be picked from: today up to MAX_CUSTOM_EXPIRY_DAYS ahead */
+export function customDateRange(now = new Date()) {
+	const last = new Date(now);
+	last.setDate(last.getDate() + MAX_CUSTOM_EXPIRY_DAYS);
+	return { min: dateInputValue(now), max: dateInputValue(last) };
+}
+
+/** A picked day is usable when it is in customDateRange */
+export function isValidCustomDate(day: string, now = new Date()) {
+	const { min, max } = customDateRange(now);
+	return endOfDay(day) !== null && day >= min && day <= max;
+}
 
 export const newLinkValues = (): ShareLinkFormValues => ({
 	timelinePanelVisible: false,
 	markerPanelVisible: true,
 	note: "",
 	preset: DEFAULT_SHARE_LINK_PRESET,
+	customDate: "",
 });
 
 export const editLinkValues = (link: {
@@ -103,21 +139,32 @@ export const editLinkValues = (link: {
 	markerPanelVisible: link.markerPanelVisible,
 	note: link.note ?? "",
 	preset: null,
+	customDate: "",
 });
 
+/** The expiry part of the input: a chosen date, a preset, or nothing (keep) */
+function expiryInput(v: ShareLinkFormValues) {
+	if (v.preset === "custom") {
+		const expiresAt = endOfDay(v.customDate);
+		return expiresAt ? { expiresAt } : {};
+	}
+	return v.preset ? { preset: v.preset } : {};
+}
+
+/** Without a choice, the server falls back to DEFAULT_SHARE_LINK_PRESET */
 export const toCreateInput = (exportId: string, v: ShareLinkFormValues) => ({
 	exportId,
-	preset: v.preset ?? DEFAULT_SHARE_LINK_PRESET,
+	...expiryInput(v),
 	timelinePanelVisible: v.timelinePanelVisible,
 	markerPanelVisible: v.markerPanelVisible,
 	note: v.note,
 });
 
-/** No preset → expiry stays as it is. An empty note clears it (the server turns "" into null). */
+/** No choice → expiry stays as it is. An empty note clears it (the server turns "" into null). */
 export const toUpdateInput = (id: string, v: ShareLinkFormValues) => ({
 	id,
 	timelinePanelVisible: v.timelinePanelVisible,
 	markerPanelVisible: v.markerPanelVisible,
 	note: v.note,
-	...(v.preset && { preset: v.preset }),
+	...expiryInput(v),
 });

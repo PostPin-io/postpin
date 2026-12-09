@@ -6,7 +6,9 @@ import {
 	MAX_RECIPIENTS_PER_DAY,
 	SCREENING_DEFAULT_MAX_GUESTS,
 	SCREENING_PRESET,
+	DEFAULT_SHARE_LINK_PRESET,
 	expiresAtFor,
+	shareLinkExpiresAt,
 	shareLinkNote,
 	shareLinkPath,
 	shareLinkPreset,
@@ -68,7 +70,9 @@ export const getShareLinks = query(v.string(), async (exportId: string) => {
 export const createShareLink = command(
 	v.object({
 		exportId: v.string(),
-		preset: shareLinkPreset,
+		/** A chosen date (end of a day); wins over the preset */
+		expiresAt: v.optional(shareLinkExpiresAt),
+		preset: v.optional(shareLinkPreset, DEFAULT_SHARE_LINK_PRESET),
 		timelinePanelVisible: v.optional(v.boolean(), false),
 		markerPanelVisible: v.optional(v.boolean(), true),
 		note: v.optional(shareLinkNote),
@@ -87,7 +91,7 @@ export const createShareLink = command(
 					exportId: data.exportId,
 					creatorId: user.id,
 					token: newShareToken(),
-					expiresAt: expiresAtFor(data.preset),
+					expiresAt: data.expiresAt ?? expiresAtFor(data.preset),
 					timelinePanelVisible: data.timelinePanelVisible,
 					markerPanelVisible: data.markerPanelVisible,
 					note: data.note ?? null,
@@ -213,16 +217,20 @@ export const resumeScreeningLink = command(
 	},
 );
 
-/** Only the fields given change. A new preset counts from now, so an expired link can be renewed. */
+/**
+ * Only the fields given change. A new preset counts from now, so an expired link can be renewed;
+ * a chosen date (expiresAt) wins over the preset.
+ */
 export const updateShareLink = command(
 	v.object({
 		id: v.string(),
+		expiresAt: v.optional(shareLinkExpiresAt),
 		preset: v.optional(shareLinkPreset),
 		timelinePanelVisible: v.optional(v.boolean()),
 		markerPanelVisible: v.optional(v.boolean()),
 		note: v.optional(v.nullable(shareLinkNote)),
 	}),
-	async ({ id, preset, note, ...panels }) => {
+	async ({ id, expiresAt, preset, note, ...panels }) => {
 		await authorize("shareLink", "update", { type: "shareLink", id });
 
 		const { exportId } = await prisma.shareLink.findUniqueOrThrow({
@@ -235,7 +243,7 @@ export const updateShareLink = command(
 			data: {
 				...panels,
 				...(note !== undefined && { note }),
-				...(preset && { expiresAt: expiresAtFor(preset) }),
+				...(expiresAt ? { expiresAt } : preset && { expiresAt: expiresAtFor(preset) }),
 			},
 		});
 		if (count === 0) error(409, "Link was revoked");

@@ -10,6 +10,7 @@ import {
 	screeningDate,
 	screeningExpiresSoon,
 	shareGuestName,
+	shareLinkExpiresAt,
 	shareLinkNote,
 	shareLinkRecipients,
 	shareLinkStatus,
@@ -28,6 +29,20 @@ describe("expiresAtFor", () => {
 		expect(expiresAtFor(preset, now)!.toISOString()).toBe(expected);
 	});
 	it("never → null", () => expect(expiresAtFor("never", now)).toBeNull());
+});
+
+describe("shareLinkExpiresAt", () => {
+	const DAY = 24 * 60 * 60 * 1000;
+	const ok = (ms: number) => v.is(shareLinkExpiresAt, new Date(Date.now() + ms));
+	it("in the future, up to a year and a day ahead", () => {
+		expect(ok(60_000)).toBe(true);
+		expect(ok(366 * DAY - 60_000)).toBe(true);
+	});
+	it("not in the past, not further ahead", () => {
+		expect(ok(-1000)).toBe(false);
+		expect(ok(367 * DAY)).toBe(false);
+	});
+	it("only dates", () => expect(v.is(shareLinkExpiresAt, "2026-12-24")).toBe(false));
 });
 
 describe("shareLinkStatus", () => {
