@@ -69,13 +69,15 @@
 				<option value="ALLOWED"
 					>Encode on the editor's machine, the server takes over if that fails</option
 				>
-				<option value="REQUIRED">Always encode on the editor's machine, never on the server</option>
+				<option value="REQUIRED"
+					>Always encode on the editor's machine, editors can't hand it to the server</option
+				>
 				<option value="DISABLED">Always encode on the server</option>
 			</select>
 			{#if data.clientTranscode === "REQUIRED"}
 				<p class="text-xs opacity-60">
-					An upload whose encoding fails stops with an error. Uploads from the browser are encoded
-					by the server anyway.
+					If the encoding on a machine fails anyway, the server takes over, so no upload is lost.
+					Uploads from the browser are always encoded by the server.
 				</p>
 			{/if}
 		</fieldset>

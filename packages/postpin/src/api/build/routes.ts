@@ -1242,6 +1242,7 @@ const models: TsoaRoute.Models = {
 						array: { dataType: "refObject", ref: "ProxyRendition" },
 						required: true,
 					},
+					required: { dataType: "boolean", required: true },
 					mode: {
 						dataType: "union",
 						subSchemas: [
@@ -3389,7 +3390,9 @@ export function RegisterRoutes(server: any) {
 		},
 	});
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-	const argsConfigController_getConfig: Record<string, TsoaRoute.ParameterSchema> = {};
+	const argsConfigController_getConfig: Record<string, TsoaRoute.ParameterSchema> = {
+		project: { in: "query", name: "project", dataType: "string" },
+	};
 	server.route({
 		method: "get",
 		path: "/v1/config",

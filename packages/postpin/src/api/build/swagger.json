@@ -1786,13 +1786,17 @@
 								"type": "array",
 								"description": "Largest first. Encode only those selectRenditions() picks for the render's size."
 							},
+							"required": {
+								"type": "boolean",
+								"description": "The project's organization wants its proxies encoded by the plugins: don't offer to leave\nit to the server. Only with `project`. A failed encode still uploads without proxies."
+							},
 							"mode": {
 								"type": "string",
 								"enum": ["plugin", "server"],
 								"description": "`plugin`: plugins encode the review proxies with hlsArgs() and upload them with the original.\nThe server still encodes when a plugin can't. `server`: the server always encodes."
 							}
 						},
-						"required": ["audio", "renditions", "mode"],
+						"required": ["audio", "renditions", "required", "mode"],
 						"type": "object"
 					}
 				},
@@ -3771,13 +3775,23 @@
 						}
 					}
 				},
-				"description": "What a plugin needs to know before rendering and uploading",
+				"description": "What a plugin needs to know before rendering and uploading.",
 				"security": [
 					{
 						"session": []
 					}
 				],
-				"parameters": []
+				"parameters": [
+					{
+						"description": "the project it uploads to: `transcode` then follows its organization's setting",
+						"in": "query",
+						"name": "project",
+						"required": false,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
 			}
 		},
 		"/v1/projects/{projectId}/categories": {

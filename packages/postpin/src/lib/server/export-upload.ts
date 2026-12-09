@@ -231,6 +231,9 @@ export async function initUpload(a: {
 	const proxies = a.proxies ?? [];
 	if (proxies.length > 0) validateProxyRequests(proxies);
 	const { member } = await authorize("export", "upload", { type: "export", id: a.exportId });
+	if (proxies.length > 0 && (await serverEncodes(a.exportId))) {
+		error(422, "This organization has its review proxies encoded by the server");
+	}
 	const exp = await findExport(a.exportId, a.path);
 
 	if (exp.media && exp.media.status !== "PENDING") {
@@ -302,6 +305,9 @@ export async function initProxyUploads(a: {
 	if (a.proxies.length === 0) error(422, "No proxies");
 	validateProxyRequests(a.proxies);
 	const { member } = await authorize("export", "upload", { type: "export", id: a.exportId });
+	if (await serverEncodes(a.exportId)) {
+		error(422, "This organization has its review proxies encoded by the server");
+	}
 	const exp = await findExport(a.exportId, a.path);
 	const media = pendingMediaOf(exp);
 	const fileSize = Number(media.original.size ?? 0);
@@ -417,7 +423,7 @@ export async function completeUpload(a: {
 			data: { timelineSnapshot: a.timelineSnapshot as unknown as Prisma.JsonObject },
 		});
 		// a proxy that doesn't check out never fails the upload: the server encodes instead
-		const accepted = await completeProxies(media.id, a.proxies ?? []);
+		const accepted = await completeProxies(media.id, a.exportId, a.proxies ?? []);
 		await startMediaProcessing(media.id, {
 			...a.processing,
 			transcode: !accepted,
@@ -562,6 +568,35 @@ export async function uploadLimits(member: { organizationId: string; userId: str
 
 // ─── review proxies the plugin encoded ──────────────────────────────────────
 
+/**
+ * Who encodes an organization's review proxies, as the plugins are told (config): `server` when
+ * the server always does (TRANSCODE_MODE=server) or the organization turned the plugins' encoding
+ * off. `required`: the plugin may not leave it to the server; when its encoding fails anyway, the
+ * server still takes over, so no upload is lost.
+ */
+export async function clientTranscode(
+	organizationId: string | null,
+): Promise<{ mode: "plugin" | "server"; required: boolean }> {
+	if (env.TRANSCODE_MODE === "server") return { mode: "server", required: false };
+	if (!organizationId) return { mode: "plugin", required: false };
+	const org = await prisma.organization.findUnique({
+		where: { id: organizationId },
+		select: { clientTranscode: true },
+	});
+	if (org?.clientTranscode === "DISABLED") return { mode: "server", required: false };
+	return { mode: "plugin", required: org?.clientTranscode === "REQUIRED" };
+}
+
+/** The plugin's proxies are refused: the server encodes them for this export's organization */
+async function serverEncodes(exportId: string) {
+	const exp = await prisma.export.findUnique({
+		where: { id: exportId },
+		select: { timeline: { select: { project: { select: { organizationId: true } } } } },
+	});
+	const { mode } = await clientTranscode(exp?.timeline.project.organizationId ?? null);
+	return mode === "server";
+}
+
 function validateProxyRequests(proxies: ProxyUploadRequest[]) {
 	if (env.TRANSCODE_MODE === "server") {
 		error(422, "This server encodes the review proxies itself");
@@ -621,13 +656,15 @@ async function createProxyUploads(mediaId: string, proxies: ProxyUploadRequest[]
  * Returns false when there are none or one doesn't check out: then all of them are dropped and the
  * server encodes the proxies.
  */
-async function completeProxies(mediaId: string, uploaded: UploadedProxy[]) {
+async function completeProxies(mediaId: string, exportId: string, uploaded: UploadedProxy[]) {
 	if (uploaded.length === 0) {
 		await dropProxies(mediaId, []);
 		return false;
 	}
 	try {
-		if (env.TRANSCODE_MODE === "server") throw new Error("this server encodes proxies itself");
+		// also when the organization turned it off while the plugin was uploading
+		if (await serverEncodes(exportId))
+			throw new Error("the server encodes this organization's proxies");
 		const pending = await prisma.mediaFile.findMany({
 			where: { proxyOfId: mediaId },
 			select: { id: true, width: true, height: true },

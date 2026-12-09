@@ -708,6 +708,25 @@ describe("proxy uploads", () => {
 		);
 	});
 
+	it("422 for proxies when the organization has the server encode, without creating media", async () => {
+		await prisma.organization.update({
+			where: { id: w.org.id },
+			data: { clientTranscode: "DISABLED" },
+		});
+		await expectHttpError(init(), 422);
+		expect(await prisma.mediaFile.count({ where: { proxyOfId: { not: null } } })).toBe(0);
+	});
+
+	it("drops the proxies at complete when the organization switched to the server meanwhile", async () => {
+		const res = await init();
+		await prisma.organization.update({
+			where: { id: w.org.id },
+			data: { clientTranscode: "DISABLED" },
+		});
+		expect(await complete(res)).toEqual({ transcodedBy: "server" });
+		expect(transcodes()).toHaveLength(1);
+	});
+
 	it("init without proxies returns none", async () => {
 		await signInApi(w.owner.user, w.org.id);
 		const res = await controller.initUpload(w.projectA.id, w.tl1.id, w.exp1.id, { fileSize: 1 });

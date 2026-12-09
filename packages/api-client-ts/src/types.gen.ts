@@ -719,6 +719,11 @@ export type ClientConfig = {
 		 */
 		renditions: Array<ProxyRendition>;
 		/**
+		 * The project's organization wants its proxies encoded by the plugins: don't offer to leave
+		 * it to the server. Only with `project`. A failed encode still uploads without proxies.
+		 */
+		required: boolean;
+		/**
 		 * `plugin`: plugins encode the review proxies with hlsArgs() and upload them with the original.
 		 * The server still encodes when a plugin can't. `server`: the server always encodes.
 		 */
@@ -1639,7 +1644,12 @@ export type AbortUploadResponse = AbortUploadResponses[keyof AbortUploadResponse
 export type GetConfigData = {
 	body?: never;
 	path?: never;
-	query?: never;
+	query?: {
+		/**
+		 * the project it uploads to: `transcode` then follows its organization's setting
+		 */
+		project?: string;
+	};
 	url: "/v1/config";
 };
 

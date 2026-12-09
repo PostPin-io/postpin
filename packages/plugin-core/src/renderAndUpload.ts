@@ -118,7 +118,8 @@ export async function renderAndUpload({
 	const [nleProjectId, nleTimelineInfo, { data: config }] = await Promise.all([
 		nle.getProjectId(),
 		nle.getTimelineInfo(),
-		getConfig({ client, throwOnError: true }),
+		// with the project: its organization may have the server encode the review versions
+		getConfig({ client, query: { project: projectId }, throwOnError: true }),
 	]);
 
 	if (!nleTimelineInfo) {

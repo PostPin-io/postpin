@@ -754,7 +754,7 @@ export const abortUpload = <ThrowOnError extends boolean = false>(
 	});
 
 /**
- * What a plugin needs to know before rendering and uploading
+ * What a plugin needs to know before rendering and uploading.
  */
 export const getConfig = <ThrowOnError extends boolean = false>(
 	options?: Options<GetConfigData, ThrowOnError>,
