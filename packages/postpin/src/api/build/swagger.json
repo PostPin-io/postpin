@@ -7,6 +7,256 @@
 		"requestBodies": {},
 		"responses": {},
 		"schemas": {
+			"WorkerHelloResponse": {
+				"properties": {
+					"serverVersion": {
+						"type": "string",
+						"description": "the server's release; a headless worker updates itself to it"
+					},
+					"protocol": {
+						"type": "number",
+						"format": "double"
+					},
+					"compatible": {
+						"type": "boolean",
+						"description": "false: the worker speaks another protocol and gets no work until it is updated"
+					},
+					"pollIntervalMs": {
+						"type": "number",
+						"format": "double"
+					},
+					"scope": {
+						"anyOf": [
+							{
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": ["instance"],
+										"nullable": false
+									}
+								},
+								"required": ["kind"],
+								"type": "object"
+							},
+							{
+								"properties": {
+									"name": {
+										"type": "string"
+									},
+									"kind": {
+										"type": "string",
+										"enum": ["organization"],
+										"nullable": false
+									}
+								},
+								"required": ["name", "kind"],
+								"type": "object"
+							},
+							{
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": ["desktop"],
+										"nullable": false
+									}
+								},
+								"required": ["kind"],
+								"type": "object"
+							}
+						],
+						"description": "what this worker works for, to show"
+					}
+				},
+				"required": ["serverVersion", "protocol", "compatible", "pollIntervalMs", "scope"],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"WorkerHello": {
+				"properties": {
+					"workerId": {
+						"type": "string",
+						"description": "chosen by the worker once and kept, e.g. a UUID in its config folder"
+					},
+					"name": {
+						"type": "string",
+						"description": "e.g. the host name"
+					},
+					"version": {
+						"type": "string",
+						"description": "the worker's release, e.g. 0.12.0"
+					},
+					"protocol": {
+						"type": "number",
+						"format": "double"
+					},
+					"platform": {
+						"type": "string",
+						"description": "e.g. darwin-arm64, docker-linux-x64"
+					},
+					"steps": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
+					},
+					"encoders": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "H.264 encoders that work on this machine, best first"
+					},
+					"concurrency": {
+						"type": "number",
+						"format": "double"
+					},
+					"organizationIds": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "PostPin Desktop: the organizations the user offers this machine for"
+					}
+				},
+				"required": [
+					"workerId",
+					"name",
+					"version",
+					"protocol",
+					"platform",
+					"steps",
+					"encoders",
+					"concurrency"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"RemoteStepName": {
+				"type": "string",
+				"enum": [
+					"transcode",
+					"probe",
+					"thumbnail",
+					"seekSprites",
+					"movieBarcode",
+					"sceneDetect",
+					"shotThumbnails"
+				]
+			},
+			"WorkerStep": {
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"$ref": "#/components/schemas/RemoteStepName"
+					},
+					"input": {
+						"description": "see the worker's executor/steps.ts"
+					},
+					"outputs": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "the bucket keys it may store"
+					}
+				},
+				"required": ["id", "name", "input", "outputs"],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"WorkerTask": {
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"mediaId": {
+						"type": "string"
+					},
+					"steps": {
+						"items": {
+							"$ref": "#/components/schemas/WorkerStep"
+						},
+						"type": "array",
+						"description": "steps waiting to run; a step is only listed until the worker starts it"
+					}
+				},
+				"required": ["id", "mediaId", "steps"],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"WorkerPollResponse": {
+				"properties": {
+					"tasks": {
+						"items": {
+							"$ref": "#/components/schemas/WorkerTask"
+						},
+						"type": "array",
+						"description": "its tasks, newly claimed ones included"
+					},
+					"lost": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "tasks it no longer holds (the lease ran out, the media is gone): stop working on them"
+					},
+					"compatible": {
+						"type": "boolean"
+					}
+				},
+				"required": ["tasks", "lost", "compatible"],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"WorkerPoll": {
+				"properties": {
+					"capacity": {
+						"type": "number",
+						"format": "double",
+						"description": "how many more media it can take now; 0 to only renew its leases"
+					},
+					"taskIds": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "the tasks it works on, their leases are renewed"
+					},
+					"progress": {
+						"items": {
+							"properties": {
+								"fraction": {
+									"type": "number",
+									"format": "double"
+								},
+								"stepId": {
+									"type": "string"
+								}
+							},
+							"required": ["fraction", "stepId"],
+							"type": "object"
+						},
+						"type": "array",
+						"description": "progress of the steps it runs, 0 to 1"
+					},
+					"paused": {
+						"type": "boolean",
+						"description": "PostPin Desktop on battery: keeps its tasks, takes no new ones"
+					},
+					"release": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "tasks it gives back, e.g. while shutting down; their steps run on the server"
+					}
+				},
+				"required": ["capacity", "taskIds"],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"ProjectWithOrg": {
 				"properties": {
 					"id": {
@@ -1605,6 +1855,11 @@
 			"session": {
 				"type": "http",
 				"scheme": "bearer"
+			},
+			"worker": {
+				"type": "http",
+				"scheme": "bearer",
+				"description": "A worker key (ppw_…) or a PostPin Desktop session token"
 			}
 		}
 	},
@@ -1617,6 +1872,641 @@
 		"contact": {}
 	},
 	"paths": {
+		"/v1/worker/hello": {
+			"post": {
+				"operationId": "WorkerHello",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WorkerHelloResponse"
+								}
+							}
+						}
+					}
+				},
+				"description": "Registers the worker, or updates what it can",
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/WorkerHello"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/worker/poll": {
+			"post": {
+				"operationId": "WorkerPoll",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WorkerPollResponse"
+								}
+							}
+						}
+					}
+				},
+				"description": "Heartbeat: renews the leases, claims up to `capacity` media, lists their waiting steps",
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "X-PostPin-Worker",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/WorkerPoll"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/worker/steps/{stepId}/start": {
+			"post": {
+				"operationId": "StartStep",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "X-PostPin-Worker",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "stepId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/v1/worker/steps/{stepId}/source": {
+			"post": {
+				"operationId": "StepSource",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"url": {
+											"type": "string"
+										}
+									},
+									"required": ["url"],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"description": "A presigned URL for the step's source, the one its input names",
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "X-PostPin-Worker",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "stepId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"source": {
+										"anyOf": [
+											{
+												"properties": {
+													"kind": {
+														"type": "string",
+														"enum": ["original"],
+														"nullable": false
+													}
+												},
+												"required": ["kind"],
+												"type": "object"
+											},
+											{
+												"properties": {
+													"proxyId": {
+														"type": "string"
+													},
+													"kind": {
+														"type": "string",
+														"enum": ["proxy"],
+														"nullable": false
+													}
+												},
+												"required": ["proxyId", "kind"],
+												"type": "object"
+											}
+										]
+									}
+								},
+								"required": ["source"],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/worker/steps/{stepId}/upload": {
+			"post": {
+				"operationId": "StepUpload",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"url": {
+											"type": "string"
+										}
+									},
+									"required": ["url"],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"description": "A presigned PUT for one of the step's (small) output files",
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "X-PostPin-Worker",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "stepId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"contentType": {
+										"type": "string"
+									},
+									"key": {
+										"type": "string"
+									}
+								},
+								"required": ["contentType", "key"],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/worker/steps/{stepId}/multipart": {
+			"post": {
+				"operationId": "StepMultipartStart",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"uploadId": {
+											"type": "string"
+										}
+									},
+									"required": ["uploadId"],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"description": "Starts a multipart upload for a large output file of unknown size",
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "X-PostPin-Worker",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "stepId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"contentType": {
+										"type": "string"
+									},
+									"key": {
+										"type": "string"
+									}
+								},
+								"required": ["contentType", "key"],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/worker/steps/{stepId}/multipart/parts": {
+			"post": {
+				"operationId": "StepMultipartParts",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"parts": {
+											"items": {
+												"properties": {
+													"url": {
+														"type": "string"
+													},
+													"partNumber": {
+														"type": "number",
+														"format": "double"
+													}
+												},
+												"required": ["url", "partNumber"],
+												"type": "object"
+											},
+											"type": "array"
+										}
+									},
+									"required": ["parts"],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"description": "Presigned PUTs for parts, at most 100 at a time",
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "X-PostPin-Worker",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "stepId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"partNumbers": {
+										"items": {
+											"type": "number",
+											"format": "double"
+										},
+										"type": "array"
+									},
+									"uploadId": {
+										"type": "string"
+									},
+									"key": {
+										"type": "string"
+									}
+								},
+								"required": ["partNumbers", "uploadId", "key"],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/worker/steps/{stepId}/multipart/complete": {
+			"post": {
+				"operationId": "StepMultipartComplete",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "X-PostPin-Worker",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "stepId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"parts": {
+										"items": {
+											"properties": {
+												"etag": {
+													"type": "string"
+												},
+												"partNumber": {
+													"type": "number",
+													"format": "double"
+												}
+											},
+											"required": ["etag", "partNumber"],
+											"type": "object"
+										},
+										"type": "array"
+									},
+									"uploadId": {
+										"type": "string"
+									},
+									"key": {
+										"type": "string"
+									}
+								},
+								"required": ["parts", "uploadId", "key"],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/worker/steps/{stepId}/multipart/abort": {
+			"post": {
+				"operationId": "StepMultipartAbort",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "X-PostPin-Worker",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "stepId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"uploadId": {
+										"type": "string"
+									},
+									"key": {
+										"type": "string"
+									}
+								},
+								"required": ["uploadId", "key"],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/worker/steps/{stepId}/complete": {
+			"post": {
+				"operationId": "CompleteStep",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"description": "The step's result; the server checks and stores it",
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "X-PostPin-Worker",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "stepId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"result": {}
+								},
+								"required": ["result"],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/worker/steps/{stepId}/fail": {
+			"post": {
+				"operationId": "FailStep",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"description": "The step failed here; the server runs it instead",
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "header",
+						"name": "X-PostPin-Worker",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "stepId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"error": {
+										"type": "string"
+									}
+								},
+								"required": ["error"],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
 		"/v1/projects/{projectId}/timelines": {
 			"post": {
 				"operationId": "CreateTimeline",

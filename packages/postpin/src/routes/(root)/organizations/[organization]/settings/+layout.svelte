@@ -3,7 +3,7 @@
 	import { resolve } from "$app/paths";
 	import type { LayoutProps } from "./$types";
 
-	let { children }: LayoutProps = $props();
+	let { children, data }: LayoutProps = $props();
 
 	const organization = $derived(page.params.organization!);
 	const tabs = $derived([
@@ -16,6 +16,17 @@
 			label: "Members",
 			href: resolve("/(root)/organizations/[organization]/settings/members", { organization }),
 		},
+		// worker keys read every media of the organization: owners and admins only
+		...(data.canEditSettings
+			? [
+					{
+						label: "Workers",
+						href: resolve("/(root)/organizations/[organization]/settings/workers", {
+							organization,
+						}),
+					},
+				]
+			: []),
 	]);
 </script>
 

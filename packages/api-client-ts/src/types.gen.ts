@@ -4,6 +4,132 @@ export type ClientOptions = {
 	baseUrl: `${string}://${string}/api` | (string & {});
 };
 
+export type WorkerHelloResponse = {
+	/**
+	 * the server's release; a headless worker updates itself to it
+	 */
+	serverVersion: string;
+	protocol: number;
+	/**
+	 * false: the worker speaks another protocol and gets no work until it is updated
+	 */
+	compatible: boolean;
+	pollIntervalMs: number;
+	/**
+	 * what this worker works for, to show
+	 */
+	scope:
+		| {
+				kind: "instance";
+		  }
+		| {
+				name: string;
+				kind: "organization";
+		  }
+		| {
+				kind: "desktop";
+		  };
+};
+
+export type WorkerHello = {
+	/**
+	 * chosen by the worker once and kept, e.g. a UUID in its config folder
+	 */
+	workerId: string;
+	/**
+	 * e.g. the host name
+	 */
+	name: string;
+	/**
+	 * the worker's release, e.g. 0.12.0
+	 */
+	version: string;
+	protocol: number;
+	/**
+	 * e.g. darwin-arm64, docker-linux-x64
+	 */
+	platform: string;
+	steps: Array<string>;
+	/**
+	 * H.264 encoders that work on this machine, best first
+	 */
+	encoders: Array<string>;
+	concurrency: number;
+	/**
+	 * PostPin Desktop: the organizations the user offers this machine for
+	 */
+	organizationIds?: Array<string>;
+};
+
+export type RemoteStepName =
+	| "transcode"
+	| "probe"
+	| "thumbnail"
+	| "seekSprites"
+	| "movieBarcode"
+	| "sceneDetect"
+	| "shotThumbnails";
+
+export type WorkerStep = {
+	id: string;
+	name: RemoteStepName;
+	/**
+	 * see the worker's executor/steps.ts
+	 */
+	input: unknown;
+	/**
+	 * the bucket keys it may store
+	 */
+	outputs: Array<string>;
+};
+
+export type WorkerTask = {
+	id: string;
+	mediaId: string;
+	/**
+	 * steps waiting to run; a step is only listed until the worker starts it
+	 */
+	steps: Array<WorkerStep>;
+};
+
+export type WorkerPollResponse = {
+	/**
+	 * its tasks, newly claimed ones included
+	 */
+	tasks: Array<WorkerTask>;
+	/**
+	 * tasks it no longer holds (the lease ran out, the media is gone): stop working on them
+	 */
+	lost: Array<string>;
+	compatible: boolean;
+};
+
+export type WorkerPoll = {
+	/**
+	 * how many more media it can take now; 0 to only renew its leases
+	 */
+	capacity: number;
+	/**
+	 * the tasks it works on, their leases are renewed
+	 */
+	taskIds: Array<string>;
+	/**
+	 * progress of the steps it runs, 0 to 1
+	 */
+	progress?: Array<{
+		fraction: number;
+		stepId: string;
+	}>;
+	/**
+	 * PostPin Desktop on battery: keeps its tasks, takes no new ones
+	 */
+	paused?: boolean;
+	/**
+	 * tasks it gives back, e.g. while shutting down; their steps run on the server
+	 */
+	release?: Array<string>;
+};
+
 export type ProjectWithOrg = {
 	id: string;
 	name: string;
@@ -618,6 +744,278 @@ export type CategoryCreateParams = {
 	color: string;
 	name: string;
 };
+
+export type WorkerHelloData = {
+	body: WorkerHello;
+	path?: never;
+	query?: never;
+	url: "/v1/worker/hello";
+};
+
+export type WorkerHelloResponses = {
+	/**
+	 * Ok
+	 */
+	200: WorkerHelloResponse;
+};
+
+export type WorkerHelloResponse2 = WorkerHelloResponses[keyof WorkerHelloResponses];
+
+export type WorkerPollData = {
+	body: WorkerPoll;
+	headers: {
+		"X-PostPin-Worker": string;
+	};
+	path?: never;
+	query?: never;
+	url: "/v1/worker/poll";
+};
+
+export type WorkerPollResponses = {
+	/**
+	 * Ok
+	 */
+	200: WorkerPollResponse;
+};
+
+export type WorkerPollResponse2 = WorkerPollResponses[keyof WorkerPollResponses];
+
+export type StartStepData = {
+	body?: never;
+	headers: {
+		"X-PostPin-Worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/start";
+};
+
+export type StartStepResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type StartStepResponse = StartStepResponses[keyof StartStepResponses];
+
+export type StepSourceData = {
+	body: {
+		source:
+			| {
+					kind: "original";
+			  }
+			| {
+					proxyId: string;
+					kind: "proxy";
+			  };
+	};
+	headers: {
+		"X-PostPin-Worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/source";
+};
+
+export type StepSourceResponses = {
+	/**
+	 * Ok
+	 */
+	200: {
+		url: string;
+	};
+};
+
+export type StepSourceResponse = StepSourceResponses[keyof StepSourceResponses];
+
+export type StepUploadData = {
+	body: {
+		contentType: string;
+		key: string;
+	};
+	headers: {
+		"X-PostPin-Worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/upload";
+};
+
+export type StepUploadResponses = {
+	/**
+	 * Ok
+	 */
+	200: {
+		url: string;
+	};
+};
+
+export type StepUploadResponse = StepUploadResponses[keyof StepUploadResponses];
+
+export type StepMultipartStartData = {
+	body: {
+		contentType: string;
+		key: string;
+	};
+	headers: {
+		"X-PostPin-Worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/multipart";
+};
+
+export type StepMultipartStartResponses = {
+	/**
+	 * Ok
+	 */
+	200: {
+		uploadId: string;
+	};
+};
+
+export type StepMultipartStartResponse =
+	StepMultipartStartResponses[keyof StepMultipartStartResponses];
+
+export type StepMultipartPartsData = {
+	body: {
+		partNumbers: Array<number>;
+		uploadId: string;
+		key: string;
+	};
+	headers: {
+		"X-PostPin-Worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/multipart/parts";
+};
+
+export type StepMultipartPartsResponses = {
+	/**
+	 * Ok
+	 */
+	200: {
+		parts: Array<{
+			url: string;
+			partNumber: number;
+		}>;
+	};
+};
+
+export type StepMultipartPartsResponse =
+	StepMultipartPartsResponses[keyof StepMultipartPartsResponses];
+
+export type StepMultipartCompleteData = {
+	body: {
+		parts: Array<{
+			etag: string;
+			partNumber: number;
+		}>;
+		uploadId: string;
+		key: string;
+	};
+	headers: {
+		"X-PostPin-Worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/multipart/complete";
+};
+
+export type StepMultipartCompleteResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type StepMultipartCompleteResponse =
+	StepMultipartCompleteResponses[keyof StepMultipartCompleteResponses];
+
+export type StepMultipartAbortData = {
+	body: {
+		uploadId: string;
+		key: string;
+	};
+	headers: {
+		"X-PostPin-Worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/multipart/abort";
+};
+
+export type StepMultipartAbortResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type StepMultipartAbortResponse =
+	StepMultipartAbortResponses[keyof StepMultipartAbortResponses];
+
+export type CompleteStepData = {
+	body: {
+		result: unknown;
+	};
+	headers: {
+		"X-PostPin-Worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/complete";
+};
+
+export type CompleteStepResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type CompleteStepResponse = CompleteStepResponses[keyof CompleteStepResponses];
+
+export type FailStepData = {
+	body: {
+		error: string;
+	};
+	headers: {
+		"X-PostPin-Worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/fail";
+};
+
+export type FailStepResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type FailStepResponse = FailStepResponses[keyof FailStepResponses];
 
 export type CreateTimelineData = {
 	body: {

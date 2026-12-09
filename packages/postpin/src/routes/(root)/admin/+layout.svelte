@@ -15,6 +15,10 @@
 			href: resolve("/(root)/admin/storage"),
 		},
 		{
+			label: "Workers",
+			href: resolve("/(root)/admin/workers"),
+		},
+		{
 			label: "Organizations",
 			href: resolve("/(root)/admin/organizations"),
 		},
