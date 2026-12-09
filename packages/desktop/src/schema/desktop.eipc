@@ -39,3 +39,50 @@ interface UpdaterAPI {
   // quits and restarts into the downloaded update
   installUpdate() -> boolean
 }
+
+structure WorkerOrganization {
+  id: string
+  name: string
+  // false: its admins don't let PostPin Desktops process its media
+  allowed: boolean
+  // the user offers this machine for it
+  offered: boolean
+}
+
+structure WorkerStatus {
+  enabled: boolean
+  // off, starting, running, paused (on battery), incompatible (update needed), signedOut, error
+  state: string
+  // the last problem talking to the server
+  problem?: string
+  // media it works on now
+  media: number
+  // the step running now and how far it is, 0 to 1
+  step?: string
+  progress?: number
+  // the best H.264 encoder found, e.g. h264_videotoolbox
+  encoder?: string
+  // upload limit in megabits per second, 0 for none
+  uploadLimitMbit: number
+  pauseOnBattery: boolean
+}
+
+structure WorkerSettings {
+  enabled: boolean
+  organizationIds: string[]
+  uploadLimitMbit: number
+  pauseOnBattery: boolean
+}
+
+// PostPin Desktop as a worker: processes uploads of the organizations its user offers it for
+[RendererAPI]
+[ContextBridge]
+[Validator=App]
+interface WorkerAPI {
+  getWorkerStatus() -> WorkerStatus
+  // the user's organizations, with whether this machine is offered for them; throws signed out
+  getWorkerOrganizations() -> WorkerOrganization[]
+  saveWorkerSettings(settings: WorkerSettings) -> WorkerStatus
+  [Event]
+  workerStatusChanged(status: WorkerStatus)
+}

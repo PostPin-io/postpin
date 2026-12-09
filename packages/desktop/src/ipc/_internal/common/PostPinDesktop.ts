@@ -34,3 +34,37 @@ export interface IUpdaterAPIRenderer {
 	installUpdate(): Promise<boolean>;
 	onUpdateProgress(fn: (fraction: number) => void): () => void;
 }
+export interface WorkerOrganization {
+	id: string;
+	name: string;
+	allowed: boolean;
+	offered: boolean;
+}
+export interface WorkerStatus {
+	enabled: boolean;
+	state: string;
+	problem?: string;
+	media: number;
+	step?: string;
+	progress?: number;
+	encoder?: string;
+	uploadLimitMbit: number;
+	pauseOnBattery: boolean;
+}
+export interface WorkerSettings {
+	enabled: boolean;
+	organizationIds: string[];
+	uploadLimitMbit: number;
+	pauseOnBattery: boolean;
+}
+export interface IWorkerAPIImpl {
+	getWorkerStatus(): Promise<WorkerStatus> | WorkerStatus;
+	getWorkerOrganizations(): Promise<WorkerOrganization[]> | WorkerOrganization[];
+	saveWorkerSettings(settings: WorkerSettings): Promise<WorkerStatus> | WorkerStatus;
+}
+export interface IWorkerAPIRenderer {
+	getWorkerStatus(): Promise<WorkerStatus>;
+	getWorkerOrganizations(): Promise<WorkerOrganization[]>;
+	saveWorkerSettings(settings: WorkerSettings): Promise<WorkerStatus>;
+	onWorkerStatusChanged(fn: (status: WorkerStatus) => void): () => void;
+}

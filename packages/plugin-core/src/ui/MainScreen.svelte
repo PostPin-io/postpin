@@ -59,13 +59,15 @@
 
 	interface Props {
 		header?: Snippet;
+		// in the title bar, before the web and logout buttons; its buttons need app-region no-drag
+		toolbar?: Snippet;
 		// room for the window buttons of a hidden title bar (Electron), not needed in a host panel
 		titleBarInset?: boolean;
 		// fetch for the API client, for hosts whose UI can't reach the server directly
 		fetch?: typeof globalThis.fetch;
 	}
 
-	let { header, titleBarInset = true, fetch }: Props = $props();
+	let { header, toolbar, titleBarInset = true, fetch }: Props = $props();
 
 	// The traffic lights sit left on macOS; Windows and Linux put their buttons right, see the header
 	const isMac = navigator.userAgent.includes("Macintosh");
@@ -719,6 +721,7 @@
 					<RefreshCw size={14} /> Update {readyUpdate.version}
 				</button>
 			{/if}
+			{@render toolbar?.()}
 			<button
 				type="button"
 				class="btn btn-link btn-sm [-webkit-app-region:no-drag] [app-region:no-drag]"

@@ -14,6 +14,8 @@ import { findFfmpeg, type FfmpegPaths } from "./ffmpeg";
 
 // for adapters that encode with the bundled ffmpeg themselves (PostPin Desktop's SoundCraft)
 export { findFfmpeg, type FfmpegPaths };
+// PostPin Desktop's worker signs in with the same session as the window
+export { createAuth, type AuthOptions };
 
 // stdout/stderr are pipes to whoever started the app, e.g. Resolve or the dev terminal. Once that
 // end is closed, the next console.log or Node warning fails with EPIPE, which arrives as an

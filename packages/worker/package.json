@@ -34,5 +34,8 @@
 		"typescript": "^7.0.2",
 		"vitest": "5.1.0"
 	},
-	"main": "dist/index.js"
+	"main": "dist/index.js",
+	"exports": {
+		"./remote": "./src/remote/index.ts"
+	}
 }

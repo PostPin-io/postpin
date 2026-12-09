@@ -2,6 +2,7 @@
 	import type { HostBridge, NleBridge } from "@postpin-io/plugin-core/bridge";
 	import App from "@postpin-io/plugin-core/ui/App.svelte";
 	import HostPicker from "./HostPicker.svelte";
+	import WorkerMenu from "./WorkerMenu.svelte";
 
 	interface Props {
 		nle: NleBridge;
@@ -14,5 +15,8 @@
 <App {nle} {host}>
 	{#snippet header()}
 		<HostPicker />
+	{/snippet}
+	{#snippet toolbar()}
+		<WorkerMenu />
 	{/snippet}
 </App>

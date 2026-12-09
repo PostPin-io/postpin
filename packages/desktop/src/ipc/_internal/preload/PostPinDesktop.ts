@@ -9,12 +9,20 @@ import {
 	AvailableUpdate,
 	IUpdaterAPIImpl,
 	IUpdaterAPIRenderer,
+	WorkerOrganization,
+	WorkerStatus,
+	WorkerSettings,
+	IWorkerAPIImpl,
+	IWorkerAPIRenderer,
 } from "../common/PostPinDesktop.js";
 import {
 	$eipc_validator$_HostOption,
 	$eipc_validator$_AvailableUpdate,
+	$eipc_validator$_WorkerOrganization,
+	$eipc_validator$_WorkerStatus,
+	$eipc_validator$_WorkerSettings,
 } from "../common-runtime/PostPinDesktop.js";
-const $$ipcPrefix$$ = "$eipc_message$_34dd2204d04cd12e7f7c7b57014b8c0d_$_PostPinDesktop_$_";
+const $$ipcPrefix$$ = "$eipc_message$_9ac353f3ebde0c24c4268a6f63bba561_$_PostPinDesktop_$_";
 import { webFrame } from "electron/renderer";
 function $eipc_event_validator$_App() {
 	if (
@@ -65,11 +73,36 @@ const $eipc_impl$__init_UpdaterAPI = (localBridged: Record<string, any>) => {
 	localBridged["PostPinDesktop"] = localBridged["PostPinDesktop"] || {};
 	localBridged["PostPinDesktop"]["UpdaterAPI"] = UpdaterAPI;
 };
+export const WorkerAPI: Partial<IWorkerAPIRenderer> = {
+	getWorkerStatus() {
+		return ipcRenderer.invoke($$ipcPrefix$$ + "WorkerAPI_$_getWorkerStatus");
+	},
+	getWorkerOrganizations() {
+		return ipcRenderer.invoke($$ipcPrefix$$ + "WorkerAPI_$_getWorkerOrganizations");
+	},
+	saveWorkerSettings(settings: WorkerSettings) {
+		return ipcRenderer.invoke($$ipcPrefix$$ + "WorkerAPI_$_saveWorkerSettings", settings);
+	},
+	onWorkerStatusChanged(fn: (status: WorkerStatus) => void) {
+		const handler = (e: unknown, status: WorkerStatus) => fn(status);
+		const $$channel$$ = $$ipcPrefix$$ + "WorkerAPI_$_workerStatusChanged";
+		ipcRenderer.on($$channel$$, handler);
+		return () => {
+			ipcRenderer.removeListener($$channel$$, handler);
+		};
+	},
+};
+const $eipc_impl$__init_WorkerAPI = (localBridged: Record<string, any>) => {
+	if (!$eipc_event_validator$_App()) return;
+	localBridged["PostPinDesktop"] = localBridged["PostPinDesktop"] || {};
+	localBridged["PostPinDesktop"]["WorkerAPI"] = WorkerAPI;
+};
 
 // Initialize context bridge
 const $$bridged$$ = {} as Record<string, any>;
 $eipc_impl$__init_DesktopAPI($$bridged$$);
 $eipc_impl$__init_UpdaterAPI($$bridged$$);
+$eipc_impl$__init_WorkerAPI($$bridged$$);
 for (const [key, value] of Object.entries($$bridged$$)) {
 	contextBridge.exposeInMainWorld(key, value);
 }
