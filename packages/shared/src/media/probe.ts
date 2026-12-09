@@ -52,8 +52,11 @@ export function progressReader(duration: number | null, onFraction: (fraction: n
 		const lines = pending.split("\n");
 		pending = lines.pop() ?? "";
 		for (const line of lines) {
+			if (!duration) continue;
 			const match = /^out_time_us=(\d+)/.exec(line);
-			if (match && duration) onFraction(Math.min(Number(match[1]) / 1e6 / duration, 1));
+			if (match) onFraction(Math.min(Number(match[1]) / 1e6 / duration, 1));
+			// the last out_time stops short of the duration by the last frame's length
+			else if (line.trim() === "progress=end") onFraction(1);
 		}
 	};
 }

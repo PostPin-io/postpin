@@ -64,6 +64,12 @@ describe("progressReader", () => {
 		expect(onFraction.mock.calls.map(([f]) => f)).toEqual([0.25, 1, 1]);
 	});
 
+	it("reports 1 once ffmpeg is done, although the last out_time falls short of the duration", () => {
+		const onFraction = vi.fn();
+		progressReader(10, onFraction)("out_time_us=9750000\nprogress=end\n");
+		expect(onFraction.mock.calls.map(([f]) => f)).toEqual([0.975, 1]);
+	});
+
 	it("reports nothing without a duration", () => {
 		const onFraction = vi.fn();
 		progressReader(null, onFraction)("out_time_us=1000000\n");
