@@ -3,7 +3,6 @@
 	import { tick } from "svelte";
 	import { SvelteSet } from "svelte/reactivity";
 	import Archive from "@lucide/svelte/icons/archive";
-	import Globe from "@lucide/svelte/icons/globe";
 	import {
 		hasCommandKey,
 		isApplePlatform,
@@ -169,8 +168,9 @@
 	let hasActiveFilters = $derived(
 		activeCategoryIds.length > 0 || sharedOnly || search.trim() !== "",
 	);
-	// Team: the bar under the header picks the categories and shows the active filters
-	let showFilterBar = $derived(!share && (categories.length > 0 || sharedOnly));
+	// Team: the bar under the header picks the filters (shared with guests, categories) and shows
+	// the active ones
+	let showFilterBar = $derived(!share && (categories.length > 0 || sharedCount > 0 || sharedOnly));
 
 	function clearAllFilters() {
 		if (projectId) markerFilter.clear(projectId);
@@ -766,21 +766,6 @@
 				tabindex="-1"
 				class="menu dropdown-content z-1 w-52 rounded-box bg-base-100 p-2 shadow-sm"
 			>
-				<!-- Team: what the guests of the share links see; once anything is shared -->
-				{#if !share && (sharedCount > 0 || sharedOnly)}
-					<li>
-						<label class="flex cursor-pointer items-center gap-2">
-							<input
-								type="checkbox"
-								class="checkbox checkbox-xs"
-								checked={sharedOnly}
-								onchange={() => markerFilter.toggleSharedOnly()}
-							/>
-							<Globe size={14} class="text-info" />
-							Shared with guests ({sharedCount})
-						</label>
-					</li>
-				{/if}
 				<li>
 					<details>
 						<summary>Sort by</summary>
@@ -828,10 +813,11 @@
 			{categories}
 			activeIds={activeCategoryIds}
 			{sharedOnly}
+			{sharedCount}
 			filtered={hasActiveFilters}
 			ontoggle={(id) => markerFilter.toggle(projectId, id)}
 			onclearcategories={() => markerFilter.clear(projectId)}
-			onremoveshared={() => markerFilter.toggleSharedOnly()}
+			ontoggleshared={() => markerFilter.toggleSharedOnly()}
 			onclear={clearAllFilters}
 		/>
 	{/if}
