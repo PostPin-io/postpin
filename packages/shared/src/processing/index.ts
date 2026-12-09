@@ -111,6 +111,16 @@ export interface WorkerHelloResponse {
 	pollIntervalMs: number;
 	/** what this worker works for, to show */
 	scope: { kind: "instance" } | { kind: "organization"; name: string } | { kind: "desktop" };
+	/** PostPin Desktop: those of the organizations it offered that take it */
+	organizationIds?: string[];
+}
+
+/** An organization a PostPin Desktop may be offered for (GET /api/v1/worker/organizations) */
+export interface DesktopWorkerOrganization {
+	id: string;
+	name: string;
+	/** false: its admins don't let members' PostPin Desktops process its media */
+	allowed: boolean;
 }
 
 export interface WorkerPoll {

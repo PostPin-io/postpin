@@ -1,5 +1,6 @@
-import { Body, Controller, Header, Path, Post, Request, Route, Security } from "@tsoa/runtime";
+import { Body, Controller, Get, Header, Path, Post, Request, Route, Security } from "@tsoa/runtime";
 import type {
+	DesktopWorkerOrganization,
 	WorkerHello,
 	WorkerHelloResponse,
 	WorkerPoll,
@@ -7,6 +8,7 @@ import type {
 } from "@postpin-io/shared/processing";
 import {
 	completeStep,
+	desktopWorkerOrganizations,
 	failStep,
 	hello,
 	poll,
@@ -42,6 +44,14 @@ export class WorkerController extends Controller {
 		@Body() body: WorkerHello,
 	): Promise<WorkerHelloResponse> {
 		return apiCall(hello(request.user, body));
+	}
+
+	/** PostPin Desktop: the organizations its user may offer it for */
+	@Get("organizations")
+	public async workerOrganizations(
+		@Request() request: AuthenticatedRequest,
+	): Promise<DesktopWorkerOrganization[]> {
+		return apiCall(desktopWorkerOrganizations(request.user));
 	}
 
 	/** Heartbeat: renews the leases, claims up to `capacity` media, lists their waiting steps */

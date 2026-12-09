@@ -9,6 +9,7 @@ import {
 	authenticateWorker,
 	completeStep,
 	createWorkerKey,
+	desktopWorkerOrganizations,
 	failStep,
 	hello,
 	poll,
@@ -161,6 +162,32 @@ describe("hello", () => {
 			where: { id: "desktop-001" },
 		});
 		expect(worker.organizationIds).toEqual([org.id]);
+	});
+});
+
+describe("desktopWorkerOrganizations", () => {
+	it("lists where the user uploads, with whether the organization takes Desktops", async () => {
+		const blocking = await f.createOrg({ name: "Blocking" });
+		await f.createMember(blocking, Role.MEMBER, owner.user);
+		await prisma.organization.update({
+			where: { id: blocking.id },
+			data: { allowDesktopWorkers: false },
+		});
+		const reviewing = await f.createOrg();
+		await f.createMember(reviewing, Role.REVIEWER, owner.user);
+
+		const list = await desktopWorkerOrganizations({ kind: "user", userId: owner.user.id });
+		expect(list.map((o) => [o.id, o.allowed]).sort()).toEqual(
+			[
+				[org.id, true],
+				[blocking.id, false],
+			].sort(),
+		);
+	});
+
+	it("403 for a worker key", async () => {
+		const p = await keyWorker(org.id, "worker-0001");
+		await expectStatus(desktopWorkerOrganizations(p), 403);
 	});
 });
 

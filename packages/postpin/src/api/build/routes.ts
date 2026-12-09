@@ -57,6 +57,7 @@ const models: TsoaRoute.Models = {
 				],
 				required: true,
 			},
+			organizationIds: { dataType: "array", array: { dataType: "string" } },
 		},
 		additionalProperties: false,
 	},
@@ -73,6 +74,16 @@ const models: TsoaRoute.Models = {
 			encoders: { dataType: "array", array: { dataType: "string" }, required: true },
 			concurrency: { dataType: "double", required: true },
 			organizationIds: { dataType: "array", array: { dataType: "string" } },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	DesktopWorkerOrganization: {
+		dataType: "refObject",
+		properties: {
+			id: { dataType: "string", required: true },
+			name: { dataType: "string", required: true },
+			allowed: { dataType: "boolean", required: true },
 		},
 		additionalProperties: false,
 	},
@@ -1360,6 +1371,61 @@ export function RegisterRoutes(server: any) {
 
 				return templateService.apiHandler({
 					methodName: "workerHello",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_workerOrganizations: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+	};
+	server.route({
+		method: "get",
+		path: "/v1/worker/organizations",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(
+					WorkerController.prototype.workerOrganizations,
+				),
+			],
+			handler: function WorkerController_workerOrganizations(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_workerOrganizations,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "workerOrganizations",
 					controller,
 					h,
 					validatedArgs,

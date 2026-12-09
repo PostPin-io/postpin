@@ -65,6 +65,13 @@
 							}
 						],
 						"description": "what this worker works for, to show"
+					},
+					"organizationIds": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "PostPin Desktop: those of the organizations it offered that take it"
 					}
 				},
 				"required": ["serverVersion", "protocol", "compatible", "pollIntervalMs", "scope"],
@@ -128,6 +135,24 @@
 					"encoders",
 					"concurrency"
 				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"DesktopWorkerOrganization": {
+				"description": "An organization a PostPin Desktop may be offered for (GET /api/v1/worker/organizations)",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"name": {
+						"type": "string"
+					},
+					"allowed": {
+						"type": "boolean",
+						"description": "false: its admins don't let members' PostPin Desktops process its media"
+					}
+				},
+				"required": ["id", "name", "allowed"],
 				"type": "object",
 				"additionalProperties": false
 			},
@@ -1908,6 +1933,33 @@
 						}
 					}
 				}
+			}
+		},
+		"/v1/worker/organizations": {
+			"get": {
+				"operationId": "WorkerOrganizations",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"items": {
+										"$ref": "#/components/schemas/DesktopWorkerOrganization"
+									},
+									"type": "array"
+								}
+							}
+						}
+					}
+				},
+				"description": "PostPin Desktop: the organizations its user may offer it for",
+				"security": [
+					{
+						"worker": []
+					}
+				],
+				"parameters": []
 			}
 		},
 		"/v1/worker/poll": {

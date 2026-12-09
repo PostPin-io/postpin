@@ -29,6 +29,10 @@ export type WorkerHelloResponse = {
 		| {
 				kind: "desktop";
 		  };
+	/**
+	 * PostPin Desktop: those of the organizations it offered that take it
+	 */
+	organizationIds?: Array<string>;
 };
 
 export type WorkerHello = {
@@ -59,6 +63,18 @@ export type WorkerHello = {
 	 * PostPin Desktop: the organizations the user offers this machine for
 	 */
 	organizationIds?: Array<string>;
+};
+
+/**
+ * An organization a PostPin Desktop may be offered for (GET /api/v1/worker/organizations)
+ */
+export type DesktopWorkerOrganization = {
+	id: string;
+	name: string;
+	/**
+	 * false: its admins don't let members' PostPin Desktops process its media
+	 */
+	allowed: boolean;
 };
 
 export type RemoteStepName =
@@ -765,6 +781,23 @@ export type WorkerHelloResponses = {
 };
 
 export type WorkerHelloResponse2 = WorkerHelloResponses[keyof WorkerHelloResponses];
+
+export type WorkerOrganizationsData = {
+	body?: never;
+	path?: never;
+	query?: never;
+	url: "/v1/worker/organizations";
+};
+
+export type WorkerOrganizationsResponses = {
+	/**
+	 * Ok
+	 */
+	200: Array<DesktopWorkerOrganization>;
+};
+
+export type WorkerOrganizationsResponse =
+	WorkerOrganizationsResponses[keyof WorkerOrganizationsResponses];
 
 export type WorkerPollData = {
 	body: WorkerPoll;

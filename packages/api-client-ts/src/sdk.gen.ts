@@ -89,6 +89,8 @@ import type {
 	UploadMarkersResponses,
 	WorkerHelloData,
 	WorkerHelloResponses,
+	WorkerOrganizationsData,
+	WorkerOrganizationsResponses,
 	WorkerPollData,
 	WorkerPollResponses,
 } from "./types.gen";
@@ -131,6 +133,24 @@ export const workerHello = <ThrowOnError extends boolean = false>(
 			"Content-Type": "application/json",
 			...options.headers,
 		},
+	});
+
+/**
+ * PostPin Desktop: the organizations its user may offer it for
+ */
+export const workerOrganizations = <ThrowOnError extends boolean = false>(
+	options?: Options<WorkerOrganizationsData, ThrowOnError>,
+): RequestResult<WorkerOrganizationsResponses, unknown, ThrowOnError> =>
+	(options?.client ?? client).get<WorkerOrganizationsResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/organizations",
+		...options,
 	});
 
 /**

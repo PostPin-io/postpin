@@ -16,6 +16,7 @@ import { Job } from "bullmq";
 import { getQueue, Queues, type QueueName } from "@postpin-io/shared/queue";
 import type { Prisma } from "@postpin-io/shared/db";
 import {
+	type DesktopWorkerOrganization,
 	eligibleWorkersWhere,
 	isRemoteStep,
 	LEASE_MS,
@@ -153,7 +154,25 @@ export async function hello(
 		compatible: body.protocol === WORKER_PROTOCOL,
 		pollIntervalMs: POLL_INTERVAL_MS,
 		scope: await scopeOf(principal),
+		...(principal.kind === "user" && { organizationIds }),
 	};
+}
+
+/** The organizations where the user uploads, for PostPin Desktop's worker settings */
+export async function desktopWorkerOrganizations(
+	principal: WorkerPrincipal,
+): Promise<DesktopWorkerOrganization[]> {
+	if (principal.kind !== "user") error(403, "Only PostPin Desktop offers itself per organization");
+	const members = await prisma.member.findMany({
+		where: { userId: principal.userId, role: { in: [...UPLOADER_ROLES] } },
+		select: { organization: { select: { id: true, name: true, allowDesktopWorkers: true } } },
+		orderBy: { organization: { name: "asc" } },
+	});
+	return members.map(({ organization: o }) => ({
+		id: o.id,
+		name: o.name,
+		allowed: o.allowDesktopWorkers,
+	}));
 }
 
 async function scopeOf(principal: WorkerPrincipal): Promise<WorkerHelloResponse["scope"]> {

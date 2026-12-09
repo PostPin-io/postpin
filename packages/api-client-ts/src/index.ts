@@ -37,6 +37,7 @@ export {
 	syncMarkers,
 	uploadMarkers,
 	workerHello,
+	workerOrganizations,
 	workerPoll,
 } from "./sdk.gen";
 export type {
@@ -85,6 +86,7 @@ export type {
 	DefaultSelection36ResponsePayload,
 	DeletedMarker,
 	DeletedMarkerModel,
+	DesktopWorkerOrganization,
 	FailStepData,
 	FailStepResponse,
 	FailStepResponses,
@@ -217,6 +219,9 @@ export type {
 	WorkerHelloResponse,
 	WorkerHelloResponse2,
 	WorkerHelloResponses,
+	WorkerOrganizationsData,
+	WorkerOrganizationsResponse,
+	WorkerOrganizationsResponses,
 	WorkerPoll,
 	WorkerPollData,
 	WorkerPollResponse,
