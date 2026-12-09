@@ -1,25 +1,27 @@
-# ffmpeg for the PostPin plugins
+# ffmpeg for the PostPin plugins and workers
 
 PostPin Desktop, the DaVinci Resolve plugin and the Premiere Pro plugin encode the review versions
-(HLS proxies) on the editor's machine, so they ship their own `ffmpeg` and `ffprobe`. This folder
-builds them: a minimal static build with only what the plugins use, about 20 MB per architecture
-instead of about 130 MB for a full build.
+(HLS proxies) on the editor's machine, so they ship their own `ffmpeg` and `ffprobe`. The worker
+uses the same build: in its Docker image (the server's own worker and remote workers) and in the
+`postpin-worker` binary. This folder builds them: a minimal static build with only what the plugins
+and the worker use, about 20 MB per architecture instead of about 130 MB for a full build.
 
 The binaries are released separately from PostPin (tags `ffmpeg-v<ffmpeg version>-<build>`), because
 they change rarely. The plugin builds take the pinned release with `fetch.mjs`.
 
 ## What's in here
 
-| File                    | What it does                                                                |
-| ----------------------- | --------------------------------------------------------------------------- |
-| `versions.json`         | Pinned sources (ffmpeg, x264, zlib) with SHA-256, and the released binaries |
-| `configure-flags.sh`    | The component list: everything is off, only what the plugins use is on      |
-| `build.sh <platform>`   | Builds `macos-arm64`, `macos-x64`, `windows-x64` or `linux-x64`, see below  |
-| `sign-macos.sh <dir>`   | Signs (hardened runtime) and notarizes the macOS binaries                   |
-| `fetch.mjs`             | Puts the pinned binaries into a plugin build                                |
-| `test/run.mjs <dir>`    | Checks a build against everything the plugins do with it                    |
-| `test/make-fixtures.sh` | Writes the test clips in `test/fixtures/` (once, needs a full ffmpeg)       |
-| `LICENSE.md`            | GPL notice, ships next to the binaries                                      |
+| File                        | What it does                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `versions.json`             | Pinned sources (ffmpeg, x264, zlib) with SHA-256, and the released binaries    |
+| `configure-flags.sh`        | The component list: everything is off, only what the plugins use is on         |
+| `build.sh <platform>`       | Builds `macos-arm64`, `macos-x64`, `windows-x64`, `linux-x64` or `linux-arm64` |
+| `build-linux.sh <platform>` | Runs `build.sh` for Linux in an Alpine container, from any machine with Docker |
+| `sign-macos.sh <dir>`       | Signs (hardened runtime) and notarizes the macOS binaries                      |
+| `fetch.mjs`                 | Puts the pinned binaries into a plugin build                                   |
+| `test/run.mjs <dir>`        | Checks a build against everything the plugins do with it                       |
+| `test/make-fixtures.sh`     | Writes the test clips in `test/fixtures/` (once, needs a full ffmpeg)          |
+| `LICENSE.md`                | GPL notice, ships next to the binaries                                         |
 
 `build.sh` works in `.work/` and writes to `out/<platform>/`; both are git-ignored.
 
@@ -75,18 +77,19 @@ x86_64-w64-mingw32-objdump -p tools/ffmpeg/out/windows-x64/ffmpeg.exe | grep "DL
 The DLL list must only show Windows' own DLLs, no `libwinpthread`, `zlib1` or `libgcc`. `run.mjs`
 for Windows runs on Windows: copy `out/windows-x64` there, or let CI do it.
 
-Linux, natively on x86_64 (on an Apple Silicon Mac: `docker run --platform linux/amd64 …`, slow
-under emulation):
+Linux, in an Alpine container: `linux-arm64` natively on an Apple Silicon Mac or an arm64 machine,
+`linux-x64` on x86_64 (under emulation it is slow):
 
 ```sh
-apt-get update && apt-get install -y build-essential nasm pkg-config curl nodejs
-tools/ffmpeg/build.sh linux-x64
-node tools/ffmpeg/test/run.mjs tools/ffmpeg/out/linux-x64
+tools/ffmpeg/build-linux.sh linux-arm64
+docker run --rm -v "$PWD:/src:ro" -w /src node:26-alpine node tools/ffmpeg/test/run.mjs tools/ffmpeg/out/linux-arm64
 ```
 
-The Linux build links everything statically, glibc too, so it runs on any distribution and doesn't
-depend on the build machine's glibc version. `run.mjs` fails if it needs any shared library. It
-has no hardware encoders: VAAPI and NVENC would need the distribution's libraries.
+The Linux build links everything statically against musl, so it runs on any distribution, Alpine
+included. `run.mjs` fails if it needs any shared library. Not glibc: a static glibc loads the
+distribution's NSS modules to resolve host names, so https would break on a distribution with
+another glibc, and on Alpine. https needs the distribution's CA bundle (`-ca_file`, the worker
+finds it). It has no hardware encoders: VAAPI and NVENC would need the distribution's libraries.
 
 A build takes a few minutes per platform. The sources are downloaded once into `.work/src` and
 checked against `versions.json`.

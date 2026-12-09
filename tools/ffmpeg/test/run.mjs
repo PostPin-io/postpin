@@ -335,6 +335,9 @@ warn("https download with certificate check", () => {
 	run(FFPROBE, [
 		"-v",
 		"error",
+		// a connection that hangs (a firewall, a sandbox) fails after 20 s instead of never
+		"-rw_timeout",
+		"20000000",
 		"-tls_verify",
 		"1",
 		...(process.platform === "linux" && caFile ? ["-ca_file", caFile] : []),

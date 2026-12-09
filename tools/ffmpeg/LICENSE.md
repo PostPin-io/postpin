@@ -1,8 +1,8 @@
 # ffmpeg in PostPin
 
-The PostPin plugins (PostPin Desktop, the DaVinci Resolve plugin and the Premiere Pro plugin) ship
-`ffmpeg` and `ffprobe` to encode review versions on the editor's machine. They are a minimal build
-made from these sources, without changes:
+The PostPin plugins (PostPin Desktop, the DaVinci Resolve plugin and the Premiere Pro plugin), the
+PostPin worker's Docker image and the `postpin-worker` binary ship `ffmpeg` and `ffprobe` to encode
+review versions. They are a minimal build made from these sources, without changes:
 
 | Component        | Version                                     | License                         | Source                                          |
 | ---------------- | ------------------------------------------- | ------------------------------- | ----------------------------------------------- |
@@ -11,6 +11,7 @@ made from these sources, without changes:
 | zlib             | 1.3.1 (Windows, Linux)                      | zlib license                    | https://github.com/madler/zlib                  |
 | Mbed TLS         | 3.6.8 (Linux only, for https)               | Apache 2.0                      | https://github.com/Mbed-TLS/mbedtls             |
 | nv-codec-headers | 13.0.19.1 (Windows only, headers for NVENC) | MIT                             | https://github.com/FFmpeg/nv-codec-headers      |
+| musl libc        | Alpine 3.22's (Linux only, linked in)       | MIT                             | https://musl.libc.org                           |
 
 Because the build includes x264 (`--enable-gpl --enable-libx264`), `ffmpeg` and `ffprobe` as a whole
 are licensed under the **GNU General Public License, version 2 or later**. The full text is at
@@ -18,6 +19,8 @@ https://www.gnu.org/licenses/old-licenses/gpl-2.0.html and in `COPYING.GPLv2` of
 The Linux build also includes Mbed TLS (`--enable-mbedtls --enable-version3`), which FFmpeg only
 combines under version 3: there the whole is licensed under the **GNU General Public License,
 version 3**, see https://www.gnu.org/licenses/gpl-3.0.html and `COPYING.GPLv3`.
+The Linux build is linked statically against musl libc, Copyright © 2005-2020 Rich Felker, et al.,
+under the MIT license (`COPYRIGHT` in the musl source, https://git.musl-libc.org/cgit/musl/tree/COPYRIGHT).
 
 ## Source code
 

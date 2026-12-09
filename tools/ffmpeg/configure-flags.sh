@@ -10,8 +10,10 @@ COMMON_FLAGS=(
   # straight from presigned S3 URLs. TLS comes from the OS on macOS/Windows, mbedTLS on Linux
   --enable-protocol=file,pipe,http,https,tcp,tls
   --enable-demuxer=mov,matroska,mxf,avi,wav,aiff,mpegts,image2,ac3,eac3,flac
-  --enable-decoder=h264,hevc,prores,dnxhd,cfhd,qtrle,v210,r210,rawvideo,hap,jpeg2000,ffv1,mjpeg,mpeg2video,mpeg4,vp9,av1,aac,mp3,alac,flac,opus,ac3,eac3,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_s16be,pcm_s24be,pcm_s32be
-  --enable-parser=h264,hevc,aac,ac3,flac,opus,mpegaudio,mpeg4video,vp9,av1
+  # the server's worker (Docker image) and the remote workers read any upload, not only what an
+  # editor exports: WebM with Vorbis, MPEG-1/2 with MP2 audio (MXF, XDCAM), DV, telephony PCM
+  --enable-decoder=h264,hevc,prores,dnxhd,cfhd,qtrle,v210,r210,rawvideo,hap,jpeg2000,ffv1,mjpeg,mpeg1video,mpeg2video,mpeg4,dvvideo,vp8,vp9,av1,aac,mp3,mp2,alac,flac,opus,vorbis,ac3,eac3,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le,pcm_s16be,pcm_s24be,pcm_s32be,pcm_f32be,pcm_u8,pcm_alaw,pcm_mulaw
+  --enable-parser=h264,hevc,aac,ac3,flac,opus,vorbis,mpegaudio,mpegvideo,mpeg4video,dnxhd,vp8,vp9,av1
   # wrapped_avframe: needed by "-f null" (scene detection), otherwise ffmpeg exits with "Encoder not found"
   --enable-encoder=libx264,aac,mjpeg,png,rawvideo,wrapped_avframe,pcm_s16le
   --enable-muxer=hls,mp4,mov,null,image2pipe,rawvideo

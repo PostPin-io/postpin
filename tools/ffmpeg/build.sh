@@ -3,7 +3,9 @@
 #   tools/ffmpeg/build.sh macos-arm64    # on an Apple Silicon Mac
 #   tools/ffmpeg/build.sh macos-x64      # same Mac, cross compiled; needs nasm
 #   tools/ffmpeg/build.sh windows-x64    # on Linux; needs mingw-w64, nasm
-#   tools/ffmpeg/build.sh linux-x64      # on x86_64 Linux; needs nasm. Fully static, runs on any distro
+#   tools/ffmpeg/build.sh linux-x64      # on x86_64 Alpine (musl); needs nasm. Fully static, runs on any distro
+#   tools/ffmpeg/build.sh linux-arm64    # on arm64 Alpine, the same (the worker's Docker image)
+# The Linux builds run in a container from any machine with Docker: tools/ffmpeg/build-linux.sh <platform>
 set -euo pipefail
 # Runs with macOS's bash 3.2 too (GitHub's runners): there, "${empty[@]}" fails under set -u, so the
 # arrays that may be empty expand as ${name[@]+"${name[@]}"}
@@ -24,7 +26,9 @@ fetch() {
   local name=$1 url sha file
   url=$(v "$name.url"); sha=$(v "$name.sha256"); file=$SRC/$(basename "$url")
   [ -f "$file" ] || curl -fsSL -o "$file" "$url"
-  echo "$sha  $file" | shasum -a 256 -c - >/dev/null
+  # Alpine has sha256sum, macOS shasum
+  if command -v sha256sum >/dev/null; then echo "$sha  $file" | sha256sum -c - >/dev/null
+  else echo "$sha  $file" | shasum -a 256 -c - >/dev/null; fi
   rm -rf "$SRC/$name" && mkdir "$SRC/$name"
   tar xf "$file" -C "$SRC/$name" --strip-components 1
 }
@@ -45,10 +49,13 @@ case $PLATFORM in
     FF_CROSS=(--enable-cross-compile --arch=x86_64 --target-os=mingw32 --cross-prefix=$CROSS
               --pkg-config=pkg-config --extra-ldflags="-static -static-libgcc")
     EXTRA=("${WINDOWS_FLAGS[@]}"); EXE=.exe ;;
-  linux-x64)
-    [ "$(uname -sm)" = "Linux x86_64" ] || { echo "linux-x64 builds on x86_64 Linux" >&2; exit 1; }
-    # -static: no glibc version to match on the user's distro. ffmpeg without network calls none of
-    # the NSS functions that static glibc can't do
+  linux-x64|linux-arm64)
+    want=$([ "$PLATFORM" = linux-x64 ] && echo x86_64 || echo aarch64)
+    [ "$(uname -sm)" = "Linux $want" ] || { echo "$PLATFORM builds on $want Linux" >&2; exit 1; }
+    # -static against musl: no libc to match on the user's distro. Not glibc: its static
+    # getaddrinfo loads the distro's NSS modules at runtime, so https would break (or crash) on a
+    # distro with another glibc, and on Alpine
+    ls /lib/ld-musl-* >/dev/null 2>&1 || { echo "$PLATFORM builds on Alpine (musl), see build-linux.sh" >&2; exit 1; }
     X264_HOST=(); FF_CROSS=(--extra-ldflags="-static"); EXTRA=(${LINUX_FLAGS[@]+"${LINUX_FLAGS[@]}"}); EXE= ;;
   *) echo "unknown platform $PLATFORM" >&2; exit 1 ;;
 esac
@@ -62,7 +69,7 @@ if [ "$PLATFORM" = windows-x64 ]; then
   (cd "$SRC/zlib" && make -f win32/Makefile.gcc PREFIX=$CROSS -j"$JOBS" \
     && make -f win32/Makefile.gcc install PREFIX=$CROSS BINARY_PATH="$PREFIX/bin" \
          INCLUDE_PATH="$PREFIX/include" LIBRARY_PATH="$PREFIX/lib")
-elif [ "$PLATFORM" = linux-x64 ]; then
+elif [ "$PLATFORM" = linux-x64 ] || [ "$PLATFORM" = linux-arm64 ]; then
   # the pinned zlib, not whatever libz.a the build machine has
   fetch zlib
   (cd "$SRC/zlib" && ./configure --prefix="$PREFIX" --static && make -j"$JOBS" && make install)
