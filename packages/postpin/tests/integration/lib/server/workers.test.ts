@@ -12,6 +12,7 @@ import {
 	desktopWorkerOrganizations,
 	failStep,
 	hello,
+	listWorkers,
 	poll,
 	startStep,
 	stepSource,
@@ -330,5 +331,28 @@ describe("steps", () => {
 		const { step } = await pendingTask(org);
 		const p = await keyWorker(other.id, "worker-0009");
 		await expectStatus(startStep(p, "worker-0009", step.id), 404);
+	});
+});
+
+describe("listWorkers", () => {
+	it("the admins see every worker, with the organizations it processes for", async () => {
+		await keyWorker(null, "instance-01");
+		await keyWorker(org.id, "org-worker-01");
+		await hello(
+			{ kind: "user", userId: owner.user.id },
+			helloBody("desktop-001", { organizationIds: [org.id] }),
+		);
+
+		const all = await listWorkers("all");
+		expect(Object.fromEntries(all.map((w) => [w.id, w.organizations]))).toEqual({
+			"instance-01": null,
+			"org-worker-01": [org.name],
+			"desktop-001": [org.name],
+		});
+
+		const instance = await listWorkers({ organizationId: null });
+		expect(instance.map((w) => w.id)).toEqual(["instance-01"]);
+		const own = await listWorkers({ organizationId: org.id });
+		expect(own.map((w) => w.id).sort()).toEqual(["desktop-001", "org-worker-01"]);
 	});
 });

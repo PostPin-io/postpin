@@ -14,6 +14,8 @@
 		compatible: boolean;
 		lastSeenAt: Date;
 		tasks: number;
+		/** null: every organization (an instance key) */
+		organizations: string[] | null;
 	}
 
 	interface WorkerKeyEntry {
@@ -212,6 +214,12 @@
 
 <section class="mt-8 space-y-3">
 	<h2 class="text-lg font-semibold">Workers</h2>
+	{#if scope === "instance"}
+		<p class="max-w-prose text-sm opacity-70">
+			Every worker connected to this server: with an instance key, with an organization's key, and
+			PostPin Desktops their members offer.
+		</p>
+	{/if}
 	{#if workers.length === 0}
 		<p class="text-sm opacity-60">No worker has connected yet.</p>
 	{:else}
@@ -221,6 +229,7 @@
 					<tr>
 						<th>Machine</th>
 						<th>Connected with</th>
+						{#if scope === "instance"}<th>For</th>{/if}
 						<th>Status</th>
 						<th>Encoder</th>
 						<th>Version</th>
@@ -244,6 +253,13 @@
 									{worker.keyName}
 								{/if}
 							</td>
+							{#if scope === "instance"}
+								<td class="text-xs">
+									{worker.organizations === null
+										? "Every organization"
+										: worker.organizations.join(", ") || "–"}
+								</td>
+							{/if}
 							<td><span class="badge badge-sm {s.class}">{s.label}</span></td>
 							<td class="text-xs">{worker.encoders[0] ?? "–"}</td>
 							<td class="text-xs">{worker.version}</td>

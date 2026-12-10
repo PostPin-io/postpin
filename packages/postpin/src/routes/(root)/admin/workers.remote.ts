@@ -11,10 +11,10 @@ import {
 
 const INSTANCE = { organizationId: null };
 
-/** The instance keys and their workers, which process every organization's media */
+/** The instance keys, and every worker connected to this server */
 export const getInstanceWorkers = query(async () => {
 	requireSystemAdmin();
-	const [keys, workers] = await Promise.all([listWorkerKeys(INSTANCE), listWorkers(INSTANCE)]);
+	const [keys, workers] = await Promise.all([listWorkerKeys(INSTANCE), listWorkers("all")]);
 	return {
 		keys,
 		workers,

@@ -612,28 +612,48 @@ export interface WorkerListEntry {
 	lastSeenAt: Date;
 	/** the media it works on now */
 	tasks: number;
+	/** the organizations it processes for; null: every one (an instance key) */
+	organizations: string[] | null;
 }
 
-/** Workers of the instance keys (organizationId null) or of an organization */
-export async function listWorkers(scope: { organizationId: string | null }) {
+/**
+ * Workers of the instance keys (organizationId null), of an organization (its keys and the
+ * Desktops offered to it), or every worker connected to this server ("all", for the admins)
+ */
+export async function listWorkers(scope: { organizationId: string | null } | "all") {
 	const where: Prisma.ProcessingWorkerWhereInput =
-		scope.organizationId === null
-			? { key: { organizationId: null } }
-			: {
-					OR: [
-						{ key: { organizationId: scope.organizationId } },
-						{ userId: { not: null }, organizationIds: { has: scope.organizationId } },
-					],
-				};
+		scope === "all"
+			? {}
+			: scope.organizationId === null
+				? { key: { organizationId: null } }
+				: {
+						OR: [
+							{ key: { organizationId: scope.organizationId } },
+							{ userId: { not: null }, organizationIds: { has: scope.organizationId } },
+						],
+					};
 	const workers = await prisma.processingWorker.findMany({
 		where,
 		orderBy: { lastSeenAt: "desc" },
 		include: {
-			key: { select: { name: true } },
+			key: { select: { name: true, organization: { select: { name: true } } } },
 			user: { select: { name: true } },
 			_count: { select: { tasks: { where: { status: "CLAIMED" } } } },
 		},
 	});
+	const desktopOrgIds = [...new Set(workers.flatMap((w) => (w.keyId ? [] : w.organizationIds)))];
+	const orgNames = new Map(
+		(
+			await prisma.organization.findMany({
+				where: { id: { in: desktopOrgIds } },
+				select: { id: true, name: true },
+			})
+		).map((o) => [o.id, o.name]),
+	);
+	const organizationsOf = (w: (typeof workers)[number]) => {
+		if (w.key) return w.key.organization ? [w.key.organization.name] : null;
+		return w.organizationIds.flatMap((id) => orgNames.get(id) ?? []);
+	};
 	const onlineSince = Date.now() - 60_000;
 	return workers.map((w): WorkerListEntry => ({
 		id: w.id,
@@ -650,6 +670,7 @@ export async function listWorkers(scope: { organizationId: string | null }) {
 		compatible: w.protocol === WORKER_PROTOCOL,
 		lastSeenAt: w.lastSeenAt,
 		tasks: w._count.tasks,
+		organizations: organizationsOf(w),
 	}));
 }
 
