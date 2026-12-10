@@ -185,8 +185,10 @@
 							<td>{key._count.workers}</td>
 							<td>{date(key.lastUsedAt)}</td>
 							<td>
-								{date(key.createdAt)}{#if key.createdBy}
-									<span class="opacity-60"> by {key.createdBy.name}</span>{/if}
+								<!-- the space as an expression: Svelte trims it at the start of the span -->
+								{date(key.createdAt)}{#if key.createdBy}<span class="opacity-60"
+										>{` by ${key.createdBy.name}`}</span
+									>{/if}
 							</td>
 							<td class="text-right">
 								<button class="btn btn-ghost text-error btn-sm" onclick={() => onDelete(key)}>
