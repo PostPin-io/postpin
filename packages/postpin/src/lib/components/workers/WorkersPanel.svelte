@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Info from "@lucide/svelte/icons/info";
 	/** see listWorkers() in #lib/server/workers.ts */
 	interface WorkerListEntry {
 		id: string;
@@ -79,6 +80,14 @@
 		}
 	}
 
+	// one string: text split around an {#if} loses the space between the sentences
+	const keysInfo = $derived(
+		(scope === "instance"
+			? "Workers with an instance key process the media of every organization on this server, after an organization's own workers had their chance."
+			: "Workers with one of these keys process this organization's media on your own machines, e.g. a render box in the office. They get its media before the server's workers do.") +
+			" A worker runs as a Docker container or as the postpin-worker program.",
+	);
+
 	const dockerCommand = (secret: string) =>
 		`docker run -d --name postpin-worker --restart unless-stopped \\\n` +
 		`  -e POSTPIN_URL=${serverUrl} \\\n` +
@@ -112,17 +121,12 @@
 </script>
 
 <section class="space-y-3">
-	<h2 class="text-lg font-semibold">Worker keys</h2>
-	<p class="max-w-prose text-sm opacity-70">
-		{#if scope === "instance"}
-			Workers with an instance key process the media of every organization on this server, after an
-			organization's own workers had their chance.
-		{:else}
-			Workers with one of these keys process this organization's media on your own machines, e.g. a
-			render box in the office. They get its media before the server's workers do.
-		{/if}
-		A worker runs as a Docker container or as the <code>postpin-worker</code> program.
-	</p>
+	<h2 class="flex items-center gap-1.5 text-lg font-semibold">
+		Worker keys
+		<span class="tooltip tooltip-bottom font-normal" data-tip={keysInfo}>
+			<Info size={14} class="cursor-help text-base-content/60" />
+		</span>
+	</h2>
 
 	{#if created}
 		<div role="status" class="alert flex flex-col items-start gap-3 alert-soft alert-success">
@@ -213,13 +217,17 @@
 </section>
 
 <section class="mt-8 space-y-3">
-	<h2 class="text-lg font-semibold">Workers</h2>
-	{#if scope === "instance"}
-		<p class="max-w-prose text-sm opacity-70">
-			Every worker connected to this server: with an instance key, with an organization's key, and
-			PostPin Desktops their members offer.
-		</p>
-	{/if}
+	<h2 class="flex items-center gap-1.5 text-lg font-semibold">
+		Workers
+		{#if scope === "instance"}
+			<span
+				class="tooltip tooltip-bottom font-normal"
+				data-tip="Every worker connected to this server: with an instance key, with an organization's key, and the PostPin Desktops members offer."
+			>
+				<Info size={14} class="cursor-help text-base-content/60" />
+			</span>
+		{/if}
+	</h2>
 	{#if workers.length === 0}
 		<p class="text-sm opacity-60">No worker has connected yet.</p>
 	{:else}
