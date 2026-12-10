@@ -1,6 +1,7 @@
 <script lang="ts">
-	// PostPin Desktop as a worker: the title bar button shows what it does, its menu turns it on
-	// per organization and sets the upload limit
+	// PostPin Desktop as a worker: the title bar button shows what it does, its dialog turns it on
+	// per organization and sets the upload limit. A dialog, not a dropdown: the fields are disabled
+	// while a change saves, which takes the focus away and would close a dropdown.
 	import { errorMessage } from "@postpin-io/plugin-core/errors";
 	import {
 		WorkerAPI,
@@ -21,6 +22,12 @@
 	let organizations = $state<WorkerOrganization[] | null>(null);
 	let problem = $state<string | null>(null);
 	let saving = $state(false);
+	let dialog: HTMLDialogElement | null = null;
+
+	function open() {
+		dialog?.showModal();
+		void loadOrganizations();
+	}
 
 	void api.getWorkerStatus().then((s) => (status = s));
 	$effect(() =>
@@ -95,36 +102,38 @@
 	const active = $derived(status?.state === "running" && status.media > 0);
 </script>
 
-<div class="dropdown dropdown-end [-webkit-app-region:no-drag] [app-region:no-drag]">
-	<button
-		type="button"
-		class={["btn btn-link btn-sm", status?.enabled ? "text-primary" : "text-base-content/60"]}
-		title={`Process uploads on this machine: ${label}`}
-		aria-label="Process uploads on this machine"
-		onclick={loadOrganizations}
+<button
+	type="button"
+	class={[
+		"btn btn-link btn-sm [-webkit-app-region:no-drag] [app-region:no-drag]",
+		status?.enabled ? "text-primary" : "text-base-content/60",
+	]}
+	title={`Process uploads on this machine: ${label}`}
+	aria-label="Process uploads on this machine"
+	onclick={open}
+>
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		width="14"
+		height="14"
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		stroke-width="2"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		class={[active && "animate-pulse"]}
+		aria-hidden="true"
 	>
-		<svg
-			xmlns="http://www.w3.org/2000/svg"
-			width="14"
-			height="14"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			class={[active && "animate-pulse"]}
-			aria-hidden="true"
-		>
-			<rect width="16" height="16" x="4" y="4" rx="2" />
-			<rect width="6" height="6" x="9" y="9" rx="1" />
-			<path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />
-		</svg>
-	</button>
-	<div
-		tabindex="-1"
-		class="dropdown-content z-10 mt-2 w-80 rounded-box border border-base-300 bg-base-100 p-4 text-sm shadow-lg"
-	>
+		<rect width="16" height="16" x="4" y="4" rx="2" />
+		<rect width="6" height="6" x="9" y="9" rx="1" />
+		<path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" />
+	</svg>
+</button>
+
+<!-- in the title bar's drag region, which would swallow the clicks -->
+<dialog bind:this={dialog} class="modal [-webkit-app-region:no-drag] [app-region:no-drag]">
+	<div class="modal-box w-96 max-w-[calc(100vw-2rem)] text-sm">
 		<label class="flex cursor-pointer items-center justify-between gap-3">
 			<span class="font-medium">Process uploads on this machine</span>
 			<input
@@ -200,5 +209,10 @@
 		</label>
 
 		{#if problem}<p class="mt-3 text-xs text-error">{problem}</p>{/if}
+
+		<div class="modal-action">
+			<form method="dialog"><button class="btn btn-sm">Done</button></form>
+		</div>
 	</div>
-</div>
+	<form method="dialog" class="modal-backdrop"><button>close</button></form>
+</dialog>
