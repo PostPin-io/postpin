@@ -13,6 +13,7 @@ import { env } from "../lib/env.ts";
 import { storeImageSizes } from "../lib/image-sizes.ts";
 import { BLURHASH_WIDTH } from "../lib/blurhash.ts";
 import { delegate } from "../lib/delegation.ts";
+import { reviewSource } from "../lib/review-source.ts";
 import { runShotThumbnails, type ShotThumbnailsInput } from "../executor/steps.ts";
 
 const WIDTH = 320;
@@ -110,7 +111,7 @@ export function shotThumbnails(job: ShotThumbnailsJob, token?: string) {
 			}));
 			return {
 				input: {
-					source: { kind: "original" },
+					source: await reviewSource(mediaId),
 					shots,
 					small,
 					large,

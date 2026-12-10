@@ -3,6 +3,7 @@ import { getS3ObjectPath } from "@postpin-io/shared/storage";
 import type { TypedJob } from "../lib/worker.ts";
 import { prisma } from "../lib/database.ts";
 import { delegate } from "../lib/delegation.ts";
+import { reviewSource } from "../lib/review-source.ts";
 
 export function thumbnail(job: TypedJob<typeof Queues.light, "thumbnail">, token?: string) {
 	return delegate(job, token, {
@@ -11,7 +12,7 @@ export function thumbnail(job: TypedJob<typeof Queues.light, "thumbnail">, token
 			const key = getS3ObjectPath({ mediaId: job.data.mediaId, type: "thumbnail" });
 			return {
 				input: {
-					source: { kind: "original" },
+					source: await reviewSource(job.data.mediaId),
 					key,
 					frame: job.data.frame,
 					size: job.data.size,

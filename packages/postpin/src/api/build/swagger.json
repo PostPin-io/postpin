@@ -1757,6 +1757,96 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"ProbedTiming": {
+				"properties": {
+					"durationSeconds": {
+						"type": "number",
+						"format": "double",
+						"nullable": true
+					},
+					"frameCount": {
+						"type": "number",
+						"format": "double",
+						"nullable": true
+					},
+					"timecode": {
+						"type": "string",
+						"nullable": true,
+						"description": "Start timecode of the file, \";\" before the frames means drop-frame"
+					},
+					"fps": {
+						"type": "number",
+						"format": "double",
+						"nullable": true,
+						"description": "Measured rate, before rounding to a standard one"
+					}
+				},
+				"required": ["durationSeconds", "frameCount", "timecode", "fps"],
+				"type": "object",
+				"description": "What ffprobe found out about the original"
+			},
+			"ProbedOriginal": {
+				"description": "What the client measured of a file it uploads proxies first, see completeProxyUploads",
+				"properties": {
+					"width": {
+						"type": "number",
+						"format": "double",
+						"description": "the stored picture, before turning it by `rotation`"
+					},
+					"height": {
+						"type": "number",
+						"format": "double"
+					},
+					"rotation": {
+						"type": "number",
+						"format": "double",
+						"description": "degrees from the display matrix, 0 without"
+					},
+					"duration": {
+						"type": "number",
+						"format": "double",
+						"nullable": true,
+						"description": "seconds; null when the container doesn't say"
+					},
+					"timing": {
+						"$ref": "#/components/schemas/ProbedTiming",
+						"description": "frame rate, start timecode and length, see ProbedTiming"
+					}
+				},
+				"required": ["width", "height", "rotation", "duration", "timing"],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"CutLevel": {
+				"type": "string",
+				"enum": ["sensitive", "medium", "insensitive", "none"],
+				"description": "\"none\": one clip for the whole video"
+			},
+			"ResumeUploadResponse": {
+				"properties": {
+					"partSize": {
+						"type": "number",
+						"format": "double"
+					},
+					"uploaded": {
+						"items": {
+							"$ref": "#/components/schemas/UploadedPart"
+						},
+						"type": "array",
+						"description": "Parts S3 already has; send their ETags to completeUpload together with the new ones"
+					},
+					"parts": {
+						"items": {
+							"$ref": "#/components/schemas/MultipartUploadPartUrl"
+						},
+						"type": "array",
+						"description": "Fresh URLs for the parts still missing"
+					}
+				},
+				"required": ["partSize", "uploaded", "parts"],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"ProxyRendition": {
 				"properties": {
 					"width": {
@@ -3726,6 +3816,165 @@
 									}
 								},
 								"required": ["timelineSnapshot", "parts", "uploadId"],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/complete-proxies": {
+			"post": {
+				"operationId": "CompleteProxies",
+				"responses": {
+					"204": {
+						"description": "No content"
+					},
+					"404": {
+						"description": "Export not found"
+					},
+					"409": {
+						"description": "Upload cancelled or media already processing"
+					},
+					"422": {
+						"description": "No proxies, or they don't check out"
+					}
+				},
+				"description": "Proxies first, for a file without an editing program's timeline (PostPin Desktop): completes\nthe proxies init-upload returned and starts the processing on them, so the export can be\nreviewed while the original still uploads; complete-upload adds it afterwards. The snapshot\nis a web upload's, timed by what the client probed. 422: the proxies didn't check out and\nwere dropped, complete the upload without them and the server encodes.",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "projectId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "timelineId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "exportId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"cutLevel": {
+										"$ref": "#/components/schemas/CutLevel",
+										"description": "how many cuts the worker looks for, \"none\" for one clip"
+									},
+									"original": {
+										"$ref": "#/components/schemas/ProbedOriginal"
+									},
+									"fileName": {
+										"type": "string",
+										"description": "shown as the timeline's clip"
+									},
+									"proxies": {
+										"items": {
+											"$ref": "#/components/schemas/UploadedProxy"
+										},
+										"type": "array",
+										"description": "every proxy init-upload returned, after its parts were PUT"
+									}
+								},
+								"required": ["cutLevel", "original", "fileName", "proxies"],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/resume-upload": {
+			"post": {
+				"operationId": "ResumeUpload",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ResumeUploadResponse"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Export or proxy not found"
+					},
+					"409": {
+						"description": "Upload cancelled, expired or media already processing"
+					},
+					"413": {
+						"description": "Storage quota exceeded"
+					}
+				},
+				"description": "Picks an interrupted upload up again: the parts S3 has and fresh URLs for the rest. With\n`proxyId`, the upload of that proxy instead of the original's.",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "projectId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "timelineId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "exportId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"proxyId": {
+										"type": "string"
+									},
+									"uploadId": {
+										"type": "string"
+									}
+								},
+								"required": ["uploadId"],
 								"type": "object"
 							}
 						}

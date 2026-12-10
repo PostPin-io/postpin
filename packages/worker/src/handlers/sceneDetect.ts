@@ -7,6 +7,7 @@ import { parseSceneScores } from "@postpin-io/shared/media/scene-detect";
 import type { TypedJob } from "../lib/worker.ts";
 import { prisma } from "../lib/database.ts";
 import { delegate } from "../lib/delegation.ts";
+import { reviewSource } from "../lib/review-source.ts";
 
 const webUploadSnapshot = async (mediaId: string) => {
 	const exp = await prisma.export.findUniqueOrThrow({
@@ -28,7 +29,7 @@ export function sceneDetect(job: TypedJob<typeof Queues.light, "sceneDetect">, t
 		step: "sceneDetect",
 		async prepare(job) {
 			await webUploadSnapshot(job.data.mediaId);
-			return { input: { source: { kind: "original" } }, outputs: [] };
+			return { input: { source: await reviewSource(job.data.mediaId) }, outputs: [] };
 		},
 		async apply(job, _prepared, { output }) {
 			const { mediaId } = job.data;

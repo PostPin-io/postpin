@@ -6,6 +6,9 @@ import type {
 	AbortUploadData,
 	AbortUploadErrors,
 	AbortUploadResponses,
+	CompleteProxiesData,
+	CompleteProxiesErrors,
+	CompleteProxiesResponses,
 	CompleteStepData,
 	CompleteStepResponses,
 	CompleteUploadData,
@@ -67,6 +70,9 @@ import type {
 	RestoreMarkerSetData,
 	RestoreMarkerSetErrors,
 	RestoreMarkerSetResponses,
+	ResumeUploadData,
+	ResumeUploadErrors,
+	ResumeUploadResponses,
 	StartStepData,
 	StartStepResponses,
 	StepMultipartAbortData,
@@ -744,6 +750,55 @@ export const completeUpload = <ThrowOnError extends boolean = false>(
 			},
 		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/complete-upload",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * Proxies first, for a file without an editing program's timeline (PostPin Desktop): completes
+ * the proxies init-upload returned and starts the processing on them, so the export can be
+ * reviewed while the original still uploads; complete-upload adds it afterwards. The snapshot
+ * is a web upload's, timed by what the client probed. 422: the proxies didn't check out and
+ * were dropped, complete the upload without them and the server encodes.
+ */
+export const completeProxies = <ThrowOnError extends boolean = false>(
+	options: Options<CompleteProxiesData, ThrowOnError>,
+): RequestResult<CompleteProxiesResponses, CompleteProxiesErrors, ThrowOnError> =>
+	(options.client ?? client).post<CompleteProxiesResponses, CompleteProxiesErrors, ThrowOnError>({
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/complete-proxies",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * Picks an interrupted upload up again: the parts S3 has and fresh URLs for the rest. With
+ * `proxyId`, the upload of that proxy instead of the original's.
+ */
+export const resumeUpload = <ThrowOnError extends boolean = false>(
+	options: Options<ResumeUploadData, ThrowOnError>,
+): RequestResult<ResumeUploadResponses, ResumeUploadErrors, ThrowOnError> =>
+	(options.client ?? client).post<ResumeUploadResponses, ResumeUploadErrors, ThrowOnError>({
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/resume-upload",
 		...options,
 		headers: {
 			"Content-Type": "application/json",

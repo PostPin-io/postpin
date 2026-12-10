@@ -6,6 +6,10 @@ model Media {
   /// Unfinished uploads: their original's size counts against the quotas until then. Renewed
   /// by init-upload and resume-upload, as long as the part URLs they hand out are valid
   reservedUntil            DateTime?
+  /// Uploads that sent their proxies first (PostPin Desktop): the review runs on them while the
+  /// original is still uploading. Until complete-upload, the jobs read the largest proxy and the
+  /// original's row holds what the client probed. See completeProxyUploads
+  originalPending          Boolean         @default(false)
   original                 MediaFile       @relation("MediaOriginal", fields: [originalId], references: [id], onDelete: Cascade)
   originalId               String          @unique
   proxies                  MediaFile[]     @relation("MediaProxies")

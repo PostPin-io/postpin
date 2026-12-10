@@ -1222,6 +1222,82 @@ const models: TsoaRoute.Models = {
 		additionalProperties: false,
 	},
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	ProbedTiming: {
+		dataType: "refAlias",
+		type: {
+			dataType: "nestedObjectLiteral",
+			nestedProperties: {
+				durationSeconds: {
+					dataType: "union",
+					subSchemas: [{ dataType: "double" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
+				frameCount: {
+					dataType: "union",
+					subSchemas: [{ dataType: "double" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
+				timecode: {
+					dataType: "union",
+					subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
+				fps: {
+					dataType: "union",
+					subSchemas: [{ dataType: "double" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
+			},
+			validators: {},
+		},
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	ProbedOriginal: {
+		dataType: "refObject",
+		properties: {
+			width: { dataType: "double", required: true },
+			height: { dataType: "double", required: true },
+			rotation: { dataType: "double", required: true },
+			duration: {
+				dataType: "union",
+				subSchemas: [{ dataType: "double" }, { dataType: "enum", enums: [null] }],
+				required: true,
+			},
+			timing: { ref: "ProbedTiming", required: true },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	CutLevel: {
+		dataType: "refAlias",
+		type: {
+			dataType: "union",
+			subSchemas: [
+				{ dataType: "enum", enums: ["sensitive", "medium", "insensitive"] },
+				{ dataType: "enum", enums: ["none"] },
+			],
+			validators: {},
+		},
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	ResumeUploadResponse: {
+		dataType: "refObject",
+		properties: {
+			partSize: { dataType: "double", required: true },
+			uploaded: {
+				dataType: "array",
+				array: { dataType: "refObject", ref: "UploadedPart" },
+				required: true,
+			},
+			parts: {
+				dataType: "array",
+				array: { dataType: "refObject", ref: "MultipartUploadPartUrl" },
+				required: true,
+			},
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	ProxyRendition: {
 		dataType: "refObject",
 		properties: {
@@ -3373,6 +3449,142 @@ export function RegisterRoutes(server: any) {
 
 				return templateService.apiHandler({
 					methodName: "completeUpload",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsExportController_completeProxies: Record<string, TsoaRoute.ParameterSchema> = {
+		projectId: { in: "path", name: "projectId", required: true, dataType: "string" },
+		timelineId: { in: "path", name: "timelineId", required: true, dataType: "string" },
+		exportId: { in: "path", name: "exportId", required: true, dataType: "string" },
+		body: {
+			in: "body",
+			name: "body",
+			required: true,
+			dataType: "nestedObjectLiteral",
+			nestedProperties: {
+				cutLevel: { ref: "CutLevel", required: true },
+				original: { ref: "ProbedOriginal", required: true },
+				fileName: { dataType: "string", required: true },
+				proxies: {
+					dataType: "array",
+					array: { dataType: "refObject", ref: "UploadedProxy" },
+					required: true,
+				},
+			},
+		},
+	};
+	server.route({
+		method: "post",
+		path: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/complete-proxies",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ session: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(ExportController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(ExportController.prototype.completeProxies),
+			],
+			handler: function ExportController_completeProxies(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsExportController_completeProxies,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new ExportController();
+
+				return templateService.apiHandler({
+					methodName: "completeProxies",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsExportController_resumeUpload: Record<string, TsoaRoute.ParameterSchema> = {
+		projectId: { in: "path", name: "projectId", required: true, dataType: "string" },
+		timelineId: { in: "path", name: "timelineId", required: true, dataType: "string" },
+		exportId: { in: "path", name: "exportId", required: true, dataType: "string" },
+		body: {
+			in: "body",
+			name: "body",
+			required: true,
+			dataType: "nestedObjectLiteral",
+			nestedProperties: {
+				proxyId: { dataType: "string" },
+				uploadId: { dataType: "string", required: true },
+			},
+		},
+	};
+	server.route({
+		method: "post",
+		path: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/resume-upload",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ session: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(ExportController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(ExportController.prototype.resumeUpload),
+			],
+			handler: function ExportController_resumeUpload(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsExportController_resumeUpload,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new ExportController();
+
+				return templateService.apiHandler({
+					methodName: "resumeUpload",
 					controller,
 					h,
 					validatedArgs,

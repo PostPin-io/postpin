@@ -47,7 +47,7 @@ export async function verifyProxies(
 		where: { proxyOfId: mediaId, status: "COMPLETED" },
 		select: { id: true, width: true, height: true, size: true, duration: true, audioCodec: true },
 	});
-	const original = await ffprobe(await getOriginalUrl(mediaId));
+	const original = await originalFacts(mediaId);
 	const problems =
 		proxies.length === 0
 			? ["no finished proxies"]
@@ -57,6 +57,12 @@ export async function verifyProxies(
 		return { proxyId: smallest.id };
 	}
 
+	if (original.pending) {
+		// nothing to encode from yet: complete-upload starts the processing again with the original
+		throw new Error(
+			`The proxies don't check out, the server encodes once the original is uploaded:\n  ${problems.join("\n  ")}`,
+		);
+	}
 	console.warn(
 		`[verifyProxies] ${mediaId}: the plugin's proxies don't check out, the server encodes:\n  ` +
 			problems.join("\n  "),
@@ -73,6 +79,37 @@ export async function verifyProxies(
 	if (await job.moveToWaitingChildren(token!)) throw new WaitingChildrenError();
 	// the transcode was done already
 	return transcodeResult(job);
+}
+
+/**
+ * The original's probe; while it still uploads after its proxies, what the client measured of it
+ * (complete-proxies stored that on its row) in ffprobe's shape.
+ */
+async function originalFacts(mediaId: string): Promise<ProbeResult & { pending?: true }> {
+	const media = await prisma.media.findUnique({
+		where: { id: mediaId },
+		select: {
+			originalPending: true,
+			original: { select: { width: true, height: true, rotation: true, duration: true } },
+		},
+	});
+	if (!media?.originalPending) return await ffprobe(await getOriginalUrl(mediaId));
+	const { width, height, rotation, duration } = media.original;
+	return {
+		pending: true,
+		format: { format_name: "", ...(duration !== null && { duration }) },
+		streams:
+			width && height
+				? [
+						{
+							codec_type: "video",
+							width,
+							height,
+							...(rotation && { side_data_list: [{ rotation }] }),
+						},
+					]
+				: [],
+	} as unknown as ProbeResult & { pending: true };
 }
 
 async function transcodeResult(job: TypedJob<typeof Queues.light, "verifyProxies">) {

@@ -253,3 +253,32 @@ describe("probe of a web upload", () => {
 		expect(data.timelineSnapshot).toEqual({ ...pluginSnapshot(60) });
 	});
 });
+
+describe("probe of an original that comes after its proxies", () => {
+	const video = {
+		streams: [{ index: 0, codec_type: "video", codec_name: "prores", width: 1920, height: 1080 }],
+		format: { format_name: "mov,mp4", duration: 3.5 },
+	};
+
+	it("waits for the original: the client's measurements stand in", async () => {
+		prisma.media.findUnique.mockResolvedValue({ originalPending: true });
+		await probe(job());
+		expect(ffmpegLib.ffprobe).not.toHaveBeenCalled();
+		expect(prisma.media.update).not.toHaveBeenCalled();
+	});
+
+	it("the late probe stores the original's facts and leaves the snapshot alone", async () => {
+		ffmpegLib.ffprobe.mockResolvedValue(video);
+		await probe(fakeJob("probe", { mediaId: "m1", late: true }) as never);
+		expect(ffmpegLib.ffprobe).toHaveBeenCalledWith("https://s3/m1/original");
+		expect(prisma.media.update).toHaveBeenCalledWith(
+			expect.objectContaining({
+				data: {
+					original: { update: expect.objectContaining({ status: "COMPLETED", width: 1920 }) },
+				},
+			}),
+		);
+		expect(prisma.export.update).not.toHaveBeenCalled();
+		expect(prisma.export.findUnique).not.toHaveBeenCalled();
+	});
+});

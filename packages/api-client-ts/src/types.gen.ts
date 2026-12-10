@@ -704,6 +704,59 @@ export type UploadedProxy = {
 	hasAudio: boolean;
 };
 
+/**
+ * What ffprobe found out about the original
+ */
+export type ProbedTiming = {
+	durationSeconds: number | null;
+	frameCount: number | null;
+	/**
+	 * Start timecode of the file, ";" before the frames means drop-frame
+	 */
+	timecode: string | null;
+	/**
+	 * Measured rate, before rounding to a standard one
+	 */
+	fps: number | null;
+};
+
+/**
+ * What the client measured of a file it uploads proxies first, see completeProxyUploads
+ */
+export type ProbedOriginal = {
+	/**
+	 * the stored picture, before turning it by `rotation`
+	 */
+	width: number;
+	height: number;
+	/**
+	 * degrees from the display matrix, 0 without
+	 */
+	rotation: number;
+	/**
+	 * seconds; null when the container doesn't say
+	 */
+	duration: number | null;
+	timing: ProbedTiming;
+};
+
+/**
+ * "none": one clip for the whole video
+ */
+export type CutLevel = "sensitive" | "medium" | "insensitive" | "none";
+
+export type ResumeUploadResponse = {
+	partSize: number;
+	/**
+	 * Parts S3 already has; send their ETags to completeUpload together with the new ones
+	 */
+	uploaded: Array<UploadedPart>;
+	/**
+	 * Fresh URLs for the parts still missing
+	 */
+	parts: Array<MultipartUploadPartUrl>;
+};
+
 export type ProxyRendition = {
 	/**
 	 * the box the video is fitted into, keeping its aspect ratio
@@ -1636,6 +1689,90 @@ export type CompleteUploadResponses = {
 };
 
 export type CompleteUploadResponse2 = CompleteUploadResponses[keyof CompleteUploadResponses];
+
+export type CompleteProxiesData = {
+	body: {
+		cutLevel: CutLevel;
+		original: ProbedOriginal;
+		/**
+		 * shown as the timeline's clip
+		 */
+		fileName: string;
+		/**
+		 * every proxy init-upload returned, after its parts were PUT
+		 */
+		proxies: Array<UploadedProxy>;
+	};
+	path: {
+		projectId: string;
+		timelineId: string;
+		exportId: string;
+	};
+	query?: never;
+	url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/complete-proxies";
+};
+
+export type CompleteProxiesErrors = {
+	/**
+	 * Export not found
+	 */
+	404: unknown;
+	/**
+	 * Upload cancelled or media already processing
+	 */
+	409: unknown;
+	/**
+	 * No proxies, or they don't check out
+	 */
+	422: unknown;
+};
+
+export type CompleteProxiesResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type CompleteProxiesResponse = CompleteProxiesResponses[keyof CompleteProxiesResponses];
+
+export type ResumeUploadData = {
+	body: {
+		proxyId?: string;
+		uploadId: string;
+	};
+	path: {
+		projectId: string;
+		timelineId: string;
+		exportId: string;
+	};
+	query?: never;
+	url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/resume-upload";
+};
+
+export type ResumeUploadErrors = {
+	/**
+	 * Export or proxy not found
+	 */
+	404: unknown;
+	/**
+	 * Upload cancelled, expired or media already processing
+	 */
+	409: unknown;
+	/**
+	 * Storage quota exceeded
+	 */
+	413: unknown;
+};
+
+export type ResumeUploadResponses = {
+	/**
+	 * Ok
+	 */
+	200: ResumeUploadResponse;
+};
+
+export type ResumeUploadResponse2 = ResumeUploadResponses[keyof ResumeUploadResponses];
 
 export type AbortUploadData = {
 	body: {

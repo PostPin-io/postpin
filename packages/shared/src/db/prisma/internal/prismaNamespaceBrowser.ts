@@ -385,6 +385,7 @@ export const MediaScalarFieldEnum = {
 	updatedAt: "updatedAt",
 	status: "status",
 	reservedUntil: "reservedUntil",
+	originalPending: "originalPending",
 	originalId: "originalId",
 	seekSprites: "seekSprites",
 	shotThumbnails: "shotThumbnails",
