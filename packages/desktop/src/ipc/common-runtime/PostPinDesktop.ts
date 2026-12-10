@@ -3,6 +3,7 @@
 export * from "../common/PostPinDesktop.js";
 export {
 	$eipc_validator$_HostOption,
+	$eipc_validator$_UploadRequest,
 	$eipc_validator$_AvailableUpdate,
 	$eipc_validator$_WorkerOrganization,
 	$eipc_validator$_WorkerStatus,

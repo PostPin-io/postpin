@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
-	import type { HostBridge, NleBridge } from "../bridge";
+	import type { FileSource, HostBridge, NleBridge } from "../bridge";
 	import { setBridges } from "./context";
 	import Login from "./Login.svelte";
 	import MainScreen from "./MainScreen.svelte";
@@ -18,9 +18,11 @@
 		titleBarInset?: boolean;
 		// fetch for the API client, e.g. Premiere's webview, where macOS blocks http and CORS applies
 		fetch?: typeof globalThis.fetch;
+		// uploading video files without an editing program (PostPin Desktop)
+		files?: FileSource;
 	}
 
-	let { nle, host, header, toolbar, titleBarInset = true, fetch }: Props = $props();
+	let { nle, host, header, toolbar, titleBarInset = true, fetch, files }: Props = $props();
 
 	// The bridges don't change during the app's lifetime
 	// svelte-ignore state_referenced_locally
@@ -91,7 +93,7 @@
 				</div>
 			{/if}
 		{/snippet}
-		<MainScreen {header} {toolbar} {titleBarInset} {fetch} />
+		<MainScreen {header} {toolbar} {titleBarInset} {fetch} {files} />
 	</svelte:boundary>
 {:else}
 	<DragBar />

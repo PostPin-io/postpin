@@ -85,12 +85,21 @@ structure LoginCode {
   verificationUri: string
 }
 
+// frame rate, start timecode and length, for a file without an editing program's timeline
+structure ProbedTiming {
+  fps?: number
+  timecode?: string
+  frameCount?: number
+  durationSeconds?: number
+}
+
 structure ProbedMedia {
   width: number
   height: number
   rotation?: number
   hasAudio: boolean
   duration?: number
+  timing: ProbedTiming
 }
 
 structure Rendition {

@@ -13,6 +13,7 @@
 	import { onMount, type Snippet } from "svelte";
 	import type {
 		Capabilities,
+		FileSource,
 		RenderProgress,
 		Settings,
 		TimelineInfo,
@@ -45,6 +46,7 @@
 	import { getBridges } from "./context";
 	import Destination from "./Destination.svelte";
 	import DisabledHint from "./DisabledHint.svelte";
+	import FileUploads from "./FileUploads.svelte";
 	import FlowArrow from "./FlowArrow.svelte";
 	import HostNode from "./HostNode.svelte";
 	import MarkerHeads from "./MarkerHeads.svelte";
@@ -65,9 +67,11 @@
 		titleBarInset?: boolean;
 		// fetch for the API client, for hosts whose UI can't reach the server directly
 		fetch?: typeof globalThis.fetch;
+		// uploading video files without an editing program (PostPin Desktop)
+		files?: FileSource;
 	}
 
-	let { header, toolbar, titleBarInset = true, fetch }: Props = $props();
+	let { header, toolbar, titleBarInset = true, fetch, files }: Props = $props();
 
 	// The traffic lights sit left on macOS; Windows and Linux put their buttons right, see the header
 	const isMac = navigator.userAgent.includes("Macintosh");
@@ -948,6 +952,22 @@
 					/>
 				</div>
 			</div>
+
+			{#if files}
+				<FileUploads
+					{client}
+					{serverUrl}
+					source={files}
+					projects={projectsWithTimelines}
+					onBeforeChoose={refreshProjects}
+					onCreateProject={createNewProject}
+					onCreateTimeline={createNewTimeline}
+					onExportsChanged={(projectId, timelineId) => {
+						const location = findLocation(projectId, timelineId);
+						if (location) refreshExports(location).catch(() => {});
+					}}
+				/>
+			{/if}
 
 			{#if warning}
 				<div role="alert" class="mx-4 mb-4 alert alert-warning">

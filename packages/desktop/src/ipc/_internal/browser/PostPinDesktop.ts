@@ -4,6 +4,7 @@ import { app as $$app$$ } from "electron";
 export * from "../common/PostPinDesktop.js";
 import {
 	HostOption,
+	UploadRequest,
 	IDesktopAPIImpl,
 	IDesktopAPIRenderer,
 	AvailableUpdate,
@@ -17,13 +18,14 @@ import {
 } from "../common/PostPinDesktop.js";
 import {
 	$eipc_validator$_HostOption,
+	$eipc_validator$_UploadRequest,
 	$eipc_validator$_AvailableUpdate,
 	$eipc_validator$_WorkerOrganization,
 	$eipc_validator$_WorkerStatus,
 	$eipc_validator$_WorkerSettings,
 } from "../common-runtime/PostPinDesktop.js";
 import * as $eipc$ from "../browser-runtime.js";
-const $$ipcPrefix$$ = "$eipc_message$_9ac353f3ebde0c24c4268a6f63bba561_$_PostPinDesktop_$_";
+const $$ipcPrefix$$ = "$eipc_message$_aac025eed498d79f1a75f0d523794c13_$_PostPinDesktop_$_";
 // Interfaces are declared as data and wired up by ../browser-runtime.ts:
 //   methods: [name, [[argName, validator], ...], resultValidator?]  ([Sync] methods append null|validator, 'sync')
 //   stores:  [name, stateValidator]
@@ -32,7 +34,9 @@ function $eipc_event_validator$_App(event: Electron.IpcMainEvent | Electron.IpcM
 	if ((event.senderFrame?.parent === null) === true) return true;
 	return false;
 }
-export interface IDesktopAPIDispatcher {}
+export interface IDesktopAPIDispatcher {
+	dispatchUploadRequested(arg_request: UploadRequest): void;
+}
 export const DesktopAPI = /*#__PURE__*/ $eipc$.defineInterface<
 	IDesktopAPIImpl,
 	IDesktopAPIRenderer,
@@ -42,7 +46,10 @@ export const DesktopAPI = /*#__PURE__*/ $eipc$.defineInterface<
 		["listHosts", [], $eipc$.arrayOf($eipc_validator$_HostOption)],
 		["getSelectedHost", [], $eipc$.string],
 		["selectHost", [["id", $eipc$.string]], $eipc$.boolean],
+		["pickVideoFiles", [], $eipc$.arrayOf($eipc$.string)],
+		["takeUploadRequest", [], $eipc$.nullable($eipc_validator$_UploadRequest)],
 	],
+	events: [["uploadRequested", [["request", $eipc_validator$_UploadRequest]]]],
 });
 export interface IUpdaterAPIDispatcher {
 	dispatchUpdateProgress(arg_fraction: number): void;

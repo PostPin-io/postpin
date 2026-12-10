@@ -4,6 +4,7 @@ import { contextBridge, ipcRenderer } from "electron";
 export * from "../common/PostPinDesktop.js";
 import {
 	HostOption,
+	UploadRequest,
 	IDesktopAPIImpl,
 	IDesktopAPIRenderer,
 	AvailableUpdate,
@@ -17,12 +18,13 @@ import {
 } from "../common/PostPinDesktop.js";
 import {
 	$eipc_validator$_HostOption,
+	$eipc_validator$_UploadRequest,
 	$eipc_validator$_AvailableUpdate,
 	$eipc_validator$_WorkerOrganization,
 	$eipc_validator$_WorkerStatus,
 	$eipc_validator$_WorkerSettings,
 } from "../common-runtime/PostPinDesktop.js";
-const $$ipcPrefix$$ = "$eipc_message$_9ac353f3ebde0c24c4268a6f63bba561_$_PostPinDesktop_$_";
+const $$ipcPrefix$$ = "$eipc_message$_aac025eed498d79f1a75f0d523794c13_$_PostPinDesktop_$_";
 import { webFrame } from "electron/renderer";
 function $eipc_event_validator$_App() {
 	if (
@@ -42,6 +44,20 @@ export const DesktopAPI: Partial<IDesktopAPIRenderer> = {
 	},
 	selectHost(id: string) {
 		return ipcRenderer.invoke($$ipcPrefix$$ + "DesktopAPI_$_selectHost", id);
+	},
+	pickVideoFiles() {
+		return ipcRenderer.invoke($$ipcPrefix$$ + "DesktopAPI_$_pickVideoFiles");
+	},
+	takeUploadRequest() {
+		return ipcRenderer.invoke($$ipcPrefix$$ + "DesktopAPI_$_takeUploadRequest");
+	},
+	onUploadRequested(fn: (request: UploadRequest) => void) {
+		const handler = (e: unknown, request: UploadRequest) => fn(request);
+		const $$channel$$ = $$ipcPrefix$$ + "DesktopAPI_$_uploadRequested";
+		ipcRenderer.on($$channel$$, handler);
+		return () => {
+			ipcRenderer.removeListener($$channel$$, handler);
+		};
 	},
 };
 const $eipc_impl$__init_DesktopAPI = (localBridged: Record<string, any>) => {

@@ -16,6 +16,7 @@ import {
 	DiskRenderOptions,
 	LoginConfig,
 	LoginCode,
+	ProbedTiming,
 	ProbedMedia,
 	Rendition,
 	HlsRange,
@@ -42,6 +43,7 @@ import {
 	$eipc_validator$_DiskRenderOptions,
 	$eipc_validator$_LoginConfig,
 	$eipc_validator$_LoginCode,
+	$eipc_validator$_ProbedTiming,
 	$eipc_validator$_ProbedMedia,
 	$eipc_validator$_Rendition,
 	$eipc_validator$_HlsRange,
@@ -50,7 +52,7 @@ import {
 	$eipc_validator$_EncodedProxy,
 	$eipc_validator$_TimelineInfo,
 } from "../common-runtime/PostPin.js";
-const $$ipcPrefix$$ = "$eipc_message$_233ec4a64f77b8cc7b80fcb905253630_$_PostPin_$_";
+const $$ipcPrefix$$ = "$eipc_message$_6741a9c935c7367806aca4625372fcb6_$_PostPin_$_";
 import { webFrame } from "electron/renderer";
 function $eipc_event_validator$_App() {
 	if (

@@ -10,6 +10,25 @@ export function $eipc_validator$_HostOption(value: any): boolean {
 	if (!(typeof value.name === "string")) return false;
 	return true;
 }
+export function $eipc_validator$_UploadRequest(value: any): boolean {
+	if (!value || typeof value !== "object") return false;
+
+	// UploadRequest.serverUrl
+	if (typeof value.serverUrl !== "undefined") {
+		if (!(typeof value.serverUrl === "string")) return false;
+	}
+
+	// UploadRequest.projectId
+	if (typeof value.projectId !== "undefined") {
+		if (!(typeof value.projectId === "string")) return false;
+	}
+
+	// UploadRequest.timelineId
+	if (typeof value.timelineId !== "undefined") {
+		if (!(typeof value.timelineId === "string")) return false;
+	}
+	return true;
+}
 export function $eipc_validator$_AvailableUpdate(value: any): boolean {
 	if (!value || typeof value !== "object") return false;
 

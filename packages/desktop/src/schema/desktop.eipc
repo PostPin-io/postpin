@@ -9,7 +9,15 @@ structure HostOption {
   name: string
 }
 
-// Picks the program (NLE / DAW) the app talks to
+// What a postpin://upload link from the web app asks for; left out, the user chooses
+structure UploadRequest {
+  // the web app's origin, to tell links for another server apart
+  serverUrl?: string
+  projectId?: string
+  timelineId?: string
+}
+
+// Picks the program (NLE / DAW) the app talks to, and the files to upload without one
 [RendererAPI]
 [ContextBridge]
 [Validator=App]
@@ -18,6 +26,12 @@ interface DesktopAPI {
   getSelectedHost() -> string
   // throws while an action runs on the current host
   selectHost(id: string) -> boolean
+  // the system's file dialog for videos; empty when cancelled
+  pickVideoFiles() -> string[]
+  // a link that opened the app before its window could listen, once
+  takeUploadRequest() -> UploadRequest?
+  [Event]
+  uploadRequested(request: UploadRequest)
 }
 
 structure AvailableUpdate {

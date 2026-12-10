@@ -179,6 +179,9 @@ export function exposeHostBridge(win: BrowserWindow, options: HostBridgeOptions)
 				hasAudio: media.hasAudio,
 				...(media.rotation !== null && { rotation: media.rotation }),
 				...(media.duration !== null && { duration: media.duration }),
+				timing: Object.fromEntries(
+					Object.entries(media.timing).filter(([, value]) => value !== null),
+				),
 			};
 		},
 		transcode: async (input, renditions, hasAudio) =>

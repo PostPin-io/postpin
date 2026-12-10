@@ -9,15 +9,25 @@ export interface HostOption {
 	id: string;
 	name: string;
 }
+export interface UploadRequest {
+	serverUrl?: string;
+	projectId?: string;
+	timelineId?: string;
+}
 export interface IDesktopAPIImpl {
 	listHosts(): Promise<HostOption[]> | HostOption[];
 	getSelectedHost(): Promise<string> | string;
 	selectHost(id: string): Promise<boolean> | boolean;
+	pickVideoFiles(): Promise<string[]> | string[];
+	takeUploadRequest(): Promise<UploadRequest | null> | UploadRequest | null;
 }
 export interface IDesktopAPIRenderer {
 	listHosts(): Promise<HostOption[]>;
 	getSelectedHost(): Promise<string>;
 	selectHost(id: string): Promise<boolean>;
+	pickVideoFiles(): Promise<string[]>;
+	takeUploadRequest(): Promise<UploadRequest | null>;
+	onUploadRequested(fn: (request: UploadRequest) => void): () => void;
 }
 export interface AvailableUpdate {
 	version: string;
