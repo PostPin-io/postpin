@@ -24,7 +24,7 @@ import {
 	$eipc_validator$_WorkerStatus,
 	$eipc_validator$_WorkerSettings,
 } from "../common-runtime/PostPinDesktop.js";
-const $$ipcPrefix$$ = "$eipc_message$_aac025eed498d79f1a75f0d523794c13_$_PostPinDesktop_$_";
+const $$ipcPrefix$$ = "$eipc_message$_e6e0d91c760d905d29d906268a682ae9_$_PostPinDesktop_$_";
 import { webFrame } from "electron/renderer";
 function $eipc_event_validator$_App() {
 	if (

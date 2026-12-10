@@ -25,7 +25,7 @@ import {
 	$eipc_validator$_WorkerSettings,
 } from "../common-runtime/PostPinDesktop.js";
 import * as $eipc$ from "../browser-runtime.js";
-const $$ipcPrefix$$ = "$eipc_message$_aac025eed498d79f1a75f0d523794c13_$_PostPinDesktop_$_";
+const $$ipcPrefix$$ = "$eipc_message$_e6e0d91c760d905d29d906268a682ae9_$_PostPinDesktop_$_";
 // Interfaces are declared as data and wired up by ../browser-runtime.ts:
 //   methods: [name, [[argName, validator], ...], resultValidator?]  ([Sync] methods append null|validator, 'sync')
 //   stores:  [name, stateValidator]

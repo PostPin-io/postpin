@@ -68,15 +68,17 @@ export function createDesktopWorker(options: AuthOptions & { ffmpegDir: string }
 			? "off"
 			: problem === "signedOut"
 				? "signedOut"
-				: !r
-					? problem
-						? "error"
-						: "starting"
-					: r.state === "running" && onBattery()
-						? "paused"
-						: r.state === "running" && r.problem
+				: s.organizationIds.length === 0
+					? "noOrganizations"
+					: !r
+						? problem
 							? "error"
-							: r.state;
+							: "starting"
+						: r.state === "running" && onBattery()
+							? "paused"
+							: r.state === "running" && r.problem
+								? "error"
+								: r.state;
 		const shownProblem = problem && problem !== "signedOut" ? problem : r?.problem;
 		return {
 			enabled: s.enabled,

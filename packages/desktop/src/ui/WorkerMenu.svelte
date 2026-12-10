@@ -82,6 +82,7 @@
 
 	const LABELS: Record<string, string> = {
 		off: "Off",
+		noOrganizations: "Choose an organization to process uploads for",
 		starting: "Starting…",
 		running: "Waiting for uploads",
 		paused: "Paused on battery",

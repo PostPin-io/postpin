@@ -65,7 +65,8 @@ structure WorkerOrganization {
 
 structure WorkerStatus {
   enabled: boolean
-  // off, starting, running, paused (on battery), incompatible (update needed), signedOut, error
+  // off, noOrganizations (on, but offered to none), starting, running, paused (on battery),
+  // incompatible (update needed), signedOut, error
   state: string
   // the last problem talking to the server
   problem?: string
