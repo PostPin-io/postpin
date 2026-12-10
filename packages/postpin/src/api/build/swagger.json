@@ -3757,7 +3757,7 @@
 						"description": "Upload missing or media already processing"
 					}
 				},
-				"description": "Call after all parts were PUT: assembles the original (and the proxies) in storage, stores the\ntimeline snapshot and queues probing, thumbnailing and, without usable proxies, transcoding.\nProxies that don't check out are dropped and the server encodes instead.",
+				"description": "Call after all parts were PUT: assembles the original (and the proxies) in storage, stores the\ntimeline snapshot and queues probing, thumbnailing and, without usable proxies, transcoding.\nProxies that don't check out are dropped and the server encodes instead. A web upload's\nsnapshot (a file without a timeline, from PostPin Desktop) is an estimate the worker improves\nby probing, and finds the cuts in, as for an upload on the website.",
 				"security": [
 					{
 						"session": []

@@ -736,7 +736,9 @@ export const initProxyUploads = <ThrowOnError extends boolean = false>(
 /**
  * Call after all parts were PUT: assembles the original (and the proxies) in storage, stores the
  * timeline snapshot and queues probing, thumbnailing and, without usable proxies, transcoding.
- * Proxies that don't check out are dropped and the server encodes instead.
+ * Proxies that don't check out are dropped and the server encodes instead. A web upload's
+ * snapshot (a file without a timeline, from PostPin Desktop) is an estimate the worker improves
+ * by probing, and finds the cuts in, as for an upload on the website.
  */
 export const completeUpload = <ThrowOnError extends boolean = false>(
 	options: Options<CompleteUploadData, ThrowOnError>,
