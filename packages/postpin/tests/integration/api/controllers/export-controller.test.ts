@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Role } from "@postpin-io/shared/db/enums";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
+import { webUploadSnapshot } from "@postpin-io/shared/logic/web-upload";
 import { ExportController } from "../../../../src/api/controllers/ExportController.ts";
 import { prisma } from "../../../helpers/db.ts";
 import * as f from "../../../helpers/factories.ts";
@@ -387,6 +388,33 @@ describe("completeUpload", () => {
 		const transcodes = all(flow).filter((n) => n.name === "transcode");
 		expect(transcodes).toHaveLength(1);
 		expect((transcodes[0]!.data as { renditions: unknown[] }).renditions).toHaveLength(4);
+	});
+
+	it("a web upload's snapshot (PostPin Desktop) is refined and cut like one from the website", async () => {
+		const { exp } = await uploadedExport();
+		await signInAs(w, MEMBER, { timelineId: w.tl1.id });
+		const webSnapshot = webUploadSnapshot({
+			id: "tl",
+			name: "Spot",
+			fileName: "Spot.mov",
+			timing: {
+				frameRate: { fpsNumerator: 25, fpsDenominator: 1, dropFrame: false },
+				startFrameIndex: 0,
+				durationFrameCount: 100,
+			},
+			userSet: [],
+			cutLevel: "medium",
+		});
+		await controller.completeUpload(w.projectA.id, w.tl1.id, exp.id, {
+			uploadId: "upload-1",
+			parts,
+			timelineSnapshot: webSnapshot,
+		});
+
+		type Node = { name: string; children?: Node[] };
+		const all = (n: Node): Node[] => [n, ...(n.children ?? []).flatMap(all)];
+		const names = all(fakes.queue[0]!.args[0] as Node).map((n) => n.name);
+		expect(names).toContain("sceneDetect");
 	});
 
 	it("413 for a part larger than reserved; nothing is queued", async () => {

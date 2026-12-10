@@ -17,10 +17,16 @@ import {
 } from "#lib/server/export-upload.ts";
 import type { UploadedPart } from "@postpin-io/shared/storage";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
-import type { CutLevel } from "@postpin-io/shared/logic/web-upload";
+import { isWebUpload, type CutLevel } from "@postpin-io/shared/logic/web-upload";
 import { Body, Controller, Get, Path, Post, Response, Route, Security } from "@tsoa/runtime";
 import { HttpError } from "../HttpError.ts";
 import { apiAuthorize, apiCall, apiPluginCall } from "../access.ts";
+
+/** A web upload's snapshot is refined by the worker, an editing program's is the real timeline */
+const processingOf = (snapshot: TimelineSnapshot) =>
+	isWebUpload(snapshot)
+		? { webUpload: true, detectCuts: snapshot.metadata.cutLevel !== "none" }
+		: undefined;
 
 /** Like the web app's export names (upload.remote.ts) */
 const MAX_EXPORT_NAME = 100;
@@ -130,7 +136,9 @@ export class ExportController extends Controller {
 	/**
 	 * Call after all parts were PUT: assembles the original (and the proxies) in storage, stores the
 	 * timeline snapshot and queues probing, thumbnailing and, without usable proxies, transcoding.
-	 * Proxies that don't check out are dropped and the server encodes instead.
+	 * Proxies that don't check out are dropped and the server encodes instead. A web upload's
+	 * snapshot (a file without a timeline, from PostPin Desktop) is an estimate the worker improves
+	 * by probing, and finds the cuts in, as for an upload on the website.
 	 */
 	@Post("{exportId}/complete-upload")
 	@Response(404, "Export not found")
@@ -150,7 +158,12 @@ export class ExportController extends Controller {
 	): Promise<CompleteUploadResponse> {
 		return apiPluginCall(
 			{ type: "export", id: exportId },
-			completeUpload({ exportId, path: { projectId, timelineId }, ...body }),
+			completeUpload({
+				exportId,
+				path: { projectId, timelineId },
+				...body,
+				processing: processingOf(body.timelineSnapshot),
+			}),
 		);
 	}
 

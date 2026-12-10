@@ -1,5 +1,6 @@
 import * as childProcess from "node:child_process";
 import * as v from "valibot";
+import { probedTimecode as sharedProbedTimecode } from "@postpin-io/shared/media/probe";
 import type { Readable } from "node:stream";
 
 const num = v.pipe(v.string(), v.toNumber());
@@ -230,12 +231,5 @@ export function ffmpeg(args: string[], onProgress?: (fraction: number) => void, 
  * format or video stream tags. null if the file has none.
  */
 export function probedTimecode(probe: ProbeResult): string | null {
-	const video = probe.streams.find((s) => s.codec_type === "video");
-	const candidates = [video?.tags, ...probe.streams.map((s) => s.tags), probe.format.tags];
-	for (const tags of candidates) {
-		const timecode = tags?.["timecode"];
-		if (timecode && /^\d{2}:\d{2}:\d{2}[:;.]\d{2}$/.test(timecode))
-			return timecode.replace(".", ":");
-	}
-	return null;
+	return sharedProbedTimecode(probe as Parameters<typeof sharedProbedTimecode>[0]);
 }

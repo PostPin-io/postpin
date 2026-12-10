@@ -21,6 +21,7 @@ describe("parseProbe", () => {
 			rotation: -90,
 			hasAudio: true,
 			duration: 10.5,
+			timing: { fps: null, timecode: null, frameCount: null, durationSeconds: 10.5 },
 		});
 	});
 
@@ -34,7 +35,41 @@ describe("parseProbe", () => {
 			rotation: null,
 			hasAudio: false,
 			duration: null,
+			timing: { fps: null, timecode: null, frameCount: null, durationSeconds: null },
 		});
+	});
+
+	it("reads the timing: frame rate, frame count and the start timecode of a tmcd stream", () => {
+		const json = probeJson([
+			{
+				codec_type: "video",
+				width: 1920,
+				height: 1080,
+				avg_frame_rate: "30000/1001",
+				nb_frames: "300",
+				duration: "10.010000",
+			},
+			{ codec_type: "data", tags: { timecode: "01:00:00;00" } },
+		]);
+		expect(parseProbe(json).timing).toEqual({
+			fps: 30000 / 1001,
+			timecode: "01:00:00;00",
+			frameCount: 300,
+			durationSeconds: 10.01,
+		});
+	});
+
+	it("falls back to r_frame_rate when avg_frame_rate is 0/0", () => {
+		const json = probeJson([
+			{
+				codec_type: "video",
+				width: 1920,
+				height: 1080,
+				avg_frame_rate: "0/0",
+				r_frame_rate: "25/1",
+			},
+		]);
+		expect(parseProbe(json).timing.fps).toBe(25);
 	});
 
 	it("throws without a video stream", () => {
