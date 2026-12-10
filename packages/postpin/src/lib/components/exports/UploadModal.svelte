@@ -7,6 +7,9 @@
 	import ListVideo from "@lucide/svelte/icons/list-video";
 	import Info from "@lucide/svelte/icons/info";
 	import X from "@lucide/svelte/icons/x";
+	import MonitorUp from "@lucide/svelte/icons/monitor-up";
+	import { page } from "$app/state";
+	import { DOWNLOADS_URL } from "#lib/downloads.ts";
 	import { formatByteSize } from "@postpin-io/shared/logic/bytes";
 	import {
 		CUT_LEVEL_LABELS,
@@ -54,6 +57,16 @@
 	let { projectId, timelineId, onstarted }: Props = $props();
 
 	const LEVELS = ["sensitive", "medium", "insensitive"] as const;
+
+	// Opens PostPin Desktop on this timeline (postpin:// is registered by its installer); it encodes
+	// the review versions on the computer, so they can be reviewed before the original is up
+	const desktopLink = $derived(
+		`postpin://upload?${new URLSearchParams({
+			server: page.url.origin,
+			project: projectId,
+			timeline: timelineId,
+		})}`,
+	);
 
 	let dialog: HTMLDialogElement | null = null;
 	let fileInput: HTMLInputElement | null = $state(null);
@@ -312,6 +325,18 @@
 			{UPLOAD_FORMATS_TEXT}{#if limits?.maxFileSize !== null && limits?.maxFileSize !== undefined},
 				up to {formatByteSize(limits.maxFileSize)}{/if}.
 		</p>
+		{#if !file}
+			<!-- desktop only: phones have no PostPin Desktop -->
+			<p class="mt-2 flex items-start gap-1.5 text-xs text-base-content/60 max-sm:hidden">
+				<MonitorUp size={14} class="mt-px shrink-0" />
+				<span>
+					A large file? <a class="link" href={desktopLink}>Upload it with PostPin Desktop</a>: it
+					prepares the review versions on your computer, so the export can be reviewed sooner, and
+					continues after a break.
+					<a class="link" href={DOWNLOADS_URL} target="_blank" rel="noopener">Get it</a>
+				</span>
+			</p>
+		{/if}
 
 		{#if inspecting}
 			<p class="mt-3 flex items-center gap-2 text-sm text-base-content/70" role="status">
