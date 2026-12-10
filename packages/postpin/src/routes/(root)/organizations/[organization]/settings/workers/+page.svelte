@@ -53,8 +53,7 @@
 			</p>
 			{#if data.serverTranscodeMode === "server"}
 				<p class="text-sm text-warning">
-					This server always encodes them itself (<code>TRANSCODE_MODE=server</code>), whatever is
-					chosen here.
+					This server always encodes them itself, whatever is chosen here.
 				</p>
 			{/if}
 			<select

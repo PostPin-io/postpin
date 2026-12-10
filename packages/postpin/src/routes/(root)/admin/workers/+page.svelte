@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Info from "@lucide/svelte/icons/info";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import WorkersPanel from "#lib/components/workers/WorkersPanel.svelte";
 	import {
@@ -16,17 +17,18 @@
 />
 
 <div class="space-y-6">
-	<p class="max-w-prose text-sm">
-		Remote workers take transcoding and the other media processing off this server: the
-		<code>postpin-worker</code> program or its Docker image on another machine, and PostPin Desktop
-		on the editors' machines. While one is online, a new upload waits up to {data.timeoutSeconds} seconds
-		for a worker to pick it up, then the server processes it itself (<code
-			>REMOTE_WORKER_TIMEOUT</code
-		>).
+	<p class="flex items-center gap-1.5 text-sm">
+		Other machines can process the uploads instead of this server.
+		<span
+			class="tooltip tooltip-bottom"
+			data-tip="The postpin-worker program or its Docker image on another machine, and PostPin Desktop on the editors' machines. While one is online, a new upload waits up to {data.timeoutSeconds} seconds for a worker to take it, then this server processes it itself."
+		>
+			<Info size={14} class="cursor-help text-base-content/60" />
+		</span>
 	</p>
 	{#if data.timeoutSeconds === 0}
 		<div role="status" class="alert alert-soft text-sm alert-warning">
-			<code>REMOTE_WORKER_TIMEOUT</code> is 0: remote workers are switched off, the server processes everything.
+			Remote workers are switched off on this server: it processes every upload itself.
 		</div>
 	{/if}
 	<WorkersPanel
