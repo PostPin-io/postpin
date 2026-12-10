@@ -13,6 +13,8 @@ export const SHARE_LINK_PRESETS = {
 export type ShareLinkPreset = keyof typeof SHARE_LINK_PRESETS;
 export const SHARE_LINK_PRESET_IDS = Object.keys(SHARE_LINK_PRESETS) as ShareLinkPreset[];
 export const DEFAULT_SHARE_LINK_PRESET: ShareLinkPreset = "7d";
+/** How far ahead a chosen date may lie; longer is what "never" is for */
+export const MAX_CUSTOM_EXPIRY_DAYS = 365;
 
 export const NOTE_MAX_LENGTH = 2000;
 
@@ -38,6 +40,17 @@ export const shareLinkPath = (token: string) => `/s/${token}`;
 // ─── Validation ─────────────────────────────────────────────────────────────
 
 export const shareLinkPreset = v.picklist(SHARE_LINK_PRESET_IDS);
+
+/** A chosen expiry instead of a preset: in the future, at most MAX_CUSTOM_EXPIRY_DAYS ahead */
+export const shareLinkExpiresAt = v.pipe(
+	v.date(),
+	v.check((date) => date.getTime() > Date.now(), "The expiry must lie in the future"),
+	v.check(
+		// a day of slack: the client counts to the end of the chosen day, in its time zone
+		(date) => date.getTime() <= Date.now() + (MAX_CUSTOM_EXPIRY_DAYS + 1) * 24 * HOUR,
+		`The expiry may lie at most ${MAX_CUSTOM_EXPIRY_DAYS} days ahead`,
+	),
+);
 
 /** Plain text, trimmed; empty means "no note" (null) */
 export const shareLinkNote = v.pipe(
