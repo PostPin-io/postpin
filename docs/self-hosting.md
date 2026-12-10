@@ -427,7 +427,7 @@ There are three kinds of remote workers:
 
 - **The `postpin-worker` program**, for macOS, Windows and Linux (x64 and arm64), from the
   [releases](https://github.com/PostPin-io/postpin/releases) as `postpin-worker-<os>-<arch>`. It
-  brings its own ffmpeg and uses the machine's hardware encoder where there is one (VideoToolbox on a Mac, NVENC with an NVIDIA graphics card), else x264. It updates itself to the server's version, checked
+  brings its own ffmpeg and uses the machine's hardware encoder where there is one (VideoToolbox on a Mac, NVENC on Windows with an NVIDIA graphics card), else x264. It updates itself to the server's version, checked
   against the release's checksums; `--no-update` turns that off.
 
   ```sh
