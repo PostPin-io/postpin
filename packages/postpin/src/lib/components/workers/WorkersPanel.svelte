@@ -46,11 +46,13 @@
 		serverUrl: string;
 		/** what a key's workers process, for the explanations */
 		scope: "instance" | "organization";
+		/** the tooltip next to "Workers" */
+		workersInfo?: string;
 		createKey(name: string): Promise<{ id: string; secret: string }>;
 		deleteKey(id: string): Promise<void>;
 	}
 
-	let { keys, workers, serverUrl, scope, createKey, deleteKey }: Props = $props();
+	let { keys, workers, serverUrl, scope, workersInfo, createKey, deleteKey }: Props = $props();
 
 	let name = $state("");
 	let creating = $state(false);
@@ -144,7 +146,7 @@
 
 <section class="space-y-3">
 	<div class="flex items-center justify-between gap-3">
-		<h2 class="flex items-center gap-1.5 text-lg font-semibold">
+		<h2 class="flex items-center gap-1.5 text-base font-semibold">
 			Worker keys
 			<span class="tooltip tooltip-bottom font-normal" data-tip={keysInfo}>
 				<Info size={14} class="cursor-help text-base-content/60" />
@@ -262,13 +264,10 @@
 </dialog>
 
 <section class="mt-8 space-y-3">
-	<h2 class="flex items-center gap-1.5 text-lg font-semibold">
+	<h2 class="flex items-center gap-1.5 text-base font-semibold">
 		Workers
-		{#if scope === "instance"}
-			<span
-				class="tooltip tooltip-bottom font-normal"
-				data-tip="Every worker connected to this server: with an instance key, with an organization's key, and the PostPin Desktops members offer."
-			>
+		{#if workersInfo}
+			<span class="tooltip tooltip-bottom font-normal" data-tip={workersInfo}>
 				<Info size={14} class="cursor-help text-base-content/60" />
 			</span>
 		{/if}
