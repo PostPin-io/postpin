@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Info from "@lucide/svelte/icons/info";
+	import Plus from "@lucide/svelte/icons/plus";
 	import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
 	import WorkerDetails, {
 		encoderLabel,
@@ -54,6 +55,9 @@
 	let name = $state("");
 	let creating = $state(false);
 	let problem = $state<string | null>(null);
+	/** the add-key modal; it shows the new key once created */
+	let addDialog: HTMLDialogElement | null = $state(null);
+	let createProblem = $state<string | null>(null);
 	/** shown once, right after creating it */
 	let created = $state<{ name: string; secret: string } | null>(null);
 	let copied = $state<string | null>(null);
@@ -63,16 +67,23 @@
 	const message = (e: unknown) =>
 		(e as { body?: { message?: string } }).body?.message ?? (e as Error).message;
 
+	function openAdd() {
+		name = "";
+		created = null;
+		createProblem = null;
+		addDialog?.showModal();
+	}
+
 	async function onCreate(event: SubmitEvent) {
 		event.preventDefault();
 		creating = true;
-		problem = null;
+		createProblem = null;
 		try {
-			const key = await createKey(name);
-			created = { name, secret: key.secret };
+			const key = await createKey(name.trim());
+			created = { name: name.trim(), secret: key.secret };
 			name = "";
 		} catch (e) {
-			problem = message(e);
+			createProblem = message(e);
 		} finally {
 			creating = false;
 		}
@@ -132,48 +143,18 @@
 </script>
 
 <section class="space-y-3">
-	<h2 class="flex items-center gap-1.5 text-lg font-semibold">
-		Worker keys
-		<span class="tooltip tooltip-bottom font-normal" data-tip={keysInfo}>
-			<Info size={14} class="cursor-help text-base-content/60" />
-		</span>
-	</h2>
-
-	{#if created}
-		<div role="status" class="alert flex flex-col items-start gap-3 alert-soft alert-success">
-			<p class="text-sm font-semibold">
-				The key "{created.name}" was created. Copy it now: it isn't shown again.
-			</p>
-			<div class="flex w-full items-center gap-2">
-				<input class="input w-full font-mono input-sm" readonly value={created.secret} />
-				<button class="btn btn-sm" onclick={() => copy("secret", created!.secret)}>
-					{copied === "secret" ? "Copied" : "Copy"}
-				</button>
-			</div>
-			<p class="text-sm">With Docker:</p>
-			<div class="flex w-full items-start gap-2">
-				<pre class="w-full overflow-x-auto rounded bg-base-200 p-2 text-xs">{dockerCommand(
-						created.secret,
-					)}</pre>
-				<button class="btn btn-sm" onclick={() => copy("docker", dockerCommand(created!.secret))}>
-					{copied === "docker" ? "Copied" : "Copy"}
-				</button>
-			</div>
-			<p class="text-sm">
-				Or with the <code>postpin-worker</code> program from the PostPin release (macOS, Windows, Linux),
-				which uses the machine's hardware encoder:
-			</p>
-			<div class="flex w-full items-start gap-2">
-				<pre class="w-full overflow-x-auto rounded bg-base-200 p-2 text-xs">{binaryCommand(
-						created.secret,
-					)}</pre>
-				<button class="btn btn-sm" onclick={() => copy("binary", binaryCommand(created!.secret))}>
-					{copied === "binary" ? "Copied" : "Copy"}
-				</button>
-			</div>
-			<button class="btn btn-ghost btn-sm" onclick={() => (created = null)}>Done</button>
-		</div>
-	{/if}
+	<div class="flex items-center justify-between gap-3">
+		<h2 class="flex items-center gap-1.5 text-lg font-semibold">
+			Worker keys
+			<span class="tooltip tooltip-bottom font-normal" data-tip={keysInfo}>
+				<Info size={14} class="cursor-help text-base-content/60" />
+			</span>
+		</h2>
+		<button class="btn btn-primary btn-sm" onclick={openAdd}>
+			<Plus size={16} />
+			Add worker key
+		</button>
+	</div>
 
 	{#if keys.length > 0}
 		<div class="overflow-x-auto">
@@ -211,23 +192,74 @@
 				</tbody>
 			</table>
 		</div>
+	{:else}
+		<p class="text-sm opacity-60">No worker keys yet.</p>
 	{/if}
-
-	<form class="flex max-w-md items-center gap-2" onsubmit={onCreate}>
-		<input
-			class="input w-full input-sm"
-			placeholder="Name, e.g. Render box"
-			maxlength="100"
-			required
-			bind:value={name}
-		/>
-		<button class="btn btn-primary btn-sm" disabled={creating || !name.trim()}>
-			Create key
-			{#if creating}<span class="loading loading-xs loading-spinner"></span>{/if}
-		</button>
-	</form>
 	{#if problem}<p class="text-sm text-error">{problem}</p>{/if}
 </section>
+
+<dialog class="modal" bind:this={addDialog} onclose={() => (created = null)}>
+	<div class="modal-box max-w-2xl">
+		{#if !created}
+			<h3 class="text-lg font-bold">Add worker key</h3>
+			<form class="mt-4 space-y-3" onsubmit={onCreate}>
+				<label class="block">
+					<span class="mb-1 block text-sm">Name</span>
+					<input
+						class="input w-full"
+						placeholder="e.g. Render box"
+						maxlength="100"
+						required
+						bind:value={name}
+					/>
+				</label>
+				{#if createProblem}<p class="text-sm text-error">{createProblem}</p>{/if}
+				<div class="modal-action">
+					<button type="button" class="btn" onclick={() => addDialog?.close()}>Cancel</button>
+					<button class="btn btn-primary" disabled={creating || !name.trim()}>
+						Create key
+						{#if creating}<span class="loading loading-xs loading-spinner"></span>{/if}
+					</button>
+				</div>
+			</form>
+		{:else}
+			<h3 class="text-lg font-bold">Worker key "{created.name}"</h3>
+			<div role="status" class="mt-4 space-y-3">
+				<p class="text-sm font-semibold text-success">Copy the key now: it isn't shown again.</p>
+				<div class="flex w-full items-center gap-2">
+					<input class="input w-full font-mono input-sm" readonly value={created.secret} />
+					<button class="btn btn-sm" onclick={() => copy("secret", created!.secret)}>
+						{copied === "secret" ? "Copied" : "Copy"}
+					</button>
+				</div>
+				<p class="text-sm">With Docker:</p>
+				<div class="flex w-full items-start gap-2">
+					<pre class="w-full overflow-x-auto rounded bg-base-200 p-2 text-xs">{dockerCommand(
+							created.secret,
+						)}</pre>
+					<button class="btn btn-sm" onclick={() => copy("docker", dockerCommand(created!.secret))}>
+						{copied === "docker" ? "Copied" : "Copy"}
+					</button>
+				</div>
+				<p class="text-sm">
+					Or with the <code>postpin-worker</code> program from the PostPin release (macOS, Windows, Linux),
+					which uses the machine's hardware encoder:
+				</p>
+				<div class="flex w-full items-start gap-2">
+					<pre class="w-full overflow-x-auto rounded bg-base-200 p-2 text-xs">{binaryCommand(
+							created.secret,
+						)}</pre>
+					<button class="btn btn-sm" onclick={() => copy("binary", binaryCommand(created!.secret))}>
+						{copied === "binary" ? "Copied" : "Copy"}
+					</button>
+				</div>
+			</div>
+			<div class="modal-action">
+				<button class="btn btn-primary" onclick={() => addDialog?.close()}>Done</button>
+			</div>
+		{/if}
+	</div>
+</dialog>
 
 <section class="mt-8 space-y-3">
 	<h2 class="flex items-center gap-1.5 text-lg font-semibold">
