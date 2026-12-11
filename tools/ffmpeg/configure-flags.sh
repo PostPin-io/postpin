@@ -38,7 +38,14 @@ WINDOWS_FLAGS=(
   --enable-d3d11va --enable-dxva2
   --enable-hwaccel=h264_d3d11va,hevc_d3d11va,h264_dxva2,hevc_dxva2
 )
-# No hardware encoders: VAAPI/NVENC would need the distro's shared libraries, the static build has
-# none. Threads are on anyway, --disable-autodetect leaves pthreads alone.
+# Linux links glibc dynamically (everything else is static, see build.sh): only then can ffmpeg
+# load the GPU drivers at runtime. NVENC loads libcuda/libnvidia-encode from the NVIDIA driver,
+# VAAPI (Intel, AMD) the system's VA driver through our static libva. Machines without them use
+# x264. Threads are on anyway, --disable-autodetect leaves pthreads alone.
 # mbedTLS is Apache-2.0, which ffmpeg only takes as (L)GPL version 3: the Linux build is GPLv3
-LINUX_FLAGS=(--enable-mbedtls --enable-version3)
+LINUX_FLAGS=(
+  --enable-mbedtls --enable-version3
+  --enable-ffnvcodec --enable-nvenc --enable-vaapi
+  --enable-encoder=h264_nvenc,h264_vaapi
+  --enable-filter=hwupload
+)

@@ -25,6 +25,16 @@
 		"url": "https://github.com/FFmpeg/nv-codec-headers/archive/refs/tags/n13.0.19.1.tar.gz",
 		"sha256": "c293161bd92dac53f2f8fab08abcd4f96773c3644a57b23c2260b4be2311ab2f"
 	},
+	"libdrm": {
+		"version": "2.4.134",
+		"url": "https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz",
+		"sha256": "ac5e74d157830eb8bee44c6a6bf3ad49774ef0dd2a72bdad74a8f20308b52a95"
+	},
+	"libva": {
+		"version": "2.24.1",
+		"url": "https://github.com/intel/libva/releases/download/2.24.1/libva-2.24.1.tar.bz2",
+		"sha256": "eec6050b52876f229bd35e9df17cd31a06785e18e6f7990c445b584628483d67"
+	},
 	"release": {
 		"tag": "ffmpeg-v9.1-1",
 		"assets": {

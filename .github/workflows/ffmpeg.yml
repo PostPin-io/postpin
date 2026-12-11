@@ -96,9 +96,9 @@ jobs:
           node tools/ffmpeg/fetch.mjs host "$RUNNER_TEMP/fetched"
           node tools/ffmpeg/test/run.mjs "$RUNNER_TEMP/fetched"
 
-  # Native on the runner, fully static, so it runs on any distro (run.mjs checks the linking)
-  # musl, in Alpine (build-linux.sh): static glibc can't resolve host names for https everywhere.
-  # arm64 for the worker's multi-arch Docker image
+  # In manylinux_2_28 (build-linux.sh): static but for glibc 2.28, which loads the GPU drivers
+  # (NVENC, VAAPI) at runtime and runs on every distro since about 2019 (run.mjs checks the
+  # linking). arm64 for the worker's multi-arch Docker image
   linux:
     strategy:
       matrix:
@@ -145,7 +145,7 @@ jobs:
           tar -C dist/ffmpeg-linux-arm64 -cJf "$base-linux-arm64.tar.xz" .
           (cd dist/ffmpeg-windows-x64 && zip -9 -r "../../$base-windows-x64.zip" .)
           # GPL: the exact sources next to the binaries
-          for s in ffmpeg x264 zlib mbedtls nvcodec; do curl -fsSLo "source-$s.$(node -p "require('./tools/ffmpeg/versions.json').$s.url.split('.').slice(-2).join('.')")" "$(node -p "require('./tools/ffmpeg/versions.json').$s.url")"; done
+          for s in ffmpeg x264 zlib mbedtls nvcodec libdrm libva; do curl -fsSLo "source-$s.$(node -p "require('./tools/ffmpeg/versions.json').$s.url.split('.').slice(-2).join('.')")" "$(node -p "require('./tools/ffmpeg/versions.json').$s.url")"; done
           shasum -a 256 "$base"-* source-* > SHA256SUMS
       # --latest=false: "latest" must stay the PostPin release, Desktop's updater and the
       # self-hosting docs (releases/latest/download/compose.yml) read it

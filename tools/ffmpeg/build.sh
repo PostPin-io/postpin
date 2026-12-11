@@ -3,8 +3,8 @@
 #   tools/ffmpeg/build.sh macos-arm64    # on an Apple Silicon Mac
 #   tools/ffmpeg/build.sh macos-x64      # same Mac, cross compiled; needs nasm
 #   tools/ffmpeg/build.sh windows-x64    # on Linux; needs mingw-w64, nasm
-#   tools/ffmpeg/build.sh linux-x64      # on x86_64 Alpine (musl); needs nasm. Fully static, runs on any distro
-#   tools/ffmpeg/build.sh linux-arm64    # on arm64 Alpine, the same (the worker's Docker image)
+#   tools/ffmpeg/build.sh linux-x64      # in manylinux_2_28 (glibc 2.28); needs nasm, meson, ninja
+#   tools/ffmpeg/build.sh linux-arm64    # the same on arm64 (the worker's Docker image)
 # The Linux builds run in a container from any machine with Docker: tools/ffmpeg/build-linux.sh <platform>
 set -euo pipefail
 # Runs with macOS's bash 3.2 too (GitHub's runners): there, "${empty[@]}" fails under set -u, so the
@@ -52,11 +52,12 @@ case $PLATFORM in
   linux-x64|linux-arm64)
     want=$([ "$PLATFORM" = linux-x64 ] && echo x86_64 || echo aarch64)
     [ "$(uname -sm)" = "Linux $want" ] || { echo "$PLATFORM builds on $want Linux" >&2; exit 1; }
-    # -static against musl: no libc to match on the user's distro. Not glibc: its static
-    # getaddrinfo loads the distro's NSS modules at runtime, so https would break (or crash) on a
-    # distro with another glibc, and on Alpine
-    ls /lib/ld-musl-* >/dev/null 2>&1 || { echo "$PLATFORM builds on Alpine (musl), see build-linux.sh" >&2; exit 1; }
-    X264_HOST=(); FF_CROSS=(--extra-ldflags="-static"); EXTRA=(${LINUX_FLAGS[@]+"${LINUX_FLAGS[@]}"}); EXE= ;;
+    # Everything static but glibc, which stays a shared library: the GPU drivers (NVIDIA's
+    # libcuda, the VA drivers) are glibc libraries that ffmpeg loads at runtime, which a fully
+    # static binary can't. Built against the old glibc 2.28 of manylinux_2_28, it runs on every
+    # distro since about 2019 (Debian 10, Ubuntu 18.10, RHEL 8), like Node itself. Not on Alpine
+    ldd --version 2>&1 | grep -q "GNU libc" || { echo "$PLATFORM builds with glibc, see build-linux.sh" >&2; exit 1; }
+    X264_HOST=(); FF_CROSS=(--extra-ldflags="-static-libgcc"); EXTRA=(${LINUX_FLAGS[@]+"${LINUX_FLAGS[@]}"}); EXE= ;;
   *) echo "unknown platform $PLATFORM" >&2; exit 1 ;;
 esac
 
@@ -78,10 +79,34 @@ elif [ "$PLATFORM" = linux-x64 ] || [ "$PLATFORM" = linux-arm64 ]; then
   (cd "$SRC/mbedtls" && make -j"$JOBS" lib && mkdir -p "$PREFIX/include" "$PREFIX/lib" \
     && cp -R include/mbedtls include/psa "$PREFIX/include/" && cp library/*.a "$PREFIX/lib/")
 fi
-if [ "$PLATFORM" = windows-x64 ]; then
-  # header-only: ffmpeg loads nvEncodeAPI64.dll at runtime, machines without NVIDIA just lack it
+if [ "$PLATFORM" = windows-x64 ] || [ "$PLATFORM" = linux-x64 ] || [ "$PLATFORM" = linux-arm64 ]; then
+  # header-only: ffmpeg loads the NVIDIA driver (nvEncodeAPI64.dll, libnvidia-encode.so.1) at
+  # runtime, machines without one just lack it
   fetch nvcodec
   make -C "$SRC/nvcodec" PREFIX="$PREFIX" install
+fi
+if [ "$PLATFORM" = linux-x64 ] || [ "$PLATFORM" = linux-arm64 ]; then
+  # VAAPI, static: libva loads the system's VA driver (radeonsi for AMD, iHD for Intel) at runtime
+  # from the usual folders of Debian/Ubuntu, Fedora/RHEL and Arch. libdrm only for libva-drm, none
+  # of its GPU-specific parts
+  MESON=(--prefix="$PREFIX" --libdir=lib --buildtype=release --default-library=static)
+  fetch libdrm
+  (cd "$SRC/libdrm" && meson setup build "${MESON[@]}" \
+      -Dintel=disabled -Dradeon=disabled -Damdgpu=disabled -Dnouveau=disabled -Dvmwgfx=disabled \
+      -Domap=disabled -Dexynos=disabled -Dfreedreno=disabled -Dtegra=disabled -Dvc4=disabled \
+      -Detnaviv=disabled -Dcairo-tests=disabled -Dman-pages=disabled -Dvalgrind=disabled \
+      -Dtests=false -Dinstall-test-programs=false \
+    && ninja -C build install)
+  triplet=$([ "$PLATFORM" = linux-x64 ] && echo x86_64 || echo aarch64)-linux-gnu
+  # with the tarball's autotools: its meson always builds shared libraries
+  fetch libva
+  (cd "$SRC/libva" && PKG_CONFIG_PATH="$PREFIX/lib/pkgconfig" ./configure --prefix="$PREFIX" \
+      --enable-static --disable-shared --disable-x11 --disable-glx --disable-wayland --disable-docs \
+      --with-drivers-path="/usr/lib/$triplet/dri:/usr/lib64/dri:/usr/lib/dri:/usr/local/lib/dri" \
+    && make -j"$JOBS" && make install)
+  # its .pc files only know the shared libraries, which bring their dependencies along
+  echo "Libs.private: -ldl" >> "$PREFIX/lib/pkgconfig/libva.pc"
+  echo "Requires.private: libdrm" >> "$PREFIX/lib/pkgconfig/libva-drm.pc"
 fi
 
 fetch ffmpeg
