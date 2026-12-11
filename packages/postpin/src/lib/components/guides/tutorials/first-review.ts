@@ -49,7 +49,7 @@ export const firstReviewTour: TourDefinition = {
 		{
 			id: "open",
 			title: "Open it",
-			text: "Click your marker once more. It opens, with its description and conversation.",
+			text: `Open your marker with ${icon("chevron-right")}. It shows its description and conversation.`,
 			advance: "click",
 			// open already: its Reply button is in the list
 			skipIf: () => !!findAnchor("first-review", "open-responses"),
