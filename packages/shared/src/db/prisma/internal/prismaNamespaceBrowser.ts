@@ -74,6 +74,10 @@ export const ModelName = {
 	Invitation: "Invitation",
 	InviteLink: "InviteLink",
 	MemberGrant: "MemberGrant",
+	WorkerKey: "WorkerKey",
+	ProcessingWorker: "ProcessingWorker",
+	ProcessingTask: "ProcessingTask",
+	ProcessingStep: "ProcessingStep",
 	Project: "Project",
 	Timeline: "Timeline",
 	Export: "Export",
@@ -381,6 +385,7 @@ export const MediaScalarFieldEnum = {
 	updatedAt: "updatedAt",
 	status: "status",
 	reservedUntil: "reservedUntil",
+	originalPending: "originalPending",
 	originalId: "originalId",
 	seekSprites: "seekSprites",
 	shotThumbnails: "shotThumbnails",
@@ -442,6 +447,8 @@ export const OrganizationScalarFieldEnum = {
 	createdAt: "createdAt",
 	metadata: "metadata",
 	storageQuota: "storageQuota",
+	allowDesktopWorkers: "allowDesktopWorkers",
+	clientTranscode: "clientTranscode",
 } as const;
 
 export type OrganizationScalarFieldEnum =
@@ -501,6 +508,75 @@ export const MemberGrantScalarFieldEnum = {
 
 export type MemberGrantScalarFieldEnum =
 	(typeof MemberGrantScalarFieldEnum)[keyof typeof MemberGrantScalarFieldEnum];
+
+export const WorkerKeyScalarFieldEnum = {
+	id: "id",
+	name: "name",
+	organizationId: "organizationId",
+	hash: "hash",
+	prefix: "prefix",
+	createdById: "createdById",
+	createdAt: "createdAt",
+	lastUsedAt: "lastUsedAt",
+} as const;
+
+export type WorkerKeyScalarFieldEnum =
+	(typeof WorkerKeyScalarFieldEnum)[keyof typeof WorkerKeyScalarFieldEnum];
+
+export const ProcessingWorkerScalarFieldEnum = {
+	id: "id",
+	name: "name",
+	keyId: "keyId",
+	userId: "userId",
+	organizationIds: "organizationIds",
+	version: "version",
+	protocol: "protocol",
+	platform: "platform",
+	steps: "steps",
+	encoders: "encoders",
+	concurrency: "concurrency",
+	diagnostics: "diagnostics",
+	paused: "paused",
+	stopped: "stopped",
+	lastSeenAt: "lastSeenAt",
+	createdAt: "createdAt",
+} as const;
+
+export type ProcessingWorkerScalarFieldEnum =
+	(typeof ProcessingWorkerScalarFieldEnum)[keyof typeof ProcessingWorkerScalarFieldEnum];
+
+export const ProcessingTaskScalarFieldEnum = {
+	id: "id",
+	mediaId: "mediaId",
+	organizationId: "organizationId",
+	status: "status",
+	workerId: "workerId",
+	leaseUntil: "leaseUntil",
+	pendingSince: "pendingSince",
+	createdAt: "createdAt",
+	updatedAt: "updatedAt",
+} as const;
+
+export type ProcessingTaskScalarFieldEnum =
+	(typeof ProcessingTaskScalarFieldEnum)[keyof typeof ProcessingTaskScalarFieldEnum];
+
+export const ProcessingStepScalarFieldEnum = {
+	id: "id",
+	taskId: "taskId",
+	name: "name",
+	jobKey: "jobKey",
+	input: "input",
+	outputs: "outputs",
+	status: "status",
+	result: "result",
+	error: "error",
+	progress: "progress",
+	createdAt: "createdAt",
+	updatedAt: "updatedAt",
+} as const;
+
+export type ProcessingStepScalarFieldEnum =
+	(typeof ProcessingStepScalarFieldEnum)[keyof typeof ProcessingStepScalarFieldEnum];
 
 export const ProjectScalarFieldEnum = {
 	id: "id",

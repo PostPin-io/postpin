@@ -21,9 +21,9 @@ model User {
   invitations     Invitation[]
 
   lastActiveOrganizationId String?
-  lastActiveOrganization   Organization?    @relation("LastActiveOrganization", fields: [lastActiveOrganizationId], references: [id], onDelete: SetNull)
+  lastActiveOrganization   Organization?      @relation("LastActiveOrganization", fields: [lastActiveOrganizationId], references: [id], onDelete: SetNull)
   markers                  Marker[]
-  resolvedMarkers          Marker[]          @relation("MarkerResolvedBy")
+  resolvedMarkers          Marker[]           @relation("MarkerResolvedBy")
   markerSets               MarkerSet[]
   markerUndoSteps          MarkerUndoStep[]
   markerClipboard          MarkerClipboard?
@@ -35,6 +35,8 @@ model User {
   createdCategoryPresets   CategoryPreset[]
   inviteLinks              InviteLink[]
   guideProgress            GuideProgress[]
+  createdWorkerKeys        WorkerKey[]        @relation("WorkerKeyCreator")
+  processingWorkers        ProcessingWorker[] @relation("ProcessingWorkerUser")
 
   @@unique([email])
   @@map("user")

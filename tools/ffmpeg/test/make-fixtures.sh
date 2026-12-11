@@ -23,9 +23,17 @@ e "${V[@]}" -c:v libx265 "$D/hevc.mp4"
 e "${V[@]}" -c:v libvpx-vp9 "$D/vp9.mkv"
 e "${V[@]}" -c:v mpeg2video "$D/mpeg2video.mxf"
 e "${V[@]}" -c:v mjpeg "$D/mjpeg.mov"
-for c in aac:aac.m4a mp3:mp3.mkv flac:flac.mkv libopus:opus.mkv ac3:ac3.mov eac3:eac3.mkv alac:alac.m4a pcm_s24le:pcm_s24le.wav pcm_s24be:pcm_s24be.aiff; do
+# uploads from the browser and other sources, for the server's and the remote workers
+e "${V[@]}" -c:v libvpx "$D/vp8.webm"
+e "${V[@]}" -c:v mpeg1video "$D/mpeg1video.mkv"
+# DV only knows its broadcast sizes
+e "${V[@]}" -frames:v 1 -c:v dvvideo -s 720x576 -pix_fmt yuv420p "$D/dvvideo.mov"
+for c in aac:aac.m4a mp3:mp3.mkv flac:flac.mkv libopus:opus.mkv ac3:ac3.mov eac3:eac3.mkv alac:alac.m4a pcm_s24le:pcm_s24le.wav pcm_s24be:pcm_s24be.aiff \
+  mp2:mp2.mkv pcm_f64le:pcm_f64le.wav pcm_f32be:pcm_f32be.mov pcm_u8:pcm_u8.wav pcm_alaw:pcm_alaw.wav pcm_mulaw:pcm_mulaw.wav; do
   e "${A[@]}" -c:a "${c%%:*}" "$D/${c#*:}"
 done
+# the native Vorbis encoder: experimental, stereo only
+e "${A[@]}" -ac 2 -c:a vorbis -strict -2 "$D/vorbis.webm"
 # rotated portrait and a source with cuts, for the selection and scene tests
 # a display matrix, like phones write it: only a remux keeps it (-metadata rotate is gone since ffmpeg 7)
 e -display_rotation 90 -i "$D/h264.mp4" -c copy "$D/rotated.mp4"

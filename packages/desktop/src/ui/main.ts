@@ -3,6 +3,7 @@ import type { Updater } from "@postpin-io/plugin-core/bridge";
 import { connectHostBridge, connectNleBridge } from "@postpin-io/plugin-electron/renderer";
 import { UpdaterAPI, type IUpdaterAPIRenderer } from "../ipc/renderer/PostPinDesktop";
 import DesktopApp from "./DesktopApp.svelte";
+import { connectFileSource } from "./files";
 import "./app.css";
 
 // Electron wraps errors from the main process: "Error invoking remote method 'x': Error: msg"
@@ -45,6 +46,7 @@ const app = mount(DesktopApp, {
 	props: {
 		nle: connectNleBridge(),
 		host: { ...(await connectHostBridge()), updater: connectUpdater() },
+		files: connectFileSource(),
 	},
 });
 

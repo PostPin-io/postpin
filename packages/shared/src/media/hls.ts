@@ -151,6 +151,107 @@ export interface HlsArgsOptions {
 	audioBitRate?: number;
 	/** global options, e.g. `["-progress", "pipe:1"]` */
 	globalArgs?: readonly string[];
+	/** libx264 when left out; the hardware ones are much faster at a slightly lower quality */
+	encoder?: H264Encoder;
+	/** the render node h264_vaapi encodes on, e.g. `/dev/dri/renderD128` */
+	vaapiDevice?: string;
+}
+
+/**
+ * H.264 encoders hlsArgs() knows. All of them write High profile at the rendition's level,
+ * yuv420p, no B-frames and a keyframe exactly every 2s, which verifyProxies checks.
+ */
+export const H264_ENCODERS = [
+	"libx264",
+	"h264_videotoolbox",
+	"h264_nvenc",
+	"h264_amf",
+	"h264_qsv",
+	"h264_vaapi",
+] as const;
+export type H264Encoder = (typeof H264_ENCODERS)[number];
+
+/**
+ * The video encoder's own options; the shared ones (profile, level, rates) follow in hlsArgs().
+ * Remote workers try an encoder with these when they start, so options a driver turns down count
+ * as the encoder not working there.
+ */
+export function encoderArgs(encoder: H264Encoder): string[] {
+	switch (encoder) {
+		case "libx264":
+			return ["-c:v", "libx264", "-preset", "faster"];
+		// -g: the encoder's own keyframe interval (12 frames by default) would put more keyframes
+		// between the forced ones, and seek sprites expect exactly one per segment
+		case "h264_videotoolbox":
+			return ["-c:v", "h264_videotoolbox", "-allow_sw", "0", "-realtime", "0", "-g", "100000"];
+		case "h264_nvenc":
+			return [
+				"-c:v",
+				"h264_nvenc",
+				"-preset",
+				"p4",
+				"-rc",
+				"vbr",
+				"-g",
+				"100000",
+				"-forced-idr",
+				"1",
+				"-no-scenecut",
+				"1",
+			];
+		// AMD on Windows. -g 0: an IDR frame only at the start, besides the forced ones
+		case "h264_amf":
+			return [
+				"-c:v",
+				"h264_amf",
+				"-usage",
+				"transcoding",
+				"-quality",
+				"balanced",
+				"-rc",
+				"vbr_peak",
+				"-g",
+				"0",
+				"-forced_idr",
+				"1",
+			];
+		// Intel on Windows. Its GOP length is 16 bits; a forced IDR frame starts a new GOP anyway
+		case "h264_qsv":
+			return [
+				"-c:v",
+				"h264_qsv",
+				"-preset",
+				"medium",
+				"-g",
+				"65535",
+				"-forced_idr",
+				"1",
+				"-adaptive_i",
+				"0",
+				"-adaptive_b",
+				"0",
+				"-look_ahead",
+				"0",
+			];
+		// Intel and AMD on Linux; a forced keyframe becomes an IDR frame on its own
+		case "h264_vaapi":
+			return ["-c:v", "h264_vaapi", "-rc_mode", "VBR", "-g", "100000"];
+	}
+}
+
+/**
+ * The pixel format the encoder gets: yuv420p, or NV12 (4:2:0 as well) for QSV, which takes nothing
+ * else. None for VAAPI, whose frames are already uploaded to the GPU.
+ */
+export function encoderPixelFormat(encoder: H264Encoder): string | null {
+	if (encoder === "h264_vaapi") return null;
+	return encoder === "h264_qsv" ? "nv12" : "yuv420p";
+}
+
+/** -level:v for the box; QSV only takes the number times ten, e.g. 41 for 4.1 */
+export function encoderLevel(encoder: H264Encoder, box: { width: number; height: number }) {
+	const level = h264Level(box);
+	return encoder === "h264_qsv" ? `${Math.round(Number(level) * 10)}` : level;
 }
 
 /**
@@ -165,15 +266,22 @@ export function hlsArgs({
 	hasAudio,
 	audioBitRate = PROXY_AUDIO.bitRate,
 	globalArgs = [],
+	encoder = "libx264",
+	vaapiDevice,
 }: HlsArgsOptions): string[] {
 	if (renditions.length === 0) throw new Error("hlsArgs needs at least one rendition");
+	const vaapi = encoder === "h264_vaapi";
+	const pixelFormat = encoderPixelFormat(encoder);
+	if (vaapi && !vaapiDevice) throw new Error("h264_vaapi needs a vaapiDevice");
 	if (outputs.length !== renditions.length) {
 		throw new Error(`hlsArgs got ${renditions.length} renditions but ${outputs.length} outputs`);
 	}
 	// min(): never upscale, e.g. the smallest rendition of a source smaller than it
 	const scale = ({ width, height }: Rendition) =>
 		`scale=w='min(${width},iw)':h='min(${height},ih)':force_original_aspect_ratio=decrease,` +
-		`pad=ceil(iw/2)*2:ceil(ih/2)*2`;
+		`pad=ceil(iw/2)*2:ceil(ih/2)*2` +
+		// VAAPI encodes frames in GPU memory: scaled on the CPU, then uploaded as NV12 (4:2:0 like yuv420p)
+		(vaapi ? ",format=nv12,hwupload" : "");
 	const graph =
 		`[0:v:0]split=${renditions.length}${renditions.map((_, i) => `[s${i}]`).join("")};` +
 		renditions.map((r, i) => `[s${i}]${scale(r)}[v${i}]`).join(";");
@@ -186,16 +294,12 @@ export function hlsArgs({
 		// drops source timecode tracks, which the mp4 segment muxer can't write
 		"-map_metadata",
 		"-1",
-		"-c:v",
-		"libx264",
-		"-preset",
-		"faster",
+		...encoderArgs(encoder),
 		"-profile:v",
 		"high",
 		"-level:v",
-		h264Level(rendition),
-		"-pix_fmt",
-		"yuv420p",
+		encoderLevel(encoder, rendition),
+		...(pixelFormat ? ["-pix_fmt", pixelFormat] : []),
 		// B-frames delay the first video frame by 2 frames, which the HLS muxer can't compensate
 		"-bf",
 		"0",
@@ -241,6 +345,7 @@ export function hlsArgs({
 
 	return [
 		...globalArgs,
+		...(vaapi ? ["-init_hw_device", `vaapi=va:${vaapiDevice}`, "-filter_hw_device", "va"] : []),
 		"-nostdin",
 		"-i",
 		input,

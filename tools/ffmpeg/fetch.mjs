@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Puts the pinned ffmpeg + ffprobe for a platform into a directory, for the plugin builds.
-//   node tools/ffmpeg/fetch.mjs <macos-universal|windows-x64|linux-x64|host> <dest dir>
+//   node tools/ffmpeg/fetch.mjs <macos-universal|windows-x64|linux-x64|linux-arm64|host> <dest dir>
 // "host" is the platform this runs on; "{os}" in <dest dir> becomes mac, win or linux
 // (electron-builder's ${os}), e.g. `fetch.mjs host bin/{os}`.
 // Downloads the release asset from versions.json once (cached), checks its SHA-256 and unpacks
@@ -28,7 +28,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const RELEASES =
 	process.env.FFMPEG_RELEASES_URL ?? "https://github.com/PostPin-io/postpin/releases/download";
 
-const HOST = { darwin: "macos-universal", win32: "windows-x64", linux: "linux-x64" };
+const HOST = {
+	darwin: "macos-universal",
+	win32: "windows-x64",
+	linux: process.arch === "arm64" ? "linux-arm64" : "linux-x64",
+};
 const [platformArg, destArg] = process.argv.slice(2);
 const platform = platformArg === "host" ? HOST[process.platform] : platformArg;
 const versions = JSON.parse(readFileSync(path.join(HERE, "versions.json"), "utf8"));

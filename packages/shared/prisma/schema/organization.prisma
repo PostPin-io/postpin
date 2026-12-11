@@ -1,17 +1,22 @@
 model Organization {
-  id           String       @id
-  name         String
-  slug         String
-  logo         String?
-  createdAt    DateTime
-  metadata     String?
-  storageQuota BigInt? // null = STORAGE_DEFAULT_ORG_QUOTA
-  members      Member[]
-  invitations  Invitation[]
-  inviteLinks  InviteLink[]
-  sessions     Session[]
-  projects     Project[]
-  categoryPresets CategoryPreset[]
+  id                  String           @id
+  name                String
+  slug                String
+  logo                String?
+  createdAt           DateTime
+  metadata            String?
+  storageQuota        BigInt? // null = STORAGE_DEFAULT_ORG_QUOTA
+  /// Whether members may offer their PostPin Desktop as a worker for the organization's media
+  allowDesktopWorkers Boolean          @default(true)
+  /// Whether the plugins and PostPin Desktop encode the review versions on the editor's machine
+  clientTranscode     ClientTranscode  @default(ALLOWED)
+  members             Member[]
+  invitations         Invitation[]
+  inviteLinks         InviteLink[]
+  sessions            Session[]
+  projects            Project[]
+  categoryPresets     CategoryPreset[]
+  workerKeys          WorkerKey[]
 
   lastActiveUsers User[] @relation("LastActiveOrganization")
 
@@ -34,6 +39,15 @@ model Member {
   @@index([organizationId])
   @@index([userId])
   @@map("member")
+}
+
+enum ClientTranscode {
+  /// they encode when the server's TRANSCODE_MODE lets them, the server takes over if that fails
+  ALLOWED
+  /// the server always encodes
+  DISABLED
+  /// they must encode: an upload whose encoding fails stops instead of handing it to the server
+  REQUIRED
 }
 
 enum Role {

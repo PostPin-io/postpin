@@ -1,5 +1,6 @@
 import * as childProcess from "node:child_process";
 import * as v from "valibot";
+import { probedTimecode as sharedProbedTimecode } from "@postpin-io/shared/media/probe";
 import type { Readable } from "node:stream";
 
 const num = v.pipe(v.string(), v.toNumber());
@@ -72,8 +73,12 @@ export type ProbeResult = v.InferOutput<typeof ProbeResult>;
  * ffmpeg resolves the host on every connection and gives up when that fails, also when the DNS
  * doesn't answer for a moment. With these it connects again (after 1, 3, 7 and 15 s), also when a
  * read breaks off or S3 answers with a 5xx. Only for HTTP inputs: other protocols don't know them.
+ * rw_timeout: a connection that stops answering counts as broken after 60 s; without it ffmpeg
+ * would wait on it forever.
  */
 const RECONNECT = [
+	"-rw_timeout",
+	"60000000",
 	"-reconnect",
 	"1",
 	"-reconnect_on_network_error",
@@ -85,17 +90,79 @@ const RECONNECT = [
 ];
 const isUrl = (input: string | undefined) => !!input && /^https?:\/\//.test(input);
 
-/** `args` with the reconnect options before every `-i` that reads a URL */
+export interface FfmpegConfig {
+	ffmpeg: string;
+	ffprobe: string;
+	/**
+	 * Options before every https input, e.g. `-tls_verify 1 -ca_file …`: remote workers check the
+	 * storage's certificate. The server's own worker reads its storage as before.
+	 */
+	tlsArgs: string[];
+	/**
+	 * Prints ffmpeg's output. The headless worker leaves it off: a failure's message carries the
+	 * last lines anyway
+	 */
+	logOutput: boolean;
+	/** The render node h264_vaapi encodes on, found by detectEncoders() */
+	vaapiDevice?: string;
+}
+
+/** The binaries on the PATH; remote workers point this at the ones they ship */
+const config: FfmpegConfig = {
+	ffmpeg: "ffmpeg",
+	ffprobe: "ffprobe",
+	tlsArgs: [],
+	logOutput: true,
+};
+
+/** Keeps the last lines of ffmpeg's output, without the progress lines, for error messages */
+function outputTail(lines = 3) {
+	let text = "";
+	return {
+		add(chunk: string) {
+			text = (text + chunk).slice(-4000);
+		},
+		toString() {
+			const kept = text
+				.split(/[\r\n]+/)
+				.map((line) => line.trim())
+				.filter((line) => line && !/^(frame|size)=/.test(line));
+			return kept.slice(-lines).join(" / ");
+		},
+	};
+}
+
+const failure = (what: string, code: number | null, tail: ReturnType<typeof outputTail>) => {
+	const last = tail.toString();
+	return new Error(`${what} exited with code ${code}${last ? `: ${last}` : ""}`);
+};
+
+export function configureFfmpeg(next: Partial<FfmpegConfig>) {
+	Object.assign(config, next);
+}
+
+/** The render node h264_vaapi encodes on, see configureFfmpeg() */
+export function vaapiDevice() {
+	return config.vaapiDevice;
+}
+
+/** Options before an input: reconnecting for URLs, the TLS options for https */
+function inputArgs(input: string | undefined) {
+	if (!isUrl(input)) return [];
+	return input!.startsWith("https:") ? [...RECONNECT, ...config.tlsArgs] : RECONNECT;
+}
+
+/** `args` with the reconnect (and TLS) options before every `-i` that reads a URL */
 export function withReconnect(args: string[]): string[] {
-	return args.flatMap((arg, i) => (arg === "-i" && isUrl(args[i + 1]) ? [...RECONNECT, arg] : arg));
+	return args.flatMap((arg, i) => (arg === "-i" ? [...inputArgs(args[i + 1]), arg] : arg));
 }
 
 export async function ffprobe(pathOrUrl: string): Promise<ProbeResult> {
 	return new Promise((resolve, reject) => {
-		const ffprobeProcess = childProcess.spawn("ffprobe", [
+		const ffprobeProcess = childProcess.spawn(config.ffprobe, [
 			"-v",
 			"error",
-			...(isUrl(pathOrUrl) ? RECONNECT : []),
+			...inputArgs(pathOrUrl),
 			"-show_format",
 			"-show_streams",
 			"-of",
@@ -111,8 +178,10 @@ export async function ffprobe(pathOrUrl: string): Promise<ProbeResult> {
 			output += data.toString();
 		});
 
+		const tail = outputTail();
 		ffprobeProcess.stderr.on("data", (data) => {
-			console.error(`ffprobe error: ${data}`);
+			tail.add(String(data));
+			if (config.logOutput) console.error(`ffprobe error: ${data}`);
 		});
 
 		ffprobeProcess.on("close", (code) => {
@@ -125,7 +194,7 @@ export async function ffprobe(pathOrUrl: string): Promise<ProbeResult> {
 					reject(new Error(`Failed to parse ffprobe output: ${error}`));
 				}
 			} else {
-				reject(new Error(`ffprobe exited with code ${code}`));
+				reject(failure("ffprobe", code, tail));
 			}
 		});
 	});
@@ -138,14 +207,16 @@ function parseTimestamp(timestamp: string) {
 
 export function ffmpeg(args: string[], onProgress?: (fraction: number) => void, outputs = 0) {
 	// data goes to stdout, progress goes to stderr
-	const proc = childProcess.spawn("ffmpeg", withReconnect(args), {
+	const proc = childProcess.spawn(config.ffmpeg, withReconnect(args), {
 		stdio: ["ignore", "pipe", "pipe", ...Array<"pipe">(outputs).fill("pipe")],
 	});
 
 	let duration = 0;
+	const tail = outputTail();
 	proc.stderr!.on("data", (data: Buffer) => {
 		const text = data.toString();
-		console.log(text);
+		tail.add(text);
+		if (config.logOutput) console.log(text);
 		const durationMatch = text.match(/Duration: (\d+:\d+:[\d.]+)/);
 		if (durationMatch) duration = parseTimestamp(durationMatch[1]!);
 		const timeMatch = text.match(/time=(\d+:\d+:[\d.]+)/);
@@ -156,9 +227,7 @@ export function ffmpeg(args: string[], onProgress?: (fraction: number) => void, 
 
 	const done = new Promise<void>((resolve, reject) => {
 		proc.on("error", reject);
-		proc.on("close", (code) =>
-			code === 0 ? resolve() : reject(new Error(`ffmpeg exited with code ${code}`)),
-		);
+		proc.on("close", (code) => (code === 0 ? resolve() : reject(failure("ffmpeg", code, tail))));
 	});
 
 	return { stdout: proc.stdout as Readable, outputs: proc.stdio.slice(3) as Readable[], done };
@@ -169,12 +238,5 @@ export function ffmpeg(args: string[], onProgress?: (fraction: number) => void, 
  * format or video stream tags. null if the file has none.
  */
 export function probedTimecode(probe: ProbeResult): string | null {
-	const video = probe.streams.find((s) => s.codec_type === "video");
-	const candidates = [video?.tags, ...probe.streams.map((s) => s.tags), probe.format.tags];
-	for (const tags of candidates) {
-		const timecode = tags?.["timecode"];
-		if (timecode && /^\d{2}:\d{2}:\d{2}[:;.]\d{2}$/.test(timecode))
-			return timecode.replace(".", ":");
-	}
-	return null;
+	return sharedProbedTimecode(probe as Parameters<typeof sharedProbedTimecode>[0]);
 }

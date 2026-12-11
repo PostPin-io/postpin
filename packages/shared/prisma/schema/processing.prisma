@@ -1,0 +1,131 @@
+/// A key remote workers (the headless worker, its Docker image) connect with. Only its hash is
+/// stored; the secret is shown once, when it is created.
+model WorkerKey {
+  id             String             @id @default(cuid())
+  name           String
+  /// The organization whose media its workers process. null: an instance key, created by an
+  /// admin, whose workers process every organization's media
+  organizationId String?
+  organization   Organization?      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  /// sha256 of the secret, hex
+  hash           String             @unique
+  /// The secret's first characters, to tell keys apart in the lists
+  prefix         String
+  createdById    String?
+  createdBy      User?              @relation("WorkerKeyCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime           @default(now())
+  lastUsedAt     DateTime?
+  workers        ProcessingWorker[]
+
+  @@index([organizationId])
+  @@map("worker_key")
+}
+
+/// A machine that runs media steps for the server: one per worker key and machine, or a PostPin
+/// Desktop whose user offers it. Its id comes from the machine, which keeps it.
+model ProcessingWorker {
+  id              String           @id
+  /// Shown in the lists, e.g. the host name
+  name            String
+  /// Headless and Docker workers
+  keyId           String?
+  key             WorkerKey?       @relation(fields: [keyId], references: [id], onDelete: Cascade)
+  /// PostPin Desktop: the signed in user, who offers the machine for some of their organizations
+  userId          String?
+  user            User?            @relation("ProcessingWorkerUser", fields: [userId], references: [id], onDelete: Cascade)
+  /// PostPin Desktop: the organizations the user offers this machine for
+  organizationIds String[]         @default([])
+  /// release, e.g. 0.12.0
+  version         String
+  /// the runner API version it speaks, see WORKER_PROTOCOL
+  protocol        Int
+  /// e.g. darwin-arm64, linux-x64, docker
+  platform        String
+  /// the steps it can run, e.g. transcode, thumbnail
+  steps           String[]         @default([])
+  /// H.264 encoders that work on it, best first
+  encoders        String[]         @default([])
+  /// how many media it works on at once
+  concurrency     Int              @default(1)
+  /// what the machine is and how its hardware encoders fared, see WorkerDiagnostics
+  diagnostics     Json?
+  /// Paused (PostPin Desktop on battery): it keeps its tasks but claims no new ones
+  paused          Boolean          @default(false)
+  /// stopped cleanly: offline right away, until its next hello or poll
+  stopped         Boolean          @default(false)
+  lastSeenAt      DateTime         @default(now())
+  createdAt       DateTime         @default(now())
+  tasks           ProcessingTask[]
+
+  @@index([keyId])
+  @@index([userId])
+  @@index([lastSeenAt])
+  @@map("processing_worker")
+}
+
+enum ProcessingTaskStatus {
+  /// waiting for a remote worker to claim it
+  PENDING
+  /// a remote worker holds it while its lease lasts
+  CLAIMED
+  /// no remote worker took it in time (or its lease ran out): the server's worker runs its steps
+  LOCAL
+  /// the worker gave it back; the next step starts over
+  RELEASED
+}
+
+/// The media steps of one media, handed to a remote worker as a whole, so it reads the original
+/// once and the steps after the transcode find its proxies. See the worker's lib/delegation.ts
+model ProcessingTask {
+  id             String               @id @default(cuid())
+  mediaId        String               @unique
+  media          Media                @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  /// the media's organization, so the claim query doesn't join up to the project
+  organizationId String
+  status         ProcessingTaskStatus
+  workerId       String?
+  worker         ProcessingWorker?    @relation(fields: [workerId], references: [id], onDelete: SetNull)
+  leaseUntil     DateTime?
+  /// when it last became PENDING; after REMOTE_WORKER_TIMEOUT the server takes over
+  pendingSince   DateTime             @default(now())
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  steps          ProcessingStep[]
+
+  @@index([status, organizationId])
+  @@index([workerId])
+  @@map("processing_task")
+}
+
+enum ProcessingStepStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+/// One BullMQ job of a task's media that its remote worker runs. The job waits (delayed) until
+/// the step is done, then stores the result; a failed step runs on the server instead
+model ProcessingStep {
+  id        String               @id @default(cuid())
+  taskId    String
+  task      ProcessingTask       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  /// the job's name, e.g. transcode
+  name      String
+  /// queue and id of the job, `media-light:123`
+  jobKey    String
+  /// what the executor gets, see the worker's executor/steps.ts
+  input     Json
+  /// the files it may store, the bucket keys
+  outputs   String[]             @default([])
+  status    ProcessingStepStatus @default(PENDING)
+  result    Json?
+  error     String?
+  /// 0 to 1
+  progress  Float                @default(0)
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  @@unique([taskId, jobKey])
+  @@map("processing_step")
+}

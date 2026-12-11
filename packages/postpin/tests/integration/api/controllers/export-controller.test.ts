@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Role } from "@postpin-io/shared/db/enums";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
+import { webUploadSnapshot } from "@postpin-io/shared/logic/web-upload";
 import { ExportController } from "../../../../src/api/controllers/ExportController.ts";
 import { prisma } from "../../../helpers/db.ts";
 import * as f from "../../../helpers/factories.ts";
@@ -389,6 +390,33 @@ describe("completeUpload", () => {
 		expect((transcodes[0]!.data as { renditions: unknown[] }).renditions).toHaveLength(4);
 	});
 
+	it("a web upload's snapshot (PostPin Desktop) is refined and cut like one from the website", async () => {
+		const { exp } = await uploadedExport();
+		await signInAs(w, MEMBER, { timelineId: w.tl1.id });
+		const webSnapshot = webUploadSnapshot({
+			id: "tl",
+			name: "Spot",
+			fileName: "Spot.mov",
+			timing: {
+				frameRate: { fpsNumerator: 25, fpsDenominator: 1, dropFrame: false },
+				startFrameIndex: 0,
+				durationFrameCount: 100,
+			},
+			userSet: [],
+			cutLevel: "medium",
+		});
+		await controller.completeUpload(w.projectA.id, w.tl1.id, exp.id, {
+			uploadId: "upload-1",
+			parts,
+			timelineSnapshot: webSnapshot,
+		});
+
+		type Node = { name: string; children?: Node[] };
+		const all = (n: Node): Node[] => [n, ...(n.children ?? []).flatMap(all)];
+		const names = all(fakes.queue[0]!.args[0] as Node).map((n) => n.name);
+		expect(names).toContain("sceneDetect");
+	});
+
 	it("413 for a part larger than reserved; nothing is queued", async () => {
 		const { exp, bucket } = await uploadedExport();
 		bucket.put(2, 9 * MiB, '"b"');
@@ -708,6 +736,25 @@ describe("proxy uploads", () => {
 		);
 	});
 
+	it("422 for proxies when the organization has the server encode, without creating media", async () => {
+		await prisma.organization.update({
+			where: { id: w.org.id },
+			data: { clientTranscode: "DISABLED" },
+		});
+		await expectHttpError(init(), 422);
+		expect(await prisma.mediaFile.count({ where: { proxyOfId: { not: null } } })).toBe(0);
+	});
+
+	it("drops the proxies at complete when the organization switched to the server meanwhile", async () => {
+		const res = await init();
+		await prisma.organization.update({
+			where: { id: w.org.id },
+			data: { clientTranscode: "DISABLED" },
+		});
+		expect(await complete(res)).toEqual({ transcodedBy: "server" });
+		expect(transcodes()).toHaveLength(1);
+	});
+
 	it("init without proxies returns none", async () => {
 		await signInApi(w.owner.user, w.org.id);
 		const res = await controller.initUpload(w.projectA.id, w.tl1.id, w.exp1.id, { fileSize: 1 });
@@ -867,6 +914,178 @@ describe("proxy uploads", () => {
 		expect(aborted.map((c) => c.input.UploadId).sort()).toEqual(
 			[res.uploadId, ...res.proxies!.map((p) => p.uploadId)].sort(),
 		);
+	});
+
+	describe("proxies first", () => {
+		const original = {
+			width: 1920,
+			height: 1080,
+			rotation: 0,
+			duration: 3.5,
+			timing: { fps: 25, timecode: "10:00:00:00", frameCount: 88, durationSeconds: 3.5 },
+		};
+		const uploaded = (res: Awaited<ReturnType<typeof init>>) =>
+			res.proxies!.map((p) => ({
+				proxyId: p.proxyId,
+				uploadId: p.uploadId,
+				parts,
+				hls,
+				hasAudio: true,
+			}));
+		const completeProxies = (res: Awaited<ReturnType<typeof init>>, cutLevel = "none" as const) =>
+			controller.completeProxies(w.projectA.id, w.tl1.id, w.exp1.id, {
+				proxies: uploaded(res),
+				fileName: "Spot.mov",
+				original,
+				cutLevel,
+			});
+		const media = (id: string) =>
+			prisma.media.findUniqueOrThrow({ where: { id }, include: { original: true } });
+
+		it("starts the review on the proxies, timed by the client, before the original", async () => {
+			const res = await init();
+			await completeProxies(res);
+
+			const m = await media(res.mediaId);
+			expect(m.status).toBe("PROCESSING");
+			expect(m.originalPending).toBe(true);
+			expect(m.original).toMatchObject({ width: 1920, height: 1080, rotation: 0, frameRate: 25 });
+			expect((await proxyRows(res.mediaId)).map((r) => r.status)).toEqual([
+				"COMPLETED",
+				"COMPLETED",
+			]);
+			// only the proxies were assembled
+			const completed = fakes.s3.filter((c) => c.command === "CompleteMultipartUploadCommand");
+			expect(completed.map((c) => String(c.input.Key))).not.toContain(`${res.mediaId}/original`);
+
+			const exp = await prisma.export.findUniqueOrThrow({ where: { id: w.exp1.id } });
+			const snap = exp.timelineSnapshot as unknown as TimelineSnapshot & {
+				metadata: { source: string };
+			};
+			expect(snap.metadata.source).toBe("web-upload");
+			expect(snap.frameRate).toEqual({ fpsNumerator: 25, fpsDenominator: 1, dropFrame: false });
+			expect(snap.startFrameIndex).toBe(10 * 60 * 60 * 25);
+			expect(snap.durationFrameCount).toBe(88);
+			expect(transcodes()).toEqual([]);
+		});
+
+		it("complete-upload adds the original afterwards and probes only it", async () => {
+			const res = await init();
+			await completeProxies(res);
+			fakes.queue.length = 0;
+
+			await expect(
+				controller.completeUpload(w.projectA.id, w.tl1.id, w.exp1.id, {
+					uploadId: res.uploadId,
+					parts,
+					timelineSnapshot: snapshot,
+				}),
+			).resolves.toEqual({ transcodedBy: "plugin" });
+
+			const m = await media(res.mediaId);
+			expect(m.originalPending).toBe(false);
+			expect(m.reservedUntil).toBeNull();
+			expect(m.status).toBe("PROCESSING");
+			// the client's snapshot stays
+			const exp = await prisma.export.findUniqueOrThrow({ where: { id: w.exp1.id } });
+			expect(exp.timelineSnapshot).not.toEqual(snapshot);
+			expect(fakes.queue.map((q) => [q.queue, q.args[0], q.args[1]])).toEqual([
+				["media-light", "probe", { mediaId: res.mediaId, late: true }],
+			]);
+		});
+
+		it("the original can be resumed, aborted and started again after its proxies", async () => {
+			const res = await init();
+			await completeProxies(res);
+
+			const resumed = await controller.resumeUpload(w.projectA.id, w.tl1.id, w.exp1.id, {
+				uploadId: res.uploadId,
+			});
+			expect(resumed.uploaded).toEqual([{ partNumber: 1, etag: '"a"' }]);
+
+			await controller.abortUpload(w.projectA.id, w.tl1.id, w.exp1.id, {
+				uploadId: res.uploadId,
+			});
+			// the review keeps its proxies
+			expect((await proxyRows(res.mediaId)).map((r) => r.status)).toEqual([
+				"COMPLETED",
+				"COMPLETED",
+			]);
+			expect((await media(res.mediaId)).original.size).toBe(0n);
+
+			const again = await controller.initUpload(w.projectA.id, w.tl1.id, w.exp1.id, {
+				fileSize: ORIGINAL_SIZE,
+			});
+			expect(again.mediaId).toBe(res.mediaId);
+			expect(again).not.toHaveProperty("proxies");
+			await expectHttpError(init(), 409);
+		});
+
+		it("422 and an unfinished upload again when the proxies don't check out", async () => {
+			s3WithProxies({ proxySize: 999 });
+			const res = await init();
+			await expectHttpError(completeProxies(res), 422);
+			const m = await media(res.mediaId);
+			expect([m.status, m.originalPending]).toEqual(["PENDING", false]);
+			expect(await proxyRows(res.mediaId)).toEqual([]);
+			// the usual complete: the server encodes
+			expect(
+				await controller.completeUpload(w.projectA.id, w.tl1.id, w.exp1.id, {
+					uploadId: res.uploadId,
+					parts,
+					timelineSnapshot: snapshot,
+				}),
+			).toEqual({ transcodedBy: "server" });
+		});
+
+		it("409 for a second complete-proxies", async () => {
+			const res = await init();
+			await completeProxies(res);
+			await expectHttpError(completeProxies(res), 409);
+		});
+
+		it("queues the cut detection for a cut level", async () => {
+			const res = await init();
+			await completeProxies(res, "medium" as "none");
+			type Node = { name: string; children?: Node[] };
+			const all = (n: Node): Node[] => [n, ...(n.children ?? []).flatMap(all)];
+			const names = all(fakes.queue[0]!.args[0] as Node).map((n) => n.name);
+			expect(names).toContain("sceneDetect");
+			expect(names).toContain("verifyProxies");
+		});
+
+		it("resumes a proxy's upload by its id", async () => {
+			const res = await init();
+			const proxy = res.proxies![1]!;
+			const resumed = await controller.resumeUpload(w.projectA.id, w.tl1.id, w.exp1.id, {
+				uploadId: proxy.uploadId,
+				proxyId: proxy.proxyId,
+			});
+			// the fake lists one part of 5000 bytes, not the 1000 the proxy has: uploaded again
+			expect(resumed.uploaded).toEqual([]);
+			expect(resumed.parts.map((p) => new URL(p.url).pathname)).toEqual([
+				`/postpin-test/${res.mediaId}/proxy-${proxy.proxyId}`,
+			]);
+			await expectHttpError(
+				controller.resumeUpload(w.projectA.id, w.tl1.id, w.exp1.id, {
+					uploadId: proxy.uploadId,
+					proxyId: "nope",
+				}),
+				404,
+			);
+		});
+
+		it("an abandoned original stops counting against the quota once its reservation ends", async () => {
+			const res = await init();
+			await completeProxies(res);
+			const { getOrgUsage } = await import("#lib/server/storage-usage.ts");
+			expect(await getOrgUsage(w.org.id)).toBe(BigInt(ORIGINAL_SIZE + 2000));
+			await prisma.media.update({
+				where: { id: res.mediaId },
+				data: { reservedUntil: new Date(Date.now() - 1000) },
+			});
+			expect(await getOrgUsage(w.org.id)).toBe(2000n);
+		});
 	});
 });
 

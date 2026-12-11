@@ -7,4 +7,6 @@ JOIN media m  ON m.id = s."mediaId"
 JOIN export e ON e."mediaId" = m.id
 -- same rule as getStorageUsage.sql
 WHERE (m.status <> 'PENDING' OR m."reservedUntil" > now())
+  AND NOT (s.kind = 'original' AND m."originalPending"
+           AND (m."reservedUntil" IS NULL OR m."reservedUntil" <= now()))
 GROUP BY s.kind

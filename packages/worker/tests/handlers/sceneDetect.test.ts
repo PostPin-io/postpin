@@ -6,6 +6,7 @@ import { fakeJob } from "../helpers.ts";
 import { ffmpegLib, prisma, resetMocks, storage } from "./mocks.ts";
 
 vi.mock("../../src/lib/database.ts", async () => (await import("./mocks.ts")).database);
+vi.mock("../../src/lib/env.ts", async () => (await import("./mocks.ts")).env);
 vi.mock("../../src/lib/storage.ts", async () => (await import("./mocks.ts")).storage);
 vi.mock("../../src/lib/ffmpeg.ts", async () => (await import("./mocks.ts")).ffmpegLib);
 

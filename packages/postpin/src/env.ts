@@ -5,6 +5,7 @@ import {
 	envBoolean,
 	envByteSize,
 	envNumber,
+	processingEnvVars,
 	redisEnvVars,
 	s3EnvVars,
 	type EnvVars,
@@ -121,5 +122,6 @@ export const variables = defineEnvVars(
 		...databaseEnvVars,
 		...s3EnvVars,
 		...redisEnvVars,
+		...processingEnvVars,
 	}),
 );

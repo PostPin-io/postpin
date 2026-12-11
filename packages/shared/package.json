@@ -17,7 +17,8 @@
 		"./db/cut-list-markers": "./src/db/cut-list-markers.ts",
 		"./types/*": "./src/types/*.ts",
 		"./logic/*": "./src/logic/*.ts",
-		"./live": "./src/live/index.ts"
+		"./live": "./src/live/index.ts",
+		"./processing": "./src/processing/index.ts"
 	},
 	"scripts": {
 		"db:generate": "prisma generate --config prisma7.config.ts --sql && prettier --write src/db/prisma",

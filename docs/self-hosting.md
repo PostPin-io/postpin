@@ -134,6 +134,10 @@ See [Storage Limits](#storage-limits-1) for how quotas are counted and enforced.
 | ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `TRANSCODE_MODE` | `plugin` | Who encodes the review versions (1080p, 720p, 480p, never larger than the export). `plugin`: the NLE plugins encode them on the editor's machine and upload them with the export; the server encodes when a plugin can't. `server`: the worker always encodes. |
 
+| Variable                | Default | Description                                                                                                                                                                                                       |
+| ----------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `REMOTE_WORKER_TIMEOUT` | `120`   | Seconds an upload waits for a [remote worker](#remote-workers) to take it while one is online. After that, or right away when none is online, the server's own worker processes it. `0` turns remote workers off. |
+
 ### Queue
 
 | Variable        | Default                        | Description                |
@@ -387,6 +391,113 @@ and set a reminder to create a new one before it expires. Users who hide their e
 `@privaterelay.appleid.com` address. Apple only forwards mail to it from senders you register
 under _Sign in with Apple for Email Communication_, so register your `SMTP_MAIL_FROM` address there.
 
+## Remote Workers
+
+The worker in `compose.yml` processes every upload on the server: it probes the file, makes
+thumbnails, finds the cuts of a web upload and, when no plugin did, encodes the review versions.
+On a server without much CPU, encoding is the slow part. Remote workers take the processing off
+the server: other machines that ask the server for uploads to process, download the file, process
+it and upload the results. They need no database, Redis or bucket credentials, only a worker key,
+and they reach the server and the storage the same way the editor plugins do (so
+`S3_PUBLIC_ENDPOINT` must be reachable from them).
+
+Which machine processes an upload:
+
+- An organization's own workers come first. A worker of the whole instance only takes an
+  organization's upload after 30 seconds, or right away when none of the organization's workers is
+  online.
+- When no remote worker is online, or none took the upload within `REMOTE_WORKER_TIMEOUT`, the
+  server's worker processes it. A remote worker that stops responding loses the upload after 90
+  seconds, and the server takes over. Steps it finished count, the rest runs on the server.
+
+There are three kinds of remote workers:
+
+- **The worker image**, `ghcr.io/postpin-io/postpin-worker`, with `POSTPIN_WORKER_KEY` set. It then
+  runs as a remote worker instead of the server's own, e.g. on a machine with more cores:
+
+  ```sh
+  docker run -d --restart unless-stopped --name postpin-worker \
+    -e POSTPIN_URL=https://postpin.example.com \
+    -e POSTPIN_WORKER_KEY=ppw_… \
+    -v postpin-worker:/home/node/.config/postpin-worker \
+    ghcr.io/postpin-io/postpin-worker:latest
+  ```
+
+  Use the same version as the server, like the server's own worker.
+
+  With a graphics card, the worker encodes the review versions on it, which is much faster than
+  x264. Give the container the GPU:
+
+  - **NVIDIA** (NVENC): install the NVIDIA driver and the
+    [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+    on the host, then add `--gpus all`.
+  - **AMD and Intel** (VAAPI): add `--device /dev/dri --group-add "$(getent group render | cut -d: -f3)"`.
+    The image brings the VA drivers. With rootless Docker, the host's `render` group doesn't
+    reach the container: add `--user root` instead of `--group-add` (root in the container is
+    your own user on the host there).
+
+  The worker tries every GPU it gets when it starts and uses the first one that encodes, else x264.
+  The list of workers in PostPin shows which encoder it uses; click a worker's name for what it
+  found and why a hardware encoder didn't work. To check a machine without a server, run
+  `diagnose` with the same GPU options: it lists what it finds and encodes a test clip with every
+  encoder that works.
+
+  ```sh
+  docker run --rm --gpus all --device /dev/dri --group-add "$(getent group render | cut -d: -f3)" \
+    ghcr.io/postpin-io/postpin-worker:latest diagnose
+  ```
+
+  Docker on a Mac runs in a Linux VM without the Mac's GPU: use the `postpin-worker` program or
+  PostPin Desktop there.
+
+- **The `postpin-worker` program**, for macOS, Windows and Linux (x64 and arm64), from the
+  [releases](https://github.com/PostPin-io/postpin/releases) as `postpin-worker-<os>-<arch>`. It
+  brings its own ffmpeg and uses the machine's hardware encoder where there is one (VideoToolbox on a Mac; NVENC, AMF or Quick Sync with an NVIDIA, AMD or Intel graphics card on Windows; NVENC or VAAPI on Linux), else x264. It updates itself to the server's version, checked
+  against the release's checksums; `--no-update` turns that off. On Linux it needs glibc 2.28 or
+  newer (any distribution since about 2019, not Alpine) and `libatomic1`, which minimal installs
+  lack (`apt install libatomic1`, `dnf install libatomic`). For VAAPI, the user it runs as must be
+  in the `render` group.
+
+  ```sh
+  postpin-worker --url https://postpin.example.com --key ppw_…
+  ```
+
+  | Option          | Variable                     | Description                                                                 |
+  | --------------- | ---------------------------- | --------------------------------------------------------------------------- |
+  | `--url`         | `POSTPIN_URL`                | The PostPin server.                                                         |
+  | `--key`         | `POSTPIN_WORKER_KEY`         | A worker key, see below.                                                    |
+  | `--concurrency` | `POSTPIN_WORKER_CONCURRENCY` | Uploads processed at once. Default: from the machine's cores.               |
+  | `--name`        | `POSTPIN_WORKER_NAME`        | Shown in PostPin's list of workers. Default: the host name.                 |
+  | `--no-update`   | `POSTPIN_WORKER_NO_UPDATE=1` | Stay on this version.                                                       |
+  | `--diagnose`    |                              | Show what it finds on this machine, encode a test clip, exit. No server.    |
+  |                 | `POSTPIN_WORKER_DIR`         | Where the worker keeps its id, so it stays the same worker after a restart. |
+
+- **PostPin Desktop.** Any member can offer their computer to their organizations from the
+  worker button in Desktop's title bar, with an upload limit and a pause while the laptop runs on
+  battery. It only gets uploads the member can see. Owners and admins turn this off for their
+  organization under _Settings → Workers_.
+
+### Worker keys
+
+A worker signs in with a worker key, which starts with `ppw_`:
+
+- **Instance keys**, created by an instance admin under _Admin → Workers_: the worker processes
+  uploads of every organization.
+- **Organization keys**, created by an organization's owners and admins under _Settings →
+  Workers_: the worker only processes that organization's uploads. Use these when a team brings its
+  own machine.
+
+The key is shown once. Both pages list the workers online, what they're working on, and let you
+delete a key; its workers stop at their next request.
+
+### Uploads from PostPin Desktop
+
+PostPin Desktop uploads video files without an editing program too: drop them on its window, or
+use _Upload it with PostPin Desktop_ in the web app's upload dialog. When the organization lets the
+plugins encode (see `TRANSCODE_MODE`), Desktop encodes the review versions on the computer and
+uploads them first, so the export can be reviewed while the original still uploads. An
+interrupted upload continues where it stopped, also after a restart.
+
 ## Updates & Versions
 
 PostPin will run database migrations automatically on startup, so you can update by pulling the new images and restarting the containers:
@@ -395,7 +506,7 @@ PostPin will run database migrations automatically on startup, so you can update
 docker compose pull && docker compose up -d
 ```
 
-This can be automated by Watchtower or similar tools. The app and worker images share the same version, so always update both at the same time. The NLE plugins must speak the server's API version. Not every release changes it, but when one does, a plugin with another API version gets an error that names both, so update the plugins then too. Pin `POSTPIN_VERSION` to a version like `1.4.2` if you want to decide yourself when to update. If you set `SKIP_MIGRATIONS` to `true`, PostPin will skip migrations and may fail to start if the database is not up-to-date.
+This can be automated by Watchtower or similar tools. The app and worker images share the same version, so always update both at the same time, and remote workers running the image too. The `postpin-worker` program updates itself. The NLE plugins must speak the server's API version. Not every release changes it, but when one does, a plugin with another API version gets an error that names both, so update the plugins then too. Pin `POSTPIN_VERSION` to a version like `1.4.2` if you want to decide yourself when to update. If you set `SKIP_MIGRATIONS` to `true`, PostPin will skip migrations and may fail to start if the database is not up-to-date.
 
 When the worker is stopped, it stops taking new jobs and gives the ones it is working on up to 25
 seconds to finish. Jobs that take longer, like transcoding a long video, are put back into the

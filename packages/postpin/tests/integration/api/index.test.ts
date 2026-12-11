@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Role } from "@postpin-io/shared/db/enums";
 import { POSTPIN_API_VERSION } from "@postpin-io/shared/api-version";
+import { WORKER_PROTOCOL } from "@postpin-io/shared/processing";
+import { createWorkerKey } from "#lib/server/workers.ts";
 import { handleApiRequest } from "../../../src/api/index.ts";
 import { prisma } from "../../helpers/db.ts";
 import * as f from "../../helpers/factories.ts";
@@ -224,6 +226,51 @@ describe("errors", () => {
 		});
 		expect(extra.status).toBe(400);
 		expect(await prisma.category.count({ where: { projectId: w.projectA.id } })).toBe(1);
+	});
+
+	it("the runner API takes fields a newer worker sends", async () => {
+		const { secret } = await createWorkerKey({
+			name: "k",
+			organizationId: null,
+			createdById: w.owner.user.id,
+		});
+		const headers = { authorization: `Bearer ${secret}` };
+		const workerId = "8f7c1f3e-5a4b-4c3d-9e2f-1a2b3c4d5e6f";
+		const hello = await call("/api/v1/worker/hello", {
+			method: "POST",
+			headers,
+			json: {
+				workerId,
+				name: "rig",
+				version: "9.0.0",
+				protocol: WORKER_PROTOCOL,
+				platform: "linux-x64",
+				steps: ["probe"],
+				encoders: ["libx264"],
+				concurrency: 1,
+				fromTheFuture: true,
+				diagnostics: {
+					runtime: "docker",
+					os: "Debian",
+					arch: "x64",
+					cpu: "cpu",
+					cores: 8,
+					memory: 1,
+					ffmpeg: "9.1",
+					gpus: [],
+					hardware: [{ encoder: "h264_nvenc", works: true, fromTheFuture: 1 }],
+					fromTheFuture: "yes",
+				},
+			},
+		});
+		expect(hello.status).toBe(200);
+		const poll = await call("/api/v1/worker/poll", {
+			method: "POST",
+			headers: { ...headers, "x-postpin-worker": workerId },
+			json: { capacity: 0, taskIds: [], fromTheFuture: [1, 2] },
+		});
+		expect(poll.status).toBe(200);
+		expect(poll.body).toMatchObject({ tasks: [], lost: [] });
 	});
 
 	it("500s don't leak internals", async () => {

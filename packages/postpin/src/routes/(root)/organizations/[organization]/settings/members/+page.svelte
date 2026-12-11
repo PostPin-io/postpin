@@ -148,7 +148,7 @@
 {/snippet}
 
 <div class="flex flex-col gap-4 p-6">
-	<h2 class="text-lg font-semibold">All Members</h2>
+	<h2 class="text-base font-semibold">All Members</h2>
 
 	<div class="overflow-x-auto rounded-box bg-base-100 shadow">
 		<table class="table w-full">
@@ -205,7 +205,7 @@
 
 	{#if org.canSeeInvitations}
 		<div class="flex items-center gap-2">
-			<h2 class="text-lg font-semibold">Invite by E-Mail</h2>
+			<h2 class="text-base font-semibold">Invite by E-Mail</h2>
 			{#if org.canInviteToOrg}<GuideButton guide="invite-team" />{/if}
 		</div>
 		<div class="overflow-x-auto rounded-box bg-base-100 shadow">
@@ -296,7 +296,7 @@
 	{/if}
 
 	{#if org.canManageInviteLinks}
-		<h2 class="text-lg font-semibold">Invite links</h2>
+		<h2 class="text-base font-semibold">Invite links</h2>
 		<p class="text-sm text-base-content/70">Anyone with a link joins with its role.</p>
 		<div data-guide="invite-team/links">
 			{#if inviteLinksLoaded}<InviteLinks target={orgTarget} />{/if}

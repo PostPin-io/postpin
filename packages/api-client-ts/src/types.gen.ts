@@ -4,6 +4,278 @@ export type ClientOptions = {
 	baseUrl: `${string}://${string}/api` | (string & {});
 };
 
+export type WorkerHelloResponse = {
+	/**
+	 * the server's release; a headless worker updates itself to it
+	 */
+	serverVersion: string;
+	protocol: number;
+	/**
+	 * false: the worker speaks another protocol and gets no work until it is updated
+	 */
+	compatible: boolean;
+	pollIntervalMs: number;
+	/**
+	 * what this worker works for, to show
+	 */
+	scope:
+		| {
+				kind: "instance";
+		  }
+		| {
+				name: string;
+				kind: "organization";
+		  }
+		| {
+				kind: "desktop";
+		  };
+	/**
+	 * PostPin Desktop: those of the organizations it offered that take it
+	 */
+	organizationIds?: Array<string>;
+};
+
+/**
+ * A hardware encoder the worker tried when it started
+ */
+export type EncoderAttempt = {
+	/**
+	 * e.g. h264_nvenc
+	 */
+	encoder: string;
+	/**
+	 * VAAPI: the render node, e.g. /dev/dri/renderD128
+	 */
+	device?: string;
+	works: boolean;
+	/**
+	 * ffmpeg's last line when it failed
+	 */
+	error?: string;
+	[key: string]: unknown;
+};
+
+export type WorkerDiagnostics = {
+	/**
+	 * the Docker image, the postpin-worker program or PostPin Desktop
+	 */
+	runtime: "docker" | "program" | "desktop";
+	/**
+	 * e.g. Debian GNU/Linux 13 (trixie), macOS 15.4
+	 */
+	os: string;
+	/**
+	 * e.g. x64, arm64
+	 */
+	arch: string;
+	cpu: string;
+	cores: number;
+	/**
+	 * total memory in bytes
+	 */
+	memory: number;
+	/**
+	 * ffmpeg's version, e.g. 9.1
+	 */
+	ffmpeg: string;
+	/**
+	 * the graphics hardware it sees, e.g. "NVIDIA driver 580.95", "/dev/dri/renderD128"
+	 */
+	gpus: Array<string>;
+	/**
+	 * every hardware encoder it tried, in order; none: the platform has none to try
+	 */
+	hardware: Array<EncoderAttempt>;
+	[key: string]: unknown;
+};
+
+export type WorkerHello = {
+	/**
+	 * chosen by the worker once and kept, e.g. a UUID in its config folder
+	 */
+	workerId: string;
+	/**
+	 * e.g. the host name
+	 */
+	name: string;
+	/**
+	 * the worker's release, e.g. 0.12.0
+	 */
+	version: string;
+	protocol: number;
+	/**
+	 * e.g. darwin-arm64, docker-linux-x64
+	 */
+	platform: string;
+	steps: Array<string>;
+	/**
+	 * H.264 encoders that work on this machine, best first
+	 */
+	encoders: Array<string>;
+	concurrency: number;
+	/**
+	 * PostPin Desktop: the organizations the user offers this machine for
+	 */
+	organizationIds?: Array<string>;
+	diagnostics?: WorkerDiagnostics;
+	[key: string]: unknown;
+};
+
+/**
+ * An organization a PostPin Desktop may be offered for (GET /api/v1/worker/organizations)
+ */
+export type DesktopWorkerOrganization = {
+	id: string;
+	name: string;
+	/**
+	 * false: its admins don't let members' PostPin Desktops process its media
+	 */
+	allowed: boolean;
+};
+
+export type RemoteStepName =
+	| "transcode"
+	| "probe"
+	| "thumbnail"
+	| "seekSprites"
+	| "movieBarcode"
+	| "sceneDetect"
+	| "shotThumbnails";
+
+export type WorkerStep = {
+	id: string;
+	name: RemoteStepName;
+	/**
+	 * see the worker's executor/, a file per step
+	 */
+	input: unknown;
+	/**
+	 * the bucket keys it may store
+	 */
+	outputs: Array<string>;
+};
+
+export type WorkerTask = {
+	id: string;
+	mediaId: string;
+	/**
+	 * steps waiting to run; a step is only listed until the worker starts it
+	 */
+	steps: Array<WorkerStep>;
+};
+
+export type WorkerPollResponse = {
+	/**
+	 * its tasks, newly claimed ones included
+	 */
+	tasks: Array<WorkerTask>;
+	/**
+	 * tasks it no longer holds (the lease ran out, the media is gone): stop working on them
+	 */
+	lost: Array<string>;
+	compatible: boolean;
+};
+
+export type WorkerProgress = {
+	stepId: string;
+	/**
+	 * 0 to 1
+	 */
+	fraction: number;
+	[key: string]: unknown;
+};
+
+export type WorkerPoll = {
+	/**
+	 * how many more media it can take now; 0 to only renew its leases
+	 */
+	capacity: number;
+	/**
+	 * the tasks it works on, their leases are renewed
+	 */
+	taskIds: Array<string>;
+	/**
+	 * progress of the steps it runs, 0 to 1
+	 */
+	progress?: Array<WorkerProgress>;
+	/**
+	 * PostPin Desktop on battery: keeps its tasks, takes no new ones
+	 */
+	paused?: boolean;
+	/**
+	 * tasks it gives back, e.g. while shutting down; their steps run on the server
+	 */
+	release?: Array<string>;
+	/**
+	 * its last poll before it stops: it counts as offline right away, not only after a minute
+	 */
+	stopping?: boolean;
+	[key: string]: unknown;
+};
+
+export type WorkerSourceRequest = {
+	/**
+	 * what the step reads, as in its input
+	 */
+	source:
+		| {
+				kind: "original";
+		  }
+		| {
+				proxyId: string;
+				kind: "proxy";
+		  };
+	[key: string]: unknown;
+};
+
+export type WorkerUploadRequest = {
+	key: string;
+	contentType: string;
+	[key: string]: unknown;
+};
+
+export type WorkerMultipartStart = {
+	key: string;
+	contentType: string;
+	[key: string]: unknown;
+};
+
+export type WorkerMultipartParts = {
+	key: string;
+	uploadId: string;
+	partNumbers: Array<number>;
+	[key: string]: unknown;
+};
+
+export type WorkerPart = {
+	partNumber: number;
+	etag: string;
+	[key: string]: unknown;
+};
+
+export type WorkerMultipartComplete = {
+	key: string;
+	uploadId: string;
+	parts: Array<WorkerPart>;
+	[key: string]: unknown;
+};
+
+export type WorkerMultipartAbort = {
+	key: string;
+	uploadId: string;
+	[key: string]: unknown;
+};
+
+export type WorkerStepResult = {
+	result: unknown;
+	[key: string]: unknown;
+};
+
+export type WorkerStepFailure = {
+	error: string;
+	[key: string]: unknown;
+};
+
 export type ProjectWithOrg = {
 	id: string;
 	name: string;
@@ -562,6 +834,59 @@ export type UploadedProxy = {
 	hasAudio: boolean;
 };
 
+/**
+ * What ffprobe found out about the original
+ */
+export type ProbedTiming = {
+	durationSeconds: number | null;
+	frameCount: number | null;
+	/**
+	 * Start timecode of the file, ";" before the frames means drop-frame
+	 */
+	timecode: string | null;
+	/**
+	 * Measured rate, before rounding to a standard one
+	 */
+	fps: number | null;
+};
+
+/**
+ * What the client measured of a file it uploads proxies first, see completeProxyUploads
+ */
+export type ProbedOriginal = {
+	/**
+	 * the stored picture, before turning it by `rotation`
+	 */
+	width: number;
+	height: number;
+	/**
+	 * degrees from the display matrix, 0 without
+	 */
+	rotation: number;
+	/**
+	 * seconds; null when the container doesn't say
+	 */
+	duration: number | null;
+	timing: ProbedTiming;
+};
+
+/**
+ * "none": one clip for the whole video
+ */
+export type CutLevel = "sensitive" | "medium" | "insensitive" | "none";
+
+export type ResumeUploadResponse = {
+	partSize: number;
+	/**
+	 * Parts S3 already has; send their ETags to completeUpload together with the new ones
+	 */
+	uploaded: Array<UploadedPart>;
+	/**
+	 * Fresh URLs for the parts still missing
+	 */
+	parts: Array<MultipartUploadPartUrl>;
+};
+
 export type ProxyRendition = {
 	/**
 	 * the box the video is fitted into, keeping its aspect ratio
@@ -593,6 +918,11 @@ export type ClientConfig = {
 		 */
 		renditions: Array<ProxyRendition>;
 		/**
+		 * The project's organization wants its proxies encoded by the plugins: don't offer to leave
+		 * it to the server. Only with `project`. A failed encode still uploads without proxies.
+		 */
+		required: boolean;
+		/**
 		 * `plugin`: plugins encode the review proxies with hlsArgs() and upload them with the original.
 		 * The server still encodes when a plugin can't. `server`: the server always encodes.
 		 */
@@ -618,6 +948,262 @@ export type CategoryCreateParams = {
 	color: string;
 	name: string;
 };
+
+export type WorkerHelloData = {
+	body: WorkerHello;
+	path?: never;
+	query?: never;
+	url: "/v1/worker/hello";
+};
+
+export type WorkerHelloResponses = {
+	/**
+	 * Ok
+	 */
+	200: WorkerHelloResponse;
+};
+
+export type WorkerHelloResponse2 = WorkerHelloResponses[keyof WorkerHelloResponses];
+
+export type WorkerOrganizationsData = {
+	body?: never;
+	path?: never;
+	query?: never;
+	url: "/v1/worker/organizations";
+};
+
+export type WorkerOrganizationsResponses = {
+	/**
+	 * Ok
+	 */
+	200: Array<DesktopWorkerOrganization>;
+};
+
+export type WorkerOrganizationsResponse =
+	WorkerOrganizationsResponses[keyof WorkerOrganizationsResponses];
+
+export type WorkerPollData = {
+	body: WorkerPoll;
+	headers: {
+		"x-postpin-worker": string;
+	};
+	path?: never;
+	query?: never;
+	url: "/v1/worker/poll";
+};
+
+export type WorkerPollResponses = {
+	/**
+	 * Ok
+	 */
+	200: WorkerPollResponse;
+};
+
+export type WorkerPollResponse2 = WorkerPollResponses[keyof WorkerPollResponses];
+
+export type StartStepData = {
+	body?: never;
+	headers: {
+		"x-postpin-worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/start";
+};
+
+export type StartStepResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type StartStepResponse = StartStepResponses[keyof StartStepResponses];
+
+export type StepSourceData = {
+	body: WorkerSourceRequest;
+	headers: {
+		"x-postpin-worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/source";
+};
+
+export type StepSourceResponses = {
+	/**
+	 * Ok
+	 */
+	200: {
+		url: string;
+	};
+};
+
+export type StepSourceResponse = StepSourceResponses[keyof StepSourceResponses];
+
+export type StepUploadData = {
+	body: WorkerUploadRequest;
+	headers: {
+		"x-postpin-worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/upload";
+};
+
+export type StepUploadResponses = {
+	/**
+	 * Ok
+	 */
+	200: {
+		url: string;
+	};
+};
+
+export type StepUploadResponse = StepUploadResponses[keyof StepUploadResponses];
+
+export type StepMultipartStartData = {
+	body: WorkerMultipartStart;
+	headers: {
+		"x-postpin-worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/multipart";
+};
+
+export type StepMultipartStartResponses = {
+	/**
+	 * Ok
+	 */
+	200: {
+		uploadId: string;
+	};
+};
+
+export type StepMultipartStartResponse =
+	StepMultipartStartResponses[keyof StepMultipartStartResponses];
+
+export type StepMultipartPartsData = {
+	body: WorkerMultipartParts;
+	headers: {
+		"x-postpin-worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/multipart/parts";
+};
+
+export type StepMultipartPartsResponses = {
+	/**
+	 * Ok
+	 */
+	200: {
+		parts: Array<{
+			url: string;
+			partNumber: number;
+		}>;
+	};
+};
+
+export type StepMultipartPartsResponse =
+	StepMultipartPartsResponses[keyof StepMultipartPartsResponses];
+
+export type StepMultipartCompleteData = {
+	body: WorkerMultipartComplete;
+	headers: {
+		"x-postpin-worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/multipart/complete";
+};
+
+export type StepMultipartCompleteResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type StepMultipartCompleteResponse =
+	StepMultipartCompleteResponses[keyof StepMultipartCompleteResponses];
+
+export type StepMultipartAbortData = {
+	body: WorkerMultipartAbort;
+	headers: {
+		"x-postpin-worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/multipart/abort";
+};
+
+export type StepMultipartAbortResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type StepMultipartAbortResponse =
+	StepMultipartAbortResponses[keyof StepMultipartAbortResponses];
+
+export type CompleteStepData = {
+	body: WorkerStepResult;
+	headers: {
+		"x-postpin-worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/complete";
+};
+
+export type CompleteStepResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type CompleteStepResponse = CompleteStepResponses[keyof CompleteStepResponses];
+
+export type FailStepData = {
+	body: WorkerStepFailure;
+	headers: {
+		"x-postpin-worker": string;
+	};
+	path: {
+		stepId: string;
+	};
+	query?: never;
+	url: "/v1/worker/steps/{stepId}/fail";
+};
+
+export type FailStepResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type FailStepResponse = FailStepResponses[keyof FailStepResponses];
 
 export type CreateTimelineData = {
 	body: {
@@ -1201,6 +1787,90 @@ export type CompleteUploadResponses = {
 
 export type CompleteUploadResponse2 = CompleteUploadResponses[keyof CompleteUploadResponses];
 
+export type CompleteProxiesData = {
+	body: {
+		cutLevel: CutLevel;
+		original: ProbedOriginal;
+		/**
+		 * shown as the timeline's clip
+		 */
+		fileName: string;
+		/**
+		 * every proxy init-upload returned, after its parts were PUT
+		 */
+		proxies: Array<UploadedProxy>;
+	};
+	path: {
+		projectId: string;
+		timelineId: string;
+		exportId: string;
+	};
+	query?: never;
+	url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/complete-proxies";
+};
+
+export type CompleteProxiesErrors = {
+	/**
+	 * Export not found
+	 */
+	404: unknown;
+	/**
+	 * Upload cancelled or media already processing
+	 */
+	409: unknown;
+	/**
+	 * No proxies, or they don't check out
+	 */
+	422: unknown;
+};
+
+export type CompleteProxiesResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type CompleteProxiesResponse = CompleteProxiesResponses[keyof CompleteProxiesResponses];
+
+export type ResumeUploadData = {
+	body: {
+		proxyId?: string;
+		uploadId: string;
+	};
+	path: {
+		projectId: string;
+		timelineId: string;
+		exportId: string;
+	};
+	query?: never;
+	url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/resume-upload";
+};
+
+export type ResumeUploadErrors = {
+	/**
+	 * Export or proxy not found
+	 */
+	404: unknown;
+	/**
+	 * Upload cancelled, expired or media already processing
+	 */
+	409: unknown;
+	/**
+	 * Storage quota exceeded
+	 */
+	413: unknown;
+};
+
+export type ResumeUploadResponses = {
+	/**
+	 * Ok
+	 */
+	200: ResumeUploadResponse;
+};
+
+export type ResumeUploadResponse2 = ResumeUploadResponses[keyof ResumeUploadResponses];
+
 export type AbortUploadData = {
 	body: {
 		proxies?: Array<{
@@ -1241,7 +1911,12 @@ export type AbortUploadResponse = AbortUploadResponses[keyof AbortUploadResponse
 export type GetConfigData = {
 	body?: never;
 	path?: never;
-	query?: never;
+	query?: {
+		/**
+		 * the project it uploads to: `transcode` then follows its organization's setting
+		 */
+		project?: string;
+	};
 	url: "/v1/config";
 };
 
