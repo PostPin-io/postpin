@@ -54,9 +54,10 @@ Next. Icons in brackets are shown inline (rule 14).
    its frame. Jump to yours with [locate]." A click on a marker only selects it, so one can look
    through markers without the playhead following; <kbd>⌥</kbd>-click jumps too.
 6. `open` (click; left out when the marker is open already, i.e. its Reply button is in the list;
-   waits for its element): **Highlights:** the title row of the selected, closed marker.
-   **Title:** "Open it". **Text:** "Click your marker once more. It opens, with its description and
-   conversation." Markers open on purpose only: a click on the selected one (or Expand All).
+   waits for its element): **Highlights:** the [chevron-right] arrow in front of the title of the
+   selected, closed marker. **Title:** "Open it". **Text:** "Open your marker with [chevron-right].
+   It shows its description and conversation." Markers open on purpose only: with their arrow, a
+   click on the selected one (or Expand All).
 7. `open-responses` (click; waits for its element): **Highlights:** the Reply button in the footer
    of the open marker. **Title:** "Talk it through". **Text:** "Every marker has its own
    conversation. Start it with [message-square-reply] Reply." It opens the response window where

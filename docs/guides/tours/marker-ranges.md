@@ -69,10 +69,10 @@ an earlier step, so the tour never sends the user back to the timeline in a loop
    **Text:** "Hold <kbd>⌥</kbd> and drag the end of the range to where the passage stops. Without
    <kbd>⌥</kbd> it moves the whole range."
 6. `expand` (click; left out when the marker is open already, i.e. its start timecode is in the
-   list; waits for its element): **Highlights:** the title of the user's selected marker in the list
-   at the playhead (a click selects a marker, a click on the selected one opens it).
-   **Title:** "Open your marker". **Text:** "Click your selected marker in the list once more. It
-   opens, with its start and end."
+   list; waits for its element): **Highlights:** the [chevron-right] arrow in front of the title of
+   the user's selected marker in the list at the playhead (a click selects a marker, its arrow or a
+   click on the selected one opens it). **Title:** "Open your marker". **Text:** "Open your marker in the list with
+   [chevron-right]. It shows its start and end."
 7. `timecode` (signal: a new start was typed; waits for its element): **Highlights:** the start
    timecode of the marker in the list. **Title:** "Exact to the frame". **Text:** "Click the
    timecode, type the exact start and press <kbd>Enter</kbd>."
