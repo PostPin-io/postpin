@@ -7,7 +7,10 @@ import { pipeline } from "node:stream/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const UPLOAD_CONCURRENCY = 4;
-const UPLOAD_PART_ATTEMPTS = 3;
+const UPLOAD_PART_ATTEMPTS = 5;
+// A PUT whose socket moves nothing for this long counts as dead and starts over. Without it, a
+// connection that silently stops answering hangs until the OS gives up on it, ~15 minutes.
+const UPLOAD_STALL_TIMEOUT_MS = 60_000;
 const UPLOAD_PROGRESS_INTERVAL_MS = 200;
 
 // PUTs the byte range [start, end] of the file and returns the ETag S3 assigned to the part.
@@ -23,6 +26,11 @@ async function uploadPart(
 	const request = (url.protocol === "https:" ? https : http).request(url, {
 		method: "PUT",
 		headers: { "Content-Length": end - start + 1 },
+	});
+	// fires when the socket neither sent nor received anything for that long, also while
+	// waiting for S3's response after the last byte
+	request.setTimeout(UPLOAD_STALL_TIMEOUT_MS, () => {
+		request.destroy(new Error(`no progress for ${UPLOAD_STALL_TIMEOUT_MS / 1000} s`));
 	});
 	const response = new Promise<IncomingMessage>((resolve, reject) => {
 		request.once("response", resolve);
