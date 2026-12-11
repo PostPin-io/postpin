@@ -145,6 +145,86 @@
 </script>
 
 <section class="space-y-3">
+	<h2 class="flex items-center gap-1.5 text-base font-semibold">
+		Workers
+		{#if workersInfo}
+			<span class="tooltip tooltip-bottom font-normal" data-tip={workersInfo}>
+				<Info size={14} class="cursor-help text-base-content/60" />
+			</span>
+		{/if}
+	</h2>
+	{#if workers.length === 0}
+		<p class="text-sm opacity-60">No worker has connected yet.</p>
+	{:else}
+		<div class="overflow-x-auto">
+			<table class="table">
+				<thead>
+					<tr>
+						<th>Machine</th>
+						<th>Connected with</th>
+						{#if scope === "instance"}<th>For</th>{/if}
+						<th>Status</th>
+						<th>Encoder</th>
+						<th>Version</th>
+						<th>Last seen</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each workers as worker (worker.id)}
+						{@const s = status(worker)}
+						<tr>
+							<td>
+								<button
+									class="link text-left link-hover"
+									title="Details"
+									onclick={() => (details = worker)}>{worker.name}</button
+								>
+								<div class="text-xs opacity-60">
+									{runtimeLabel(worker.diagnostics) ?? worker.platform}
+								</div>
+							</td>
+							<td>
+								{#if worker.kind === "desktop"}
+									PostPin Desktop <span class="opacity-60"
+										>of {worker.userName ?? "a former member"}</span
+									>
+								{:else}
+									{worker.keyName}
+								{/if}
+							</td>
+							{#if scope === "instance"}
+								<td class="text-xs">
+									{worker.organizations === null
+										? "Every organization"
+										: worker.organizations.join(", ") || "–"}
+								</td>
+							{/if}
+							<td><span class="badge badge-sm {s.class}">{s.label}</span></td>
+							<td class="text-xs">
+								<span class="inline-flex items-center gap-1">
+									{encoderLabel(worker.encoders[0])}
+									{#if hardwareFailed(worker.encoders, worker.diagnostics)}
+										<button
+											class="tooltip cursor-pointer"
+											data-tip="Its hardware encoder didn't work, see the details"
+											onclick={() => (details = worker)}
+										>
+											<TriangleAlert size={14} class="text-warning" />
+										</button>
+									{/if}
+								</span>
+							</td>
+							<td class="text-xs">{worker.version}</td>
+							<td class="text-xs">{date(worker.lastSeenAt)}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+	{/if}
+</section>
+
+<section class="mt-8 space-y-3">
 	<div class="flex items-center justify-between gap-3">
 		<h2 class="flex items-center gap-1.5 text-base font-semibold">
 			Worker keys
@@ -262,86 +342,6 @@
 		{/if}
 	</div>
 </dialog>
-
-<section class="mt-8 space-y-3">
-	<h2 class="flex items-center gap-1.5 text-base font-semibold">
-		Workers
-		{#if workersInfo}
-			<span class="tooltip tooltip-bottom font-normal" data-tip={workersInfo}>
-				<Info size={14} class="cursor-help text-base-content/60" />
-			</span>
-		{/if}
-	</h2>
-	{#if workers.length === 0}
-		<p class="text-sm opacity-60">No worker has connected yet.</p>
-	{:else}
-		<div class="overflow-x-auto">
-			<table class="table">
-				<thead>
-					<tr>
-						<th>Machine</th>
-						<th>Connected with</th>
-						{#if scope === "instance"}<th>For</th>{/if}
-						<th>Status</th>
-						<th>Encoder</th>
-						<th>Version</th>
-						<th>Last seen</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each workers as worker (worker.id)}
-						{@const s = status(worker)}
-						<tr>
-							<td>
-								<button
-									class="link text-left link-hover"
-									title="Details"
-									onclick={() => (details = worker)}>{worker.name}</button
-								>
-								<div class="text-xs opacity-60">
-									{runtimeLabel(worker.diagnostics) ?? worker.platform}
-								</div>
-							</td>
-							<td>
-								{#if worker.kind === "desktop"}
-									PostPin Desktop <span class="opacity-60"
-										>of {worker.userName ?? "a former member"}</span
-									>
-								{:else}
-									{worker.keyName}
-								{/if}
-							</td>
-							{#if scope === "instance"}
-								<td class="text-xs">
-									{worker.organizations === null
-										? "Every organization"
-										: worker.organizations.join(", ") || "–"}
-								</td>
-							{/if}
-							<td><span class="badge badge-sm {s.class}">{s.label}</span></td>
-							<td class="text-xs">
-								<span class="inline-flex items-center gap-1">
-									{encoderLabel(worker.encoders[0])}
-									{#if hardwareFailed(worker.encoders, worker.diagnostics)}
-										<button
-											class="tooltip cursor-pointer"
-											data-tip="Its hardware encoder didn't work, see the details"
-											onclick={() => (details = worker)}
-										>
-											<TriangleAlert size={14} class="text-warning" />
-										</button>
-									{/if}
-								</span>
-							</td>
-							<td class="text-xs">{worker.version}</td>
-							<td class="text-xs">{date(worker.lastSeenAt)}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
-	{/if}
-</section>
 
 {#if details}
 	<WorkerDetails worker={details} onclose={() => (details = null)} />
