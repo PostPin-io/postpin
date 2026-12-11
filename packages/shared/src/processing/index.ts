@@ -75,6 +75,7 @@ export function eligibleWorkersWhere(a: {
 	}
 	return {
 		lastSeenAt: { gte: new Date(now.getTime() - ONLINE_WINDOW_MS) },
+		stopped: false,
 		protocol: WORKER_PROTOCOL,
 		paused: false,
 		...(a.step && { steps: { has: a.step } }),
@@ -166,6 +167,8 @@ export interface WorkerPoll {
 	paused?: boolean;
 	/** tasks it gives back, e.g. while shutting down; their steps run on the server */
 	release?: string[];
+	/** its last poll before it stops: it counts as offline right away, not only after a minute */
+	stopping?: boolean;
 }
 
 export interface WorkerStep {

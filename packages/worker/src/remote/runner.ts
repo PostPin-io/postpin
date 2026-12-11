@@ -124,14 +124,15 @@ export class Runner {
 		this.state = "stopping";
 		this.wake?.();
 		const deadline = Date.now() + graceMs;
+		// the loop's poll in flight must land before the last one, which signs off
+		await this.loop;
 		while (this.busy() && Date.now() < deadline) await sleep(250);
 		for (const id of this.tasks.keys()) this.toRelease.add(id);
 		await this.api
-			.poll({ capacity: 0, taskIds: [], release: [...this.toRelease] })
+			.poll({ capacity: 0, taskIds: [], release: [...this.toRelease], stopping: true })
 			.catch((err: unknown) => this.log(`Giving the media back failed: ${String(err)}`));
 		this.tasks.clear();
 		this.state = "stopped";
-		await this.loop;
 	}
 
 	private busy() {

@@ -201,6 +201,7 @@ const models: TsoaRoute.Models = {
 			},
 			paused: { dataType: "boolean" },
 			release: { dataType: "array", array: { dataType: "string" } },
+			stopping: { dataType: "boolean" },
 		},
 		additionalProperties: false,
 	},

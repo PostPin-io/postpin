@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { Role } from "@postpin-io/shared/db/enums";
 import {
+	eligibleWorkersWhere,
 	ORG_PREFERENCE_MS,
 	WORKER_PROTOCOL,
 	type WorkerHello,
@@ -294,6 +295,22 @@ describe("poll", () => {
 		const res = await poll(p, "worker-0001", { capacity: 2, taskIds: ["gone"], paused: true });
 		expect(res.tasks).toEqual([]);
 		expect(res.lost).toEqual(["gone"]);
+	});
+
+	it("a worker that stops is offline right away, and gets no media until it polls again", async () => {
+		await pendingTask(org);
+		const p = await keyWorker(org.id, "worker-0001");
+		await poll(p, "worker-0001", { capacity: 0, taskIds: [], stopping: true });
+		const [listed] = await listWorkers({ organizationId: org.id });
+		expect(listed).toMatchObject({ id: "worker-0001", online: false });
+		expect(
+			await prisma.processingWorker.count({
+				where: eligibleWorkersWhere({ organizationId: org.id, allowDesktop: false }),
+			}),
+		).toBe(0);
+
+		await poll(p, "worker-0001", { capacity: 0, taskIds: [] });
+		expect((await listWorkers({ organizationId: org.id }))[0]!.online).toBe(true);
 	});
 
 	it("given back with a step left, the server runs it; without, the task is free again", async () => {

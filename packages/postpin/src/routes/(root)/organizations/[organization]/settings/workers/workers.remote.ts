@@ -29,7 +29,11 @@ export const getOrganizationWorkers = query(v.string(), async (slug) => {
 		listWorkerKeys({ organizationId }),
 		listWorkers({ organizationId }),
 		prisma.processingWorker.count({
-			where: { key: { organizationId: null }, lastSeenAt: { gte: new Date(Date.now() - 60_000) } },
+			where: {
+				key: { organizationId: null },
+				stopped: false,
+				lastSeenAt: { gte: new Date(Date.now() - 60_000) },
+			},
 		}),
 	]);
 	return {

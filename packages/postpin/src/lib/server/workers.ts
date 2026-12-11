@@ -174,6 +174,7 @@ export async function hello(
 			(cleanDiagnostics(body.diagnostics) as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
 		organizationIds,
 		lastSeenAt: new Date(),
+		stopped: false,
 	};
 	await prisma.processingWorker.upsert({
 		where: { id: body.workerId },
@@ -244,7 +245,7 @@ export async function poll(
 	const compatible = worker.protocol === WORKER_PROTOCOL;
 	await prisma.processingWorker.update({
 		where: { id: worker.id },
-		data: { lastSeenAt: now, paused: body.paused ?? false },
+		data: { lastSeenAt: now, paused: body.paused ?? false, stopped: body.stopping === true },
 	});
 
 	if (body.release?.length) await release(worker.id, body.release);
@@ -700,7 +701,7 @@ export async function listWorkers(scope: { organizationId: string | null } | "al
 		encoders: w.encoders,
 		concurrency: w.concurrency,
 		diagnostics: w.diagnostics as WorkerDiagnostics | null,
-		online: w.lastSeenAt.getTime() >= onlineSince,
+		online: !w.stopped && w.lastSeenAt.getTime() >= onlineSince,
 		paused: w.paused,
 		compatible: w.protocol === WORKER_PROTOCOL,
 		lastSeenAt: w.lastSeenAt,

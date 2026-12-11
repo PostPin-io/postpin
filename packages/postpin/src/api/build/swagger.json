@@ -363,6 +363,10 @@
 						},
 						"type": "array",
 						"description": "tasks it gives back, e.g. while shutting down; their steps run on the server"
+					},
+					"stopping": {
+						"type": "boolean",
+						"description": "its last poll before it stops: it counts as offline right away, not only after a minute"
 					}
 				},
 				"required": ["capacity", "taskIds"],

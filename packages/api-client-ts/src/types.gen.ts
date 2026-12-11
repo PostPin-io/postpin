@@ -197,6 +197,10 @@ export type WorkerPoll = {
 	 * tasks it gives back, e.g. while shutting down; their steps run on the server
 	 */
 	release?: Array<string>;
+	/**
+	 * its last poll before it stops: it counts as offline right away, not only after a minute
+	 */
+	stopping?: boolean;
 };
 
 export type ProjectWithOrg = {

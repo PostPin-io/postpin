@@ -51,6 +51,8 @@ model ProcessingWorker {
   diagnostics     Json?
   /// Paused (PostPin Desktop on battery): it keeps its tasks but claims no new ones
   paused          Boolean          @default(false)
+  /// stopped cleanly: offline right away, until its next hello or poll
+  stopped         Boolean          @default(false)
   lastSeenAt      DateTime         @default(now())
   createdAt       DateTime         @default(now())
   tasks           ProcessingTask[]

@@ -109,6 +109,11 @@ describe("Runner", () => {
 		const last = calls.filter((c) => c.path === "poll").at(-1)!.body as WorkerPoll;
 		expect(last.release).toEqual(["t1"]);
 		expect(last.capacity).toBe(0);
+		// the last poll signs off; none comes after it
+		expect(last.stopping).toBe(true);
+		expect(calls.filter((c) => c.path === "poll" && (c.body as WorkerPoll).stopping)).toHaveLength(
+			1,
+		);
 	});
 
 	it("takes no new media while paused but keeps renewing its own", async () => {
