@@ -1,9 +1,13 @@
+import { chmodSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { vaapiDevice } from "../../src/lib/ffmpeg.ts";
 import {
 	defaultConcurrency,
 	detectEncoders,
 	errorLines,
+	openProblem,
 	tlsArgs,
 } from "../../src/remote/machine.ts";
 import { assetName, checksumOf, isReleaseVersion } from "../../src/remote/update.ts";
@@ -103,6 +107,28 @@ describe("errorLines", () => {
 		expect(errorLines(stderr)).toBe(
 			"[h264_nvenc] Cannot load libcuda.so.1 / [vost#0:0/h264_nvenc] [enc:h264_nvenc] Error while opening encoder - maybe incorrect parameters such as bit_rate, rate, width or height.",
 		);
+	});
+});
+
+describe("openProblem", () => {
+	it("is null for a node it can open, and says why it can't", () => {
+		const dir = mkdtempSync(path.join(tmpdir(), "open-problem-"));
+		try {
+			const node = path.join(dir, "renderD128");
+			writeFileSync(node, "");
+			expect(openProblem(node)).toBeNull();
+			expect(openProblem(path.join(dir, "renderD129"))).toBe(
+				`cannot open ${path.join(dir, "renderD129")}: ENOENT`,
+			);
+			chmodSync(node, 0o000);
+			// root opens anything
+			if (process.getuid?.() !== 0) {
+				expect(openProblem(node)).toContain(`no permission (runs as uid ${process.getuid!()}`);
+				expect(openProblem(node)).toContain(`add --group-add ${statSync(node).gid}`);
+			}
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	});
 });
 

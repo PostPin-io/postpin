@@ -2,7 +2,15 @@
 // missing even when ffmpeg knows the encoder), how many media it takes at once, and where the
 // system's CA certificates are for ffmpeg's https.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import {
+	closeSync,
+	existsSync,
+	openSync,
+	readFileSync,
+	readdirSync,
+	realpathSync,
+	statSync,
+} from "node:fs";
 import * as os from "node:os";
 import { H264_ENCODERS, type H264Encoder } from "@postpin-io/shared/media/hls";
 import type { EncoderAttempt, WorkerDiagnostics } from "@postpin-io/shared/processing";
@@ -50,6 +58,31 @@ export function errorLines(stderr: string, lines = 2) {
 }
 
 /**
+ * Why this process can't open a render node, null when it can. Without permission it names the
+ * node's group, which a container gets with --group-add.
+ */
+export function openProblem(device: string): string | null {
+	try {
+		closeSync(openSync(device, "r+"));
+		return null;
+	} catch (err) {
+		const code = (err as NodeJS.ErrnoException).code ?? String(err);
+		if (code !== "EACCES" && code !== "EPERM") return `cannot open ${device}: ${code}`;
+		let gid: number | null = null;
+		try {
+			gid = statSync(device).gid;
+		} catch {
+			// the error above says enough
+		}
+		const groups = process.getgroups?.().join(",") ?? "?";
+		return (
+			`cannot open ${device}: no permission (runs as uid ${process.getuid?.() ?? "?"}, ` +
+			`groups ${groups}${gid === null ? "" : `; the node belongs to group ${gid}, add --group-add ${gid}`})`
+		);
+	}
+}
+
+/**
  * Encodes a few frames of a generated picture to see whether the encoder works here.
  * h264_vaapi needs the render node to encode on.
  */
@@ -60,6 +93,9 @@ export function encoderWorks(
 ): Promise<EncoderCheck> {
 	const vaapi = encoder === "h264_vaapi";
 	if (vaapi && !vaapiDevice) return Promise.resolve({ works: false, error: "no render node" });
+	// ffmpeg only says "No VA display found" when it can't open the node, e.g. without the group
+	const unopenable = vaapi ? openProblem(vaapiDevice!) : null;
+	if (unopenable) return Promise.resolve({ works: false, error: unopenable });
 	return new Promise((resolve) => {
 		const proc = spawn(
 			ffmpegPath,
