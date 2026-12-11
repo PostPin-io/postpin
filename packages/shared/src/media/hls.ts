@@ -153,13 +153,15 @@ export interface HlsArgsOptions {
 	globalArgs?: readonly string[];
 	/** libx264 when left out; the hardware ones are much faster at a slightly lower quality */
 	encoder?: H264Encoder;
+	/** the render node h264_vaapi encodes on, e.g. `/dev/dri/renderD128` */
+	vaapiDevice?: string;
 }
 
 /**
  * H.264 encoders hlsArgs() knows. All of them write High profile at the rendition's level,
  * yuv420p, no B-frames and a keyframe exactly every 2s, which verifyProxies checks.
  */
-export const H264_ENCODERS = ["libx264", "h264_videotoolbox", "h264_nvenc"] as const;
+export const H264_ENCODERS = ["libx264", "h264_videotoolbox", "h264_nvenc", "h264_vaapi"] as const;
 export type H264Encoder = (typeof H264_ENCODERS)[number];
 
 /** The video encoder's own options; the shared ones (profile, level, rates) follow in hlsArgs() */
@@ -186,6 +188,9 @@ function encoderArgs(encoder: H264Encoder): string[] {
 				"-no-scenecut",
 				"1",
 			];
+		// Intel and AMD on Linux; a forced keyframe becomes an IDR frame on its own
+		case "h264_vaapi":
+			return ["-c:v", "h264_vaapi", "-rc_mode", "VBR", "-g", "100000"];
 	}
 }
 
@@ -202,15 +207,20 @@ export function hlsArgs({
 	audioBitRate = PROXY_AUDIO.bitRate,
 	globalArgs = [],
 	encoder = "libx264",
+	vaapiDevice,
 }: HlsArgsOptions): string[] {
 	if (renditions.length === 0) throw new Error("hlsArgs needs at least one rendition");
+	const vaapi = encoder === "h264_vaapi";
+	if (vaapi && !vaapiDevice) throw new Error("h264_vaapi needs a vaapiDevice");
 	if (outputs.length !== renditions.length) {
 		throw new Error(`hlsArgs got ${renditions.length} renditions but ${outputs.length} outputs`);
 	}
 	// min(): never upscale, e.g. the smallest rendition of a source smaller than it
 	const scale = ({ width, height }: Rendition) =>
 		`scale=w='min(${width},iw)':h='min(${height},ih)':force_original_aspect_ratio=decrease,` +
-		`pad=ceil(iw/2)*2:ceil(ih/2)*2`;
+		`pad=ceil(iw/2)*2:ceil(ih/2)*2` +
+		// VAAPI encodes frames in GPU memory: scaled on the CPU, then uploaded as NV12 (4:2:0 like yuv420p)
+		(vaapi ? ",format=nv12,hwupload" : "");
 	const graph =
 		`[0:v:0]split=${renditions.length}${renditions.map((_, i) => `[s${i}]`).join("")};` +
 		renditions.map((r, i) => `[s${i}]${scale(r)}[v${i}]`).join(";");
@@ -228,8 +238,7 @@ export function hlsArgs({
 		"high",
 		"-level:v",
 		h264Level(rendition),
-		"-pix_fmt",
-		"yuv420p",
+		...(vaapi ? [] : ["-pix_fmt", "yuv420p"]),
 		// B-frames delay the first video frame by 2 frames, which the HLS muxer can't compensate
 		"-bf",
 		"0",
@@ -275,6 +284,7 @@ export function hlsArgs({
 
 	return [
 		...globalArgs,
+		...(vaapi ? ["-init_hw_device", `vaapi=va:${vaapiDevice}`, "-filter_hw_device", "va"] : []),
 		"-nostdin",
 		"-i",
 		input,

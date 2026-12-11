@@ -233,6 +233,35 @@ describe("hlsArgs", () => {
 		expect(silent).not.toContain("-af");
 	});
 
+	it("uploads to the GPU for VAAPI, which needs its render node", () => {
+		const vaapi = hlsArgs({
+			input: "in.mov",
+			renditions: [r1080],
+			outputs: [outputs[0]!],
+			hasAudio: false,
+			encoder: "h264_vaapi",
+			vaapiDevice: "/dev/dri/renderD128",
+		});
+		expect(vaapi.slice(0, 5)).toEqual([
+			"-init_hw_device",
+			"vaapi=va:/dev/dri/renderD128",
+			"-filter_hw_device",
+			"va",
+			"-nostdin",
+		]);
+		expect(vaapi[vaapi.indexOf("-filter_complex") + 1]).toMatch(/,format=nv12,hwupload\[v0\]$/);
+		expect(vaapi).not.toContain("-pix_fmt");
+		expect(() =>
+			hlsArgs({
+				input: "in.mov",
+				renditions: [r1080],
+				outputs: [outputs[0]!],
+				hasAudio: false,
+				encoder: "h264_vaapi",
+			}),
+		).toThrow("vaapiDevice");
+	});
+
 	it("throws without renditions or with mismatched outputs", () => {
 		expect(() => hlsArgs({ input: "x", renditions: [], outputs: [], hasAudio: true })).toThrow(
 			"at least one rendition",

@@ -10,8 +10,8 @@
 
 ARG NODE_VERSION=26
 
-# Our own static ffmpeg/ffprobe (tools/ffmpeg), the same build as PostPin Desktop and the worker
-# binary: the release pinned in versions.json, checked against its SHA-256
+# Our own ffmpeg/ffprobe (tools/ffmpeg), the same build as PostPin Desktop and the worker binary:
+# the release pinned in versions.json, checked against its SHA-256
 FROM node:${NODE_VERSION}-alpine AS ffmpeg
 ARG TARGETARCH
 RUN apk add --no-cache xz
@@ -44,10 +44,18 @@ RUN pnpm --filter @postpin-io/shared build:migrate \
 	&& pnpm --filter @postpin-io/worker build
 
 # --- Runtime ----------------------------------------------------------------------------------
-FROM node:${NODE_VERSION}-alpine AS runtime
-# npm is not needed at runtime
-RUN apk add --no-cache tini \
-	&& rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
+# Debian, not Alpine: ffmpeg loads the GPU drivers at runtime, which are glibc libraries. The VA
+# drivers come with the image (AMD and Intel); NVIDIA's are mounted by the NVIDIA Container
+# Toolkit (docker run --gpus all). Without a GPU the worker encodes with x264.
+FROM node:${NODE_VERSION}-trixie-slim AS runtime
+ARG TARGETARCH
+# npm is not needed at runtime. Intel's VA driver only exists for x86
+RUN apt-get update \
+	&& apt-get install -y --no-install-recommends tini ca-certificates mesa-va-drivers \
+		$([ "$TARGETARCH" = amd64 ] && echo intel-media-va-driver) \
+	&& rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx
+# NVENC needs the "video" driver capability, which the toolkit leaves out by default
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,video,utility
 COPY --from=ffmpeg /ffmpeg/ffmpeg /ffmpeg/ffprobe /usr/local/bin/
 COPY --from=ffmpeg /ffmpeg/LICENSE.md /ffmpeg/BUILDCONF.txt /usr/local/share/ffmpeg/
 WORKDIR /app
@@ -58,6 +66,7 @@ COPY packages/shared/prisma/migrations ./migrations
 COPY --from=build /app/packages/worker/dist packages/worker/dist
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY --chmod=755 packages/worker/docker-start.sh /usr/local/bin/worker-start.sh
+COPY --chmod=755 packages/worker/docker-diagnose.sh /usr/local/bin/diagnose
 
 ARG POSTPIN_VERSION
 # the remote worker reports both to the server
@@ -69,5 +78,5 @@ LABEL org.opencontainers.image.title="PostPin Worker" \
 	org.opencontainers.image.version="${POSTPIN_VERSION}"
 
 USER node
-ENTRYPOINT ["/sbin/tini", "--", "entrypoint.sh"]
+ENTRYPOINT ["/usr/bin/tini", "--", "entrypoint.sh"]
 CMD ["worker-start.sh"]

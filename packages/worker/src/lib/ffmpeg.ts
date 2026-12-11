@@ -103,6 +103,8 @@ export interface FfmpegConfig {
 	 * last lines anyway
 	 */
 	logOutput: boolean;
+	/** The render node h264_vaapi encodes on, found by detectEncoders() */
+	vaapiDevice?: string;
 }
 
 /** The binaries on the PATH; remote workers point this at the ones they ship */
@@ -137,6 +139,11 @@ const failure = (what: string, code: number | null, tail: ReturnType<typeof outp
 
 export function configureFfmpeg(next: Partial<FfmpegConfig>) {
 	Object.assign(config, next);
+}
+
+/** The render node h264_vaapi encodes on, see configureFfmpeg() */
+export function vaapiDevice() {
+	return config.vaapiDevice;
 }
 
 /** Options before an input: reconnecting for URLs, the TLS options for https */

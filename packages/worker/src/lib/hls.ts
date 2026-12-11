@@ -12,7 +12,7 @@ import {
 	type H264Encoder,
 	type Rendition,
 } from "@postpin-io/shared/media/hls";
-import { ffmpeg } from "./ffmpeg.ts";
+import { ffmpeg, vaapiDevice } from "./ffmpeg.ts";
 
 export interface HlsResult {
 	hls: HlsInfo;
@@ -50,6 +50,7 @@ export async function encodeHls(
 			hasAudio,
 			audioBitRate,
 			encoder,
+			vaapiDevice: encoder === "h264_vaapi" ? vaapiDevice() : undefined,
 			// fd 3, 4, ...: ffmpeg() opens one extra pipe per output
 			outputs: renditions.map((_, i) => ({ media: `pipe:${3 + i}`, playlist: playlistPath(i) })),
 		});
