@@ -59,9 +59,11 @@
 	}
 </script>
 
-<section class="card mx-1 h-full border border-base-300 bg-base-200 shadow-sm">
-	<div class="card-body h-full min-h-0 gap-3 p-4">
-		<div class="flex items-center gap-2">
+<!-- At least as tall as the pane, taller once the reply field reaches its minimum: the pane scrolls
+then, instead of the form spilling out of the card -->
+<section class="card mx-1 min-h-full border border-base-300 bg-base-200 shadow-sm">
+	<div class="card-body gap-3 p-4">
+		<div class="flex shrink-0 items-center gap-2">
 			<button
 				type="button"
 				class="btn btn-square btn-ghost"
@@ -76,7 +78,7 @@
 		</div>
 
 		<form
-			class="flex flex-col gap-2"
+			class="flex flex-1 flex-col gap-2"
 			data-guide="first-review/reply"
 			onsubmit={(e) => {
 				e.preventDefault();
@@ -84,14 +86,18 @@
 			}}
 		>
 			<ReplyAudienceTabs {marker} {audience} bind:toGuests />
+			<!-- Fills the card and gives the room back when the pane is dragged smaller, down to
+			about two lines, like the marker description: the tabs and the footer keep their height -->
 			<textarea
 				bind:this={textarea}
-				class="textarea w-full resize-none {internal ? 'border-warning/50 bg-warning/10' : ''}"
-				rows="3"
+				class="textarea min-h-16 w-full flex-1 resize-none {internal
+					? 'border-warning/50 bg-warning/10'
+					: ''}"
+				rows="2"
 				placeholder={internal ? "Write an internal note…" : "Write a response…"}
 				bind:value={content}
 				{onkeydown}></textarea>
-			<div class="flex items-center justify-between gap-2">
+			<div class="flex shrink-0 items-center justify-between gap-2">
 				<span class="text-xs text-base-content/60 pointer-coarse:invisible"
 					>⌘/Ctrl + Enter to send</span
 				>
