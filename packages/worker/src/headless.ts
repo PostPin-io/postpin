@@ -151,7 +151,7 @@ async function main() {
 		attempts,
 	);
 	if (values.diagnose) {
-		process.exit((await diagnose(ffmpegPath, encoders, diagnostics)) ? 0 : 1);
+		process.exit((await diagnose(ffmpegPath, ffprobePath, encoders, diagnostics)) ? 0 : 1);
 	}
 	if (!serverUrl || !key) return;
 	for (const a of attempts.filter((a) => !a.works)) {
