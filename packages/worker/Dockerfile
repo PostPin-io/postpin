@@ -69,9 +69,11 @@ COPY --chmod=755 packages/worker/docker-start.sh /usr/local/bin/worker-start.sh
 COPY --chmod=755 packages/worker/docker-diagnose.sh /usr/local/bin/diagnose
 
 ARG POSTPIN_VERSION
-# the remote worker reports both to the server
+# the remote worker reports both to the server. Its id stays in the volume's folder also when it
+# runs as root (rootless Docker with a GPU)
 ENV POSTPIN_VERSION=${POSTPIN_VERSION} \
-	POSTPIN_DOCKER=1
+	POSTPIN_DOCKER=1 \
+	POSTPIN_WORKER_DIR=/home/node/.config/postpin-worker
 LABEL org.opencontainers.image.title="PostPin Worker" \
 	org.opencontainers.image.description="PostPin media worker (ffmpeg transcoding, thumbnails, probing)" \
 	org.opencontainers.image.source="https://github.com/PostPin-io/postpin" \

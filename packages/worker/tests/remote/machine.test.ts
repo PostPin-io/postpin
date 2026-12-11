@@ -124,7 +124,11 @@ describe("openProblem", () => {
 			// root opens anything
 			if (process.getuid?.() !== 0) {
 				expect(openProblem(node)).toContain(`no permission (runs as uid ${process.getuid!()}`);
-				expect(openProblem(node)).toContain(`add --group-add ${statSync(node).gid}`);
+				expect(openProblem(node, -1)).toContain(`add --group-add ${statSync(node).gid}`);
+				// in a user namespace the node's group shows as the unmapped one
+				expect(openProblem(node, statSync(node).gid)).toContain(
+					"run the container with --user root",
+				);
 			}
 		} finally {
 			rmSync(dir, { recursive: true, force: true });

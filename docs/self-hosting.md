@@ -432,7 +432,9 @@ There are three kinds of remote workers:
     [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
     on the host, then add `--gpus all`.
   - **AMD and Intel** (VAAPI): add `--device /dev/dri --group-add "$(getent group render | cut -d: -f3)"`.
-    The image brings the VA drivers.
+    The image brings the VA drivers. With rootless Docker, the host's `render` group doesn't
+    reach the container: add `--user root` instead of `--group-add` (root in the container is
+    your own user on the host there).
 
   The worker tries every GPU it gets when it starts and uses the first one that encodes, else x264.
   The list of workers in PostPin shows which encoder it uses; click a worker's name for what it

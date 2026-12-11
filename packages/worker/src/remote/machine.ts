@@ -57,11 +57,18 @@ export function errorLines(stderr: string, lines = 2) {
 	return kept.slice(0, lines).join(" / ").slice(0, 300);
 }
 
+/** The group id a user namespace shows for host groups it doesn't map, usually 65534 (nogroup) */
+function overflowGid() {
+	return Number(read("/proc/sys/kernel/overflowgid") ?? 65534);
+}
+
 /**
  * Why this process can't open a render node, null when it can. Without permission it names the
- * node's group, which a container gets with --group-add.
+ * node's group, which a container gets with --group-add. In a user namespace (rootless Docker,
+ * userns-remap) the host's render group isn't mapped and the node shows as nogroup: there only
+ * root in the container, which is the host user in rootless Docker, can open it.
  */
-export function openProblem(device: string): string | null {
+export function openProblem(device: string, unmappedGid = overflowGid()): string | null {
 	try {
 		closeSync(openSync(device, "r+"));
 		return null;
@@ -75,10 +82,15 @@ export function openProblem(device: string): string | null {
 			// the error above says enough
 		}
 		const groups = process.getgroups?.().join(",") ?? "?";
-		return (
-			`cannot open ${device}: no permission (runs as uid ${process.getuid?.() ?? "?"}, ` +
-			`groups ${groups}${gid === null ? "" : `; the node belongs to group ${gid}, add --group-add ${gid}`})`
-		);
+		const who = `runs as uid ${process.getuid?.() ?? "?"}, groups ${groups}`;
+		if (gid === unmappedGid) {
+			return (
+				`cannot open ${device}: no permission (${who}; the node belongs to no group in here, ` +
+				`so Docker runs rootless or with userns-remap: run the container with --user root)`
+			);
+		}
+		const fix = gid === null ? "" : `; the node belongs to group ${gid}, add --group-add ${gid}`;
+		return `cannot open ${device}: no permission (${who}${fix})`;
 	}
 }
 
