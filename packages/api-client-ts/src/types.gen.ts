@@ -52,6 +52,7 @@ export type EncoderAttempt = {
 	 * ffmpeg's last line when it failed
 	 */
 	error?: string;
+	[key: string]: unknown;
 };
 
 export type WorkerDiagnostics = {
@@ -85,6 +86,7 @@ export type WorkerDiagnostics = {
 	 * every hardware encoder it tried, in order; none: the platform has none to try
 	 */
 	hardware: Array<EncoderAttempt>;
+	[key: string]: unknown;
 };
 
 export type WorkerHello = {
@@ -116,6 +118,7 @@ export type WorkerHello = {
 	 */
 	organizationIds?: Array<string>;
 	diagnostics?: WorkerDiagnostics;
+	[key: string]: unknown;
 };
 
 /**
@@ -173,6 +176,15 @@ export type WorkerPollResponse = {
 	compatible: boolean;
 };
 
+export type WorkerProgress = {
+	stepId: string;
+	/**
+	 * 0 to 1
+	 */
+	fraction: number;
+	[key: string]: unknown;
+};
+
 export type WorkerPoll = {
 	/**
 	 * how many more media it can take now; 0 to only renew its leases
@@ -185,10 +197,7 @@ export type WorkerPoll = {
 	/**
 	 * progress of the steps it runs, 0 to 1
 	 */
-	progress?: Array<{
-		fraction: number;
-		stepId: string;
-	}>;
+	progress?: Array<WorkerProgress>;
 	/**
 	 * PostPin Desktop on battery: keeps its tasks, takes no new ones
 	 */
@@ -201,6 +210,70 @@ export type WorkerPoll = {
 	 * its last poll before it stops: it counts as offline right away, not only after a minute
 	 */
 	stopping?: boolean;
+	[key: string]: unknown;
+};
+
+export type WorkerSourceRequest = {
+	/**
+	 * what the step reads, as in its input
+	 */
+	source:
+		| {
+				kind: "original";
+		  }
+		| {
+				proxyId: string;
+				kind: "proxy";
+		  };
+	[key: string]: unknown;
+};
+
+export type WorkerUploadRequest = {
+	key: string;
+	contentType: string;
+	[key: string]: unknown;
+};
+
+export type WorkerMultipartStart = {
+	key: string;
+	contentType: string;
+	[key: string]: unknown;
+};
+
+export type WorkerMultipartParts = {
+	key: string;
+	uploadId: string;
+	partNumbers: Array<number>;
+	[key: string]: unknown;
+};
+
+export type WorkerPart = {
+	partNumber: number;
+	etag: string;
+	[key: string]: unknown;
+};
+
+export type WorkerMultipartComplete = {
+	key: string;
+	uploadId: string;
+	parts: Array<WorkerPart>;
+	[key: string]: unknown;
+};
+
+export type WorkerMultipartAbort = {
+	key: string;
+	uploadId: string;
+	[key: string]: unknown;
+};
+
+export type WorkerStepResult = {
+	result: unknown;
+	[key: string]: unknown;
+};
+
+export type WorkerStepFailure = {
+	error: string;
+	[key: string]: unknown;
 };
 
 export type ProjectWithOrg = {
@@ -950,16 +1023,7 @@ export type StartStepResponses = {
 export type StartStepResponse = StartStepResponses[keyof StartStepResponses];
 
 export type StepSourceData = {
-	body: {
-		source:
-			| {
-					kind: "original";
-			  }
-			| {
-					proxyId: string;
-					kind: "proxy";
-			  };
-	};
+	body: WorkerSourceRequest;
 	headers: {
 		"x-postpin-worker": string;
 	};
@@ -982,10 +1046,7 @@ export type StepSourceResponses = {
 export type StepSourceResponse = StepSourceResponses[keyof StepSourceResponses];
 
 export type StepUploadData = {
-	body: {
-		contentType: string;
-		key: string;
-	};
+	body: WorkerUploadRequest;
 	headers: {
 		"x-postpin-worker": string;
 	};
@@ -1008,10 +1069,7 @@ export type StepUploadResponses = {
 export type StepUploadResponse = StepUploadResponses[keyof StepUploadResponses];
 
 export type StepMultipartStartData = {
-	body: {
-		contentType: string;
-		key: string;
-	};
+	body: WorkerMultipartStart;
 	headers: {
 		"x-postpin-worker": string;
 	};
@@ -1035,11 +1093,7 @@ export type StepMultipartStartResponse =
 	StepMultipartStartResponses[keyof StepMultipartStartResponses];
 
 export type StepMultipartPartsData = {
-	body: {
-		partNumbers: Array<number>;
-		uploadId: string;
-		key: string;
-	};
+	body: WorkerMultipartParts;
 	headers: {
 		"x-postpin-worker": string;
 	};
@@ -1066,14 +1120,7 @@ export type StepMultipartPartsResponse =
 	StepMultipartPartsResponses[keyof StepMultipartPartsResponses];
 
 export type StepMultipartCompleteData = {
-	body: {
-		parts: Array<{
-			etag: string;
-			partNumber: number;
-		}>;
-		uploadId: string;
-		key: string;
-	};
+	body: WorkerMultipartComplete;
 	headers: {
 		"x-postpin-worker": string;
 	};
@@ -1095,10 +1142,7 @@ export type StepMultipartCompleteResponse =
 	StepMultipartCompleteResponses[keyof StepMultipartCompleteResponses];
 
 export type StepMultipartAbortData = {
-	body: {
-		uploadId: string;
-		key: string;
-	};
+	body: WorkerMultipartAbort;
 	headers: {
 		"x-postpin-worker": string;
 	};
@@ -1120,9 +1164,7 @@ export type StepMultipartAbortResponse =
 	StepMultipartAbortResponses[keyof StepMultipartAbortResponses];
 
 export type CompleteStepData = {
-	body: {
-		result: unknown;
-	};
+	body: WorkerStepResult;
 	headers: {
 		"x-postpin-worker": string;
 	};
@@ -1143,9 +1185,7 @@ export type CompleteStepResponses = {
 export type CompleteStepResponse = CompleteStepResponses[keyof CompleteStepResponses];
 
 export type FailStepData = {
-	body: {
-		error: string;
-	};
+	body: WorkerStepFailure;
 	headers: {
 		"x-postpin-worker": string;
 	};

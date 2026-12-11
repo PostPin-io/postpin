@@ -70,7 +70,7 @@ const models: TsoaRoute.Models = {
 			works: { dataType: "boolean", required: true },
 			error: { dataType: "string" },
 		},
-		additionalProperties: false,
+		additionalProperties: { dataType: "any" },
 	},
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	WorkerDiagnostics: {
@@ -98,7 +98,7 @@ const models: TsoaRoute.Models = {
 				required: true,
 			},
 		},
-		additionalProperties: false,
+		additionalProperties: { dataType: "any" },
 	},
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	WorkerHello: {
@@ -115,7 +115,7 @@ const models: TsoaRoute.Models = {
 			organizationIds: { dataType: "array", array: { dataType: "string" } },
 			diagnostics: { ref: "WorkerDiagnostics" },
 		},
-		additionalProperties: false,
+		additionalProperties: { dataType: "any" },
 	},
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	DesktopWorkerOrganization: {
@@ -184,26 +184,126 @@ const models: TsoaRoute.Models = {
 		additionalProperties: false,
 	},
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerProgress: {
+		dataType: "refObject",
+		properties: {
+			stepId: { dataType: "string", required: true },
+			fraction: { dataType: "double", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	WorkerPoll: {
 		dataType: "refObject",
 		properties: {
 			capacity: { dataType: "double", required: true },
 			taskIds: { dataType: "array", array: { dataType: "string" }, required: true },
-			progress: {
-				dataType: "array",
-				array: {
-					dataType: "nestedObjectLiteral",
-					nestedProperties: {
-						fraction: { dataType: "double", required: true },
-						stepId: { dataType: "string", required: true },
-					},
-				},
-			},
+			progress: { dataType: "array", array: { dataType: "refObject", ref: "WorkerProgress" } },
 			paused: { dataType: "boolean" },
 			release: { dataType: "array", array: { dataType: "string" } },
 			stopping: { dataType: "boolean" },
 		},
-		additionalProperties: false,
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerSourceRequest: {
+		dataType: "refObject",
+		properties: {
+			source: {
+				dataType: "union",
+				subSchemas: [
+					{
+						dataType: "nestedObjectLiteral",
+						nestedProperties: { kind: { dataType: "enum", enums: ["original"], required: true } },
+					},
+					{
+						dataType: "nestedObjectLiteral",
+						nestedProperties: {
+							proxyId: { dataType: "string", required: true },
+							kind: { dataType: "enum", enums: ["proxy"], required: true },
+						},
+					},
+				],
+				required: true,
+			},
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerUploadRequest: {
+		dataType: "refObject",
+		properties: {
+			key: { dataType: "string", required: true },
+			contentType: { dataType: "string", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerMultipartStart: {
+		dataType: "refObject",
+		properties: {
+			key: { dataType: "string", required: true },
+			contentType: { dataType: "string", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerMultipartParts: {
+		dataType: "refObject",
+		properties: {
+			key: { dataType: "string", required: true },
+			uploadId: { dataType: "string", required: true },
+			partNumbers: { dataType: "array", array: { dataType: "double" }, required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerPart: {
+		dataType: "refObject",
+		properties: {
+			partNumber: { dataType: "double", required: true },
+			etag: { dataType: "string", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerMultipartComplete: {
+		dataType: "refObject",
+		properties: {
+			key: { dataType: "string", required: true },
+			uploadId: { dataType: "string", required: true },
+			parts: {
+				dataType: "array",
+				array: { dataType: "refObject", ref: "WorkerPart" },
+				required: true,
+			},
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerMultipartAbort: {
+		dataType: "refObject",
+		properties: {
+			key: { dataType: "string", required: true },
+			uploadId: { dataType: "string", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerStepResult: {
+		dataType: "refObject",
+		properties: {
+			result: { dataType: "any", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerStepFailure: {
+		dataType: "refObject",
+		properties: {
+			error: { dataType: "string", required: true },
+		},
+		additionalProperties: { dataType: "any" },
 	},
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	ProjectWithOrg: {
@@ -1684,31 +1784,7 @@ export function RegisterRoutes(server: any) {
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
 		},
 		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
-		body: {
-			in: "body",
-			name: "body",
-			required: true,
-			dataType: "nestedObjectLiteral",
-			nestedProperties: {
-				source: {
-					dataType: "union",
-					subSchemas: [
-						{
-							dataType: "nestedObjectLiteral",
-							nestedProperties: { kind: { dataType: "enum", enums: ["original"], required: true } },
-						},
-						{
-							dataType: "nestedObjectLiteral",
-							nestedProperties: {
-								proxyId: { dataType: "string", required: true },
-								kind: { dataType: "enum", enums: ["proxy"], required: true },
-							},
-						},
-					],
-					required: true,
-				},
-			},
-		},
+		body: { in: "body", name: "body", required: true, ref: "WorkerSourceRequest" },
 	};
 	server.route({
 		method: "post",
@@ -1770,16 +1846,7 @@ export function RegisterRoutes(server: any) {
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
 		},
 		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
-		body: {
-			in: "body",
-			name: "body",
-			required: true,
-			dataType: "nestedObjectLiteral",
-			nestedProperties: {
-				contentType: { dataType: "string", required: true },
-				key: { dataType: "string", required: true },
-			},
-		},
+		body: { in: "body", name: "body", required: true, ref: "WorkerUploadRequest" },
 	};
 	server.route({
 		method: "post",
@@ -1841,16 +1908,7 @@ export function RegisterRoutes(server: any) {
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
 		},
 		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
-		body: {
-			in: "body",
-			name: "body",
-			required: true,
-			dataType: "nestedObjectLiteral",
-			nestedProperties: {
-				contentType: { dataType: "string", required: true },
-				key: { dataType: "string", required: true },
-			},
-		},
+		body: { in: "body", name: "body", required: true, ref: "WorkerMultipartStart" },
 	};
 	server.route({
 		method: "post",
@@ -1914,17 +1972,7 @@ export function RegisterRoutes(server: any) {
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
 		},
 		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
-		body: {
-			in: "body",
-			name: "body",
-			required: true,
-			dataType: "nestedObjectLiteral",
-			nestedProperties: {
-				partNumbers: { dataType: "array", array: { dataType: "double" }, required: true },
-				uploadId: { dataType: "string", required: true },
-				key: { dataType: "string", required: true },
-			},
-		},
+		body: { in: "body", name: "body", required: true, ref: "WorkerMultipartParts" },
 	};
 	server.route({
 		method: "post",
@@ -1988,27 +2036,7 @@ export function RegisterRoutes(server: any) {
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
 		},
 		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
-		body: {
-			in: "body",
-			name: "body",
-			required: true,
-			dataType: "nestedObjectLiteral",
-			nestedProperties: {
-				parts: {
-					dataType: "array",
-					array: {
-						dataType: "nestedObjectLiteral",
-						nestedProperties: {
-							etag: { dataType: "string", required: true },
-							partNumber: { dataType: "double", required: true },
-						},
-					},
-					required: true,
-				},
-				uploadId: { dataType: "string", required: true },
-				key: { dataType: "string", required: true },
-			},
-		},
+		body: { in: "body", name: "body", required: true, ref: "WorkerMultipartComplete" },
 	};
 	server.route({
 		method: "post",
@@ -2075,16 +2103,7 @@ export function RegisterRoutes(server: any) {
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
 		},
 		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
-		body: {
-			in: "body",
-			name: "body",
-			required: true,
-			dataType: "nestedObjectLiteral",
-			nestedProperties: {
-				uploadId: { dataType: "string", required: true },
-				key: { dataType: "string", required: true },
-			},
-		},
+		body: { in: "body", name: "body", required: true, ref: "WorkerMultipartAbort" },
 	};
 	server.route({
 		method: "post",
@@ -2148,13 +2167,7 @@ export function RegisterRoutes(server: any) {
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
 		},
 		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
-		body: {
-			in: "body",
-			name: "body",
-			required: true,
-			dataType: "nestedObjectLiteral",
-			nestedProperties: { result: { dataType: "any", required: true } },
-		},
+		body: { in: "body", name: "body", required: true, ref: "WorkerStepResult" },
 	};
 	server.route({
 		method: "post",
@@ -2216,13 +2229,7 @@ export function RegisterRoutes(server: any) {
 			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
 		},
 		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
-		body: {
-			in: "body",
-			name: "body",
-			required: true,
-			dataType: "nestedObjectLiteral",
-			nestedProperties: { error: { dataType: "string", required: true } },
-		},
+		body: { in: "body", name: "body", required: true, ref: "WorkerStepFailure" },
 	};
 	server.route({
 		method: "post",

@@ -84,6 +84,10 @@ export function eligibleWorkersWhere(a: {
 }
 
 // ─── the runner API's messages ──────────────────────────────────────────────
+//
+// What a worker sends takes fields this server doesn't know (the `newer` index signatures): a
+// worker updated before its server adds optional fields, and the API's strict body check would
+// turn them down otherwise.
 
 export interface WorkerHello {
 	/** chosen by the worker once and kept, e.g. a UUID in its config folder */
@@ -103,6 +107,8 @@ export interface WorkerHello {
 	organizationIds?: string[];
 	/** what the machine is and why it encodes the way it does, for the lists of workers */
 	diagnostics?: WorkerDiagnostics;
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
 }
 
 /** A hardware encoder the worker tried when it started */
@@ -114,6 +120,8 @@ export interface EncoderAttempt {
 	works: boolean;
 	/** ffmpeg's last line when it failed */
 	error?: string;
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
 }
 
 export interface WorkerDiagnostics {
@@ -133,6 +141,8 @@ export interface WorkerDiagnostics {
 	gpus: string[];
 	/** every hardware encoder it tried, in order; none: the platform has none to try */
 	hardware: EncoderAttempt[];
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
 }
 
 export interface WorkerHelloResponse {
@@ -162,13 +172,23 @@ export interface WorkerPoll {
 	/** the tasks it works on, their leases are renewed */
 	taskIds: string[];
 	/** progress of the steps it runs, 0 to 1 */
-	progress?: { stepId: string; fraction: number }[];
+	progress?: WorkerProgress[];
 	/** PostPin Desktop on battery: keeps its tasks, takes no new ones */
 	paused?: boolean;
 	/** tasks it gives back, e.g. while shutting down; their steps run on the server */
 	release?: string[];
 	/** its last poll before it stops: it counts as offline right away, not only after a minute */
 	stopping?: boolean;
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
+}
+
+export interface WorkerProgress {
+	stepId: string;
+	/** 0 to 1 */
+	fraction: number;
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
 }
 
 export interface WorkerStep {
@@ -198,34 +218,62 @@ export interface WorkerPollResponse {
 export interface WorkerSourceRequest {
 	/** what the step reads, as in its input */
 	source: { kind: "original" } | { kind: "proxy"; proxyId: string };
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
 }
 
 export interface WorkerUploadRequest {
 	key: string;
 	contentType: string;
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
 }
 
 export interface WorkerMultipartStart {
 	key: string;
 	contentType: string;
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
 }
 
 export interface WorkerMultipartParts {
 	key: string;
 	uploadId: string;
 	partNumbers: number[];
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
 }
 
 export interface WorkerMultipartComplete {
 	key: string;
 	uploadId: string;
-	parts: { partNumber: number; etag: string }[];
+	parts: WorkerPart[];
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
+}
+
+export interface WorkerMultipartAbort {
+	key: string;
+	uploadId: string;
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
+}
+
+export interface WorkerPart {
+	partNumber: number;
+	etag: string;
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
 }
 
 export interface WorkerStepResult {
 	result: unknown;
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
 }
 
 export interface WorkerStepFailure {
 	error: string;
+	/** a newer worker's fields this server doesn't know yet: accepted and ignored */
+	[newer: string]: unknown;
 }

@@ -99,7 +99,7 @@
 				},
 				"required": ["encoder", "works"],
 				"type": "object",
-				"additionalProperties": false
+				"additionalProperties": {}
 			},
 			"WorkerDiagnostics": {
 				"properties": {
@@ -159,7 +159,7 @@
 					"hardware"
 				],
 				"type": "object",
-				"additionalProperties": false
+				"additionalProperties": {}
 			},
 			"WorkerHello": {
 				"properties": {
@@ -223,7 +223,7 @@
 					"concurrency"
 				],
 				"type": "object",
-				"additionalProperties": false
+				"additionalProperties": {}
 			},
 			"DesktopWorkerOrganization": {
 				"description": "An organization a PostPin Desktop may be offered for (GET /api/v1/worker/organizations)",
@@ -322,6 +322,21 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"WorkerProgress": {
+				"properties": {
+					"stepId": {
+						"type": "string"
+					},
+					"fraction": {
+						"type": "number",
+						"format": "double",
+						"description": "0 to 1"
+					}
+				},
+				"required": ["stepId", "fraction"],
+				"type": "object",
+				"additionalProperties": {}
+			},
 			"WorkerPoll": {
 				"properties": {
 					"capacity": {
@@ -338,17 +353,7 @@
 					},
 					"progress": {
 						"items": {
-							"properties": {
-								"fraction": {
-									"type": "number",
-									"format": "double"
-								},
-								"stepId": {
-									"type": "string"
-								}
-							},
-							"required": ["fraction", "stepId"],
-							"type": "object"
+							"$ref": "#/components/schemas/WorkerProgress"
 						},
 						"type": "array",
 						"description": "progress of the steps it runs, 0 to 1"
@@ -371,7 +376,154 @@
 				},
 				"required": ["capacity", "taskIds"],
 				"type": "object",
-				"additionalProperties": false
+				"additionalProperties": {}
+			},
+			"WorkerSourceRequest": {
+				"properties": {
+					"source": {
+						"anyOf": [
+							{
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": ["original"],
+										"nullable": false
+									}
+								},
+								"required": ["kind"],
+								"type": "object"
+							},
+							{
+								"properties": {
+									"proxyId": {
+										"type": "string"
+									},
+									"kind": {
+										"type": "string",
+										"enum": ["proxy"],
+										"nullable": false
+									}
+								},
+								"required": ["proxyId", "kind"],
+								"type": "object"
+							}
+						],
+						"description": "what the step reads, as in its input"
+					}
+				},
+				"required": ["source"],
+				"type": "object",
+				"additionalProperties": {}
+			},
+			"WorkerUploadRequest": {
+				"properties": {
+					"key": {
+						"type": "string"
+					},
+					"contentType": {
+						"type": "string"
+					}
+				},
+				"required": ["key", "contentType"],
+				"type": "object",
+				"additionalProperties": {}
+			},
+			"WorkerMultipartStart": {
+				"properties": {
+					"key": {
+						"type": "string"
+					},
+					"contentType": {
+						"type": "string"
+					}
+				},
+				"required": ["key", "contentType"],
+				"type": "object",
+				"additionalProperties": {}
+			},
+			"WorkerMultipartParts": {
+				"properties": {
+					"key": {
+						"type": "string"
+					},
+					"uploadId": {
+						"type": "string"
+					},
+					"partNumbers": {
+						"items": {
+							"type": "number",
+							"format": "double"
+						},
+						"type": "array"
+					}
+				},
+				"required": ["key", "uploadId", "partNumbers"],
+				"type": "object",
+				"additionalProperties": {}
+			},
+			"WorkerPart": {
+				"properties": {
+					"partNumber": {
+						"type": "number",
+						"format": "double"
+					},
+					"etag": {
+						"type": "string"
+					}
+				},
+				"required": ["partNumber", "etag"],
+				"type": "object",
+				"additionalProperties": {}
+			},
+			"WorkerMultipartComplete": {
+				"properties": {
+					"key": {
+						"type": "string"
+					},
+					"uploadId": {
+						"type": "string"
+					},
+					"parts": {
+						"items": {
+							"$ref": "#/components/schemas/WorkerPart"
+						},
+						"type": "array"
+					}
+				},
+				"required": ["key", "uploadId", "parts"],
+				"type": "object",
+				"additionalProperties": {}
+			},
+			"WorkerMultipartAbort": {
+				"properties": {
+					"key": {
+						"type": "string"
+					},
+					"uploadId": {
+						"type": "string"
+					}
+				},
+				"required": ["key", "uploadId"],
+				"type": "object",
+				"additionalProperties": {}
+			},
+			"WorkerStepResult": {
+				"properties": {
+					"result": {}
+				},
+				"required": ["result"],
+				"type": "object",
+				"additionalProperties": {}
+			},
+			"WorkerStepFailure": {
+				"properties": {
+					"error": {
+						"type": "string"
+					}
+				},
+				"required": ["error"],
+				"type": "object",
+				"additionalProperties": {}
 			},
 			"ProjectWithOrg": {
 				"properties": {
@@ -2269,39 +2421,7 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"properties": {
-									"source": {
-										"anyOf": [
-											{
-												"properties": {
-													"kind": {
-														"type": "string",
-														"enum": ["original"],
-														"nullable": false
-													}
-												},
-												"required": ["kind"],
-												"type": "object"
-											},
-											{
-												"properties": {
-													"proxyId": {
-														"type": "string"
-													},
-													"kind": {
-														"type": "string",
-														"enum": ["proxy"],
-														"nullable": false
-													}
-												},
-												"required": ["proxyId", "kind"],
-												"type": "object"
-											}
-										]
-									}
-								},
-								"required": ["source"],
-								"type": "object"
+								"$ref": "#/components/schemas/WorkerSourceRequest"
 							}
 						}
 					}
@@ -2358,16 +2478,7 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"properties": {
-									"contentType": {
-										"type": "string"
-									},
-									"key": {
-										"type": "string"
-									}
-								},
-								"required": ["contentType", "key"],
-								"type": "object"
+								"$ref": "#/components/schemas/WorkerUploadRequest"
 							}
 						}
 					}
@@ -2424,16 +2535,7 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"properties": {
-									"contentType": {
-										"type": "string"
-									},
-									"key": {
-										"type": "string"
-									}
-								},
-								"required": ["contentType", "key"],
-								"type": "object"
+								"$ref": "#/components/schemas/WorkerMultipartStart"
 							}
 						}
 					}
@@ -2503,23 +2605,7 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"properties": {
-									"partNumbers": {
-										"items": {
-											"type": "number",
-											"format": "double"
-										},
-										"type": "array"
-									},
-									"uploadId": {
-										"type": "string"
-									},
-									"key": {
-										"type": "string"
-									}
-								},
-								"required": ["partNumbers", "uploadId", "key"],
-								"type": "object"
+								"$ref": "#/components/schemas/WorkerMultipartParts"
 							}
 						}
 					}
@@ -2562,32 +2648,7 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"properties": {
-									"parts": {
-										"items": {
-											"properties": {
-												"etag": {
-													"type": "string"
-												},
-												"partNumber": {
-													"type": "number",
-													"format": "double"
-												}
-											},
-											"required": ["etag", "partNumber"],
-											"type": "object"
-										},
-										"type": "array"
-									},
-									"uploadId": {
-										"type": "string"
-									},
-									"key": {
-										"type": "string"
-									}
-								},
-								"required": ["parts", "uploadId", "key"],
-								"type": "object"
+								"$ref": "#/components/schemas/WorkerMultipartComplete"
 							}
 						}
 					}
@@ -2630,16 +2691,7 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"properties": {
-									"uploadId": {
-										"type": "string"
-									},
-									"key": {
-										"type": "string"
-									}
-								},
-								"required": ["uploadId", "key"],
-								"type": "object"
+								"$ref": "#/components/schemas/WorkerMultipartAbort"
 							}
 						}
 					}
@@ -2683,11 +2735,7 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"properties": {
-									"result": {}
-								},
-								"required": ["result"],
-								"type": "object"
+								"$ref": "#/components/schemas/WorkerStepResult"
 							}
 						}
 					}
@@ -2731,13 +2779,7 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"properties": {
-									"error": {
-										"type": "string"
-									}
-								},
-								"required": ["error"],
-								"type": "object"
+								"$ref": "#/components/schemas/WorkerStepFailure"
 							}
 						}
 					}

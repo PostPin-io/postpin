@@ -3,8 +3,16 @@ import type {
 	DesktopWorkerOrganization,
 	WorkerHello,
 	WorkerHelloResponse,
+	WorkerMultipartAbort,
+	WorkerMultipartComplete,
+	WorkerMultipartParts,
+	WorkerMultipartStart,
 	WorkerPoll,
 	WorkerPollResponse,
+	WorkerSourceRequest,
+	WorkerStepFailure,
+	WorkerStepResult,
+	WorkerUploadRequest,
 } from "@postpin-io/shared/processing";
 import {
 	completeStep,
@@ -79,7 +87,7 @@ export class WorkerController extends Controller {
 		@Request() request: AuthenticatedRequest,
 		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
-		@Body() body: { source: { kind: "original" } | { kind: "proxy"; proxyId: string } },
+		@Body() body: WorkerSourceRequest,
 	): Promise<{ url: string }> {
 		return apiCall(stepSource(request.user, workerId, stepId, body.source));
 	}
@@ -90,7 +98,7 @@ export class WorkerController extends Controller {
 		@Request() request: AuthenticatedRequest,
 		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
-		@Body() body: { key: string; contentType: string },
+		@Body() body: WorkerUploadRequest,
 	): Promise<{ url: string }> {
 		return apiCall(stepUploadUrl(request.user, workerId, stepId, body.key, body.contentType));
 	}
@@ -101,7 +109,7 @@ export class WorkerController extends Controller {
 		@Request() request: AuthenticatedRequest,
 		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
-		@Body() body: { key: string; contentType: string },
+		@Body() body: WorkerMultipartStart,
 	): Promise<{ uploadId: string }> {
 		return apiCall(stepMultipartStart(request.user, workerId, stepId, body.key, body.contentType));
 	}
@@ -112,7 +120,7 @@ export class WorkerController extends Controller {
 		@Request() request: AuthenticatedRequest,
 		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
-		@Body() body: { key: string; uploadId: string; partNumbers: number[] },
+		@Body() body: WorkerMultipartParts,
 	): Promise<{ parts: { partNumber: number; url: string }[] }> {
 		return apiCall(stepMultipartParts(request.user, workerId, stepId, body));
 	}
@@ -122,7 +130,7 @@ export class WorkerController extends Controller {
 		@Request() request: AuthenticatedRequest,
 		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
-		@Body() body: { key: string; uploadId: string; parts: { partNumber: number; etag: string }[] },
+		@Body() body: WorkerMultipartComplete,
 	): Promise<void> {
 		await apiCall(stepMultipartComplete(request.user, workerId, stepId, body));
 	}
@@ -132,7 +140,7 @@ export class WorkerController extends Controller {
 		@Request() request: AuthenticatedRequest,
 		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
-		@Body() body: { key: string; uploadId: string },
+		@Body() body: WorkerMultipartAbort,
 	): Promise<void> {
 		await apiCall(stepMultipartAbort(request.user, workerId, stepId, body));
 	}
@@ -143,7 +151,7 @@ export class WorkerController extends Controller {
 		@Request() request: AuthenticatedRequest,
 		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
-		@Body() body: { result: unknown },
+		@Body() body: WorkerStepResult,
 	): Promise<void> {
 		await apiCall(completeStep(request.user, workerId, stepId, body.result));
 	}
@@ -154,7 +162,7 @@ export class WorkerController extends Controller {
 		@Request() request: AuthenticatedRequest,
 		@Header("x-postpin-worker") workerId: string | undefined,
 		@Path() stepId: string,
-		@Body() body: { error: string },
+		@Body() body: WorkerStepFailure,
 	): Promise<void> {
 		await apiCall(failStep(request.user, workerId, stepId, body.error));
 	}
