@@ -1,5 +1,12 @@
 # @postpin-io/worker
 
+## 0.12.0
+
+### Minor Changes
+
+- Remote workers: other machines can process uploads instead of the server, which is much faster on a server without much CPU. Run the worker image with `POSTPIN_WORKER_KEY`, the new `postpin-worker` program for macOS, Windows and Linux (it uses the machine's hardware encoder and updates itself), or turn it on in PostPin Desktop. The image and the Linux program encode on NVIDIA (NVENC), AMD and Intel (VAAPI) graphics cards. Worker keys are created under Admin → Workers for the whole instance or under an organization's Settings → Workers for its own uploads. An organization's own workers come first; when none is online or none takes an upload within `REMOTE_WORKER_TIMEOUT` (120 seconds), the server processes it
+- On Windows, the `postpin-worker` program and PostPin Desktop also encode the review versions on AMD (AMF) and Intel (Quick Sync) graphics, not only on NVIDIA. A worker tries each encoder with the options the review versions need when it starts, so one its driver can't handle falls back to the next or to x264.
+
 ## 0.11.0
 
 ### Patch Changes

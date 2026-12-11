@@ -1,5 +1,11 @@
 # @postpin-io/plugin-electron
 
+## 0.12.0
+
+### Patch Changes
+
+- An upload from the plugin or PostPin Desktop no longer hangs for a quarter of an hour when the connection to the storage stops answering: a part that moves nothing for a minute starts over, up to five times
+
 ## 0.11.0
 
 ### Minor Changes

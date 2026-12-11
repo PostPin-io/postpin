@@ -1,5 +1,12 @@
 # @postpin-io/shared
 
+## 0.12.0
+
+### Patch Changes
+
+- Processing a video survives a storage or DNS outage of several minutes: a failed step is tried five times instead of three, waiting 1, 2, 4 and 8 minutes in between
+- The encoding progress of the review versions in the plugin and PostPin Desktop reaches 100% when ffmpeg is done, instead of stopping at 99%
+
 ## 0.11.0
 
 No changes in this release.
