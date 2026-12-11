@@ -14,6 +14,16 @@
 	const slug = $derived(page.params.organization!);
 	const data = $derived(layout.canEditSettings ? await getOrganizationWorkers(slug) : null);
 
+	// status, current task and last seen stay current while the page is open
+	$effect(() => {
+		if (!layout.canEditSettings) return;
+		const workers = getOrganizationWorkers(slug);
+		const timer = setInterval(() => {
+			if (!document.hidden) void workers.refresh();
+		}, 10_000);
+		return () => clearInterval(timer);
+	});
+
 	let saving = $state(false);
 	let problem = $state<string | null>(null);
 

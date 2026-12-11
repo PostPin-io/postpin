@@ -8,6 +8,14 @@
 	} from "../workers.remote";
 
 	const data = $derived(await getInstanceWorkers());
+
+	// status, current task and last seen stay current while the page is open
+	$effect(() => {
+		const timer = setInterval(() => {
+			if (!document.hidden) void getInstanceWorkers().refresh();
+		}, 10_000);
+		return () => clearInterval(timer);
+	});
 </script>
 
 <PageMeta
