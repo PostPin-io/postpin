@@ -8,6 +8,9 @@ CREATE TYPE "ProcessingTaskStatus" AS ENUM ('PENDING', 'CLAIMED', 'LOCAL', 'RELE
 CREATE TYPE "ProcessingStepStatus" AS ENUM ('PENDING', 'RUNNING', 'COMPLETED', 'FAILED');
 
 -- AlterTable
+ALTER TABLE "media" ADD COLUMN     "originalPending" BOOLEAN NOT NULL DEFAULT false;
+
+-- AlterTable
 ALTER TABLE "organization" ADD COLUMN     "allowDesktopWorkers" BOOLEAN NOT NULL DEFAULT true,
 ADD COLUMN     "clientTranscode" "ClientTranscode" NOT NULL DEFAULT 'ALLOWED';
 
@@ -38,7 +41,9 @@ CREATE TABLE "processing_worker" (
     "steps" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "encoders" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "concurrency" INTEGER NOT NULL DEFAULT 1,
+    "diagnostics" JSONB,
     "paused" BOOLEAN NOT NULL DEFAULT false,
+    "stopped" BOOLEAN NOT NULL DEFAULT false,
     "lastSeenAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -125,3 +130,4 @@ ALTER TABLE "processing_task" ADD CONSTRAINT "processing_task_workerId_fkey" FOR
 
 -- AddForeignKey
 ALTER TABLE "processing_step" ADD CONSTRAINT "processing_step_taskId_fkey" FOREIGN KEY ("taskId") REFERENCES "processing_task"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
