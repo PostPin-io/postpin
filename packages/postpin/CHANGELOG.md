@@ -1,5 +1,18 @@
 # @postpin-io/postpin
 
+## 0.12.0
+
+### Minor Changes
+
+- Markers in the list have an arrow at their left edge: it opens and closes them with one click, whether they are selected or not. It shows on hover, on the selected marker and on open ones, so the list stays calm. A click on the selected marker still opens and closes it, and a double-click now switches it once instead of opening and closing it again.
+- Organizations decide under Settings → Workers whether the editor plugins and PostPin Desktop encode the review versions, and whether members may offer their PostPin Desktop as a worker
+- A share link can expire on a day of your choice: the calendar button next to 24h, 7d, 30d and infinitely opens a date picker, and the link works until the end of the picked day in your time zone, at most a year ahead. The button then shows the day; a click on it picks another. A picked day also renews an expired link
+
+### Patch Changes
+
+- The reply field in the marker editor no longer spills out of its card when the editor is dragged small: like the description, it fills the free room and shrinks down to about two lines, and the editor scrolls below that
+- "Shared with guests" is picked in the marker list's filter, above the categories, instead of the ⋯ menu: every filter is in one place, next to the chips that show and remove them. The filter button now just says "Filter".
+
 ## 0.11.0
 
 ### Minor Changes
