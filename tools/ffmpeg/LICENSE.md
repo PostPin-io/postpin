@@ -10,7 +10,7 @@ review versions. They are a minimal build made from these sources, without chang
 | x264             | `b35605ace3ddf7c1a5d67a2eb553f034aef41d55`    | GNU GPL v2 or later             | https://code.videolan.org/videolan/x264       |
 | zlib             | 1.3.1 (Windows, Linux)                        | zlib license                    | https://github.com/madler/zlib                |
 | Mbed TLS         | 3.6.8 (Linux only, for https)                 | Apache 2.0                      | https://github.com/Mbed-TLS/mbedtls           |
-| nv-codec-headers | 13.0.19.1 (Windows, Linux; headers for NVENC) | MIT                             | https://github.com/FFmpeg/nv-codec-headers    |
+| nv-codec-headers | 12.1.14.0 (Windows, Linux; headers for NVENC) | MIT                             | https://github.com/FFmpeg/nv-codec-headers    |
 | libva            | 2.24.1 (Linux only, for VAAPI)                | MIT                             | https://github.com/intel/libva                |
 | libdrm           | 2.4.134 (Linux only, for VAAPI)               | MIT                             | https://gitlab.freedesktop.org/mesa/drm       |
 

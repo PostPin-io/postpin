@@ -81,7 +81,9 @@ elif [ "$PLATFORM" = linux-x64 ] || [ "$PLATFORM" = linux-arm64 ]; then
 fi
 if [ "$PLATFORM" = windows-x64 ] || [ "$PLATFORM" = linux-x64 ] || [ "$PLATFORM" = linux-arm64 ]; then
   # header-only: ffmpeg loads the NVIDIA driver (nvEncodeAPI64.dll, libnvidia-encode.so.1) at
-  # runtime, machines without one just lack it
+  # runtime, machines without one just lack it. The header version sets the oldest driver NVENC
+  # works with: 12.1 needs 530 (Linux) / 531 (Windows), what Debian 12/13 and Ubuntu 22.04+ ship;
+  # 13.0 would need 570. Proxies use none of the newer features
   fetch nvcodec
   make -C "$SRC/nvcodec" PREFIX="$PREFIX" install
 fi
