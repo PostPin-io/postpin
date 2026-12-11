@@ -194,7 +194,7 @@ export interface WorkerProgress {
 export interface WorkerStep {
 	id: string;
 	name: RemoteStepName;
-	/** see the worker's executor/steps.ts */
+	/** see the worker's executor/, a file per step */
 	input: unknown;
 	/** the bucket keys it may store */
 	outputs: string[];

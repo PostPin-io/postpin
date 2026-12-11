@@ -264,7 +264,7 @@
 						"$ref": "#/components/schemas/RemoteStepName"
 					},
 					"input": {
-						"description": "see the worker's executor/steps.ts"
+						"description": "see the worker's executor/, a file per step"
 					},
 					"outputs": {
 						"items": {
