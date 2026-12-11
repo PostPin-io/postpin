@@ -7,7 +7,6 @@ import * as os from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import {
-	h264Level,
 	PROXY_RENDITIONS,
 	selectRenditions,
 	type H264Encoder,
@@ -15,6 +14,7 @@ import {
 } from "@postpin-io/shared/media/hls";
 import type { WorkerDiagnostics } from "@postpin-io/shared/processing";
 import { encodeHls } from "../lib/hls.ts";
+import { videoProblems, type ProxyVideo } from "../lib/proxy-rules.ts";
 
 const SECONDS = 10;
 
@@ -43,20 +43,11 @@ function makeClip(ffmpegPath: string, file: string) {
 		throw new Error(`Cannot make the test clip: ${result.stderr.slice(-500)}`);
 }
 
-interface ProbedVideo {
-	codec_name?: string;
-	profile?: string;
-	level?: number;
-	pix_fmt?: string;
-	width?: number;
-	height?: number;
-	has_b_frames?: number;
-}
+type ProbedVideo = ProxyVideo & { has_b_frames?: number };
 
 /**
- * What a proxy breaks of the rules the server checks (verifyProxies) and the player relies on:
- * H.264 High at the rendition's level, yuv420p, inside its box, no B-frames, a keyframe exactly
- * every 2 s. Empty when it checks out.
+ * What a proxy breaks: the rules the server checks (videoProblems), and what our encoders must
+ * also get right, no B-frames and a keyframe exactly every 2 s. Empty when it checks out.
  */
 export function proxyProblems(
 	video: ProbedVideo | undefined,
@@ -65,15 +56,7 @@ export function proxyProblems(
 	seconds: number,
 ): string[] {
 	if (!video) return ["no video stream"];
-	const problems: string[] = [];
-	const level = Math.round(Number(h264Level(rendition)) * 10);
-	if (video.codec_name !== "h264") problems.push(`codec ${video.codec_name}`);
-	if (video.profile !== "High") problems.push(`profile ${video.profile}`);
-	if (video.level !== level) problems.push(`level ${video.level}, expected ${level}`);
-	if (video.pix_fmt !== "yuv420p") problems.push(`pixel format ${video.pix_fmt}`);
-	if ((video.width ?? 0) > rendition.width || (video.height ?? 0) > rendition.height) {
-		problems.push(`${video.width}x${video.height} is larger than its box`);
-	}
+	const problems = videoProblems(video, rendition);
 	if (video.has_b_frames) problems.push("has B-frames");
 	const expected = Array.from({ length: Math.ceil(seconds / 2) }, (_, i) => i * 2);
 	const onTime =

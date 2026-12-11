@@ -2,7 +2,6 @@ import { WaitingChildrenError } from "bullmq";
 import { getQueue, mediaJobRetries, Queues } from "@postpin-io/shared/queue";
 import {
 	displaySize,
-	h264Level,
 	proxyTranscodeMessage,
 	renditionQuality,
 	selectRenditions,
@@ -13,6 +12,7 @@ import { prisma } from "../lib/database.ts";
 import { ffprobe, type ProbeResult } from "../lib/ffmpeg.ts";
 import { getOriginalUrl, s3Client } from "../lib/storage.ts";
 import { env } from "../lib/env.ts";
+import { videoProblems } from "../lib/proxy-rules.ts";
 
 /** Renders end on frame boundaries and AAC adds a frame: proxy and original may differ this much */
 const DURATION_TOLERANCE_S = 1;
@@ -138,17 +138,7 @@ export async function checkProxy(mediaId: string, proxy: Proxy, original: ProbeR
 	const audios = probe.streams.filter((s) => s.codec_type === "audio");
 	expect(videos.length === 1, `${videos.length} video streams`);
 	const video = videos[0];
-	if (video) {
-		const level = Math.round(Number(h264Level(box)) * 10);
-		expect(video.codec_name === "h264", `codec ${video.codec_name}`);
-		expect(video.profile === "High", `profile ${video.profile}`);
-		expect(video.level === level, `level ${video.level}, expected ${level}`);
-		expect(video.pix_fmt === "yuv420p", `pixel format ${video.pix_fmt}`);
-		expect(
-			video.width <= box.width && video.height <= box.height,
-			`${video.width}x${video.height} is larger than its ${box.width}x${box.height} box`,
-		);
-	}
+	if (video) problems.push(...videoProblems(video, box).map((problem) => `${name}: ${problem}`));
 	expect(
 		proxy.audioCodec ? audios.length === 1 && audios[0]!.codec_name === "aac" : audios.length === 0,
 		`audio ${audios.map((a) => a.codec_name).join(", ") || "none"}, expected ${proxy.audioCodec ?? "none"}`,

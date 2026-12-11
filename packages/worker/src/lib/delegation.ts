@@ -29,9 +29,9 @@ import {
 import { prisma } from "./database.ts";
 import { env } from "./env.ts";
 import { getOriginalUrl, s3Client } from "./storage.ts";
+// the same parts as a remote worker's; lib-storage buffers 4 of them per upload, 128 MiB
+import { PART_SIZE } from "../remote/upload.ts";
 
-/** Lib-storage buffers 4 parts per upload: 128 MiB; caps a file at ~31 GiB with 1000 parts */
-const PART_SIZE = 32 * 1024 * 1024;
 /** A task that fell back to the server is tried remotely again after this, e.g. a later render */
 const LOCAL_STALE_MS = 30 * 60 * 1000;
 

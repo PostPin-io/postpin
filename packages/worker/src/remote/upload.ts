@@ -6,6 +6,7 @@ import * as https from "node:https";
 import type { Readable } from "node:stream";
 import { RunnerApi } from "./api.ts";
 
+/** Parts of a file whose size isn't known yet: ~31 GiB at 1000 parts, Scaleway's limit */
 export const PART_SIZE = 32 * 1024 * 1024;
 /** Part URLs asked for at once */
 const PART_URL_BATCH = 20;
