@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { defaultConcurrency, tlsArgs } from "../../src/remote/machine.ts";
+import { vaapiDevice } from "../../src/lib/ffmpeg.ts";
+import {
+	defaultConcurrency,
+	detectEncoders,
+	errorLines,
+	tlsArgs,
+} from "../../src/remote/machine.ts";
 import { assetName, checksumOf, isReleaseVersion } from "../../src/remote/update.ts";
 
 describe("tlsArgs", () => {
@@ -30,6 +36,73 @@ describe("defaultConcurrency", () => {
 
 	it("takes at least two with a hardware encoder", () => {
 		expect(defaultConcurrency(["h264_videotoolbox", "libx264"], 8)).toBe(2);
+	});
+});
+
+describe("detectEncoders", () => {
+	it("uses the first render node VAAPI works on, after NVENC, and keeps every attempt", async () => {
+		const tried: string[] = [];
+		const { encoders, attempts } = await detectEncoders(
+			"ffmpeg",
+			"linux",
+			() => ["/dev/dri/renderD128", "/dev/dri/renderD129"],
+			async (_, encoder, device) => {
+				tried.push(device ? `${encoder}@${device}` : encoder);
+				return encoder === "h264_nvenc" || device === "/dev/dri/renderD129"
+					? { works: true }
+					: { works: false, error: "no VA display" };
+			},
+		);
+		expect(encoders).toEqual(["h264_nvenc", "h264_vaapi", "libx264"]);
+		expect(tried).toEqual([
+			"h264_nvenc",
+			"h264_vaapi@/dev/dri/renderD128",
+			"h264_vaapi@/dev/dri/renderD129",
+		]);
+		expect(attempts).toEqual([
+			{ encoder: "h264_nvenc", works: true },
+			{
+				encoder: "h264_vaapi",
+				device: "/dev/dri/renderD128",
+				works: false,
+				error: "no VA display",
+			},
+			{ encoder: "h264_vaapi", device: "/dev/dri/renderD129", works: true },
+		]);
+		expect(vaapiDevice()).toBe("/dev/dri/renderD129");
+	});
+
+	it("says so when there is no render node for VAAPI", async () => {
+		const { encoders, attempts } = await detectEncoders(
+			"ffmpeg",
+			"linux",
+			() => [],
+			async () => ({ works: false, error: "Cannot load libcuda.so.1" }),
+		);
+		expect(encoders).toEqual(["libx264"]);
+		expect(attempts.map((a) => a.error)).toEqual([
+			"Cannot load libcuda.so.1",
+			"no render node in /dev/dri",
+		]);
+	});
+});
+
+describe("errorLines", () => {
+	it("keeps ffmpeg's first lines that say what's wrong, without addresses", () => {
+		const stderr = [
+			"Stream mapping:",
+			"  format:default -> Stream #0:0 (h264_nvenc)",
+			"[h264_nvenc @ 0x2b2f2050] Cannot load libcuda.so.1",
+			"[vost#0:0/h264_nvenc @ 0x2b2f1a10] [enc:h264_nvenc @ 0x2b2f1fb0] Error while opening encoder - maybe incorrect parameters such as bit_rate, rate, width or height.",
+			"[fc#0 @ 0x2b2ef5a0] Error sending frames to consumers: Operation not permitted",
+			"[fc#0 @ 0x2b2ef5a0] Terminating thread with error: Operation not permitted",
+			"[out#0/null @ 0x2b2f1150] Nothing was written into output file, because at least one of its streams received no packets.",
+			"frame=    0 fps=0.0 q=0.0 Lsize=       0KiB time=N/A bitrate=N/A speed=N/A",
+			"Conversion failed!",
+		].join("\n");
+		expect(errorLines(stderr)).toBe(
+			"[h264_nvenc] Cannot load libcuda.so.1 / [vost#0:0/h264_nvenc] [enc:h264_nvenc] Error while opening encoder - maybe incorrect parameters such as bit_rate, rate, width or height.",
+		);
 	});
 });
 

@@ -1,5 +1,12 @@
 <script lang="ts">
 	import Info from "@lucide/svelte/icons/info";
+	import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
+	import WorkerDetails, {
+		encoderLabel,
+		hardwareFailed,
+		runtimeLabel,
+		type WorkerDiagnostics,
+	} from "./WorkerDetails.svelte";
 	/** see listWorkers() in #lib/server/workers.ts */
 	interface WorkerListEntry {
 		id: string;
@@ -10,6 +17,8 @@
 		version: string;
 		platform: string;
 		encoders: string[];
+		concurrency: number;
+		diagnostics: WorkerDiagnostics | null;
 		online: boolean;
 		paused: boolean;
 		compatible: boolean;
@@ -48,6 +57,8 @@
 	/** shown once, right after creating it */
 	let created = $state<{ name: string; secret: string } | null>(null);
 	let copied = $state<string | null>(null);
+	/** the worker whose details are open */
+	let details = $state<WorkerListEntry | null>(null);
 
 	const message = (e: unknown) =>
 		(e as { body?: { message?: string } }).body?.message ?? (e as Error).message;
@@ -251,8 +262,14 @@
 						{@const s = status(worker)}
 						<tr>
 							<td>
-								{worker.name}
-								<div class="text-xs opacity-60">{worker.platform}</div>
+								<button
+									class="link text-left link-hover"
+									title="Details"
+									onclick={() => (details = worker)}>{worker.name}</button
+								>
+								<div class="text-xs opacity-60">
+									{runtimeLabel(worker.diagnostics) ?? worker.platform}
+								</div>
 							</td>
 							<td>
 								{#if worker.kind === "desktop"}
@@ -271,7 +288,20 @@
 								</td>
 							{/if}
 							<td><span class="badge badge-sm {s.class}">{s.label}</span></td>
-							<td class="text-xs">{worker.encoders[0] ?? "–"}</td>
+							<td class="text-xs">
+								<span class="inline-flex items-center gap-1">
+									{encoderLabel(worker.encoders[0])}
+									{#if hardwareFailed(worker.encoders, worker.diagnostics)}
+										<button
+											class="tooltip cursor-pointer"
+											data-tip="Its hardware encoder didn't work, see the details"
+											onclick={() => (details = worker)}
+										>
+											<TriangleAlert size={14} class="text-warning" />
+										</button>
+									{/if}
+								</span>
+							</td>
 							<td class="text-xs">{worker.version}</td>
 							<td class="text-xs">{date(worker.lastSeenAt)}</td>
 						</tr>
@@ -281,3 +311,7 @@
 		</div>
 	{/if}
 </section>
+
+{#if details}
+	<WorkerDetails worker={details} onclose={() => (details = null)} />
+{/if}

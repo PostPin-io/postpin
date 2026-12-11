@@ -11,6 +11,7 @@ import { createAuth, findFfmpeg, type AuthOptions } from "@postpin-io/plugin-ele
 import {
 	configureFfmpeg,
 	detectEncoders,
+	machineDiagnostics,
 	platformName,
 	Runner,
 	tlsArgs,
@@ -41,7 +42,8 @@ export function createDesktopWorker(options: AuthOptions & { ffmpegDir: string }
 	// conf's defaults type also spells out "workerIds.<server>" keys, which a Record can't satisfy
 	const store = new Store<Stored>({ name: "worker", defaults: DEFAULTS as Partial<Stored> });
 	let runner: Runner | null = null;
-	let encoders: Awaited<ReturnType<typeof detectEncoders>> | null = null;
+	let detected: Awaited<ReturnType<typeof detectEncoders>> | null = null;
+	let diagnostics: ReturnType<typeof machineDiagnostics> | null = null;
 	let problem: string | null = null;
 	const listeners = new Set<(status: WorkerStatus) => void>();
 
@@ -86,7 +88,7 @@ export function createDesktopWorker(options: AuthOptions & { ffmpegDir: string }
 			...(shownProblem && { problem: shownProblem }),
 			media: r?.tasks.length ?? 0,
 			...(steps[0] && { step: steps[0].name, progress: steps[0].progress }),
-			...(encoders?.[0] && { encoder: encoders[0] }),
+			...(detected?.encoders[0] && { encoder: detected.encoders[0] }),
 			uploadLimitMbit: s.uploadLimitMbit,
 			pauseOnBattery: s.pauseOnBattery,
 		};
@@ -117,7 +119,8 @@ export function createDesktopWorker(options: AuthOptions & { ffmpegDir: string }
 		try {
 			const ffmpeg = findFfmpeg(options.ffmpegDir);
 			configureFfmpeg({ ...ffmpeg, tlsArgs: tlsArgs(), logOutput: false });
-			encoders ??= await detectEncoders(ffmpeg.ffmpeg);
+			detected ??= await detectEncoders(ffmpeg.ffmpeg);
+			diagnostics ??= machineDiagnostics(ffmpeg.ffmpeg, "desktop", detected.attempts);
 		} catch (err) {
 			problem = `No ffmpeg: ${(err as Error).message}`;
 			return notify();
@@ -129,7 +132,8 @@ export function createDesktopWorker(options: AuthOptions & { ffmpegDir: string }
 			name: hostname().replace(/\.local$/, ""),
 			version: app.getVersion(),
 			platform: `desktop-${platformName()}`,
-			encoders,
+			encoders: detected.encoders,
+			diagnostics,
 			// it's the editor's own machine: one media at a time
 			concurrency: 1,
 			organizationIds: s.organizationIds,

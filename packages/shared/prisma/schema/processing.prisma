@@ -47,6 +47,8 @@ model ProcessingWorker {
   encoders        String[]         @default([])
   /// how many media it works on at once
   concurrency     Int              @default(1)
+  /// what the machine is and how its hardware encoders fared, see WorkerDiagnostics
+  diagnostics     Json?
   /// Paused (PostPin Desktop on battery): it keeps its tasks but claims no new ones
   paused          Boolean          @default(false)
   lastSeenAt      DateTime         @default(now())

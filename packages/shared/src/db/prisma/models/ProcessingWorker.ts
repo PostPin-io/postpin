@@ -77,6 +77,7 @@ export type ProcessingWorkerCountAggregateOutputType = {
 	steps: number;
 	encoders: number;
 	concurrency: number;
+	diagnostics: number;
 	paused: number;
 	lastSeenAt: number;
 	createdAt: number;
@@ -133,6 +134,7 @@ export type ProcessingWorkerCountAggregateInputType = {
 	steps?: true;
 	encoders?: true;
 	concurrency?: true;
+	diagnostics?: true;
 	paused?: true;
 	lastSeenAt?: true;
 	createdAt?: true;
@@ -242,6 +244,7 @@ export type ProcessingWorkerGroupByOutputType = {
 	steps: string[];
 	encoders: string[];
 	concurrency: number;
+	diagnostics: runtime.JsonValue | null;
 	paused: boolean;
 	lastSeenAt: Date;
 	createdAt: Date;
@@ -280,6 +283,7 @@ export type ProcessingWorkerWhereInput = {
 	steps?: Prisma.StringNullableListFilter<"ProcessingWorker">;
 	encoders?: Prisma.StringNullableListFilter<"ProcessingWorker">;
 	concurrency?: Prisma.IntFilter<"ProcessingWorker"> | number;
+	diagnostics?: Prisma.JsonNullableFilter<"ProcessingWorker">;
 	paused?: Prisma.BoolFilter<"ProcessingWorker"> | boolean;
 	lastSeenAt?: Prisma.DateTimeFilter<"ProcessingWorker"> | Date | string;
 	createdAt?: Prisma.DateTimeFilter<"ProcessingWorker"> | Date | string;
@@ -300,6 +304,7 @@ export type ProcessingWorkerOrderByWithRelationInput = {
 	steps?: Prisma.SortOrder;
 	encoders?: Prisma.SortOrder;
 	concurrency?: Prisma.SortOrder;
+	diagnostics?: Prisma.SortOrderInput | Prisma.SortOrder;
 	paused?: Prisma.SortOrder;
 	lastSeenAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
@@ -324,6 +329,7 @@ export type ProcessingWorkerWhereUniqueInput = Prisma.AtLeast<
 		steps?: Prisma.StringNullableListFilter<"ProcessingWorker">;
 		encoders?: Prisma.StringNullableListFilter<"ProcessingWorker">;
 		concurrency?: Prisma.IntFilter<"ProcessingWorker"> | number;
+		diagnostics?: Prisma.JsonNullableFilter<"ProcessingWorker">;
 		paused?: Prisma.BoolFilter<"ProcessingWorker"> | boolean;
 		lastSeenAt?: Prisma.DateTimeFilter<"ProcessingWorker"> | Date | string;
 		createdAt?: Prisma.DateTimeFilter<"ProcessingWorker"> | Date | string;
@@ -349,6 +355,7 @@ export type ProcessingWorkerOrderByWithAggregationInput = {
 	steps?: Prisma.SortOrder;
 	encoders?: Prisma.SortOrder;
 	concurrency?: Prisma.SortOrder;
+	diagnostics?: Prisma.SortOrderInput | Prisma.SortOrder;
 	paused?: Prisma.SortOrder;
 	lastSeenAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
@@ -378,6 +385,7 @@ export type ProcessingWorkerScalarWhereWithAggregatesInput = {
 	steps?: Prisma.StringNullableListFilter<"ProcessingWorker">;
 	encoders?: Prisma.StringNullableListFilter<"ProcessingWorker">;
 	concurrency?: Prisma.IntWithAggregatesFilter<"ProcessingWorker"> | number;
+	diagnostics?: Prisma.JsonNullableWithAggregatesFilter<"ProcessingWorker">;
 	paused?: Prisma.BoolWithAggregatesFilter<"ProcessingWorker"> | boolean;
 	lastSeenAt?: Prisma.DateTimeWithAggregatesFilter<"ProcessingWorker"> | Date | string;
 	createdAt?: Prisma.DateTimeWithAggregatesFilter<"ProcessingWorker"> | Date | string;
@@ -393,6 +401,7 @@ export type ProcessingWorkerCreateInput = {
 	steps?: Prisma.ProcessingWorkerCreatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerCreateencodersInput | string[];
 	concurrency?: number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: boolean;
 	lastSeenAt?: Date | string;
 	createdAt?: Date | string;
@@ -413,6 +422,7 @@ export type ProcessingWorkerUncheckedCreateInput = {
 	steps?: Prisma.ProcessingWorkerCreatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerCreateencodersInput | string[];
 	concurrency?: number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: boolean;
 	lastSeenAt?: Date | string;
 	createdAt?: Date | string;
@@ -429,6 +439,7 @@ export type ProcessingWorkerUpdateInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -449,6 +460,7 @@ export type ProcessingWorkerUncheckedUpdateInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -467,6 +479,7 @@ export type ProcessingWorkerCreateManyInput = {
 	steps?: Prisma.ProcessingWorkerCreatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerCreateencodersInput | string[];
 	concurrency?: number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: boolean;
 	lastSeenAt?: Date | string;
 	createdAt?: Date | string;
@@ -482,6 +495,7 @@ export type ProcessingWorkerUpdateManyMutationInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -499,6 +513,7 @@ export type ProcessingWorkerUncheckedUpdateManyInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -526,6 +541,7 @@ export type ProcessingWorkerCountOrderByAggregateInput = {
 	steps?: Prisma.SortOrder;
 	encoders?: Prisma.SortOrder;
 	concurrency?: Prisma.SortOrder;
+	diagnostics?: Prisma.SortOrder;
 	paused?: Prisma.SortOrder;
 	lastSeenAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
@@ -811,6 +827,7 @@ export type ProcessingWorkerCreateWithoutUserInput = {
 	steps?: Prisma.ProcessingWorkerCreatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerCreateencodersInput | string[];
 	concurrency?: number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: boolean;
 	lastSeenAt?: Date | string;
 	createdAt?: Date | string;
@@ -829,6 +846,7 @@ export type ProcessingWorkerUncheckedCreateWithoutUserInput = {
 	steps?: Prisma.ProcessingWorkerCreatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerCreateencodersInput | string[];
 	concurrency?: number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: boolean;
 	lastSeenAt?: Date | string;
 	createdAt?: Date | string;
@@ -891,6 +909,7 @@ export type ProcessingWorkerScalarWhereInput = {
 	steps?: Prisma.StringNullableListFilter<"ProcessingWorker">;
 	encoders?: Prisma.StringNullableListFilter<"ProcessingWorker">;
 	concurrency?: Prisma.IntFilter<"ProcessingWorker"> | number;
+	diagnostics?: Prisma.JsonNullableFilter<"ProcessingWorker">;
 	paused?: Prisma.BoolFilter<"ProcessingWorker"> | boolean;
 	lastSeenAt?: Prisma.DateTimeFilter<"ProcessingWorker"> | Date | string;
 	createdAt?: Prisma.DateTimeFilter<"ProcessingWorker"> | Date | string;
@@ -906,6 +925,7 @@ export type ProcessingWorkerCreateWithoutKeyInput = {
 	steps?: Prisma.ProcessingWorkerCreatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerCreateencodersInput | string[];
 	concurrency?: number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: boolean;
 	lastSeenAt?: Date | string;
 	createdAt?: Date | string;
@@ -924,6 +944,7 @@ export type ProcessingWorkerUncheckedCreateWithoutKeyInput = {
 	steps?: Prisma.ProcessingWorkerCreatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerCreateencodersInput | string[];
 	concurrency?: number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: boolean;
 	lastSeenAt?: Date | string;
 	createdAt?: Date | string;
@@ -981,6 +1002,7 @@ export type ProcessingWorkerCreateWithoutTasksInput = {
 	steps?: Prisma.ProcessingWorkerCreatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerCreateencodersInput | string[];
 	concurrency?: number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: boolean;
 	lastSeenAt?: Date | string;
 	createdAt?: Date | string;
@@ -1000,6 +1022,7 @@ export type ProcessingWorkerUncheckedCreateWithoutTasksInput = {
 	steps?: Prisma.ProcessingWorkerCreatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerCreateencodersInput | string[];
 	concurrency?: number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: boolean;
 	lastSeenAt?: Date | string;
 	createdAt?: Date | string;
@@ -1043,6 +1066,7 @@ export type ProcessingWorkerUpdateWithoutTasksInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1062,6 +1086,7 @@ export type ProcessingWorkerUncheckedUpdateWithoutTasksInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1078,6 +1103,7 @@ export type ProcessingWorkerCreateManyUserInput = {
 	steps?: Prisma.ProcessingWorkerCreatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerCreateencodersInput | string[];
 	concurrency?: number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: boolean;
 	lastSeenAt?: Date | string;
 	createdAt?: Date | string;
@@ -1093,6 +1119,7 @@ export type ProcessingWorkerUpdateWithoutUserInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1111,6 +1138,7 @@ export type ProcessingWorkerUncheckedUpdateWithoutUserInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1128,6 +1156,7 @@ export type ProcessingWorkerUncheckedUpdateManyWithoutUserInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1144,6 +1173,7 @@ export type ProcessingWorkerCreateManyKeyInput = {
 	steps?: Prisma.ProcessingWorkerCreatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerCreateencodersInput | string[];
 	concurrency?: number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: boolean;
 	lastSeenAt?: Date | string;
 	createdAt?: Date | string;
@@ -1159,6 +1189,7 @@ export type ProcessingWorkerUpdateWithoutKeyInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1177,6 +1208,7 @@ export type ProcessingWorkerUncheckedUpdateWithoutKeyInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1194,6 +1226,7 @@ export type ProcessingWorkerUncheckedUpdateManyWithoutKeyInput = {
 	steps?: Prisma.ProcessingWorkerUpdatestepsInput | string[];
 	encoders?: Prisma.ProcessingWorkerUpdateencodersInput | string[];
 	concurrency?: Prisma.IntFieldUpdateOperationsInput | number;
+	diagnostics?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	paused?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	lastSeenAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1249,6 +1282,7 @@ export type ProcessingWorkerSelect<
 		steps?: boolean;
 		encoders?: boolean;
 		concurrency?: boolean;
+		diagnostics?: boolean;
 		paused?: boolean;
 		lastSeenAt?: boolean;
 		createdAt?: boolean;
@@ -1275,6 +1309,7 @@ export type ProcessingWorkerSelectCreateManyAndReturn<
 		steps?: boolean;
 		encoders?: boolean;
 		concurrency?: boolean;
+		diagnostics?: boolean;
 		paused?: boolean;
 		lastSeenAt?: boolean;
 		createdAt?: boolean;
@@ -1299,6 +1334,7 @@ export type ProcessingWorkerSelectUpdateManyAndReturn<
 		steps?: boolean;
 		encoders?: boolean;
 		concurrency?: boolean;
+		diagnostics?: boolean;
 		paused?: boolean;
 		lastSeenAt?: boolean;
 		createdAt?: boolean;
@@ -1320,6 +1356,7 @@ export type ProcessingWorkerSelectScalar = {
 	steps?: boolean;
 	encoders?: boolean;
 	concurrency?: boolean;
+	diagnostics?: boolean;
 	paused?: boolean;
 	lastSeenAt?: boolean;
 	createdAt?: boolean;
@@ -1339,6 +1376,7 @@ export type ProcessingWorkerOmit<
 	| "steps"
 	| "encoders"
 	| "concurrency"
+	| "diagnostics"
 	| "paused"
 	| "lastSeenAt"
 	| "createdAt",
@@ -1417,6 +1455,10 @@ export type $ProcessingWorkerPayload<
 			 * how many media it works on at once
 			 */
 			concurrency: number;
+			/**
+			 * what the machine is and how its hardware encoders fared, see WorkerDiagnostics
+			 */
+			diagnostics: runtime.JsonValue | null;
 			/**
 			 * Paused (PostPin Desktop on battery): it keeps its tasks but claims no new ones
 			 */
@@ -2043,6 +2085,7 @@ export interface ProcessingWorkerFieldRefs {
 	readonly steps: Prisma.FieldRef<"ProcessingWorker", "String[]">;
 	readonly encoders: Prisma.FieldRef<"ProcessingWorker", "String[]">;
 	readonly concurrency: Prisma.FieldRef<"ProcessingWorker", "Int">;
+	readonly diagnostics: Prisma.FieldRef<"ProcessingWorker", "Json">;
 	readonly paused: Prisma.FieldRef<"ProcessingWorker", "Boolean">;
 	readonly lastSeenAt: Prisma.FieldRef<"ProcessingWorker", "DateTime">;
 	readonly createdAt: Prisma.FieldRef<"ProcessingWorker", "DateTime">;

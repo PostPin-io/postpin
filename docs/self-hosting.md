@@ -425,9 +425,32 @@ There are three kinds of remote workers:
 
   Use the same version as the server, like the server's own worker.
 
+  With a graphics card, the worker encodes the review versions on it, which is much faster than
+  x264. Give the container the GPU:
+
+  - **NVIDIA** (NVENC): install the NVIDIA driver and the
+    [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+    on the host, then add `--gpus all`.
+  - **AMD and Intel** (VAAPI): add `--device /dev/dri --group-add "$(getent group render | cut -d: -f3)"`.
+    The image brings the VA drivers.
+
+  The worker tries every GPU it gets when it starts and uses the first one that encodes, else x264.
+  The list of workers in PostPin shows which encoder it uses; click a worker's name for what it
+  found and why a hardware encoder didn't work. To check a machine without a server, run
+  `diagnose` with the same GPU options: it lists what it finds and encodes a test clip with every
+  encoder that works.
+
+  ```sh
+  docker run --rm --gpus all --device /dev/dri --group-add "$(getent group render | cut -d: -f3)" \
+    ghcr.io/postpin-io/postpin-worker:latest diagnose
+  ```
+
+  Docker on a Mac runs in a Linux VM without the Mac's GPU: use the `postpin-worker` program or
+  PostPin Desktop there.
+
 - **The `postpin-worker` program**, for macOS, Windows and Linux (x64 and arm64), from the
   [releases](https://github.com/PostPin-io/postpin/releases) as `postpin-worker-<os>-<arch>`. It
-  brings its own ffmpeg and uses the machine's hardware encoder where there is one (VideoToolbox on a Mac, NVENC on Windows with an NVIDIA graphics card), else x264. It updates itself to the server's version, checked
+  brings its own ffmpeg and uses the machine's hardware encoder where there is one (VideoToolbox on a Mac, NVENC with an NVIDIA graphics card on Windows and Linux, VAAPI with AMD and Intel on Linux), else x264. It updates itself to the server's version, checked
   against the release's checksums; `--no-update` turns that off.
 
   ```sh
@@ -441,6 +464,7 @@ There are three kinds of remote workers:
   | `--concurrency` | `POSTPIN_WORKER_CONCURRENCY` | Uploads processed at once. Default: from the machine's cores.               |
   | `--name`        | `POSTPIN_WORKER_NAME`        | Shown in PostPin's list of workers. Default: the host name.                 |
   | `--no-update`   | `POSTPIN_WORKER_NO_UPDATE=1` | Stay on this version.                                                       |
+  | `--diagnose`    |                              | Show what it finds on this machine, encode a test clip, exit. No server.    |
   |                 | `POSTPIN_WORKER_DIR`         | Where the worker keeps its id, so it stays the same worker after a restart. |
 
 - **PostPin Desktop.** Any member can offer their computer to their organizations from the

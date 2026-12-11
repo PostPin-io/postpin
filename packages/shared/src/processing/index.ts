@@ -100,6 +100,38 @@ export interface WorkerHello {
 	concurrency: number;
 	/** PostPin Desktop: the organizations the user offers this machine for */
 	organizationIds?: string[];
+	/** what the machine is and why it encodes the way it does, for the lists of workers */
+	diagnostics?: WorkerDiagnostics;
+}
+
+/** A hardware encoder the worker tried when it started */
+export interface EncoderAttempt {
+	/** e.g. h264_nvenc */
+	encoder: string;
+	/** VAAPI: the render node, e.g. /dev/dri/renderD128 */
+	device?: string;
+	works: boolean;
+	/** ffmpeg's last line when it failed */
+	error?: string;
+}
+
+export interface WorkerDiagnostics {
+	/** the Docker image, the postpin-worker program or PostPin Desktop */
+	runtime: "docker" | "program" | "desktop";
+	/** e.g. Debian GNU/Linux 13 (trixie), macOS 15.4 */
+	os: string;
+	/** e.g. x64, arm64 */
+	arch: string;
+	cpu: string;
+	cores: number;
+	/** total memory in bytes */
+	memory: number;
+	/** ffmpeg's version, e.g. 9.1 */
+	ffmpeg: string;
+	/** the graphics hardware it sees, e.g. "NVIDIA driver 580.95", "/dev/dri/renderD128" */
+	gpus: string[];
+	/** every hardware encoder it tried, in order; none: the platform has none to try */
+	hardware: EncoderAttempt[];
 }
 
 export interface WorkerHelloResponse {

@@ -62,6 +62,45 @@ const models: TsoaRoute.Models = {
 		additionalProperties: false,
 	},
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	EncoderAttempt: {
+		dataType: "refObject",
+		properties: {
+			encoder: { dataType: "string", required: true },
+			device: { dataType: "string" },
+			works: { dataType: "boolean", required: true },
+			error: { dataType: "string" },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerDiagnostics: {
+		dataType: "refObject",
+		properties: {
+			runtime: {
+				dataType: "union",
+				subSchemas: [
+					{ dataType: "enum", enums: ["docker"] },
+					{ dataType: "enum", enums: ["program"] },
+					{ dataType: "enum", enums: ["desktop"] },
+				],
+				required: true,
+			},
+			os: { dataType: "string", required: true },
+			arch: { dataType: "string", required: true },
+			cpu: { dataType: "string", required: true },
+			cores: { dataType: "double", required: true },
+			memory: { dataType: "double", required: true },
+			ffmpeg: { dataType: "string", required: true },
+			gpus: { dataType: "array", array: { dataType: "string" }, required: true },
+			hardware: {
+				dataType: "array",
+				array: { dataType: "refObject", ref: "EncoderAttempt" },
+				required: true,
+			},
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	WorkerHello: {
 		dataType: "refObject",
 		properties: {
@@ -74,6 +113,7 @@ const models: TsoaRoute.Models = {
 			encoders: { dataType: "array", array: { dataType: "string" }, required: true },
 			concurrency: { dataType: "double", required: true },
 			organizationIds: { dataType: "array", array: { dataType: "string" } },
+			diagnostics: { ref: "WorkerDiagnostics" },
 		},
 		additionalProperties: false,
 	},

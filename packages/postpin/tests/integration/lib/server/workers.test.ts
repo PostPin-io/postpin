@@ -131,6 +131,41 @@ describe("hello", () => {
 		expect(old.compatible).toBe(false);
 	});
 
+	it("keeps the machine's diagnostics, cut to size, and drops them for a worker without", async () => {
+		const p = await keyWorker(null, "worker-0002");
+		await hello(
+			p,
+			helloBody("worker-0002", {
+				diagnostics: {
+					runtime: "docker",
+					os: "Debian GNU/Linux 13 (trixie)",
+					arch: "x64",
+					cpu: "AMD Ryzen 9 9950X",
+					cores: 32,
+					memory: 64 * 1024 ** 3,
+					ffmpeg: "9.1",
+					gpus: ["NVIDIA driver 580.95.05", "/dev/dri/renderD128 (amdgpu)"],
+					hardware: [
+						{ encoder: "h264_nvenc", works: false, error: "x".repeat(1000) },
+						{ encoder: "h264_vaapi", device: "/dev/dri/renderD128", works: true },
+					],
+				},
+			}),
+		);
+		const [listed] = (await listWorkers("all")).filter((w) => w.id === "worker-0002");
+		expect(listed!.diagnostics).toMatchObject({ runtime: "docker", cores: 32, ffmpeg: "9.1" });
+		expect(listed!.diagnostics!.hardware[0]!.error).toHaveLength(300);
+		expect(listed!.diagnostics!.hardware[1]).toEqual({
+			encoder: "h264_vaapi",
+			device: "/dev/dri/renderD128",
+			works: true,
+		});
+
+		await hello(p, helloBody("worker-0002"));
+		const [old] = (await listWorkers("all")).filter((w) => w.id === "worker-0002");
+		expect(old!.diagnostics).toBeNull();
+	});
+
 	it("409 when another key uses the worker id", async () => {
 		await keyWorker(org.id, "worker-0001");
 		const { secret } = await createWorkerKey({

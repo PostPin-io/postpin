@@ -6,6 +6,7 @@ import {
 	POLL_INTERVAL_MS,
 	TASK_LINGER_MS,
 	WORKER_PROTOCOL,
+	type WorkerDiagnostics,
 	type WorkerHelloResponse,
 	type WorkerStep,
 	type WorkerTask,
@@ -29,6 +30,8 @@ export interface RunnerOptions {
 	concurrency: number;
 	/** PostPin Desktop: the organizations it is offered for */
 	organizationIds?: string[];
+	/** what the machine is, shown in the server's lists of workers (see machineDiagnostics) */
+	diagnostics?: WorkerDiagnostics;
 	/** upload limit in bytes per second, 0 for none */
 	uploadLimit?: number;
 	/** PostPin Desktop on battery: keeps its media, takes no new ones */
@@ -147,6 +150,7 @@ export class Runner {
 			encoders: o.encoders,
 			concurrency: o.concurrency,
 			...(o.organizationIds && { organizationIds: o.organizationIds }),
+			...(o.diagnostics && { diagnostics: o.diagnostics }),
 		});
 		this.hello = hello;
 		this.pollIntervalMs = hello.pollIntervalMs || POLL_INTERVAL_MS;

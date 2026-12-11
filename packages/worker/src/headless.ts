@@ -13,7 +13,14 @@ import * as os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { configureFfmpeg } from "./lib/ffmpeg.ts";
-import { defaultConcurrency, detectEncoders, platformName, tlsArgs } from "./remote/machine.ts";
+import {
+	defaultConcurrency,
+	detectEncoders,
+	machineDiagnostics,
+	platformName,
+	tlsArgs,
+} from "./remote/machine.ts";
+import { diagnose } from "./remote/diagnose.ts";
 import { Runner, type RunnerOptions } from "./remote/runner.ts";
 import { cleanUpOldFiles, installRelease, isReleaseVersion, relaunch } from "./remote/update.ts";
 
@@ -31,6 +38,8 @@ Usage: postpin-worker --url <server> --key <worker key> [options]
   --concurrency <n>    media at once (default: from the machine)   (POSTPIN_WORKER_CONCURRENCY)
   --name <name>        shown in PostPin's worker list (default: host name)  (POSTPIN_WORKER_NAME)
   --no-update          don't update to the server's version     (POSTPIN_WORKER_NO_UPDATE=1)
+  --diagnose           show what it finds on this machine and encode a test clip with every
+                       encoder that works, then exit; needs no server
   POSTPIN_WORKER_VERBOSE=1 prints ffmpeg's output
   --version, --help
 `;
@@ -88,6 +97,7 @@ async function main() {
 			concurrency: { type: "string" },
 			name: { type: "string" },
 			"no-update": { type: "boolean" },
+			diagnose: { type: "boolean" },
 			version: { type: "boolean" },
 			help: { type: "boolean", short: "h" },
 		},
@@ -97,7 +107,7 @@ async function main() {
 
 	const serverUrl = values.url ?? process.env["POSTPIN_URL"];
 	const key = values.key ?? process.env["POSTPIN_WORKER_KEY"];
-	if (!serverUrl || !key) {
+	if ((!serverUrl || !key) && !values.diagnose) {
 		console.error(USAGE);
 		process.exit(2);
 	}
@@ -132,9 +142,21 @@ async function main() {
 		tlsArgs: tls,
 		logOutput: process.env["POSTPIN_WORKER_VERBOSE"] === "1",
 	});
-	if (binary) cleanUpOldFiles();
+	if (binary && !values.diagnose) cleanUpOldFiles();
 
-	const encoders = await detectEncoders(ffmpegPath);
+	const { encoders, attempts } = await detectEncoders(ffmpegPath);
+	const diagnostics = machineDiagnostics(
+		ffmpegPath,
+		process.env["POSTPIN_DOCKER"] ? "docker" : "program",
+		attempts,
+	);
+	if (values.diagnose) {
+		process.exit((await diagnose(ffmpegPath, encoders, diagnostics)) ? 0 : 1);
+	}
+	if (!serverUrl || !key) return;
+	for (const a of attempts.filter((a) => !a.works)) {
+		console.log(`${a.encoder}${a.device ? ` on ${a.device}` : ""} doesn't work: ${a.error}`);
+	}
 	const concurrencyArg = values.concurrency ?? process.env["POSTPIN_WORKER_CONCURRENCY"];
 	const concurrency = concurrencyArg ? Number(concurrencyArg) : defaultConcurrency(encoders);
 	if (!Number.isInteger(concurrency) || concurrency < 1) {
@@ -154,6 +176,7 @@ async function main() {
 		platform: platformName(),
 		encoders,
 		concurrency,
+		diagnostics,
 		onHello: (hello) => {
 			if (!update || updating || hello.serverVersion === VERSION) return;
 			if (!isReleaseVersion(hello.serverVersion)) return;

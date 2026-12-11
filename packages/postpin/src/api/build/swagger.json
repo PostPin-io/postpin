@@ -78,6 +78,89 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"EncoderAttempt": {
+				"description": "A hardware encoder the worker tried when it started",
+				"properties": {
+					"encoder": {
+						"type": "string",
+						"description": "e.g. h264_nvenc"
+					},
+					"device": {
+						"type": "string",
+						"description": "VAAPI: the render node, e.g. /dev/dri/renderD128"
+					},
+					"works": {
+						"type": "boolean"
+					},
+					"error": {
+						"type": "string",
+						"description": "ffmpeg's last line when it failed"
+					}
+				},
+				"required": ["encoder", "works"],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"WorkerDiagnostics": {
+				"properties": {
+					"runtime": {
+						"type": "string",
+						"enum": ["docker", "program", "desktop"],
+						"description": "the Docker image, the postpin-worker program or PostPin Desktop"
+					},
+					"os": {
+						"type": "string",
+						"description": "e.g. Debian GNU/Linux 13 (trixie), macOS 15.4"
+					},
+					"arch": {
+						"type": "string",
+						"description": "e.g. x64, arm64"
+					},
+					"cpu": {
+						"type": "string"
+					},
+					"cores": {
+						"type": "number",
+						"format": "double"
+					},
+					"memory": {
+						"type": "number",
+						"format": "double",
+						"description": "total memory in bytes"
+					},
+					"ffmpeg": {
+						"type": "string",
+						"description": "ffmpeg's version, e.g. 9.1"
+					},
+					"gpus": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "the graphics hardware it sees, e.g. \"NVIDIA driver 580.95\", \"/dev/dri/renderD128\""
+					},
+					"hardware": {
+						"items": {
+							"$ref": "#/components/schemas/EncoderAttempt"
+						},
+						"type": "array",
+						"description": "every hardware encoder it tried, in order; none: the platform has none to try"
+					}
+				},
+				"required": [
+					"runtime",
+					"os",
+					"arch",
+					"cpu",
+					"cores",
+					"memory",
+					"ffmpeg",
+					"gpus",
+					"hardware"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"WorkerHello": {
 				"properties": {
 					"workerId": {
@@ -123,6 +206,10 @@
 						},
 						"type": "array",
 						"description": "PostPin Desktop: the organizations the user offers this machine for"
+					},
+					"diagnostics": {
+						"$ref": "#/components/schemas/WorkerDiagnostics",
+						"description": "what the machine is and why it encodes the way it does, for the lists of workers"
 					}
 				},
 				"required": [

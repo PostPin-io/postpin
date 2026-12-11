@@ -535,6 +535,7 @@ export const ProcessingWorkerScalarFieldEnum = {
 	steps: "steps",
 	encoders: "encoders",
 	concurrency: "concurrency",
+	diagnostics: "diagnostics",
 	paused: "paused",
 	lastSeenAt: "lastSeenAt",
 	createdAt: "createdAt",

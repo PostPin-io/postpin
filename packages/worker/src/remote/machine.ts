@@ -1,29 +1,77 @@
 // What a remote worker's machine can do: the H.264 encoders that actually work (a driver may be
 // missing even when ffmpeg knows the encoder), how many media it takes at once, and where the
 // system's CA certificates are for ffmpeg's https.
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import * as os from "node:os";
 import { H264_ENCODERS, type H264Encoder } from "@postpin-io/shared/media/hls";
+import type { EncoderAttempt, WorkerDiagnostics } from "@postpin-io/shared/processing";
+import { configureFfmpeg } from "../lib/ffmpeg.ts";
 
 /** Hardware encoders worth trying on each platform, best first */
 const HARDWARE: Partial<Record<NodeJS.Platform, H264Encoder[]>> = {
 	darwin: ["h264_videotoolbox"],
 	win32: ["h264_nvenc"],
-	linux: ["h264_nvenc"],
+	linux: ["h264_nvenc", "h264_vaapi"],
 };
 
-/** Encodes a few frames of a generated picture; false when the encoder fails */
-export function encoderWorks(ffmpegPath: string, encoder: H264Encoder): Promise<boolean> {
+/** The GPUs' render nodes, e.g. /dev/dri/renderD128, where VAAPI encodes */
+export function renderNodes(dir = "/dev/dri"): string[] {
+	try {
+		return readdirSync(dir)
+			.filter((name) => /^renderD\d+$/.test(name))
+			.sort()
+			.map((name) => `${dir}/${name}`);
+	} catch {
+		return [];
+	}
+}
+
+/** Whether an encoder works, and ffmpeg's last lines when it doesn't */
+export interface EncoderCheck {
+	works: boolean;
+	error?: string;
+}
+
+/** ffmpeg's follow-up errors and progress, which come after the line that says what's wrong */
+const NOISE =
+	/^(Stream mapping:|Stream #|frame=|Conversion failed!|Press \[q\])|Terminating thread|Task finished with error|Error sending frames|Nothing was written|Could not open encoder before EOF|Error while filtering/;
+
+/**
+ * ffmpeg's first lines that say what's wrong, e.g. "[h264_nvenc] Cannot load libcuda.so.1",
+ * without the addresses in `[h264_nvenc @ 0x…]`
+ */
+export function errorLines(stderr: string, lines = 2) {
+	const kept = stderr
+		.split(/\r?\n/)
+		.map((line) => line.replace(/ @ 0x[0-9a-f]+\]/g, "]").trim())
+		.filter((line) => line && !/^\S+ -> /.test(line) && !NOISE.test(line));
+	return kept.slice(0, lines).join(" / ").slice(0, 300);
+}
+
+/**
+ * Encodes a few frames of a generated picture to see whether the encoder works here.
+ * h264_vaapi needs the render node to encode on.
+ */
+export function encoderWorks(
+	ffmpegPath: string,
+	encoder: H264Encoder,
+	vaapiDevice?: string,
+): Promise<EncoderCheck> {
+	const vaapi = encoder === "h264_vaapi";
+	if (vaapi && !vaapiDevice) return Promise.resolve({ works: false, error: "no render node" });
 	return new Promise((resolve) => {
 		const proc = spawn(
 			ffmpegPath,
 			[
 				"-hide_banner",
 				"-nostdin",
+				...(vaapi ? ["-init_hw_device", `vaapi=va:${vaapiDevice}`, "-filter_hw_device", "va"] : []),
 				"-filter_complex",
 				// no -f lavfi: our own ffmpeg build leaves the input devices out
-				"color=c=gray:s=320x240:r=25:d=0.4,format=yuv420p[v]",
+				vaapi
+					? "color=c=gray:s=320x240:r=25:d=0.4,format=nv12,hwupload[v]"
+					: "color=c=gray:s=320x240:r=25:d=0.4,format=yuv420p[v]",
 				"-map",
 				"[v]",
 				"-c:v",
@@ -32,28 +80,133 @@ export function encoderWorks(ffmpegPath: string, encoder: H264Encoder): Promise<
 				"null",
 				"-",
 			],
-			{ stdio: "ignore" },
+			{ stdio: ["ignore", "ignore", "pipe"] },
 		);
+		let stderr = "";
+		proc.stderr.on("data", (chunk: Buffer) => {
+			stderr = (stderr + chunk.toString()).slice(-4000);
+		});
 		const timer = setTimeout(() => proc.kill("SIGKILL"), 15_000);
-		proc.on("error", () => resolve(false));
-		proc.on("close", (code) => {
+		proc.on("error", (err) => resolve({ works: false, error: err.message }));
+		proc.on("close", (code, signal) => {
 			clearTimeout(timer);
-			resolve(code === 0);
+			if (code === 0) resolve({ works: true });
+			else
+				resolve({
+					works: false,
+					error: errorLines(stderr) || `ffmpeg ended with ${code ?? signal}`,
+				});
 		});
 	});
 }
 
-/** The H.264 encoders that work here, hardware first; libx264 always comes last */
+export interface DetectedEncoders {
+	/** the H.264 encoders that work here, hardware first; libx264 always comes last */
+	encoders: H264Encoder[];
+	/** every hardware encoder tried, for the diagnostics */
+	attempts: EncoderAttempt[];
+}
+
+/**
+ * Tries the platform's hardware encoders. With VAAPI, ffmpeg is pointed at the first render node
+ * it works on (a machine may have an NVIDIA card and an integrated GPU, only some of them with a
+ * VA driver).
+ */
 export async function detectEncoders(
 	ffmpegPath: string,
 	platform: NodeJS.Platform = process.platform,
-): Promise<H264Encoder[]> {
+	nodes: () => string[] = renderNodes,
+	works: typeof encoderWorks = encoderWorks,
+): Promise<DetectedEncoders> {
 	const candidates = (HARDWARE[platform] ?? []).filter((e) => H264_ENCODERS.includes(e));
-	const working: H264Encoder[] = [];
+	const encoders: H264Encoder[] = [];
+	const attempts: EncoderAttempt[] = [];
 	for (const encoder of candidates) {
-		if (await encoderWorks(ffmpegPath, encoder)) working.push(encoder);
+		if (encoder !== "h264_vaapi") {
+			const check = await works(ffmpegPath, encoder);
+			attempts.push({ encoder, ...check });
+			if (check.works) encoders.push(encoder);
+			continue;
+		}
+		const devices = nodes();
+		if (devices.length === 0)
+			attempts.push({ encoder, works: false, error: "no render node in /dev/dri" });
+		for (const device of devices) {
+			const check = await works(ffmpegPath, encoder, device);
+			attempts.push({ encoder, device, ...check });
+			if (!check.works) continue;
+			configureFfmpeg({ vaapiDevice: device });
+			encoders.push(encoder);
+			break;
+		}
 	}
-	return [...working, "libx264"];
+	return { encoders: [...encoders, "libx264"], attempts };
+}
+
+const read = (file: string) => {
+	try {
+		return readFileSync(file, "utf8").trim();
+	} catch {
+		return null;
+	}
+};
+
+const run = (command: string, args: string[]) => {
+	const result = spawnSync(command, args, { encoding: "utf8", timeout: 5_000 });
+	return result.status === 0 ? result.stdout.trim() : null;
+};
+
+/** e.g. Debian GNU/Linux 13 (trixie), macOS 15.4, Windows 11 Pro */
+function osName() {
+	if (process.platform === "linux") {
+		const pretty = read("/etc/os-release")?.match(/^PRETTY_NAME="?([^"\n]*)"?$/m)?.[1];
+		return `${pretty ?? "Linux"}, kernel ${os.release()}`;
+	}
+	if (process.platform === "darwin") {
+		const version = run("sw_vers", ["-productVersion"]);
+		return version ? `macOS ${version}` : `macOS (Darwin ${os.release()})`;
+	}
+	return `${os.version()} ${os.release()}`;
+}
+
+/** Linux: the NVIDIA driver and each render node with its kernel driver, e.g. renderD128 (amdgpu) */
+export function linuxGpus(sys = "/sys/class/drm", proc = "/proc/driver/nvidia/version") {
+	const gpus: string[] = [];
+	const nvidia = read(proc)?.match(/Kernel Module\s+(?:for \S+\s+)?([\d.]+)/)?.[1];
+	if (nvidia) gpus.push(`NVIDIA driver ${nvidia}`);
+	for (const node of renderNodes()) {
+		const name = node.split("/").pop()!;
+		let driver: string | null = null;
+		try {
+			driver = realpathSync(`${sys}/${name}/device/driver`).split("/").pop() ?? null;
+		} catch {
+			// no sysfs, e.g. in a container without it
+		}
+		gpus.push(driver ? `${node} (${driver})` : node);
+	}
+	return gpus;
+}
+
+/** What the machine is, for the lists of workers on the server */
+export function machineDiagnostics(
+	ffmpegPath: string,
+	runtime: WorkerDiagnostics["runtime"],
+	attempts: EncoderAttempt[],
+): WorkerDiagnostics {
+	const ffmpegVersion = run(ffmpegPath, ["-hide_banner", "-version"])?.match(
+		/^ffmpeg version (\S+)/,
+	)?.[1];
+	return {
+		runtime,
+		os: osName(),
+		arch: process.arch,
+		cpu: os.cpus()[0]?.model.trim() ?? "unknown",
+		cores: os.availableParallelism(),
+		memory: os.totalmem(),
+		ffmpeg: ffmpegVersion ?? "unknown",
+		gpus: process.platform === "linux" ? linuxGpus() : [],
+		hardware: attempts,
+	};
 }
 
 /**

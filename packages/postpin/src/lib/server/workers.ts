@@ -14,7 +14,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Job } from "bullmq";
 import { getQueue, Queues, type QueueName } from "@postpin-io/shared/queue";
-import type { Prisma } from "@postpin-io/shared/db";
+import { Prisma } from "@postpin-io/shared/db";
 import {
 	type DesktopWorkerOrganization,
 	eligibleWorkersWhere,
@@ -24,6 +24,7 @@ import {
 	POLL_INTERVAL_MS,
 	WORKER_KEY_PREFIX,
 	WORKER_PROTOCOL,
+	type WorkerDiagnostics,
 	type WorkerHello,
 	type WorkerHelloResponse,
 	type WorkerPoll,
@@ -111,6 +112,34 @@ async function desktopOrganizations(userId: string, asked: string[]) {
 	return members.map((m) => m.organizationId);
 }
 
+const RUNTIMES: readonly WorkerDiagnostics["runtime"][] = ["docker", "program", "desktop"];
+
+/** A worker's diagnostics, cut to sizes the lists can show; null for none or nonsense */
+export function cleanDiagnostics(d: WorkerDiagnostics | undefined): WorkerDiagnostics | null {
+	if (!d || !RUNTIMES.includes(d.runtime)) return null;
+	const text = (value: unknown, max = 120) => String(value ?? "").slice(0, max);
+	const count = (value: unknown) => {
+		const n = Math.trunc(Number(value));
+		return Number.isFinite(n) && n > 0 ? n : 0;
+	};
+	return {
+		runtime: d.runtime,
+		os: text(d.os),
+		arch: text(d.arch, 20),
+		cpu: text(d.cpu),
+		cores: count(d.cores),
+		memory: count(d.memory),
+		ffmpeg: text(d.ffmpeg, 40),
+		gpus: (d.gpus ?? []).slice(0, 8).map((g) => text(g)),
+		hardware: (d.hardware ?? []).slice(0, 8).map((a) => ({
+			encoder: text(a.encoder, 40),
+			...(a.device && { device: text(a.device, 60) }),
+			works: a.works === true,
+			...(a.error && { error: text(a.error, 300) }),
+		})),
+	};
+}
+
 /** Registers the worker or updates what it can; its id must stay with its key or user */
 export async function hello(
 	principal: WorkerPrincipal,
@@ -140,6 +169,9 @@ export async function hello(
 		steps: body.steps.filter(isRemoteStep),
 		encoders: body.encoders.slice(0, 10).map((e) => e.slice(0, 40)),
 		concurrency: Math.min(Math.max(Math.trunc(body.concurrency) || 1, 1), 16),
+		// Prisma.DbNull: a worker from before diagnostics clears what an earlier one sent
+		diagnostics:
+			(cleanDiagnostics(body.diagnostics) as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
 		organizationIds,
 		lastSeenAt: new Date(),
 	};
@@ -606,6 +638,8 @@ export interface WorkerListEntry {
 	platform: string;
 	encoders: string[];
 	concurrency: number;
+	/** null: a worker from before diagnostics */
+	diagnostics: WorkerDiagnostics | null;
 	online: boolean;
 	paused: boolean;
 	compatible: boolean;
@@ -665,6 +699,7 @@ export async function listWorkers(scope: { organizationId: string | null } | "al
 		platform: w.platform,
 		encoders: w.encoders,
 		concurrency: w.concurrency,
+		diagnostics: w.diagnostics as WorkerDiagnostics | null,
 		online: w.lastSeenAt.getTime() >= onlineSince,
 		paused: w.paused,
 		compatible: w.protocol === WORKER_PROTOCOL,
