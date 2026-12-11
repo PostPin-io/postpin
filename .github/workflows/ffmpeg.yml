@@ -64,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - run: sudo apt-get update && sudo apt-get install -y mingw-w64 nasm pkg-config
+      - run: sudo apt-get update && sudo apt-get install -y mingw-w64 nasm pkg-config cmake
       - uses: actions/cache@v4
         with:
           path: tools/ffmpeg/.work/src
@@ -145,7 +145,7 @@ jobs:
           tar -C dist/ffmpeg-linux-arm64 -cJf "$base-linux-arm64.tar.xz" .
           (cd dist/ffmpeg-windows-x64 && zip -9 -r "../../$base-windows-x64.zip" .)
           # GPL: the exact sources next to the binaries
-          for s in ffmpeg x264 zlib mbedtls nvcodec libdrm libva; do curl -fsSLo "source-$s.$(node -p "require('./tools/ffmpeg/versions.json').$s.url.split('.').slice(-2).join('.')")" "$(node -p "require('./tools/ffmpeg/versions.json').$s.url")"; done
+          for s in ffmpeg x264 zlib mbedtls nvcodec libdrm libva amf libvpl; do curl -fsSLo "source-$s.$(node -p "require('./tools/ffmpeg/versions.json').$s.url.split('.').slice(-2).join('.')")" "$(node -p "require('./tools/ffmpeg/versions.json').$s.url")"; done
           shasum -a 256 "$base"-* source-* > SHA256SUMS
       # --latest=false: "latest" must stay the PostPin release, Desktop's updater and the
       # self-hosting docs (releases/latest/download/compose.yml) read it

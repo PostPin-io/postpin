@@ -66,15 +66,17 @@ node tools/ffmpeg/test/run.mjs tools/ffmpeg/out/macos-universal --universal
 FFMPEG_ARCH=x86_64 node tools/ffmpeg/test/run.mjs tools/ffmpeg/out/macos-universal  # under Rosetta
 ```
 
-Windows, cross compiled on Linux (e.g. `docker run -it -v "$PWD:/src" -w /src ubuntu:24.04`):
+Windows, cross compiled on Linux (e.g. `docker run -it -v "$PWD:/src" -w /src -e WORK=/src/tools/ffmpeg/.work-windows ubuntu:24.04`):
 
 ```sh
-apt-get update && apt-get install -y build-essential mingw-w64 nasm pkg-config curl nodejs
+apt-get update && apt-get install -y build-essential mingw-w64 nasm pkg-config cmake curl nodejs
 tools/ffmpeg/build.sh windows-x64
 x86_64-w64-mingw32-objdump -p tools/ffmpeg/out/windows-x64/ffmpeg.exe | grep "DLL Name"
 ```
 
-The DLL list must only show Windows' own DLLs, no `libwinpthread`, `zlib1` or `libgcc`. `run.mjs`
+The DLL list must only show Windows' own DLLs, no `libwinpthread`, `zlib1`, `libgcc` or
+`libstdc++` (libvpl is C++). NVENC, AMF and QSV load the NVIDIA, AMD and Intel runtimes from the
+graphics driver when they start, so they aren't in the list either. `run.mjs`
 for Windows runs on Windows: copy `out/windows-x64` there, or let CI do it.
 
 Linux, in a manylinux_2_28 container (AlmaLinux 8): `linux-arm64` natively on an Apple Silicon Mac

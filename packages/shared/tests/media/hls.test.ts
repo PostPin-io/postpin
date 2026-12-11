@@ -262,6 +262,27 @@ describe("hlsArgs", () => {
 		).toThrow("vaapiDevice");
 	});
 
+	it("gives QSV NV12 and its level as a number", () => {
+		const qsv = hlsArgs({
+			input: "in.mov",
+			renditions: [r1080],
+			outputs: [outputs[0]!],
+			hasAudio: false,
+			encoder: "h264_qsv",
+		});
+		expect(qsv[qsv.indexOf("-pix_fmt") + 1]).toBe("nv12");
+		expect(qsv[qsv.indexOf("-level:v") + 1]).toBe("42");
+		const amf = hlsArgs({
+			input: "in.mov",
+			renditions: [r1080],
+			outputs: [outputs[0]!],
+			hasAudio: false,
+			encoder: "h264_amf",
+		});
+		expect(amf[amf.indexOf("-pix_fmt") + 1]).toBe("yuv420p");
+		expect(amf[amf.indexOf("-level:v") + 1]).toBe("4.2");
+	});
+
 	it("throws without renditions or with mismatched outputs", () => {
 		expect(() => hlsArgs({ input: "x", renditions: [], outputs: [], hasAudio: true })).toThrow(
 			"at least one rendition",

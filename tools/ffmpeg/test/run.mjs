@@ -387,25 +387,26 @@ if (process.platform === "darwin") {
 	});
 }
 
+// only where the machine has the GPU and its driver; CI runners have neither
+const encodeOn = (name, args) =>
+	warn(name, () => {
+		run(FFMPEG, [
+			"-v",
+			"error",
+			"-y",
+			...args.global,
+			"-i",
+			path.join(FIXTURES, "h264.mp4"),
+			...args.output,
+			"-f",
+			"mp4",
+			path.join(tmp, "hw.mp4"),
+		]);
+		const [stream] = probe(path.join(tmp, "hw.mp4")).streams;
+		assert(stream?.codec_name === "h264", `wrote ${stream?.codec_name}`);
+	});
+
 if (process.platform === "linux") {
-	// only where the machine has the GPU and its driver; CI runners have neither
-	const encodeOn = (name, args) =>
-		warn(name, () => {
-			run(FFMPEG, [
-				"-v",
-				"error",
-				"-y",
-				...args.global,
-				"-i",
-				path.join(FIXTURES, "h264.mp4"),
-				...args.output,
-				"-f",
-				"mp4",
-				path.join(tmp, "hw.mp4"),
-			]);
-			const [stream] = probe(path.join(tmp, "hw.mp4")).streams;
-			assert(stream?.codec_name === "h264", `wrote ${stream?.codec_name}`);
-		});
 	if (existsSync("/dev/nvidiactl")) {
 		encodeOn("NVENC: H.264 encode", { global: [], output: ["-c:v", "h264_nvenc"] });
 	}
@@ -416,6 +417,13 @@ if (process.platform === "linux") {
 			output: ["-vf", "format=nv12,hwupload", "-c:v", "h264_vaapi"],
 		});
 	}
+}
+
+if (process.platform === "win32") {
+	// each fails unless the machine has that vendor's GPU and driver: warnings
+	encodeOn("NVENC: H.264 encode", { global: [], output: ["-c:v", "h264_nvenc"] });
+	encodeOn("AMF: H.264 encode", { global: [], output: ["-c:v", "h264_amf"] });
+	encodeOn("QSV: H.264 encode", { global: [], output: ["-pix_fmt", "nv12", "-c:v", "h264_qsv"] });
 }
 
 rmSync(tmp, { recursive: true, force: true });

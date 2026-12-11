@@ -9,6 +9,7 @@ import {
 	errorLines,
 	openProblem,
 	tlsArgs,
+	windowsGpus,
 } from "../../src/remote/machine.ts";
 import { assetName, checksumOf, isReleaseVersion } from "../../src/remote/update.ts";
 
@@ -44,6 +45,21 @@ describe("defaultConcurrency", () => {
 });
 
 describe("detectEncoders", () => {
+	it("tries NVENC, AMF and QSV on Windows and takes those that work", async () => {
+		const tried: string[] = [];
+		const { encoders } = await detectEncoders(
+			"ffmpeg.exe",
+			"win32",
+			() => [],
+			async (_, encoder) => {
+				tried.push(encoder);
+				return encoder === "h264_qsv" ? { works: true } : { works: false, error: "no driver" };
+			},
+		);
+		expect(tried).toEqual(["h264_nvenc", "h264_amf", "h264_qsv"]);
+		expect(encoders).toEqual(["h264_qsv", "libx264"]);
+	});
+
 	it("uses the first render node VAAPI works on, after NVENC, and keeps every attempt", async () => {
 		const tried: string[] = [];
 		const { encoders, attempts } = await detectEncoders(
@@ -156,5 +172,15 @@ describe("updates", () => {
 		expect(isReleaseVersion("1.4.0-beta.2")).toBe(true);
 		expect(isReleaseVersion("0.0.0-dev")).toBe(false);
 		expect(isReleaseVersion("dev")).toBe(false);
+	});
+});
+
+describe("windowsGpus", () => {
+	it("lists the adapters PowerShell names, none when it fails", () => {
+		expect(windowsGpus(() => "AMD Radeon(TM) Graphics\r\nIntel(R) UHD Graphics 770\r\n")).toEqual([
+			"AMD Radeon(TM) Graphics",
+			"Intel(R) UHD Graphics 770",
+		]);
+		expect(windowsGpus(() => null)).toEqual([]);
 	});
 });

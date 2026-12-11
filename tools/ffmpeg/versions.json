@@ -35,6 +35,16 @@
 		"url": "https://github.com/intel/libva/releases/download/2.24.1/libva-2.24.1.tar.bz2",
 		"sha256": "eec6050b52876f229bd35e9df17cd31a06785e18e6f7990c445b584628483d67"
 	},
+	"amf": {
+		"version": "1.5.2",
+		"url": "https://github.com/GPUOpen-LibrariesAndSDKs/AMF/releases/download/v1.5.2/AMF-headers-v1.5.2.tar.gz",
+		"sha256": "d3c12eb324edf05e214608b6a395a51dd95770ed9d45520185d6c3a206811c99"
+	},
+	"libvpl": {
+		"version": "2.17.0",
+		"url": "https://github.com/intel/libvpl/archive/refs/tags/v2.17.0.tar.gz",
+		"sha256": "4de3e2faf1e8307fb282e4a43f443191810f6a6b0a484fffa7995ba1c814c6ec"
+	},
 	"release": {
 		"tag": "ffmpeg-v9.1-2",
 		"assets": {

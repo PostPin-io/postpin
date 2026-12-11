@@ -15,6 +15,8 @@
 	const ENCODERS: Record<string, string> = {
 		libx264: "x264 (CPU)",
 		h264_nvenc: "NVENC (NVIDIA GPU)",
+		h264_amf: "AMF (AMD GPU)",
+		h264_qsv: "Quick Sync (Intel GPU)",
 		h264_vaapi: "VAAPI (AMD or Intel GPU)",
 		h264_videotoolbox: "VideoToolbox (Apple)",
 	};

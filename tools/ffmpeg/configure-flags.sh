@@ -33,8 +33,10 @@ MACOS_FLAGS=(
 WINDOWS_FLAGS=(
   --enable-schannel
   --enable-w32threads
-  # NVENC loads the driver's DLL at runtime; the headers (nv-codec-headers) are all it needs here
-  --enable-ffnvcodec --enable-nvenc --enable-encoder=h264_nvenc
+  # NVENC (NVIDIA), AMF (AMD) and QSV (Intel) load the driver's DLLs at runtime: headers
+  # (nv-codec-headers, AMF) and libvpl's dispatcher are all they need here
+  --enable-ffnvcodec --enable-nvenc --enable-amf --enable-libvpl
+  --enable-encoder=h264_nvenc,h264_amf,h264_qsv
   --enable-d3d11va --enable-dxva2
   --enable-hwaccel=h264_d3d11va,hevc_d3d11va,h264_dxva2,hevc_dxva2
 )

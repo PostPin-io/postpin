@@ -161,11 +161,22 @@ export interface HlsArgsOptions {
  * H.264 encoders hlsArgs() knows. All of them write High profile at the rendition's level,
  * yuv420p, no B-frames and a keyframe exactly every 2s, which verifyProxies checks.
  */
-export const H264_ENCODERS = ["libx264", "h264_videotoolbox", "h264_nvenc", "h264_vaapi"] as const;
+export const H264_ENCODERS = [
+	"libx264",
+	"h264_videotoolbox",
+	"h264_nvenc",
+	"h264_amf",
+	"h264_qsv",
+	"h264_vaapi",
+] as const;
 export type H264Encoder = (typeof H264_ENCODERS)[number];
 
-/** The video encoder's own options; the shared ones (profile, level, rates) follow in hlsArgs() */
-function encoderArgs(encoder: H264Encoder): string[] {
+/**
+ * The video encoder's own options; the shared ones (profile, level, rates) follow in hlsArgs().
+ * Remote workers try an encoder with these when they start, so options a driver turns down count
+ * as the encoder not working there.
+ */
+export function encoderArgs(encoder: H264Encoder): string[] {
 	switch (encoder) {
 		case "libx264":
 			return ["-c:v", "libx264", "-preset", "faster"];
@@ -188,10 +199,59 @@ function encoderArgs(encoder: H264Encoder): string[] {
 				"-no-scenecut",
 				"1",
 			];
+		// AMD on Windows. -g 0: an IDR frame only at the start, besides the forced ones
+		case "h264_amf":
+			return [
+				"-c:v",
+				"h264_amf",
+				"-usage",
+				"transcoding",
+				"-quality",
+				"balanced",
+				"-rc",
+				"vbr_peak",
+				"-g",
+				"0",
+				"-forced_idr",
+				"1",
+			];
+		// Intel on Windows. Its GOP length is 16 bits; a forced IDR frame starts a new GOP anyway
+		case "h264_qsv":
+			return [
+				"-c:v",
+				"h264_qsv",
+				"-preset",
+				"medium",
+				"-g",
+				"65535",
+				"-forced_idr",
+				"1",
+				"-adaptive_i",
+				"0",
+				"-adaptive_b",
+				"0",
+				"-look_ahead",
+				"0",
+			];
 		// Intel and AMD on Linux; a forced keyframe becomes an IDR frame on its own
 		case "h264_vaapi":
 			return ["-c:v", "h264_vaapi", "-rc_mode", "VBR", "-g", "100000"];
 	}
+}
+
+/**
+ * The pixel format the encoder gets: yuv420p, or NV12 (4:2:0 as well) for QSV, which takes nothing
+ * else. None for VAAPI, whose frames are already uploaded to the GPU.
+ */
+export function encoderPixelFormat(encoder: H264Encoder): string | null {
+	if (encoder === "h264_vaapi") return null;
+	return encoder === "h264_qsv" ? "nv12" : "yuv420p";
+}
+
+/** -level:v for the box; QSV only takes the number times ten, e.g. 41 for 4.1 */
+export function encoderLevel(encoder: H264Encoder, box: { width: number; height: number }) {
+	const level = h264Level(box);
+	return encoder === "h264_qsv" ? `${Math.round(Number(level) * 10)}` : level;
 }
 
 /**
@@ -211,6 +271,7 @@ export function hlsArgs({
 }: HlsArgsOptions): string[] {
 	if (renditions.length === 0) throw new Error("hlsArgs needs at least one rendition");
 	const vaapi = encoder === "h264_vaapi";
+	const pixelFormat = encoderPixelFormat(encoder);
 	if (vaapi && !vaapiDevice) throw new Error("h264_vaapi needs a vaapiDevice");
 	if (outputs.length !== renditions.length) {
 		throw new Error(`hlsArgs got ${renditions.length} renditions but ${outputs.length} outputs`);
@@ -237,8 +298,8 @@ export function hlsArgs({
 		"-profile:v",
 		"high",
 		"-level:v",
-		h264Level(rendition),
-		...(vaapi ? [] : ["-pix_fmt", "yuv420p"]),
+		encoderLevel(encoder, rendition),
+		...(pixelFormat ? ["-pix_fmt", pixelFormat] : []),
 		// B-frames delay the first video frame by 2 frames, which the HLS muxer can't compensate
 		"-bf",
 		"0",

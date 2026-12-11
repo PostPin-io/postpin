@@ -2,7 +2,7 @@
 # Builds a minimal static ffmpeg + ffprobe for one platform into out/<platform>/.
 #   tools/ffmpeg/build.sh macos-arm64    # on an Apple Silicon Mac
 #   tools/ffmpeg/build.sh macos-x64      # same Mac, cross compiled; needs nasm
-#   tools/ffmpeg/build.sh windows-x64    # on Linux; needs mingw-w64, nasm
+#   tools/ffmpeg/build.sh windows-x64    # on Linux; needs mingw-w64, nasm, cmake
 #   tools/ffmpeg/build.sh linux-x64      # in manylinux_2_28 (glibc 2.28); needs nasm, meson, ninja
 #   tools/ffmpeg/build.sh linux-arm64    # the same on arm64 (the worker's Docker image)
 # The Linux builds run in a container from any machine with Docker: tools/ffmpeg/build-linux.sh <platform>
@@ -86,6 +86,22 @@ if [ "$PLATFORM" = windows-x64 ] || [ "$PLATFORM" = linux-x64 ] || [ "$PLATFORM"
   # 13.0 would need 570. Proxies use none of the newer features
   fetch nvcodec
   make -C "$SRC/nvcodec" PREFIX="$PREFIX" install
+fi
+if [ "$PLATFORM" = windows-x64 ]; then
+  # AMF (AMD) and QSV (Intel): ffmpeg loads the vendor's runtime from the graphics driver at
+  # runtime (amfrt64.dll; libvpl's dispatcher finds Intel's libmfx-gen.dll), machines without one
+  # just lack the encoder. AMF is header-only, 1.5.2 the oldest ffmpeg 9.1 takes. libvpl, static,
+  # is only that dispatcher
+  fetch amf
+  mkdir -p "$PREFIX/include" && rm -rf "$PREFIX/include/AMF" && cp -R "$SRC/amf/AMF" "$PREFIX/include/"
+  fetch libvpl
+  (cd "$SRC/libvpl" && cmake -S . -B build -DCMAKE_SYSTEM_NAME=Windows \
+      -DCMAKE_C_COMPILER=${CROSS}gcc -DCMAKE_CXX_COMPILER=${CROSS}g++ -DCMAKE_RC_COMPILER=${CROSS}windres \
+      -DCMAKE_INSTALL_PREFIX="$PREFIX" -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release \
+      -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTS=OFF -DBUILD_EXAMPLES=OFF -DINSTALL_EXAMPLES=OFF \
+    && cmake --build build -j"$JOBS" && cmake --install build)
+  # the dispatcher is C++, which its .pc leaves out; -static in FF_CROSS links it in
+  sed -i 's/^Libs.private:.*$/Libs.private: -lstdc++/' "$PREFIX/lib/pkgconfig/vpl.pc"
 fi
 if [ "$PLATFORM" = linux-x64 ] || [ "$PLATFORM" = linux-arm64 ]; then
   # VAAPI, static: libva loads the system's VA driver (radeonsi for AMD, iHD for Intel) at runtime

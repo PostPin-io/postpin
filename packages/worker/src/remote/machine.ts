@@ -12,14 +12,21 @@ import {
 	statSync,
 } from "node:fs";
 import * as os from "node:os";
-import { H264_ENCODERS, type H264Encoder } from "@postpin-io/shared/media/hls";
+import {
+	encoderArgs,
+	encoderLevel,
+	encoderPixelFormat,
+	H264_ENCODERS,
+	type H264Encoder,
+} from "@postpin-io/shared/media/hls";
 import type { EncoderAttempt, WorkerDiagnostics } from "@postpin-io/shared/processing";
 import { configureFfmpeg } from "../lib/ffmpeg.ts";
 
 /** Hardware encoders worth trying on each platform, best first */
 const HARDWARE: Partial<Record<NodeJS.Platform, H264Encoder[]>> = {
 	darwin: ["h264_videotoolbox"],
-	win32: ["h264_nvenc"],
+	// AMF needs an AMD driver, QSV an Intel one; a machine with several GPUs takes the first that works
+	win32: ["h264_nvenc", "h264_amf", "h264_qsv"],
 	linux: ["h264_nvenc", "h264_vaapi"],
 };
 
@@ -94,9 +101,12 @@ export function openProblem(device: string, unmappedGid = overflowGid()): string
 	}
 }
 
+/** The test picture's size */
+const TEST = { width: 320, height: 240 };
+
 /**
- * Encodes a few frames of a generated picture to see whether the encoder works here.
- * h264_vaapi needs the render node to encode on.
+ * Encodes a few frames of a generated picture to see whether the encoder works here, with the
+ * options the proxies get. h264_vaapi needs the render node to encode on.
  */
 export function encoderWorks(
 	ffmpegPath: string,
@@ -117,13 +127,23 @@ export function encoderWorks(
 				...(vaapi ? ["-init_hw_device", `vaapi=va:${vaapiDevice}`, "-filter_hw_device", "va"] : []),
 				"-filter_complex",
 				// no -f lavfi: our own ffmpeg build leaves the input devices out
-				vaapi
-					? "color=c=gray:s=320x240:r=25:d=0.4,format=nv12,hwupload[v]"
-					: "color=c=gray:s=320x240:r=25:d=0.4,format=yuv420p[v]",
+				`color=c=gray:s=${TEST.width}x${TEST.height}:r=25:d=0.4,` +
+					(vaapi ? "format=nv12,hwupload[v]" : `format=${encoderPixelFormat(encoder)}[v]`),
 				"-map",
 				"[v]",
-				"-c:v",
-				encoder,
+				...encoderArgs(encoder),
+				"-profile:v",
+				"high",
+				"-level:v",
+				encoderLevel(encoder, TEST),
+				"-bf",
+				"0",
+				"-b:v",
+				"1000000",
+				"-maxrate",
+				"1500000",
+				"-bufsize",
+				"2000000",
 				"-f",
 				"null",
 				"-",
@@ -235,6 +255,22 @@ export function linuxGpus(sys = "/sys/class/drm", proc = "/proc/driver/nvidia/ve
 	return gpus;
 }
 
+/** Windows: the graphics adapters' names, e.g. AMD Radeon(TM) Graphics */
+export function windowsGpus(
+	query = () =>
+		run("powershell.exe", [
+			"-NoProfile",
+			"-NonInteractive",
+			"-Command",
+			"(Get-CimInstance Win32_VideoController).Name",
+		]),
+) {
+	return (query() ?? "")
+		.split(/\r?\n/)
+		.map((name) => name.trim())
+		.filter(Boolean);
+}
+
 /** What the machine is, for the lists of workers on the server */
 export function machineDiagnostics(
 	ffmpegPath: string,
@@ -252,7 +288,12 @@ export function machineDiagnostics(
 		cores: os.availableParallelism(),
 		memory: os.totalmem(),
 		ffmpeg: ffmpegVersion ?? "unknown",
-		gpus: process.platform === "linux" ? linuxGpus() : [],
+		gpus:
+			process.platform === "linux"
+				? linuxGpus()
+				: process.platform === "win32"
+					? windowsGpus()
+					: [],
 		hardware: attempts,
 	};
 }

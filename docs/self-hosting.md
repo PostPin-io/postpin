@@ -452,7 +452,7 @@ There are three kinds of remote workers:
 
 - **The `postpin-worker` program**, for macOS, Windows and Linux (x64 and arm64), from the
   [releases](https://github.com/PostPin-io/postpin/releases) as `postpin-worker-<os>-<arch>`. It
-  brings its own ffmpeg and uses the machine's hardware encoder where there is one (VideoToolbox on a Mac, NVENC with an NVIDIA graphics card on Windows and Linux, VAAPI with AMD and Intel on Linux), else x264. It updates itself to the server's version, checked
+  brings its own ffmpeg and uses the machine's hardware encoder where there is one (VideoToolbox on a Mac; NVENC, AMF or Quick Sync with an NVIDIA, AMD or Intel graphics card on Windows; NVENC or VAAPI on Linux), else x264. It updates itself to the server's version, checked
   against the release's checksums; `--no-update` turns that off. On Linux it needs glibc 2.28 or
   newer (any distribution since about 2019, not Alpine) and `libatomic1`, which minimal installs
   lack (`apt install libatomic1`, `dnf install libatomic`). For VAAPI, the user it runs as must be
