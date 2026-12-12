@@ -1,5 +1,11 @@
 # @postpin-io/postpin
 
+## 0.12.1
+
+### Patch Changes
+
+- **Unfinished exports** now show the upload status when you open them before the timeline is available. Returning to the export list also avoids a request with a missing export ID.
+
 ## 0.12.0
 
 ### Minor Changes
