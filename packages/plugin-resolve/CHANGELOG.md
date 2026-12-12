@@ -1,5 +1,11 @@
 # @postpin-io/resolve-plugin
 
+## 0.12.1
+
+### Patch Changes
+
+- **Upload errors** now show the HTTP status when the server sends no explanation. If the server refuses to finish an upload with HTTP 403, the message suggests trying the web app.
+
 ## 0.12.0
 
 No changes in this release.

@@ -1,5 +1,11 @@
 # @postpin-io/worker
 
+## 0.12.1
+
+### Patch Changes
+
+- **HTTPS storage** works again on the Linux server worker. FFmpeg and FFprobe now use the system's trusted certificates when reading videos.
+
 ## 0.12.0
 
 ### Minor Changes
