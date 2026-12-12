@@ -19,7 +19,7 @@
 		TimelineInfo,
 		UploadProgress,
 	} from "../bridge";
-	import { errorMessage } from "../errors";
+	import { apiResponseError, errorMessage } from "../errors";
 	import { loadProjectsWithTimelines } from "../projects";
 	import { renderAndUpload as runRenderAndUpload } from "../renderAndUpload";
 	import { prepareCompatibleUpdate } from "../autoUpdate";
@@ -118,6 +118,7 @@
 		}
 		return response;
 	});
+	client.interceptors.error.use(apiResponseError);
 	// handle server not reachable
 	client.interceptors.error.use((error, response) => {
 		if (response || !(error instanceof TypeError)) return error;

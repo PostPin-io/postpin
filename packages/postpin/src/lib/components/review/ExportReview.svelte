@@ -96,6 +96,7 @@
 	import { setShareContext, type ShareContext } from "./share-context.ts";
 	import ScreeningButton from "#lib/components/screening/ScreeningButton.svelte";
 	import UploadModal from "#lib/components/exports/UploadModal.svelte";
+	import ExportUploadStatus from "#lib/components/exports/ExportUploadStatus.svelte";
 	import UploadDropOverlay from "#lib/components/exports/UploadDropOverlay.svelte";
 	import ScreeningRemote from "#lib/components/screening/ScreeningRemote.svelte";
 	import EndScreeningDialog from "#lib/components/screening/EndScreeningDialog.svelte";
@@ -1269,7 +1270,23 @@
 				{/snippet}
 			</Header>
 		{/if}
-		{#if vertical && snapshot}
+		<!-- An interrupted upload has no timeline yet. The marker panel needs its frame range. -->
+		{#if !snapshot}
+			<div class="flex min-h-0 flex-1 items-center justify-center" role="status">
+				{#if !media}
+					<p>Nothing uploaded yet.</p>
+				{:else if media.status === "COMPLETED"}
+					<p>Timeline data is unavailable for this export.</p>
+				{:else}
+					<ExportUploadStatus
+						{exportId}
+						{media}
+						processingStep={null}
+						canUpload={exp?.canUpload ?? false}
+					/>
+				{/if}
+			</div>
+		{:else if vertical}
 			<div class="min-h-0 flex-1">
 				<VerticalReview
 					header={verticalHeader}

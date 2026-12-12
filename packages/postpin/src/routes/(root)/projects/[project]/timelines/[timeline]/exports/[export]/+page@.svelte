@@ -1,10 +1,8 @@
 <script lang="ts">
-	import { page } from "$app/state";
+	import type { PageProps } from "./$types";
 	import ExportReview from "#lib/components/review/ExportReview.svelte";
+
+	let { data }: PageProps = $props();
 </script>
 
-<ExportReview
-	projectId={page.params.project!}
-	timelineId={page.params.timeline!}
-	exportId={page.params.export!}
-/>
+<ExportReview projectId={data.projectId} timelineId={data.timelineId} exportId={data.exportId} />
