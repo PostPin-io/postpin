@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { prisma, resetMocks } from "./handlers/mocks.ts";
 
+vi.mock("../src/remote/machine.ts", () => ({
+	tlsArgs: () => ["-tls_verify", "1", "-ca_file", "/test/ca.pem"],
+}));
+
 vi.mock("../src/lib/worker.ts", async () => {
 	const { EventEmitter } = await import("node:events");
 	return {
@@ -36,6 +40,7 @@ vi.mock("../src/lib/shutdown.ts", () => ({
 }));
 
 import { heavyWorker, lightWorker, maintenanceWorker } from "../src/index.ts";
+import { withReconnect } from "../src/lib/ffmpeg.ts";
 import { registerShutdown } from "../src/lib/shutdown.ts";
 
 // Captured before beforeEach clears all mocks
@@ -54,6 +59,19 @@ const fail = (job: unknown) =>
 beforeEach(() => resetMocks());
 
 describe("worker entry", () => {
+	it("passes the system CA bundle to HTTPS storage inputs on the server worker", () => {
+		const url = "https://storage.example/original";
+		expect(withReconnect(["-i", url]).slice(-6)).toEqual([
+			"-tls_verify",
+			"1",
+			"-ca_file",
+			"/test/ca.pem",
+			"-i",
+			url,
+		]);
+		expect(withReconnect(["-i", "http://rustfs:9000/original"])).not.toContain("-ca_file");
+	});
+
 	it("starts one worker per queue with its handlers and concurrency", () => {
 		expect(heavy).toMatchObject({
 			name: "media-heavy",

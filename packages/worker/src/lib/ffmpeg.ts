@@ -93,10 +93,7 @@ const isUrl = (input: string | undefined) => !!input && /^https?:\/\//.test(inpu
 export interface FfmpegConfig {
 	ffmpeg: string;
 	ffprobe: string;
-	/**
-	 * Options before every https input, e.g. `-tls_verify 1 -ca_file …`: remote workers check the
-	 * storage's certificate. The server's own worker reads its storage as before.
-	 */
+	/** Certificate verification options before every HTTPS input for ffmpeg and ffprobe. */
 	tlsArgs: string[];
 	/**
 	 * Prints ffmpeg's output. The headless worker leaves it off: a failure's message carries the
