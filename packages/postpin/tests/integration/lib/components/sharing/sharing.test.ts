@@ -60,6 +60,7 @@ describe("getSharingTarget", () => {
 			id: w.projectA.id,
 			name: "Alpha",
 			organizationSlug: w.org.slug,
+			path: [{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true }],
 		});
 	});
 
@@ -70,6 +71,10 @@ describe("getSharingTarget", () => {
 			id: w.tlA.id,
 			name: "Cut A",
 			organizationSlug: w.org.slug,
+			path: [
+				{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true },
+				{ type: "timeline", id: w.tlA.id, name: "Cut A", canGrant: true },
+			],
 		});
 	});
 
@@ -87,6 +92,11 @@ describe("getSharingTarget", () => {
 			name: "Export A",
 			timelineName: "Cut A",
 			organizationSlug: w.org.slug,
+			path: [
+				{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true },
+				{ type: "timeline", id: w.tlA.id, name: "Cut A", canGrant: true },
+				{ type: "export", id: w.expA.id, name: "Export A", canGrant: true },
+			],
 		});
 	});
 

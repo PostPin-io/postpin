@@ -83,28 +83,28 @@ describe("getProjects", () => {
 });
 
 describe("getProjects: the faces on the access button", () => {
-	it("who was given the project first, owners and admins after; count of everyone", async () => {
+	it("faces of who can open the whole project; partial access and invitations not counted", async () => {
 		const zoe = await f.createMember(w.org, MEMBER, await f.createUser({ name: "Zoe" }));
 		const ann = await f.createMember(w.org, REVIEWER, await f.createUser({ name: "Ann" }));
 		await f.grant(zoe, { projectId: w.projectA.id });
-		await f.grant(ann, { timelineId: w.tl1.id }); // partial: counts, as in the list
+		await f.grant(ann, { timelineId: w.tl1.id }); // partial: not on the button
 		await f.createInvitation(w.org, { email: "new@test.local", projectId: w.projectA.id });
-		await f.createMember(w.org, ADMIN);
+		await f.createInvitation(w.org, { email: "some@test.local", timelineId: w.tl1.id });
+		const admin = await f.createMember(w.org, ADMIN, await f.createUser({ name: "Adam" }));
 		signIn(w.owner.user, w.org.id);
 
 		const a = (await getProjects()).projects.find((p) => p.id === w.projectA.id)!;
-		// Zoe is a member, Ann a reviewer: by role, then the invitation, then owner and admin
-		expect(a.access?.people.map((p) => [p.name, p.pending])).toEqual([
-			["Zoe", false],
-			["Ann", false],
-			["new@test.local", true],
+		// Who was given the project first, then owner and admin
+		expect(a.access?.people.map((p) => p.key)).toEqual([
+			`member:${zoe.id}`,
+			`member:${w.owner.id}`,
+			`member:${admin.id}`,
 		]);
-		expect(a.access?.count).toBe(5);
+		expect(a.access).toMatchObject({ count: 3 });
 		expect(a.access?.people[0]!.hue).toEqual(expect.any(Number));
-		expect(a.access?.people[2]!.hue).toBeNull();
 
 		const b = (await getProjects()).projects.find((p) => p.id === w.projectB.id)!;
-		expect(b.access?.count).toBe(2); // owner and admin
+		expect(b.access).toMatchObject({ count: 2 }); // owner and admin
 	});
 
 	it("none for who may not open the access list", async () => {

@@ -84,9 +84,10 @@ export const getExport = query(
 		const hideClips = reader.kind === "guest" && !reader.link.timelinePanelVisible;
 		// where the cut list lies is the server's business; whether it worked is the team's
 		const { cutListKey, cutListError, timeline, ...fields } = exp;
-		// the reader got here through authorize("export", "read"), so their grant covers the export
+		// the reader got here through authorize("export", "read"): their grant covers the export
 		const mayUpload =
-			reader.kind === "member" && can(reader.member.role, "export", "upload", { hasGrant: true });
+			reader.kind === "member" &&
+			can(reader.member.role, "export", "upload", { grant: reader.grant });
 		return {
 			...fields,
 			media,
@@ -108,7 +109,8 @@ export const getExport = query(
 			canUpload: mayUpload,
 			/** May import markers from timeline data, see importCutList */
 			canImportMarkers:
-				reader.kind === "member" && can(reader.member.role, "marker", "create", { hasGrant: true }),
+				reader.kind === "member" &&
+				can(reader.member.role, "marker", "create", { grant: reader.grant }),
 			timelineSnapshot: playable(
 				hideClips ? timingOnly(exp.timelineSnapshot) : exp.timelineSnapshot,
 				exp.media?.original?.duration,

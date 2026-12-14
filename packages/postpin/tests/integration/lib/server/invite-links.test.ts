@@ -348,7 +348,7 @@ describe("removeGrant", () => {
 			createdBy: member.user,
 			projectId: w.p1.id,
 		});
-		await prisma.memberGrant.create({ data: { memberId: member.id, timelineId: w.t1.id } });
+		await f.grant(member, { timelineId: w.t1.id });
 		signIn(w.owner.user, w.org.id);
 
 		await removeGrant(projectGrant.id);

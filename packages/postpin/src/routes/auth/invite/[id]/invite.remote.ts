@@ -37,7 +37,13 @@ export const acceptInvitation = command(v.string(), async (id) => {
 			where: { id },
 			include: {
 				grants: {
-					select: { projectId: true, timelineId: true, exportId: true, createdById: true },
+					select: {
+						role: true,
+						projectId: true,
+						timelineId: true,
+						exportId: true,
+						createdById: true,
+					},
 					orderBy: { createdAt: "asc" },
 				},
 			},

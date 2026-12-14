@@ -16,6 +16,7 @@ import type { Request as HapiRequest } from "@hapi/hapi";
 import { apiAuthorize } from "../access.ts";
 import { accessibleProjects, accessibleTimelines } from "#lib/server/org-access.ts";
 import { isOrgWide, roleAllows } from "#lib/roles.ts";
+import { GrantRole } from "@postpin-io/shared/db/enums";
 import {
 	byActivity,
 	projectActivity,
@@ -144,7 +145,10 @@ export class ProjectController extends Controller {
 				creatorId: user.id,
 				organizationId: member.organizationId,
 				...(!isOrgWide(member.role) && {
-					memberGrants: { create: { memberId: member.id, createdById: user.id } },
+					// Who creates a project manages it (as far as their own role goes)
+					memberGrants: {
+						create: { memberId: member.id, createdById: user.id, role: GrantRole.MANAGER },
+					},
 				}),
 				categories: {
 					create: DEFAULT_CATEGORIES.map((c) => ({ ...c, createdById: user.id })),

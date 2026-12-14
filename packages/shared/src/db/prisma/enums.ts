@@ -65,6 +65,15 @@ export const Role = {
 
 export type Role = (typeof Role)[keyof typeof Role];
 
+export const GrantRole = {
+	MANAGER: "MANAGER",
+	EDITOR: "EDITOR",
+	REVIEWER: "REVIEWER",
+	VIEWER: "VIEWER",
+} as const;
+
+export type GrantRole = (typeof GrantRole)[keyof typeof GrantRole];
+
 export const ShareLinkKind = {
 	STANDARD: "STANDARD",
 	SCREENING: "SCREENING",

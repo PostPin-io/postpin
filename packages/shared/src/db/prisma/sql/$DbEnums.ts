@@ -19,5 +19,6 @@ export interface $DbEnums {
 	MarkerSetAction: "PUSH" | "PULL" | "CLEAR" | "RESTORE";
 	MediaStatus: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
 	Role: "OWNER" | "ADMIN" | "MEMBER" | "REVIEWER";
+	GrantRole: "MANAGER" | "EDITOR" | "REVIEWER" | "VIEWER";
 	ShareLinkKind: "STANDARD" | "SCREENING";
 }

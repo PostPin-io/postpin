@@ -1,6 +1,7 @@
 import { auth } from "#lib/server/auth.ts";
 import { prisma } from "#lib/server/database.ts";
 import { joinWithAccess } from "#lib/server/grants.ts";
+import { defaultGrantRole } from "#lib/roles.ts";
 import { command, getRequestEvent, query } from "$app/server";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
@@ -54,6 +55,8 @@ export const joinViaLink = command(v.string(), async (token) => {
 				link.projectId || link.timelineId
 					? [
 							{
+								// The link's role, as a grant: a reviewer link reviews there
+								role: defaultGrantRole(link.role),
 								projectId: link.projectId,
 								timelineId: link.timelineId,
 								exportId: null,

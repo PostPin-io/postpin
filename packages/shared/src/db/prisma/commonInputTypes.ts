@@ -519,6 +519,23 @@ export type EnumRoleWithAggregatesFilter<$PrismaModel = never> = {
 	_max?: Prisma.NestedEnumRoleFilter<$PrismaModel>;
 };
 
+export type EnumGrantRoleFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel> | $Enums.GrantRole;
+};
+
+export type EnumGrantRoleWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumGrantRoleWithAggregatesFilter<$PrismaModel> | $Enums.GrantRole;
+	_count?: Prisma.NestedIntFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
+};
+
 export type EnumShareLinkKindFilter<$PrismaModel = never> = {
 	equals?: $Enums.ShareLinkKind | Prisma.EnumShareLinkKindFieldRefInput<$PrismaModel>;
 	in?: $Enums.ShareLinkKind[] | Prisma.ListEnumShareLinkKindFieldRefInput<$PrismaModel>;
@@ -968,6 +985,23 @@ export type NestedEnumRoleWithAggregatesFilter<$PrismaModel = never> = {
 	_count?: Prisma.NestedIntFilter<$PrismaModel>;
 	_min?: Prisma.NestedEnumRoleFilter<$PrismaModel>;
 	_max?: Prisma.NestedEnumRoleFilter<$PrismaModel>;
+};
+
+export type NestedEnumGrantRoleFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel> | $Enums.GrantRole;
+};
+
+export type NestedEnumGrantRoleWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumGrantRoleWithAggregatesFilter<$PrismaModel> | $Enums.GrantRole;
+	_count?: Prisma.NestedIntFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
 };
 
 export type NestedEnumShareLinkKindFilter<$PrismaModel = never> = {

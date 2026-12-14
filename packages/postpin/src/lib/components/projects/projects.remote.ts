@@ -4,6 +4,7 @@ import { authorize } from "#lib/server/org-access.ts";
 import { getRequestEvent, command } from "$app/server";
 import * as v from "valibot";
 import { isOrgWide } from "#lib/roles.ts";
+import { GrantRole } from "@postpin-io/shared/db/enums";
 import { deleteMediaFolders, purgeExports } from "#lib/server/media.ts";
 import { error } from "@sveltejs/kit";
 
@@ -27,7 +28,10 @@ export const createProject = command(
 				creatorId: user.id,
 				organizationId: member.organizationId,
 				...(!isOrgWide(member.role) && {
-					memberGrants: { create: { memberId: member.id, createdById: user.id } },
+					// Who creates a project manages it (as far as their own role goes)
+					memberGrants: {
+						create: { memberId: member.id, createdById: user.id, role: GrantRole.MANAGER },
+					},
 				}),
 				categories: {
 					create: DEFAULT_CATEGORIES.map((c) => ({ ...c, createdById: user.id })),

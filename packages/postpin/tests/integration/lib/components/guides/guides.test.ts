@@ -1,3 +1,4 @@
+import { defaultGrantRole } from "#lib/roles.ts";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { GuideStatus, Role } from "@postpin-io/shared/db/enums";
@@ -336,7 +337,12 @@ describe("plugin tutorial", () => {
 		const me = role === Role.OWNER ? owner : await f.createMember(org, role);
 		if (role !== Role.OWNER) {
 			await prisma.memberGrant.create({
-				data: { memberId: me.id, projectId: project.id, createdById: owner.user.id },
+				data: {
+					memberId: me.id,
+					projectId: project.id,
+					createdById: owner.user.id,
+					role: defaultGrantRole(role),
+				},
 			});
 		}
 		signIn(me.user, org.id);

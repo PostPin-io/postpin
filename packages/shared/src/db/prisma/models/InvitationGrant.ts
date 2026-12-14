@@ -30,6 +30,7 @@ export type AggregateInvitationGrant = {
 export type InvitationGrantMinAggregateOutputType = {
 	id: string | null;
 	invitationId: string | null;
+	role: $Enums.GrantRole | null;
 	projectId: string | null;
 	timelineId: string | null;
 	exportId: string | null;
@@ -40,6 +41,7 @@ export type InvitationGrantMinAggregateOutputType = {
 export type InvitationGrantMaxAggregateOutputType = {
 	id: string | null;
 	invitationId: string | null;
+	role: $Enums.GrantRole | null;
 	projectId: string | null;
 	timelineId: string | null;
 	exportId: string | null;
@@ -50,6 +52,7 @@ export type InvitationGrantMaxAggregateOutputType = {
 export type InvitationGrantCountAggregateOutputType = {
 	id: number;
 	invitationId: number;
+	role: number;
 	projectId: number;
 	timelineId: number;
 	exportId: number;
@@ -61,6 +64,7 @@ export type InvitationGrantCountAggregateOutputType = {
 export type InvitationGrantMinAggregateInputType = {
 	id?: true;
 	invitationId?: true;
+	role?: true;
 	projectId?: true;
 	timelineId?: true;
 	exportId?: true;
@@ -71,6 +75,7 @@ export type InvitationGrantMinAggregateInputType = {
 export type InvitationGrantMaxAggregateInputType = {
 	id?: true;
 	invitationId?: true;
+	role?: true;
 	projectId?: true;
 	timelineId?: true;
 	exportId?: true;
@@ -81,6 +86,7 @@ export type InvitationGrantMaxAggregateInputType = {
 export type InvitationGrantCountAggregateInputType = {
 	id?: true;
 	invitationId?: true;
+	role?: true;
 	projectId?: true;
 	timelineId?: true;
 	exportId?: true;
@@ -169,6 +175,7 @@ export type InvitationGrantGroupByArgs<
 export type InvitationGrantGroupByOutputType = {
 	id: string;
 	invitationId: string;
+	role: $Enums.GrantRole;
 	projectId: string | null;
 	timelineId: string | null;
 	exportId: string | null;
@@ -198,6 +205,7 @@ export type InvitationGrantWhereInput = {
 	NOT?: Prisma.InvitationGrantWhereInput | Prisma.InvitationGrantWhereInput[];
 	id?: Prisma.StringFilter<"InvitationGrant"> | string;
 	invitationId?: Prisma.StringFilter<"InvitationGrant"> | string;
+	role?: Prisma.EnumGrantRoleFilter<"InvitationGrant"> | $Enums.GrantRole;
 	projectId?: Prisma.StringNullableFilter<"InvitationGrant"> | string | null;
 	timelineId?: Prisma.StringNullableFilter<"InvitationGrant"> | string | null;
 	exportId?: Prisma.StringNullableFilter<"InvitationGrant"> | string | null;
@@ -216,6 +224,7 @@ export type InvitationGrantWhereInput = {
 export type InvitationGrantOrderByWithRelationInput = {
 	id?: Prisma.SortOrder;
 	invitationId?: Prisma.SortOrder;
+	role?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	timelineId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	exportId?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -238,6 +247,7 @@ export type InvitationGrantWhereUniqueInput = Prisma.AtLeast<
 		OR?: Prisma.InvitationGrantWhereInput[];
 		NOT?: Prisma.InvitationGrantWhereInput | Prisma.InvitationGrantWhereInput[];
 		invitationId?: Prisma.StringFilter<"InvitationGrant"> | string;
+		role?: Prisma.EnumGrantRoleFilter<"InvitationGrant"> | $Enums.GrantRole;
 		projectId?: Prisma.StringNullableFilter<"InvitationGrant"> | string | null;
 		timelineId?: Prisma.StringNullableFilter<"InvitationGrant"> | string | null;
 		exportId?: Prisma.StringNullableFilter<"InvitationGrant"> | string | null;
@@ -261,6 +271,7 @@ export type InvitationGrantWhereUniqueInput = Prisma.AtLeast<
 export type InvitationGrantOrderByWithAggregationInput = {
 	id?: Prisma.SortOrder;
 	invitationId?: Prisma.SortOrder;
+	role?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	timelineId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	exportId?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -281,6 +292,7 @@ export type InvitationGrantScalarWhereWithAggregatesInput = {
 		| Prisma.InvitationGrantScalarWhereWithAggregatesInput[];
 	id?: Prisma.StringWithAggregatesFilter<"InvitationGrant"> | string;
 	invitationId?: Prisma.StringWithAggregatesFilter<"InvitationGrant"> | string;
+	role?: Prisma.EnumGrantRoleWithAggregatesFilter<"InvitationGrant"> | $Enums.GrantRole;
 	projectId?: Prisma.StringNullableWithAggregatesFilter<"InvitationGrant"> | string | null;
 	timelineId?: Prisma.StringNullableWithAggregatesFilter<"InvitationGrant"> | string | null;
 	exportId?: Prisma.StringNullableWithAggregatesFilter<"InvitationGrant"> | string | null;
@@ -290,6 +302,7 @@ export type InvitationGrantScalarWhereWithAggregatesInput = {
 
 export type InvitationGrantCreateInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	invitation: Prisma.InvitationCreateNestedOneWithoutGrantsInput;
 	project?: Prisma.ProjectCreateNestedOneWithoutInvitationGrantsInput;
@@ -301,6 +314,7 @@ export type InvitationGrantCreateInput = {
 export type InvitationGrantUncheckedCreateInput = {
 	id?: string;
 	invitationId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -310,6 +324,7 @@ export type InvitationGrantUncheckedCreateInput = {
 
 export type InvitationGrantUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	invitation?: Prisma.InvitationUpdateOneRequiredWithoutGrantsNestedInput;
 	project?: Prisma.ProjectUpdateOneWithoutInvitationGrantsNestedInput;
@@ -321,6 +336,7 @@ export type InvitationGrantUpdateInput = {
 export type InvitationGrantUncheckedUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	invitationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -331,6 +347,7 @@ export type InvitationGrantUncheckedUpdateInput = {
 export type InvitationGrantCreateManyInput = {
 	id?: string;
 	invitationId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -340,12 +357,14 @@ export type InvitationGrantCreateManyInput = {
 
 export type InvitationGrantUpdateManyMutationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
 export type InvitationGrantUncheckedUpdateManyInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	invitationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -381,6 +400,7 @@ export type InvitationGrantInvitationIdExportIdCompoundUniqueInput = {
 export type InvitationGrantCountOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	invitationId?: Prisma.SortOrder;
+	role?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrder;
 	timelineId?: Prisma.SortOrder;
 	exportId?: Prisma.SortOrder;
@@ -391,6 +411,7 @@ export type InvitationGrantCountOrderByAggregateInput = {
 export type InvitationGrantMaxOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	invitationId?: Prisma.SortOrder;
+	role?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrder;
 	timelineId?: Prisma.SortOrder;
 	exportId?: Prisma.SortOrder;
@@ -401,6 +422,7 @@ export type InvitationGrantMaxOrderByAggregateInput = {
 export type InvitationGrantMinOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	invitationId?: Prisma.SortOrder;
+	role?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrder;
 	timelineId?: Prisma.SortOrder;
 	exportId?: Prisma.SortOrder;
@@ -840,6 +862,7 @@ export type InvitationGrantUncheckedUpdateManyWithoutExportNestedInput = {
 
 export type InvitationGrantCreateWithoutCreatedByInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	invitation: Prisma.InvitationCreateNestedOneWithoutGrantsInput;
 	project?: Prisma.ProjectCreateNestedOneWithoutInvitationGrantsInput;
@@ -850,6 +873,7 @@ export type InvitationGrantCreateWithoutCreatedByInput = {
 export type InvitationGrantUncheckedCreateWithoutCreatedByInput = {
 	id?: string;
 	invitationId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -905,6 +929,7 @@ export type InvitationGrantScalarWhereInput = {
 	NOT?: Prisma.InvitationGrantScalarWhereInput | Prisma.InvitationGrantScalarWhereInput[];
 	id?: Prisma.StringFilter<"InvitationGrant"> | string;
 	invitationId?: Prisma.StringFilter<"InvitationGrant"> | string;
+	role?: Prisma.EnumGrantRoleFilter<"InvitationGrant"> | $Enums.GrantRole;
 	projectId?: Prisma.StringNullableFilter<"InvitationGrant"> | string | null;
 	timelineId?: Prisma.StringNullableFilter<"InvitationGrant"> | string | null;
 	exportId?: Prisma.StringNullableFilter<"InvitationGrant"> | string | null;
@@ -914,6 +939,7 @@ export type InvitationGrantScalarWhereInput = {
 
 export type InvitationGrantCreateWithoutInvitationInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	project?: Prisma.ProjectCreateNestedOneWithoutInvitationGrantsInput;
 	timeline?: Prisma.TimelineCreateNestedOneWithoutInvitationGrantsInput;
@@ -923,6 +949,7 @@ export type InvitationGrantCreateWithoutInvitationInput = {
 
 export type InvitationGrantUncheckedCreateWithoutInvitationInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -975,6 +1002,7 @@ export type InvitationGrantUpdateManyWithWhereWithoutInvitationInput = {
 
 export type InvitationGrantCreateWithoutProjectInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	invitation: Prisma.InvitationCreateNestedOneWithoutGrantsInput;
 	timeline?: Prisma.TimelineCreateNestedOneWithoutInvitationGrantsInput;
@@ -985,6 +1013,7 @@ export type InvitationGrantCreateWithoutProjectInput = {
 export type InvitationGrantUncheckedCreateWithoutProjectInput = {
 	id?: string;
 	invitationId: string;
+	role: $Enums.GrantRole;
 	timelineId?: string | null;
 	exportId?: string | null;
 	createdById?: string | null;
@@ -1035,6 +1064,7 @@ export type InvitationGrantUpdateManyWithWhereWithoutProjectInput = {
 
 export type InvitationGrantCreateWithoutTimelineInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	invitation: Prisma.InvitationCreateNestedOneWithoutGrantsInput;
 	project?: Prisma.ProjectCreateNestedOneWithoutInvitationGrantsInput;
@@ -1045,6 +1075,7 @@ export type InvitationGrantCreateWithoutTimelineInput = {
 export type InvitationGrantUncheckedCreateWithoutTimelineInput = {
 	id?: string;
 	invitationId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	exportId?: string | null;
 	createdById?: string | null;
@@ -1095,6 +1126,7 @@ export type InvitationGrantUpdateManyWithWhereWithoutTimelineInput = {
 
 export type InvitationGrantCreateWithoutExportInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	invitation: Prisma.InvitationCreateNestedOneWithoutGrantsInput;
 	project?: Prisma.ProjectCreateNestedOneWithoutInvitationGrantsInput;
@@ -1105,6 +1137,7 @@ export type InvitationGrantCreateWithoutExportInput = {
 export type InvitationGrantUncheckedCreateWithoutExportInput = {
 	id?: string;
 	invitationId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	createdById?: string | null;
@@ -1155,6 +1188,7 @@ export type InvitationGrantUpdateManyWithWhereWithoutExportInput = {
 export type InvitationGrantCreateManyCreatedByInput = {
 	id?: string;
 	invitationId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -1163,6 +1197,7 @@ export type InvitationGrantCreateManyCreatedByInput = {
 
 export type InvitationGrantUpdateWithoutCreatedByInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	invitation?: Prisma.InvitationUpdateOneRequiredWithoutGrantsNestedInput;
 	project?: Prisma.ProjectUpdateOneWithoutInvitationGrantsNestedInput;
@@ -1173,6 +1208,7 @@ export type InvitationGrantUpdateWithoutCreatedByInput = {
 export type InvitationGrantUncheckedUpdateWithoutCreatedByInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	invitationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1182,6 +1218,7 @@ export type InvitationGrantUncheckedUpdateWithoutCreatedByInput = {
 export type InvitationGrantUncheckedUpdateManyWithoutCreatedByInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	invitationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1190,6 +1227,7 @@ export type InvitationGrantUncheckedUpdateManyWithoutCreatedByInput = {
 
 export type InvitationGrantCreateManyInvitationInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -1199,6 +1237,7 @@ export type InvitationGrantCreateManyInvitationInput = {
 
 export type InvitationGrantUpdateWithoutInvitationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	project?: Prisma.ProjectUpdateOneWithoutInvitationGrantsNestedInput;
 	timeline?: Prisma.TimelineUpdateOneWithoutInvitationGrantsNestedInput;
@@ -1208,6 +1247,7 @@ export type InvitationGrantUpdateWithoutInvitationInput = {
 
 export type InvitationGrantUncheckedUpdateWithoutInvitationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1217,6 +1257,7 @@ export type InvitationGrantUncheckedUpdateWithoutInvitationInput = {
 
 export type InvitationGrantUncheckedUpdateManyWithoutInvitationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1227,6 +1268,7 @@ export type InvitationGrantUncheckedUpdateManyWithoutInvitationInput = {
 export type InvitationGrantCreateManyProjectInput = {
 	id?: string;
 	invitationId: string;
+	role: $Enums.GrantRole;
 	timelineId?: string | null;
 	exportId?: string | null;
 	createdById?: string | null;
@@ -1235,6 +1277,7 @@ export type InvitationGrantCreateManyProjectInput = {
 
 export type InvitationGrantUpdateWithoutProjectInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	invitation?: Prisma.InvitationUpdateOneRequiredWithoutGrantsNestedInput;
 	timeline?: Prisma.TimelineUpdateOneWithoutInvitationGrantsNestedInput;
@@ -1245,6 +1288,7 @@ export type InvitationGrantUpdateWithoutProjectInput = {
 export type InvitationGrantUncheckedUpdateWithoutProjectInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	invitationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1254,6 +1298,7 @@ export type InvitationGrantUncheckedUpdateWithoutProjectInput = {
 export type InvitationGrantUncheckedUpdateManyWithoutProjectInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	invitationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1263,6 +1308,7 @@ export type InvitationGrantUncheckedUpdateManyWithoutProjectInput = {
 export type InvitationGrantCreateManyTimelineInput = {
 	id?: string;
 	invitationId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	exportId?: string | null;
 	createdById?: string | null;
@@ -1271,6 +1317,7 @@ export type InvitationGrantCreateManyTimelineInput = {
 
 export type InvitationGrantUpdateWithoutTimelineInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	invitation?: Prisma.InvitationUpdateOneRequiredWithoutGrantsNestedInput;
 	project?: Prisma.ProjectUpdateOneWithoutInvitationGrantsNestedInput;
@@ -1281,6 +1328,7 @@ export type InvitationGrantUpdateWithoutTimelineInput = {
 export type InvitationGrantUncheckedUpdateWithoutTimelineInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	invitationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1290,6 +1338,7 @@ export type InvitationGrantUncheckedUpdateWithoutTimelineInput = {
 export type InvitationGrantUncheckedUpdateManyWithoutTimelineInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	invitationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1299,6 +1348,7 @@ export type InvitationGrantUncheckedUpdateManyWithoutTimelineInput = {
 export type InvitationGrantCreateManyExportInput = {
 	id?: string;
 	invitationId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	createdById?: string | null;
@@ -1307,6 +1357,7 @@ export type InvitationGrantCreateManyExportInput = {
 
 export type InvitationGrantUpdateWithoutExportInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	invitation?: Prisma.InvitationUpdateOneRequiredWithoutGrantsNestedInput;
 	project?: Prisma.ProjectUpdateOneWithoutInvitationGrantsNestedInput;
@@ -1317,6 +1368,7 @@ export type InvitationGrantUpdateWithoutExportInput = {
 export type InvitationGrantUncheckedUpdateWithoutExportInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	invitationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1326,6 +1378,7 @@ export type InvitationGrantUncheckedUpdateWithoutExportInput = {
 export type InvitationGrantUncheckedUpdateManyWithoutExportInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	invitationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1338,6 +1391,7 @@ export type InvitationGrantSelect<
 	{
 		id?: boolean;
 		invitationId?: boolean;
+		role?: boolean;
 		projectId?: boolean;
 		timelineId?: boolean;
 		exportId?: boolean;
@@ -1358,6 +1412,7 @@ export type InvitationGrantSelectCreateManyAndReturn<
 	{
 		id?: boolean;
 		invitationId?: boolean;
+		role?: boolean;
 		projectId?: boolean;
 		timelineId?: boolean;
 		exportId?: boolean;
@@ -1378,6 +1433,7 @@ export type InvitationGrantSelectUpdateManyAndReturn<
 	{
 		id?: boolean;
 		invitationId?: boolean;
+		role?: boolean;
 		projectId?: boolean;
 		timelineId?: boolean;
 		exportId?: boolean;
@@ -1395,6 +1451,7 @@ export type InvitationGrantSelectUpdateManyAndReturn<
 export type InvitationGrantSelectScalar = {
 	id?: boolean;
 	invitationId?: boolean;
+	role?: boolean;
 	projectId?: boolean;
 	timelineId?: boolean;
 	exportId?: boolean;
@@ -1405,7 +1462,14 @@ export type InvitationGrantSelectScalar = {
 export type InvitationGrantOmit<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-	"id" | "invitationId" | "projectId" | "timelineId" | "exportId" | "createdById" | "createdAt",
+	| "id"
+	| "invitationId"
+	| "role"
+	| "projectId"
+	| "timelineId"
+	| "exportId"
+	| "createdById"
+	| "createdAt",
 	ExtArgs["result"]["invitationGrant"]
 >;
 export type InvitationGrantInclude<
@@ -1451,6 +1515,10 @@ export type $InvitationGrantPayload<
 		{
 			id: string;
 			invitationId: string;
+			/**
+			 * What they may do there and in everything inside
+			 */
+			role: $Enums.GrantRole;
 			projectId: string | null;
 			timelineId: string | null;
 			exportId: string | null;
@@ -2096,6 +2164,7 @@ export interface Prisma__InvitationGrantClient<
 export interface InvitationGrantFieldRefs {
 	readonly id: Prisma.FieldRef<"InvitationGrant", "String">;
 	readonly invitationId: Prisma.FieldRef<"InvitationGrant", "String">;
+	readonly role: Prisma.FieldRef<"InvitationGrant", "GrantRole">;
 	readonly projectId: Prisma.FieldRef<"InvitationGrant", "String">;
 	readonly timelineId: Prisma.FieldRef<"InvitationGrant", "String">;
 	readonly exportId: Prisma.FieldRef<"InvitationGrant", "String">;

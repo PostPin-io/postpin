@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { Role } from "@postpin-io/shared/db/enums";
+import { GrantRole, Role } from "@postpin-io/shared/db/enums";
+import { defaultGrantRole } from "#lib/roles.ts";
 import { prisma } from "./db.ts";
 
 /**
@@ -141,13 +142,24 @@ export async function createShareGuest(link: { id: string }, data: { name?: stri
 
 type GrantTarget = { projectId: string } | { timelineId: string } | { exportId: string };
 
+/** A grant; its role by default what the member's organization role allows (as in the app) */
 export async function grant(
-	member: { id: string },
+	member: { id: string; role?: Role },
 	target: GrantTarget,
 	createdBy?: { id: string },
+	role?: GrantRole,
 ) {
+	const orgRole =
+		member.role ??
+		(await prisma.member.findUniqueOrThrow({ where: { id: member.id }, select: { role: true } }))
+			.role;
 	return prisma.memberGrant.create({
-		data: { memberId: member.id, ...target, createdById: createdBy?.id ?? null },
+		data: {
+			memberId: member.id,
+			...target,
+			createdById: createdBy?.id ?? null,
+			role: role ?? defaultGrantRole(orgRole),
+		},
 	});
 }
 
@@ -177,6 +189,7 @@ export async function createInvitation(
 								timelineId: "timelineId" in data ? data.timelineId : null,
 								exportId: "exportId" in data ? data.exportId : null,
 								createdById: inviter?.id ?? null,
+								role: defaultGrantRole(data.role ?? Role.MEMBER),
 							},
 						},
 					}

@@ -15,22 +15,16 @@ export const projectAccessTour: TourDefinition = {
 		{
 			id: "add",
 			title: "Add people",
-			text: "Search the lists below, or type an e-mail address to invite someone new.",
+			text: "Click into the field to see everyone you can add. Type to filter, or enter an e-mail address to invite someone new.",
 			advance: "next",
 			waitForElement: true,
 		},
 		{
-			id: "grants",
-			title: "Who has access",
-			text: "Everyone who can open it. Owners and admins see everything, the others were added here or to the whole project.",
+			id: "people",
+			title: "People",
+			text: "Everyone with access to all of it first, then who sees only some items inside, then invitations. Behind “items” are the places they see, and the way to give them all of it.",
 			advance: "next",
 			inert: true,
-		},
-		{
-			id: "others",
-			title: "No access yet",
-			text: "Everyone else in your organization. Add gives them access to just this project, timeline or export.",
-			advance: "next",
 		},
 		{
 			id: "done",

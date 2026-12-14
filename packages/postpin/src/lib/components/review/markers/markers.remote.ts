@@ -1507,7 +1507,7 @@ export const createCategory = command(
  * - `canMoveForeign`: is the current user allowed to move other users’ markers (Member+)?
  */
 export const getCategoryUsage = query(v.string(), async (categoryId: string) => {
-	const { user, member } = await authorize("category", "read", {
+	const { user, member, grant } = await authorize("category", "read", {
 		type: "category",
 		id: categoryId,
 	});
@@ -1521,7 +1521,7 @@ export const getCategoryUsage = query(v.string(), async (categoryId: string) => 
 	]);
 
 	const canMoveForeign = can(member.role, "category", "delete", {
-		hasGrant: true,
+		grant,
 		isOwn: false,
 	});
 
@@ -1556,7 +1556,7 @@ export const deleteCategory = command(
 	}),
 	async ({ id, mergeIntoId, exportId }) => {
 		// 404 (instead of { reason: “NOT_FOUND” }), so that no one can scan for category IDs from other organizations
-		const { user, member, target } = await authorize("category", "delete", {
+		const { user, member, target, grant } = await authorize("category", "delete", {
 			type: "category",
 			id,
 		});
@@ -1565,7 +1565,7 @@ export const deleteCategory = command(
 		if (mergeIntoId) await assertCategoriesInProject([mergeIntoId], target.projectId);
 
 		const mayMoveForeignMarkers = can(member.role, "category", "delete", {
-			hasGrant: true,
+			grant,
 			isOwn: false,
 		});
 

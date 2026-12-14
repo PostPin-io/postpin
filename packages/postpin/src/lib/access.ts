@@ -1,84 +1,91 @@
 // The access list of a project, timeline or export: who can open it and how. Shared by
-// getTargetAccess (grants.remote.ts) and the dialog. docs/plans/access-list.md
+// getTargetAccess (grants.remote.ts), the faces on the cards (access-preview.ts) and the dialog.
+// docs/plans/access-list.md
 import type { Role } from "@postpin-io/shared/db/enums";
 import { isOrgWide, ORG_ROLES } from "#lib/roles.ts";
 
-/**
- * How a member gets to a project, timeline or export:
- * - orgWide: owner or admin, sees everything
- * - direct: a grant on exactly this place, the one that can be removed here
- * - viaProject: on a timeline or export, through a grant on its whole project
- * - viaTimeline: on an export, through a grant on its whole timeline
- * - partial: on a project, only some of its timelines or exports; on a timeline, only some of its
- *   exports (their names)
- */
-export type Access =
-	| { kind: "orgWide" }
-	| { kind: "direct"; grantId: string }
-	| { kind: "viaProject" }
-	| { kind: "viaTimeline" }
-	| { kind: "partial"; timelines: string[]; exports: string[] };
-
-/** A member's grant inside the project in question */
+/** A grant of a member or an invitation inside the project in question */
 export type GrantRow = {
 	id: string;
 	projectId: string | null;
 	timelineId: string | null;
 	exportId: string | null;
-	timeline: { projectId: string; name: string } | null;
-	export: { timelineId: string; name: string; timeline: { projectId: string } } | null;
+	timeline: { projectId: string } | null;
+	export: { timelineId: string; timeline: { projectId: string } } | null;
 };
+
+/**
+ * How someone gets to a project, timeline or export:
+ * - orgWide: owner or admin, sees everything
+ * - direct: a grant on exactly this place, the one that can be removed here
+ * - viaProject: on a timeline or export, through a grant on its whole project
+ * - viaTimeline: on an export, through a grant on its whole timeline
+ * - partial: no access to the place itself, only to some timelines or exports inside it (their
+ *   grants: each of them a place shared on its own). Also when those are all of them today: what is
+ *   added later stays closed to them.
+ *
+ * `grant` is the grant it comes from, also when it lies further up: its id is the key of its role.
+ */
+export type Access<G extends GrantRow = GrantRow> =
+	| { kind: "orgWide" }
+	| { kind: "direct"; grant: G }
+	| { kind: "viaProject"; grant: G }
+	| { kind: "viaTimeline"; grant: G }
+	| { kind: "partial"; grants: G[] };
 
 export type AccessPlace =
 	| { type: "project"; projectId: string }
 	| { type: "timeline"; projectId: string; timelineId: string }
 	| { type: "export"; projectId: string; timelineId: string; exportId: string };
 
-/** null: the member can't open the place */
-export function accessAt(place: AccessPlace, role: Role, grants: GrantRow[]): Access | null {
+/** null: they can't open the place, nor anything in it */
+export function accessAt<G extends GrantRow>(
+	place: AccessPlace,
+	role: Role,
+	grants: G[],
+): Access<G> | null {
 	if (isOrgWide(role)) return { kind: "orgWide" };
 
 	const projectGrant = grants.find((g) => g.projectId === place.projectId);
 	if (place.type === "export") {
 		const own = grants.find((g) => g.exportId === place.exportId);
-		if (own) return { kind: "direct", grantId: own.id };
-		if (grants.some((g) => g.timelineId === place.timelineId)) return { kind: "viaTimeline" };
-		return projectGrant ? { kind: "viaProject" } : null;
+		if (own) return { kind: "direct", grant: own };
+		const timelineGrant = grants.find((g) => g.timelineId === place.timelineId);
+		if (timelineGrant) return { kind: "viaTimeline", grant: timelineGrant };
+		return projectGrant ? { kind: "viaProject", grant: projectGrant } : null;
 	}
 	if (place.type === "timeline") {
 		const own = grants.find((g) => g.timelineId === place.timelineId);
-		if (own) return { kind: "direct", grantId: own.id };
-		if (projectGrant) return { kind: "viaProject" };
-		const exports = grants.filter((g) => g.export?.timelineId === place.timelineId);
-		return exports.length
-			? { kind: "partial", timelines: [], exports: exports.map((g) => g.export!.name) }
-			: null;
+		if (own) return { kind: "direct", grant: own };
+		if (projectGrant) return { kind: "viaProject", grant: projectGrant };
+		const inside = grants.filter((g) => g.export?.timelineId === place.timelineId);
+		return inside.length ? { kind: "partial", grants: inside } : null;
 	}
-	if (projectGrant) return { kind: "direct", grantId: projectGrant.id };
-	const timelines = grants.filter((g) => g.timeline?.projectId === place.projectId);
-	const exports = grants.filter((g) => g.export?.timeline.projectId === place.projectId);
-	return timelines.length || exports.length
-		? {
-				kind: "partial",
-				timelines: timelines.map((g) => g.timeline!.name),
-				exports: exports.map((g) => g.export!.name),
-			}
-		: null;
+	if (projectGrant) return { kind: "direct", grant: projectGrant };
+	const inside = grants.filter(
+		(g) =>
+			g.timeline?.projectId === place.projectId || g.export?.timeline.projectId === place.projectId,
+	);
+	return inside.length ? { kind: "partial", grants: inside } : null;
 }
 
+/** Access to the whole place, not only to some of what's inside */
+export const isWhole = (access: Access | { kind: Access["kind"] }) => access.kind !== "partial";
+
 /**
- * The button on a card that opens its access list: the first few people with access (those given
- * this one before owners and admins) and how many there are in all. access-preview.ts
+ * The button on a card that opens its access list (AccessStack.svelte, access-preview.ts): the
+ * first few members with access to the whole thing (those given this one before owners and admins)
+ * and how many there are in all. Who sees only some items inside, and invitations, show only in
+ * the list.
  */
 export type AccessPreview = {
+	/** Members with access to the whole thing: the faces and "+N" */
 	count: number;
 	people: {
 		key: string;
 		name: string;
 		image: string | null;
-		/** null: invited, no account yet */
 		hue: number | null;
-		pending: boolean;
 	}[];
 };
 
@@ -88,21 +95,22 @@ const rank = (role: Role) => ORG_ROLES.indexOf(role);
 export const byRoleThenName = (a: { role: Role; name: string }, b: { role: Role; name: string }) =>
 	rank(a.role) - rank(b.role) || a.name.localeCompare(b.name);
 
-const count = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
-
 /**
- * What a partial access covers, for the line under someone's name. On a timeline: "1 of 3 exports"
- * (`of`: its exports). On a project: "2 of 5 timelines" (`of`: its timelines), "1 export", or
- * "1 timeline, 2 exports".
+ * The order of the access list: access to the whole thing first (owners, admins, then by role and
+ * name), then who sees only some items inside, then invitations (whole before partial).
  */
-export function partialLabel(
-	place: "project" | "timeline",
-	access: { timelines: string[]; exports: string[] },
-	of: number,
-) {
-	const t = access.timelines.length;
-	const e = access.exports.length;
-	if (place === "timeline") return `${e} of ${count(of, "export")}`;
-	if (t && e) return `${count(t, "timeline")}, ${count(e, "export")}`;
-	return t ? `${t} of ${count(of, "timeline")}` : count(e, "export");
+export function accessGroup(p: { pending: unknown; access: { kind: Access["kind"] } }) {
+	return (p.pending ? 2 : 0) + (isWhole(p.access) ? 0 : 1);
 }
+
+export const byAccessGroup = <
+	T extends { pending: unknown; access: { kind: Access["kind"] }; role: Role; name: string },
+>(
+	a: T,
+	b: T,
+) =>
+	accessGroup(a) - accessGroup(b) ||
+	(accessGroup(a) === 0 ? byRoleThenName(a, b) : a.name.localeCompare(b.name));
+
+/** "1 item", "3 items": how many places inside are shared with someone on their own */
+export const itemCount = (n: number) => `${n} item${n === 1 ? "" : "s"}`;

@@ -43,6 +43,15 @@ enum Role {
   REVIEWER
 }
 
+/// What someone may do where a grant gives them access (roles.ts). Their organization role stays
+/// the ceiling: a reviewer of the organization reviews also as a project's manager.
+enum GrantRole {
+  MANAGER
+  EDITOR
+  REVIEWER
+  VIEWER
+}
+
 model Invitation {
   id             String       @id @default(cuid())
   organizationId String
@@ -96,6 +105,9 @@ model MemberGrant {
   member   Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
   memberId String
 
+  /// What they may do there and in everything inside
+  role GrantRole
+
   project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
   projectId String?
 
@@ -129,6 +141,9 @@ model InvitationGrant {
 
   invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
   invitationId String
+
+  /// What they may do there and in everything inside
+  role GrantRole
 
   project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
   projectId String?

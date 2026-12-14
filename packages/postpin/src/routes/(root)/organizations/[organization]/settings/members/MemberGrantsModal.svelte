@@ -36,7 +36,10 @@
 			<ul class="mt-2 flex flex-col gap-1">
 				{#each grants.current as g (g.id)}
 					<li class="flex items-center justify-between">
-						<span>{g.label} <span class="badge badge-ghost badge-sm">{g.kind}</span></span>
+						<span
+							>{g.label} <span class="badge badge-ghost badge-sm">{g.kind}</span>
+							<span class="text-sm text-base-content/60">{g.role}</span></span
+						>
 						{#if g.canDelete}
 							<button
 								class="btn btn-ghost btn-xs"

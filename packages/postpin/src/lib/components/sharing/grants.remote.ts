@@ -1,5 +1,20 @@
-import { accessAt, byRoleThenName, type Access, type AccessPlace } from "#lib/access.ts";
-import { can, canInviteAs, isOrgWide } from "#lib/roles.ts";
+import {
+	accessAt,
+	byAccessGroup,
+	byRoleThenName,
+	type Access,
+	type AccessPlace,
+} from "#lib/access.ts";
+import {
+	can,
+	canInviteAs,
+	defaultGrantRole,
+	effectiveGrantRole,
+	GRANT_ROLE_LABELS,
+	GRANT_ROLES,
+	grantRolesFor,
+	isOrgWide,
+} from "#lib/roles.ts";
 import { userHue } from "#lib/user-color.ts";
 import { prisma } from "#lib/server/database.ts";
 import { createGrant, createInvitationGrant } from "#lib/server/grants.ts";
@@ -13,7 +28,7 @@ import {
 	requireOrgRole,
 } from "#lib/server/org-access.ts";
 import { command, getRequestEvent, query } from "$app/server";
-import { Prisma, Role } from "@postpin-io/shared/db";
+import { Prisma, Role, type GrantRole } from "@postpin-io/shared/db";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 
@@ -49,13 +64,20 @@ function widerThan(
 
 /**
  * Gives a member access to a project, timeline or export, or someone invited who hasn't joined yet
- * (their access waits on the invitation, without another e-mail).
+ * (their access waits on the invitation, without another e-mail), with a role for what they may do
+ * there (default: what their organization role allows; never more). Returns the grant (null: they
+ * had it already, its role unchanged).
  */
 export const addGrant = command(
-	v.object({ person: PersonRef, target: GrantTarget }),
-	async ({ person, target }) => {
+	v.object({
+		person: PersonRef,
+		target: GrantTarget,
+		role: v.optional(v.picklist(GRANT_ROLES)),
+	}),
+	async ({ person, target, role }) => {
 		const { user, target: resolved } = await authorize("grant", "create", target);
 		const wider = widerThan(target, resolved);
+		let orgRole: Role;
 
 		if (person.type === "member") {
 			const grantee = await prisma.member.findUnique({ where: { id: person.id } });
@@ -63,6 +85,7 @@ export const addGrant = command(
 			if (!grantee || grantee.organizationId !== resolved.organizationId) error(404, "Not found");
 			// org-wide roles don't need grants, they already have access to everything
 			if (isOrgWide(grantee.role)) error(400, "Admins and owners already see everything");
+			orgRole = grantee.role;
 			if (
 				wider.length &&
 				(await prisma.memberGrant.findFirst({ where: { memberId: person.id, OR: wider } }))
@@ -79,6 +102,7 @@ export const addGrant = command(
 				error(404, "Not found");
 			}
 			if (isOrgWide(invitation.role)) error(400, "Admins and owners already see everything");
+			orgRole = invitation.role;
 			if (
 				wider.length &&
 				(await prisma.invitationGrant.findFirst({ where: { invitationId: person.id, OR: wider } }))
@@ -87,19 +111,34 @@ export const addGrant = command(
 			}
 		}
 
+		assertRoleFits(role, orgRole);
+
 		try {
 			// Both also remove the grants inside that a wider new one makes redundant
-			await prisma.$transaction(async (tx) => {
-				const base = { createdById: user.id, ...columnsOf(target) };
-				if (person.type === "member") await createGrant(tx, { memberId: person.id, ...base });
-				else await createInvitationGrant(tx, { invitationId: person.id, ...base });
+			const grantId = await prisma.$transaction(async (tx) => {
+				const base = {
+					createdById: user.id,
+					role: role ?? defaultGrantRole(orgRole),
+					...columnsOf(target),
+				};
+				return person.type === "member"
+					? await createGrant(tx, { memberId: person.id, ...base })
+					: await createInvitationGrant(tx, { invitationId: person.id, ...base });
 			});
+			return { grantId };
 		} catch (err) {
-			if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return; // already granted
+			if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")
+				return { grantId: null }; // already granted
 			throw err;
 		}
 	},
 );
+/** A grant role their organization role can make use of: no manager who may only review */
+function assertRoleFits(role: GrantRole | undefined, orgRole: Role) {
+	if (role && !grantRolesFor(orgRole).includes(role))
+		error(400, "That role needs a higher role in the organization");
+}
+
 export const removeGrant = command(v.string(), async (grantId) => {
 	await authorize("grant", "delete", { type: "grant", id: grantId });
 	await prisma.$transaction(async (tx) => {
@@ -113,11 +152,11 @@ export const removeGrant = command(v.string(), async (grantId) => {
 });
 
 /**
- * Takes back access given to a pending invitation. Same rule as removeGrant: a member only what
- * they gave, on something they have a grant on; admins everything. Its last one gone, an invitation
- * sent for a project, timeline or export is canceled (database trigger).
+ * May the user take back this grant of a pending invitation? Same rule as removeGrant: a member
+ * only what they gave, on something they have a grant on; admins everything. 404 where they can't
+ * see it.
  */
-export const removeInvitationGrant = command(v.string(), async (grantId) => {
+async function authorizeInvitationGrantRemoval(grantId: string) {
 	const grant = await prisma.invitationGrant.findUnique({
 		where: { id: grantId },
 		select: { projectId: true, timelineId: true, exportId: true, createdById: true },
@@ -129,34 +168,158 @@ export const removeInvitationGrant = command(v.string(), async (grantId) => {
 			? { type: "timeline", id: grant.timelineId }
 			: { type: "export", id: grant.exportId! };
 	// 404 where they can't see it, then the own-only rule like for member grants
-	const { user, member } = await authorize("grant", "create", target);
-	if (
-		!can(member.role, "grant", "delete", { isOwn: grant.createdById === user.id, hasGrant: true })
-	)
+	const { user, member, grant: mine } = await authorize("grant", "create", target);
+	if (!can(member.role, "grant", "delete", { isOwn: grant.createdById === user.id, grant: mine }))
 		error(403, "Not allowed");
+}
+
+/**
+ * Takes back access given to a pending invitation. Its last one gone, an invitation sent for a
+ * project, timeline or export is canceled (database trigger).
+ */
+export const removeInvitationGrant = command(v.string(), async (grantId) => {
+	await authorizeInvitationGrantRemoval(grantId);
 	await prisma.invitationGrant.delete({ where: { id: grantId } });
 });
+
+/** A grant of a member or of a pending invitation */
+const GrantRef = v.object({
+	type: v.picklist(["member", "invitation"]),
+	id: v.string(),
+});
+
+/**
+ * Takes back several grants at once: "Remove access to all N items" in the access list. Each one is
+ * checked like removeGrant and removeInvitationGrant, all of them before any goes: if one may not
+ * be removed, none is.
+ */
+export const removeGrants = command(
+	v.pipe(v.array(GrantRef), v.minLength(1), v.maxLength(200)),
+	async (refs) => {
+		const unique = [...new Map(refs.map((r) => [`${r.type}:${r.id}`, r])).values()];
+		for (const ref of unique) {
+			if (ref.type === "member") await authorize("grant", "delete", { type: "grant", id: ref.id });
+			else await authorizeInvitationGrantRemoval(ref.id);
+		}
+		const memberGrants = unique.filter((r) => r.type === "member").map((r) => r.id);
+		const invitationGrants = unique.filter((r) => r.type === "invitation").map((r) => r.id);
+		await prisma.$transaction(async (tx) => {
+			const members = await tx.member.findMany({
+				where: { memberGrants: { some: { id: { in: memberGrants } } } },
+			});
+			await tx.memberGrant.deleteMany({ where: { id: { in: memberGrants } } });
+			// The trigger cancels an invitation that loses its last grant, as with one at a time
+			await tx.invitationGrant.deleteMany({ where: { id: { in: invitationGrants } } });
+			// Links and invitations they handed out for what they no longer see stop working
+			for (const member of members) await revokeInvitesOutsideGrants(tx, member);
+		});
+	},
+);
+
+/**
+ * Changes what someone may do through one of their grants. Same right as taking it back: managers
+ * what they gave, admins all. Never more than their organization role allows.
+ */
+export const setGrantRole = command(
+	v.object({ grant: GrantRef, role: v.picklist(GRANT_ROLES) }),
+	async ({ grant, role }) => {
+		if (grant.type === "member") {
+			await authorize("grant", "delete", { type: "grant", id: grant.id });
+			const { member } = await prisma.memberGrant.findUniqueOrThrow({
+				where: { id: grant.id },
+				select: { member: { select: { role: true } } },
+			});
+			assertRoleFits(role, member.role);
+			await prisma.memberGrant.update({ where: { id: grant.id }, data: { role } });
+		} else {
+			await authorizeInvitationGrantRemoval(grant.id);
+			const { invitation } = await prisma.invitationGrant.findUniqueOrThrow({
+				where: { id: grant.id },
+				select: { invitation: { select: { role: true } } },
+			});
+			assertRoleFits(role, invitation.role);
+			await prisma.invitationGrant.update({ where: { id: grant.id }, data: { role } });
+		}
+	},
+);
 
 /** A grant inside the project in question, of a member or an invitation */
 const grantRow = {
 	id: true,
+	role: true,
 	projectId: true,
 	timelineId: true,
 	exportId: true,
 	createdById: true,
 	timeline: { select: { projectId: true, name: true } },
-	export: { select: { timelineId: true, name: true, timeline: { select: { projectId: true } } } },
+	export: {
+		select: {
+			timelineId: true,
+			name: true,
+			timeline: { select: { projectId: true, name: true } },
+		},
+	},
 } as const;
+type Grant = Prisma.MemberGrantGetPayload<{ select: typeof grantRow }>;
 
 /**
- * The access list of a project, timeline or export: everyone in the organization who can open it,
- * with how (`Access`), and who could be added. Members, and people invited by e-mail who haven't
- * joined yet (also expired invitations, until they're renewed or revoked): they can be given
- * access before they join. Same right as adding people: owners and admins everywhere, members
- * where they have a grant.
+ * One timeline or export inside the place that was shared with someone on its own, while the place
+ * itself wasn't: an item of "3 items". `path` leads there from the place ("Trailer › V3").
+ */
+export type AccessItem = {
+	grantId: string;
+	role: GrantRoleView;
+	type: "timeline" | "export";
+	timelineId: string;
+	exportId: string | null;
+	path: string[];
+	/** We may take it back (and change its role) */
+	canRemove: boolean;
+};
+
+/**
+ * Where an inherited access comes from: the project or timeline above, with the grant on it.
+ * canOpen: its access list may be opened, to change it there
+ */
+export type AccessOrigin = {
+	type: "project" | "timeline";
+	id: string;
+	name: string;
+	canOpen: boolean;
+};
+
+/**
+ * The role of a grant: what was given, what they may do with it (capped by their organization
+ * role) and what it could be changed to
+ */
+export type GrantRoleView = { given: GrantRole; effective: GrantRole; options: GrantRole[] };
+
+/** How someone can open the place, as the dialog shows it (Access in access.ts) */
+export type AccessView =
+	| { kind: "orgWide" }
+	| { kind: "direct"; grantId: string; role: GrantRoleView; canRemove: boolean }
+	| {
+			kind: "viaProject" | "viaTimeline";
+			grantId: string;
+			role: GrantRoleView;
+			from: AccessOrigin;
+	  }
+	| { kind: "partial"; items: AccessItem[] };
+
+/**
+ * The access list of a project, timeline or export: everyone in the organization who can open it
+ * or something in it, with how (`AccessView`), and who could be added. Members, and people invited
+ * by e-mail who haven't joined yet (also expired invitations, until they're renewed or revoked):
+ * they can be given access before they join. Same right as adding people: owners and admins
+ * everywhere, members where they have a grant.
  */
 export const getTargetAccess = query(GrantTarget, async (target) => {
-	const { user, member: me, target: resolved } = await authorize("grant", "create", target);
+	const {
+		user,
+		member: me,
+		target: resolved,
+		grant: myGrant,
+	} = await authorize("grant", "create", target);
 	const { organizationId } = resolved;
 	const projectId = resolved.projectId!;
 	const timelineId = resolved.timelineId;
@@ -170,14 +333,14 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 		OR: [{ projectId }, { timeline: { projectId } }, { export: { timeline: { projectId } } }],
 	};
 
-	const [members, invitations, partOf, scope] = await Promise.all([
+	const [members, invitations, project, timeline, scope] = await Promise.all([
 		prisma.member.findMany({
 			where: { organizationId },
 			select: {
 				id: true,
 				role: true,
 				userId: true,
-				user: { select: { name: true, email: true } },
+				user: { select: { name: true, email: true, image: true } },
 				// Only the grants in this project matter
 				memberGrants: { where: inProject, select: grantRow },
 			},
@@ -194,48 +357,95 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 				grants: { select: grantRow, orderBy: { createdAt: "asc" } },
 			},
 		}),
-		// "2 of 5 timelines" on a project, "1 of 3 exports" on a timeline
-		place.type === "project"
-			? prisma.timeline.count({ where: { projectId } })
-			: place.type === "timeline"
-				? prisma.export.count({ where: { timelineId: place.timelineId } })
-				: 0,
+		prisma.project.findUniqueOrThrow({ where: { id: projectId }, select: { name: true } }),
+		timelineId
+			? prisma.timeline.findUniqueOrThrow({ where: { id: timelineId }, select: { name: true } })
+			: null,
 		grantScope(me),
 	]);
 
-	/** Whether we may take away the grant that gives them access right here */
-	const canRemove = (
-		grants: { id: string; createdById: string | null }[],
-		access: Access | null,
-	) => {
-		if (access?.kind !== "direct") return false;
-		const grant = grants.find((g) => g.id === access.grantId);
-		// hasGrant: true, authorize() above already proved our grant covers this target
-		return can(me.role, "grant", "delete", {
-			isOwn: grant?.createdById === user.id,
-			hasGrant: true,
-		});
-	};
-
-	const people = members.map((m) => {
-		const access = accessAt(place, m.role, m.memberGrants);
-		return {
-			ref: { type: "member" as const, id: m.id },
-			/** Members only: the person to add, for the commands that take a member id */
-			memberId: m.id,
-			name: m.user.name,
-			email: m.user.email,
-			role: m.role,
-			/** The color they're known by (user-color.ts) */
-			hue: userHue(m.userId) as number | null,
-			isYou: m.userId === user.id,
-			/** Invited by e-mail, not joined yet */
-			pending: null as { expired: boolean; canResend: boolean } | null,
-			access,
-			canRemove: canRemove(m.memberGrants, access),
-		};
+	/** Whether we may take back a grant inside what we may manage: what we gave, admins all */
+	/** Whether we may take back (or change) a grant here or inside: what we gave, admins all */
+	const mayRemove = (grant: { createdById: string | null }) =>
+		// Our grant at the target (authorize() above) covers everything inside it too
+		can(me.role, "grant", "delete", { isOwn: grant.createdById === user.id, grant: myGrant });
+	const mayGrantOn = (timeline?: string | null) =>
+		can(me.role, "grant", "create", { grant: scope.covers(projectId, timeline) });
+	const roleOf = (grant: Grant, orgRole: Role): GrantRoleView => ({
+		given: grant.role,
+		effective: effectiveGrantRole(grant.role, orgRole),
+		options: grantRolesFor(orgRole),
 	});
-	people.sort(byRoleThenName);
+
+	function view(access: Access<Grant> | null, orgRole: Role): AccessView | null {
+		if (!access) return null;
+		switch (access.kind) {
+			case "orgWide":
+				return access;
+			case "direct":
+				return {
+					kind: "direct",
+					grantId: access.grant.id,
+					role: roleOf(access.grant, orgRole),
+					canRemove: mayRemove(access.grant),
+				};
+			case "viaProject":
+				return {
+					kind: "viaProject",
+					grantId: access.grant.id,
+					role: roleOf(access.grant, orgRole),
+					from: { type: "project", id: projectId, name: project.name, canOpen: mayGrantOn() },
+				};
+			case "viaTimeline":
+				return {
+					kind: "viaTimeline",
+					grantId: access.grant.id,
+					role: roleOf(access.grant, orgRole),
+					from: {
+						type: "timeline",
+						id: timelineId!,
+						name: timeline!.name,
+						canOpen: mayGrantOn(timelineId),
+					},
+				};
+			case "partial":
+				return {
+					kind: "partial",
+					items: access.grants
+						.map((g): AccessItem => ({
+							grantId: g.id,
+							role: roleOf(g, orgRole),
+							type: g.exportId ? "export" : "timeline",
+							timelineId: g.timelineId ?? g.export!.timelineId,
+							exportId: g.exportId,
+							// Relative to the place: on a timeline only the export's name
+							path: g.export
+								? place.type === "project"
+									? [g.export.timeline.name, g.export.name]
+									: [g.export.name]
+								: [g.timeline!.name],
+							canRemove: mayRemove(g),
+						}))
+						.sort((a, b) => a.path.join(" › ").localeCompare(b.path.join(" › "))),
+				};
+		}
+	}
+
+	const people = members.map((m) => ({
+		ref: { type: "member" as const, id: m.id },
+		/** Members only: the person to add, for the commands that take a member id */
+		memberId: m.id as string | null,
+		name: m.user.name,
+		email: m.user.email,
+		image: m.user.image,
+		role: m.role,
+		/** The color they're known by (user-color.ts) */
+		hue: userHue(m.userId) as number | null,
+		isYou: m.userId === user.id,
+		/** Invited by e-mail, not joined yet */
+		pending: null as { expired: boolean; canResend: boolean } | null,
+		access: view(accessAt(place, m.role, m.memberGrants), m.role),
+	}));
 
 	const now = new Date();
 	const memberEmails = new Set(members.map((m) => m.user.email.toLowerCase()));
@@ -243,57 +453,67 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 		// Joined another way in the meantime: they're listed as members
 		.filter((i) => !memberEmails.has(i.email.toLowerCase()))
 		.map((i) => {
-			const access = accessAt(place, i.role, i.grants);
 			const first = i.grants[0];
 			const sentFor = first && {
 				projectId: first.projectId ?? first.timeline?.projectId ?? first.export!.timeline.projectId,
 				timelineId: first.timelineId ?? first.export?.timelineId ?? null,
 			};
 			// Same rule as resendInvitation: checked where it was sent for (authorize())
-			const hasGrant = sentFor
+			const grant = sentFor
 				? scope.covers(sentFor.projectId, sentFor.timelineId, first.exportId)
-				: isOrgWide(me.role);
+				: null;
+			// Only the grants in this project matter for the access here
+			const inHere = i.grants.filter(
+				(g) => (g.projectId ?? g.timeline?.projectId ?? g.export?.timeline.projectId) === projectId,
+			);
 			return {
 				ref: { type: "invitation" as const, id: i.id },
-				memberId: null,
+				memberId: null as string | null,
 				name: i.email,
 				email: i.email,
+				image: null as string | null,
 				role: i.role,
 				// No account yet: their color comes with it
-				hue: null,
+				hue: null as number | null,
 				isYou: false,
 				pending: {
 					expired: i.expiresAt <= now,
 					canResend:
-						can(me.role, "invitation", "update", { isOwn: i.inviterId === user.id, hasGrant }) &&
+						can(me.role, "invitation", "update", { isOwn: i.inviterId === user.id, grant }) &&
 						canInviteAs(me.role, i.role),
 				},
-				access,
-				canRemove: canRemove(i.grants, access),
+				access: view(accessAt(place, i.role, inHere), i.role),
 			};
-		})
-		.sort((a, b) => a.email.localeCompare(b.email));
+		});
 
 	const everyone = [...people, ...pending];
+	type Person = (typeof everyone)[number];
 	return {
-		/** The project and timeline it lies in, for "via project" and "via timeline" */
+		/** The project and timeline it lies in, for "via project" and the items inside */
 		projectId,
 		timelineId,
-		/** How many timelines a project has, or exports a timeline: "2 of 5 timelines" */
-		partOf,
-		withAccess: everyone.filter((p): p is typeof p & { access: Access } => p.access !== null),
 		/**
-		 * Who can be given access here: everyone else but owners and admins (they see everything
-		 * anyway). On a project or timeline also who sees only some of what's inside.
+		 * Everyone who can open it or something in it, in the order of the list: access to the
+		 * whole thing, then only to some items inside, then invitations
 		 */
-		candidates: everyone.filter((p) => !p.access || p.access.kind === "partial"),
+		people: everyone
+			.filter((p): p is Person & { access: AccessView } => p.access !== null)
+			.sort(byAccessGroup),
+		/**
+		 * Who can be given access here: nobody with access to it or to something in it (that is
+		 * widened in their own row only), and no owners and admins (they see everything anyway).
+		 * Members first, invitations for other places after them.
+		 */
+		candidates: everyone
+			.filter((p) => p.access === null)
+			.sort((a, b) => Number(!!a.pending) - Number(!!b.pending) || byRoleThenName(a, b)),
 	};
 });
 
 export const getMemberGrants = query(v.string(), async (memberId) => {
 	const grantee = await prisma.member.findUnique({
 		where: { id: memberId },
-		select: { organizationId: true },
+		select: { organizationId: true, role: true },
 	});
 	if (!grantee) error(404, "Not found");
 
@@ -339,6 +559,8 @@ export const getMemberGrants = query(v.string(), async (memberId) => {
 		return {
 			id: g.id,
 			label: path.join(" › "),
+			/** What they may do there, capped by their organization role */
+			role: GRANT_ROLE_LABELS[effectiveGrantRole(g.role, grantee.role)],
 			kind: g.project
 				? ("project" as const)
 				: g.timeline
@@ -346,7 +568,7 @@ export const getMemberGrants = query(v.string(), async (memberId) => {
 					: ("export" as const),
 			canDelete: can(me.role, "grant", "delete", {
 				isOwn: g.createdById === user!.id,
-				hasGrant: scope.covers(projectId, timeline?.id, g.export?.id),
+				grant: scope.covers(projectId, timeline?.id, g.export?.id),
 			}),
 		};
 	});

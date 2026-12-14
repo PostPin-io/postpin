@@ -2,6 +2,9 @@ import {
 	can,
 	canChangeRole,
 	canInviteAs,
+	defaultGrantRole,
+	GRANT_ROLES,
+	grantRolesFor,
 	INVITE_ROLES,
 	canRemoveMember,
 	isOrgWide,
@@ -14,7 +17,7 @@ import { prisma } from "#lib/server/database.ts";
 import { INVITATION_TTL_MS, sendInvitationEmail } from "#lib/server/invitations.ts";
 import { authorize, grantScope, requireOrgRole } from "#lib/server/org-access.ts";
 import { command, query } from "$app/server";
-import { Prisma, Role } from "@postpin-io/shared/db";
+import { GrantRole, Prisma, Role } from "@postpin-io/shared/db";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 import { grantColumns, InvitationTarget, InviteTarget, targetColumns } from "#lib/invite-target.ts";
@@ -104,10 +107,10 @@ export const getOrg = query(v.string(), async (slug) => {
 		prisma.member.count({ where: { organizationId: org.id, role: Role.OWNER } }),
 	]);
 
-	/** Same rule as `hasGrant` in authorize(): on its first grant, strict; org-level never */
-	const hasGrantOn = (i: (typeof invitations)[number]) => {
+	/** Same rule as `grantAt` in authorize(): on its first grant, strict; org-level never */
+	const grantOn = (i: (typeof invitations)[number]) => {
 		const first = i.grants[0];
-		if (!first) return orgWide;
+		if (!first) return null;
 		const projectId =
 			first.projectId ?? first.timeline?.projectId ?? first.export!.timeline.projectId;
 		const timelineId = first.timelineId ?? first.export?.timelineId ?? null;
@@ -135,7 +138,7 @@ export const getOrg = query(v.string(), async (slug) => {
 		})),
 
 		invitations: invitations.map(({ grants, ...i }) => {
-			const ctx = { isOwn: i.inviterId === me.userId, hasGrant: hasGrantOn({ ...i, grants }) };
+			const ctx = { isOwn: i.inviterId === me.userId, grant: grantOn({ ...i, grants }) };
 			return {
 				...i,
 				canUpdate: can(me.role, "invitation", "update", ctx) && canInviteAs(me.role, i.role),
@@ -184,14 +187,14 @@ export const cancelInvitation = command(v.string(), async (invitationId) => {
 
 const linkRole = v.picklist(INVITE_ROLES);
 /** Disabling / resetting a link = deleting it in matrix terms: Member only own, Admin+ all */
-function assertMayManageLink(role: Role, isOwn: boolean) {
-	if (!can(role, "inviteLink", "delete", { isOwn, hasGrant: true })) {
+function assertMayManageLink(role: Role, grant: GrantRole | null, isOwn: boolean) {
+	if (!can(role, "inviteLink", "delete", { isOwn, grant })) {
 		error(403, "Only the person who created this link or an admin can change it");
 	}
 }
 
 export const getInviteLinks = query(InviteTarget, async (target) => {
-	const { user, member, target: resolved } = await authorize("inviteLink", "read", target);
+	const { user, member, target: resolved, grant } = await authorize("inviteLink", "read", target);
 	const links = await prisma.inviteLink.findMany({
 		where: { organizationId: resolved.organizationId, ...targetColumns(target) },
 		include: { createdBy: { select: { name: true } } },
@@ -213,7 +216,7 @@ export const getInviteLinks = query(InviteTarget, async (target) => {
 				!live ||
 				can(member.role, "inviteLink", "delete", {
 					isOwn: live.createdById === user.id,
-					hasGrant: true,
+					grant,
 				}),
 		};
 	});
@@ -222,7 +225,12 @@ export const getInviteLinks = query(InviteTarget, async (target) => {
 export const setInviteLinkEnabled = command(
 	v.object({ target: InviteTarget, role: linkRole, enabled: v.boolean() }),
 	async ({ target, role, enabled }) => {
-		const { user, member, target: resolved } = await authorize("inviteLink", "create", target);
+		const {
+			user,
+			member,
+			target: resolved,
+			grant,
+		} = await authorize("inviteLink", "create", target);
 		if (!canInviteAs(member.role, role)) error(403, "You cannot create links for a higher role");
 
 		const where = { organizationId: resolved.organizationId, role, ...targetColumns(target) };
@@ -230,7 +238,7 @@ export const setInviteLinkEnabled = command(
 
 		if (existing?.enabled) {
 			if (!enabled) {
-				assertMayManageLink(member.role, existing.createdById === user.id);
+				assertMayManageLink(member.role, grant, existing.createdById === user.id);
 				await prisma.inviteLink.update({ where: { id: existing.id }, data: { enabled: false } });
 			}
 		} else if (existing) {
@@ -262,14 +270,19 @@ export const setInviteLinkEnabled = command(
 export const resetInviteLink = command(
 	v.object({ target: InviteTarget, role: linkRole }),
 	async ({ target, role }) => {
-		const { user, member, target: resolved } = await authorize("inviteLink", "create", target);
+		const {
+			user,
+			member,
+			target: resolved,
+			grant,
+		} = await authorize("inviteLink", "create", target);
 		if (!canInviteAs(member.role, role)) error(403, "You cannot reset links for a higher role");
 
 		const existing = await prisma.inviteLink.findFirst({
 			where: { organizationId: resolved.organizationId, role, ...targetColumns(target) },
 		});
 		if (!existing?.enabled) error(404, "Invite link not found");
-		assertMayManageLink(member.role, existing.createdById === user.id);
+		assertMayManageLink(member.role, grant, existing.createdById === user.id);
 
 		await prisma.inviteLink.update({
 			where: { id: existing.id },
@@ -351,8 +364,10 @@ export const inviteMember = command(
 		email: v.pipe(v.string(), v.trim(), v.toLowerCase(), v.email()),
 		role: v.picklist(INVITE_ROLES),
 		target: InvitationTarget,
+		/** What they may do in the project, timeline or export; default: what `role` allows */
+		grantRole: v.optional(v.picklist(GRANT_ROLES)),
 	}),
-	async ({ email, role, target }) => {
+	async ({ email, role, target, grantRole }) => {
 		const { user, member: me, target: resolved } = await authorize("invitation", "create", target);
 		if (!canInviteAs(me.role, role)) error(403, "Not allowed");
 
@@ -378,7 +393,13 @@ export const inviteMember = command(
 				() => false,
 			));
 
-		const invitation = await prisma.$transaction(async (tx) => {
+		// The organization role they will join with: an existing invitation keeps its own for who
+		// may not change it. It caps the role of the access here
+		const joinsAs = existing && !mayUpdate ? existing.role : role;
+		if (grantRole && !grantRolesFor(joinsAs).includes(grantRole))
+			error(400, "That role needs a higher role in the organization");
+
+		const { invitation, grantId } = await prisma.$transaction(async (tx) => {
 			const inv = existing
 				? await tx.invitation.update({
 						where: { id: existing.id },
@@ -399,9 +420,15 @@ export const inviteMember = command(
 							toOrganization: !columns,
 						},
 					});
-			if (columns)
-				await createInvitationGrant(tx, { invitationId: inv.id, createdById: user.id, ...columns });
-			return inv;
+			const grantId = columns
+				? await createInvitationGrant(tx, {
+						invitationId: inv.id,
+						createdById: user.id,
+						role: grantRole ?? defaultGrantRole(joinsAs),
+						...columns,
+					})
+				: null;
+			return { invitation: inv, grantId };
 		});
 
 		const org = await prisma.organization.findUniqueOrThrow({
@@ -409,6 +436,8 @@ export const inviteMember = command(
 		});
 		await sendInvitationEmail(invitation, org.name, user.name);
 		await getOrg(org.slug).refresh();
+		/** The access it carries to the target: the key of its role in the access list */
+		return { invitationId: invitation.id, grantId };
 	},
 );
 

@@ -1,6 +1,6 @@
 import type { Prisma } from "@postpin-io/shared/db";
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { GrantRole, Role } from "@postpin-io/shared/db/enums";
 import { createGrant, joinWithAccess } from "#lib/server/grants.ts";
 import { prisma } from "../../../helpers/db.ts";
 import * as f from "../../../helpers/factories.ts";
@@ -40,6 +40,7 @@ describe("createGrant", () => {
 	it("creates a project grant with its creator", async () => {
 		await inTx((tx) =>
 			createGrant(tx, {
+				role: GrantRole.MANAGER,
 				memberId: w.member.id,
 				projectId: w.projectA.id,
 				createdById: w.owner.user.id,
@@ -59,7 +60,12 @@ describe("createGrant", () => {
 		await f.grant(w.member, { timelineId: w.tlB.id });
 
 		await inTx((tx) =>
-			createGrant(tx, { memberId: w.member.id, projectId: w.projectA.id, createdById: null }),
+			createGrant(tx, {
+				role: GrantRole.MANAGER,
+				memberId: w.member.id,
+				projectId: w.projectA.id,
+				createdById: null,
+			}),
 		);
 
 		expect(await grantsOf(w.member.id)).toEqual([w.projectA.id, w.tlB.id].sort());
@@ -69,7 +75,12 @@ describe("createGrant", () => {
 		const colleague = await f.createMember(w.org, REVIEWER);
 		await f.grant(colleague, { timelineId: w.tl1.id });
 		await inTx((tx) =>
-			createGrant(tx, { memberId: w.member.id, projectId: w.projectA.id, createdById: null }),
+			createGrant(tx, {
+				role: GrantRole.MANAGER,
+				memberId: w.member.id,
+				projectId: w.projectA.id,
+				createdById: null,
+			}),
 		);
 		expect(await grantsOf(colleague.id)).toEqual([w.tl1.id]);
 	});
@@ -77,7 +88,12 @@ describe("createGrant", () => {
 	it("a timeline grant is skipped when the project is already granted", async () => {
 		await f.grant(w.member, { projectId: w.projectA.id });
 		await inTx((tx) =>
-			createGrant(tx, { memberId: w.member.id, timelineId: w.tl1.id, createdById: null }),
+			createGrant(tx, {
+				role: GrantRole.MANAGER,
+				memberId: w.member.id,
+				timelineId: w.tl1.id,
+				createdById: null,
+			}),
 		);
 		expect(await grantsOf(w.member.id)).toEqual([w.projectA.id]);
 	});
@@ -85,7 +101,12 @@ describe("createGrant", () => {
 	it("a project grant on another project doesn't cover the timeline", async () => {
 		await f.grant(w.member, { projectId: w.projectB.id });
 		await inTx((tx) =>
-			createGrant(tx, { memberId: w.member.id, timelineId: w.tl1.id, createdById: null }),
+			createGrant(tx, {
+				role: GrantRole.MANAGER,
+				memberId: w.member.id,
+				timelineId: w.tl1.id,
+				createdById: null,
+			}),
 		);
 		expect(await grantsOf(w.member.id)).toEqual([w.projectB.id, w.tl1.id].sort());
 	});
@@ -93,8 +114,18 @@ describe("createGrant", () => {
 	it("is idempotent and keeps the original creator", async () => {
 		for (const by of [w.owner.user.id, w.member.user.id]) {
 			await inTx(async (tx) => {
-				await createGrant(tx, { memberId: w.member.id, projectId: w.projectB.id, createdById: by });
-				await createGrant(tx, { memberId: w.member.id, timelineId: w.tl1.id, createdById: by });
+				await createGrant(tx, {
+					role: GrantRole.MANAGER,
+					memberId: w.member.id,
+					projectId: w.projectB.id,
+					createdById: by,
+				});
+				await createGrant(tx, {
+					role: GrantRole.MANAGER,
+					memberId: w.member.id,
+					timelineId: w.tl1.id,
+					createdById: by,
+				});
 			});
 		}
 		const grants = await prisma.memberGrant.findMany({ where: { memberId: w.member.id } });
@@ -105,7 +136,12 @@ describe("createGrant", () => {
 	it("a project grant replaces the export grants inside it", async () => {
 		await f.grant(w.member, { exportId: w.exp1.id });
 		await inTx((tx) =>
-			createGrant(tx, { memberId: w.member.id, projectId: w.projectA.id, createdById: null }),
+			createGrant(tx, {
+				role: GrantRole.MANAGER,
+				memberId: w.member.id,
+				projectId: w.projectA.id,
+				createdById: null,
+			}),
 		);
 		expect(await grantsOf(w.member.id)).toEqual([w.projectA.id]);
 	});
@@ -114,7 +150,12 @@ describe("createGrant", () => {
 		await f.grant(w.member, { exportId: w.exp1.id });
 		await f.grant(w.member, { exportId: w.exp2.id });
 		await inTx((tx) =>
-			createGrant(tx, { memberId: w.member.id, timelineId: w.tl1.id, createdById: null }),
+			createGrant(tx, {
+				role: GrantRole.MANAGER,
+				memberId: w.member.id,
+				timelineId: w.tl1.id,
+				createdById: null,
+			}),
 		);
 		expect(await grantsOf(w.member.id)).toEqual([w.tl1.id, w.exp2.id].sort());
 	});
@@ -123,21 +164,36 @@ describe("createGrant", () => {
 		await f.grant(w.member, { timelineId: w.tl1.id });
 		await f.grant(w.member, { projectId: w.projectB.id });
 		await inTx((tx) =>
-			createGrant(tx, { memberId: w.member.id, exportId: w.exp1.id, createdById: null }),
+			createGrant(tx, {
+				role: GrantRole.MANAGER,
+				memberId: w.member.id,
+				exportId: w.exp1.id,
+				createdById: null,
+			}),
 		);
 		expect(await grantsOf(w.member.id)).toEqual([w.projectB.id, w.tl1.id].sort());
 
 		const colleague = await f.createMember(w.org, REVIEWER);
 		await f.grant(colleague, { projectId: w.projectA.id });
 		await inTx((tx) =>
-			createGrant(tx, { memberId: colleague.id, exportId: w.exp2.id, createdById: null }),
+			createGrant(tx, {
+				role: GrantRole.MANAGER,
+				memberId: colleague.id,
+				exportId: w.exp2.id,
+				createdById: null,
+			}),
 		);
 		expect(await grantsOf(colleague.id)).toEqual([w.projectA.id]);
 	});
 
 	it("creates an export grant", async () => {
 		await inTx((tx) =>
-			createGrant(tx, { memberId: w.member.id, exportId: w.exp1.id, createdById: null }),
+			createGrant(tx, {
+				role: GrantRole.MANAGER,
+				memberId: w.member.id,
+				exportId: w.exp1.id,
+				createdById: null,
+			}),
 		);
 		expect(await grantsOf(w.member.id)).toEqual([w.exp1.id]);
 	});
@@ -145,7 +201,12 @@ describe("createGrant", () => {
 	it("throws for an unknown timeline", async () => {
 		await expect(
 			inTx((tx) =>
-				createGrant(tx, { memberId: w.member.id, timelineId: "nope", createdById: null }),
+				createGrant(tx, {
+					role: GrantRole.MANAGER,
+					memberId: w.member.id,
+					timelineId: "nope",
+					createdById: null,
+				}),
 			),
 		).rejects.toThrow();
 	});
@@ -177,6 +238,7 @@ describe("joinWithAccess", () => {
 									timelineId: extra.timelineId ?? null,
 									exportId: extra.exportId ?? null,
 									createdById: extra.createdById ?? null,
+									role: GrantRole.MANAGER,
 								},
 							]
 						: [],

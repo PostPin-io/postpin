@@ -27,15 +27,13 @@ code:
    **Title:** "Access". **Text:** "Who can open this project, and how people get in. Open its
    access list with [user-group]." Left out when the dialog is open already (started from its
    guide button).
-2. `add`: **Highlights:** the search field. **Title:** "Add people". **Text:** "Search the lists
-   below, or type an e-mail address to invite someone new."
-3. `grants` (inert): **Highlights:** the list of people with access. **Title:** "Who has access".
-   **Text:** "Everyone who can open it. Owners and admins see everything, the others were added
-   here or to the whole project."
-4. `others`: **Highlights:** the framed "No access yet" list. **Title:** "No access yet".
-   **Text:** "Everyone else in your organization. Add gives them access to just this project,
-   timeline or export."
-5. `done` (done): **Completion card. Title:** "✓ Project access". **Text:** "You know how people
+2. `add`: **Highlights:** the search field. **Title:** "Add people". **Text:** "Click into the
+   field to see everyone you can add. Type to filter, or enter an e-mail address to invite someone
+   new."
+3. `people` (inert): **Highlights:** the "People" list. **Title:** "People". **Text:** "Everyone
+   with access to all of it first, then who sees only some items inside, then invitations. Behind
+   “items” are the places they see, and the way to give them all of it."
+4. `done` (done): **Completion card. Title:** "✓ Project access". **Text:** "You know how people
    get in. Restart this tour under PostPin Guides."
 
 ## Success feedback
@@ -45,14 +43,18 @@ code:
 ## Notes
 
 - Popover copy is a draft.
-- Roles: giving access is `grant.create` (Member and up, on a project or timeline they have a
-  grant on; admins everywhere), inviting by e-mail `invitation.create`. This is how members invite
+- Roles: giving access is `grant.create` (Member and up, as Manager of a project or timeline they
+  have a grant on; admins everywhere), inviting by e-mail `invitation.create`. This is how members invite
   people: into the organization only admins do ([invite-team](invite-team.md)).
   Removing access is limited to what the user gave themselves (`grant.delete` is "own" for a member,
   all for an admin), so the tour only explains adding, never removing. Whoever can't open the
   Access dialog (a reviewer) has no guide button.
 - Guide button: next to the title of the Access dialog. The organization has no access list, its
   members settings are the place for that ([invite-team](invite-team.md)).
-- One dialog without tabs: the search field, who has access (with pending invitations) and
-  everyone else to add, below each other, so every step's element is on screen. No invite links
-  here: they are not part of the access list.
+- One dialog without tabs: the search field and one "People" list below it (whole access, then
+  "N items", then invitations), so every step's element is on screen. Everyone else to add opens
+  from the search field, not as a list of its own. No invite links here: they are not part of the
+  access list.
+- Roles per grant ("Editor ▾": Manager, Editor, Reviewer, Viewer) decide what someone may do
+  there, capped by their organization role. The tour doesn't explain them step by step; the menu
+  describes each role. Giving access needs the Manager role there (`grant.create`).

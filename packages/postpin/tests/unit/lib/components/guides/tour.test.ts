@@ -522,13 +522,7 @@ describe("project-access tour", () => {
 	afterEach(() => vi.unstubAllGlobals());
 
 	it("goes through the steps of its guide file, in order", () => {
-		expect(projectAccessTour.steps.map((s) => s.id)).toEqual([
-			"open",
-			"add",
-			"grants",
-			"others",
-			"done",
-		]);
+		expect(projectAccessTour.steps.map((s) => s.id)).toEqual(["open", "add", "people", "done"]);
 	});
 
 	it("opens the dialog first, unless it was started from inside it", () => {

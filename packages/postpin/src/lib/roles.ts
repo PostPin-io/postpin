@@ -1,4 +1,4 @@
-import { Role } from "@postpin-io/shared/db/enums";
+import { GrantRole, Role } from "@postpin-io/shared/db/enums";
 
 // ─── Actions ────────────────────────────────────────────────────────────────
 
@@ -101,6 +101,30 @@ export const roles: Record<Role, Permissions> = {
 	[Role.REVIEWER]: reviewer,
 };
 
+// ─── Roles per grant ────────────────────────────────────────────────────────
+// What someone may do where a grant gives them access: in its project, timeline or export and
+// everything inside. Checked on top of the organization role, which stays the ceiling (can()):
+// a manager who is a reviewer of the organization still only reviews.
+
+const viewer = {
+	project: { read: all },
+	timeline: { read: all },
+	export: { read: all },
+	marker: { read: all },
+	category: { read: all },
+	categoryPreset: { read: all },
+} satisfies Permissions;
+
+/** A member's rights without handing out access: no people, invitations or invite links */
+const editor: Permissions = { ...member, grant: {}, invitation: {}, inviteLink: {} };
+
+export const grantRoles: Record<GrantRole, Permissions> = {
+	[GrantRole.MANAGER]: member,
+	[GrantRole.EDITOR]: editor,
+	[GrantRole.REVIEWER]: reviewer,
+	[GrantRole.VIEWER]: viewer,
+};
+
 function extend(base: Permissions, extra: Permissions): Permissions {
 	const merged: Permissions = { ...base };
 	for (const area of Object.keys(extra) as Area[]) {
@@ -162,18 +186,88 @@ export const hasRoleOrHigher = (test: Role, against: Role) =>
 
 export const isOrgWide = (role: Role) => ORG_WIDE_ROLES.includes(role);
 
+const GRANT_RANK: Record<GrantRole, number> = {
+	[GrantRole.VIEWER]: 0,
+	[GrantRole.REVIEWER]: 1,
+	[GrantRole.EDITOR]: 2,
+	[GrantRole.MANAGER]: 3,
+};
+/** Highest first */
+export const GRANT_ROLES = (Object.keys(GRANT_RANK) as GrantRole[]).sort(
+	(a, b) => GRANT_RANK[b] - GRANT_RANK[a],
+);
+
+export const GRANT_ROLE_LABELS: Record<GrantRole, string> = {
+	[GrantRole.MANAGER]: "Manager",
+	[GrantRole.EDITOR]: "Editor",
+	[GrantRole.REVIEWER]: "Reviewer",
+	[GrantRole.VIEWER]: "Viewer",
+};
+
+export const GRANT_ROLE_DESCRIPTIONS: Record<GrantRole, string> = {
+	[GrantRole.MANAGER]: "Edits, and adds or removes people",
+	[GrantRole.EDITOR]: "Uploads, renames and resolves markers",
+	[GrantRole.REVIEWER]: "Watches and adds markers",
+	[GrantRole.VIEWER]: "Only watches",
+};
+
+/** The higher of two grant roles; null counts as none */
+export const higherGrantRole = (a: GrantRole | null, b: GrantRole | null) =>
+	!a ? b : !b ? a : GRANT_RANK[a] >= GRANT_RANK[b] ? a : b;
+
+/**
+ * The highest grant role an organization role can make use of: a reviewer of the organization
+ * reviews at most. Owners and admins need no grants.
+ */
+export const maxGrantRole = (role: Role): GrantRole =>
+	role === Role.REVIEWER ? GrantRole.REVIEWER : GrantRole.MANAGER;
+
+/** The grant roles someone with this organization role can be given, highest first */
+export const grantRolesFor = (role: Role) =>
+	GRANT_ROLES.filter((r) => GRANT_RANK[r] <= GRANT_RANK[maxGrantRole(role)]);
+
+/** What a grant lets them do: its role, capped by their organization role */
+export const effectiveGrantRole = (grant: GrantRole, role: Role): GrantRole =>
+	GRANT_RANK[grant] <= GRANT_RANK[maxGrantRole(role)] ? grant : maxGrantRole(role);
+
+/**
+ * The role of a grant nobody picked one for (invite links, the creator of a project, older
+ * callers): what the organization role allowed before there were roles per grant.
+ */
+export const defaultGrantRole = (role: Role): GrantRole => maxGrantRole(role);
+
+/** Preselected where someone is given access in the dialog: editing, not handing out access */
+export const suggestedGrantRole = (role: Role): GrantRole =>
+	role === Role.REVIEWER ? GrantRole.REVIEWER : GrantRole.EDITOR;
+
+/**
+ * The organization role an e-mail invitation for a grant role carries: who may edit joins as a
+ * member, who only reviews or watches as a reviewer.
+ */
+export const inviteRoleFor = (grant: GrantRole): InviteRole =>
+	grant === GrantRole.MANAGER || grant === GrantRole.EDITOR ? Role.MEMBER : Role.REVIEWER;
+
 // ─── Checks ─────────────────────────────────────────────────────────────────
 
 export type AccessContext = {
 	/** The user created the target resource */
 	isOwn?: boolean;
-	/** The target lies at or below one of the user's grants (ignored for org-wide roles) */
-	hasGrant?: boolean;
+	/**
+	 * Role of the user's grant at or above the target, null without one (ignored for org-wide
+	 * roles). Within the grant the user may do what both their organization role and this role
+	 * allow.
+	 */
+	grant?: GrantRole | null;
 };
 
 /** Matrix only: does the role have this action at all? For UI gating, not for authorization. */
 export function roleAllows<A extends Area>(role: Role, area: A, action: Action<A>): boolean {
-	return getRule(role, area, action) !== undefined;
+	return getRule(roles[role], area, action) !== undefined;
+}
+
+/** Matrix only, for a grant role: does it have this action at all? For UI gating. */
+export function grantRoleAllows<A extends Area>(role: GrantRole, area: A, action: Action<A>) {
+	return getRule(grantRoles[role], area, action) !== undefined;
 }
 
 /**
@@ -189,7 +283,7 @@ export const PLUGIN_SIGN_IN_DENIED =
 	"PostPin plugins need the Member role, and you're a Reviewer in all your organizations. The plugins upload exports and sync everyone's markers, and a reviewer can do neither. Ask an admin to change your role, or review right here in the browser.";
 
 /**
- * Full check. Fails closed: if a rule needs `isOwn` or `hasGrant` and the
+ * Full check. Fails closed: if a rule needs `isOwn` or a `grant` and the
  * context does not say `true`, the answer is `false`.
  */
 export function can<A extends Area>(
@@ -198,15 +292,23 @@ export function can<A extends Area>(
 	action: Action<A>,
 	ctx: AccessContext = {},
 ): boolean {
-	const rule = getRule(role, area, action);
+	const rule = getRule(roles[role], area, action);
 	if (!rule) return false;
 	if (rule.onlyOwn && ctx.isOwn !== true) return false;
-	if (!isOrgWide(role) && !rule.withoutGrant && ctx.hasGrant !== true) return false;
-	return true;
+	if (isOrgWide(role) || rule.withoutGrant) return true;
+	// Within a grant: its role must allow it too
+	if (!ctx.grant) return false;
+	const grantRule = getRule(grantRoles[ctx.grant], area, action);
+	if (!grantRule) return false;
+	return !grantRule.onlyOwn || ctx.isOwn === true;
 }
 
-function getRule<A extends Area>(role: Role, area: A, action: Action<A>): Rule | undefined {
-	const rules = roles[role]?.[area] as Partial<Record<Action<A>, Rule>> | undefined;
+function getRule<A extends Area>(
+	permissions: Permissions | undefined,
+	area: A,
+	action: Action<A>,
+): Rule | undefined {
+	const rules = permissions?.[area] as Partial<Record<Action<A>, Rule>> | undefined;
 	return rules?.[action];
 }
 

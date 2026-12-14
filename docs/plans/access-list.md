@@ -65,11 +65,51 @@ Neustart)“). Übernommen wird nur die Farbe pro Account (`src/lib/user-color.t
     dieselben Gesichter); Einladungen mit Mail-Icon nach den Mitgliedern. Die Zahl zählt alle in
     „People with access“.
 
+## Eine Liste „People“ (überarbeitet)
+
+Ersetzt 3–5, 14, 16 und die Zählweise in 18, wo sie sich widersprechen.
+
+19. **Eine Liste unter dem Suchfeld**, ohne Zwischenüberschriften: zuerst wer das ganze Objekt
+    öffnen kann (Owner, Admins, dann nach Rolle und Name), dann wer nur einzelne Inhalte darin
+    sieht, dann Einladungen. Rechts die hier wirksame Rolle; geerbter Zugriff zeigt „via <Ursprung>“
+    unter dem Namen, verlinkt im selben Dialog, wenn man dort verwalten darf, und ist hier
+    schreibgeschützt.
+20. **Teilzugriff** zeigt rechts nur „N items ›“ (Zahl der expliziten Freigabeorte), keine Rolle.
+    Ein Klick klappt die Zeile auf: pro Freigabe relativer Pfad, Icon, Rolle des Grants; der Pfad
+    öffnet die Access-Liste des Ziels im selben Dialog (die Suche hält die Person sichtbar). Mehrere
+    Personen können gleichzeitig offen sein; der Name bleibt beim Scrollen sichtbar (sticky).
+    Darunter „Give project/timeline access“ (mit Hinweis, dass es die Einzelzugriffe ersetzt und
+    Künftiges umfasst) und „Remove access to all N items“ (nur wenn alle entfernt werden dürfen),
+    beide mit Bestätigung. Wer alle heutigen Timelines einzeln hat, bleibt Teilzugriff.
+21. **Kein „No access yet“ mehr.** Das Suchfeld („Search people or invite by email“, Personen-Plus,
+    Pfeil) öffnet schon beim Fokus eine scrollbare Auswahl aller, die hinzugefügt werden können
+    (auch Einladungen für andere Bereiche), mit Rolle und „Add“. Wer schon Teilzugriff hat, steht
+    nur in „People“. Enter fügt nur einen eindeutigen Vorschlag hinzu, und nur wenn in „People“
+    nichts passt (`access-search.ts`). Eine neue Adresse bietet „Send invite“, bekannte Adressen
+    nie. Escape schließt zuerst die Auswahl, dann die Bestätigung, dann den Dialog.
+22. **Rollen pro Grant** (Manager, Editor, Reviewer, Viewer), in der DB (`member_grant.role`,
+    `invitation_grant.role`, Migration `grant_roles`) und in `authorize()`: innerhalb eines Grants
+    darf man, was Org-Rolle **und** Grant-Rolle erlauben (`can()` mit `grant`, Matrizen
+    `grantRoles` in `roles.ts`). Die Org-Rolle bleibt die Obergrenze: Org-Reviewer bekommen nur
+    Reviewer oder Viewer (`grantRolesFor`), ein zu hoher Grant zählt nur bis dorthin
+    (`effectiveGrantRole`, im Dialog mit Hinweis). Manager = bisheriger Member, Editor = Member
+    ohne Leute/Einladungen/Invite-Links, Reviewer = bisheriger Reviewer, Viewer = nur lesen.
+    Bestehende Grants: Member → Manager, Reviewer → Reviewer (nichts ändert sich). Wer ein Projekt
+    anlegt, wird Manager; Invite-Links geben die Rolle des Links. Im Dialog vorausgewählt: Editor
+    (Org-Member) bzw. Reviewer. Ändern (`setGrantRole`) darf, wer den Grant auch entfernen darf.
+    Einladungen tragen weiter eine Org-Rolle (Manager/Editor → Member, Reviewer/Viewer → Reviewer)
+    und die Grant-Rolle bis zur Annahme. Lose Zugriffe (Kategorien über einen Timeline-Grant)
+    nehmen die höchste Rolle im Projekt.
+23. **Knopf an Cards**: Gesichter und „+N“ zählen nur Mitglieder mit Zugriff auf das ganze Objekt;
+    Teilzugriff und Einladungen stehen nur in der Liste, nicht am Knopf.
+
 ## Umsetzung
 
-- `AccessDialog.svelte` (beide Listen, Pending) mit dem Suchfeld `AddPeople.svelte`; Daten aus
-  `getTargetAccess` (`grants.remote.ts`, Herkunft per `accessAt` in `src/lib/access.ts`) und
-  `getTargetInvitations`. Geöffnet aus dem Dropdown (Dashboard, Projektseite) und dem Knopf in
+- `AccessDialog.svelte` (Liste „People“) mit `AccessPerson.svelte` (eine Zeile, aufklappbar),
+  `GrantRoleMenu.svelte` (Rolle ändern per `setGrantRole`, Entfernen) und dem Suchfeld `AddPeople.svelte`; Daten aus
+  `getTargetAccess` (`grants.remote.ts`: `people` sortiert, `candidates`; Herkunft per `accessAt`
+  in `src/lib/access.ts`, mit dem Grant, aus dem sie kommt). „Remove access to all“ über
+  `removeGrants` (prüft jeden Grant wie `removeGrant`/`removeInvitationGrant`, alle oder keiner). Geöffnet aus dem Dropdown (Dashboard, Projektseite) und dem Knopf in
   den Breadcrumbs. „via project“ wechselt im selben Dialog auf das Projekt.
 - Kopf des Dialogs: Breadcrumbs bis dorthin, wo er geöffnet wurde (Projekt › Timeline › Export).
   Die Ebene, deren Liste gerade zu sehen ist, ist hervorgehoben und mit ihrem Typ benannt

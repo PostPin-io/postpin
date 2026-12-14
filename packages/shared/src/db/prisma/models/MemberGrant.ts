@@ -26,6 +26,7 @@ export type AggregateMemberGrant = {
 export type MemberGrantMinAggregateOutputType = {
 	id: string | null;
 	memberId: string | null;
+	role: $Enums.GrantRole | null;
 	projectId: string | null;
 	timelineId: string | null;
 	exportId: string | null;
@@ -36,6 +37,7 @@ export type MemberGrantMinAggregateOutputType = {
 export type MemberGrantMaxAggregateOutputType = {
 	id: string | null;
 	memberId: string | null;
+	role: $Enums.GrantRole | null;
 	projectId: string | null;
 	timelineId: string | null;
 	exportId: string | null;
@@ -46,6 +48,7 @@ export type MemberGrantMaxAggregateOutputType = {
 export type MemberGrantCountAggregateOutputType = {
 	id: number;
 	memberId: number;
+	role: number;
 	projectId: number;
 	timelineId: number;
 	exportId: number;
@@ -57,6 +60,7 @@ export type MemberGrantCountAggregateOutputType = {
 export type MemberGrantMinAggregateInputType = {
 	id?: true;
 	memberId?: true;
+	role?: true;
 	projectId?: true;
 	timelineId?: true;
 	exportId?: true;
@@ -67,6 +71,7 @@ export type MemberGrantMinAggregateInputType = {
 export type MemberGrantMaxAggregateInputType = {
 	id?: true;
 	memberId?: true;
+	role?: true;
 	projectId?: true;
 	timelineId?: true;
 	exportId?: true;
@@ -77,6 +82,7 @@ export type MemberGrantMaxAggregateInputType = {
 export type MemberGrantCountAggregateInputType = {
 	id?: true;
 	memberId?: true;
+	role?: true;
 	projectId?: true;
 	timelineId?: true;
 	exportId?: true;
@@ -163,6 +169,7 @@ export type MemberGrantGroupByArgs<
 export type MemberGrantGroupByOutputType = {
 	id: string;
 	memberId: string;
+	role: $Enums.GrantRole;
 	projectId: string | null;
 	timelineId: string | null;
 	exportId: string | null;
@@ -191,6 +198,7 @@ export type MemberGrantWhereInput = {
 	NOT?: Prisma.MemberGrantWhereInput | Prisma.MemberGrantWhereInput[];
 	id?: Prisma.StringFilter<"MemberGrant"> | string;
 	memberId?: Prisma.StringFilter<"MemberGrant"> | string;
+	role?: Prisma.EnumGrantRoleFilter<"MemberGrant"> | $Enums.GrantRole;
 	projectId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 	timelineId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 	exportId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
@@ -209,6 +217,7 @@ export type MemberGrantWhereInput = {
 export type MemberGrantOrderByWithRelationInput = {
 	id?: Prisma.SortOrder;
 	memberId?: Prisma.SortOrder;
+	role?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	timelineId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	exportId?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -231,6 +240,7 @@ export type MemberGrantWhereUniqueInput = Prisma.AtLeast<
 		OR?: Prisma.MemberGrantWhereInput[];
 		NOT?: Prisma.MemberGrantWhereInput | Prisma.MemberGrantWhereInput[];
 		memberId?: Prisma.StringFilter<"MemberGrant"> | string;
+		role?: Prisma.EnumGrantRoleFilter<"MemberGrant"> | $Enums.GrantRole;
 		projectId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 		timelineId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 		exportId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
@@ -254,6 +264,7 @@ export type MemberGrantWhereUniqueInput = Prisma.AtLeast<
 export type MemberGrantOrderByWithAggregationInput = {
 	id?: Prisma.SortOrder;
 	memberId?: Prisma.SortOrder;
+	role?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	timelineId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	exportId?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -274,6 +285,7 @@ export type MemberGrantScalarWhereWithAggregatesInput = {
 		| Prisma.MemberGrantScalarWhereWithAggregatesInput[];
 	id?: Prisma.StringWithAggregatesFilter<"MemberGrant"> | string;
 	memberId?: Prisma.StringWithAggregatesFilter<"MemberGrant"> | string;
+	role?: Prisma.EnumGrantRoleWithAggregatesFilter<"MemberGrant"> | $Enums.GrantRole;
 	projectId?: Prisma.StringNullableWithAggregatesFilter<"MemberGrant"> | string | null;
 	timelineId?: Prisma.StringNullableWithAggregatesFilter<"MemberGrant"> | string | null;
 	exportId?: Prisma.StringNullableWithAggregatesFilter<"MemberGrant"> | string | null;
@@ -283,6 +295,7 @@ export type MemberGrantScalarWhereWithAggregatesInput = {
 
 export type MemberGrantCreateInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	member: Prisma.MemberCreateNestedOneWithoutMemberGrantsInput;
 	project?: Prisma.ProjectCreateNestedOneWithoutMemberGrantsInput;
@@ -294,6 +307,7 @@ export type MemberGrantCreateInput = {
 export type MemberGrantUncheckedCreateInput = {
 	id?: string;
 	memberId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -303,6 +317,7 @@ export type MemberGrantUncheckedCreateInput = {
 
 export type MemberGrantUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	member?: Prisma.MemberUpdateOneRequiredWithoutMemberGrantsNestedInput;
 	project?: Prisma.ProjectUpdateOneWithoutMemberGrantsNestedInput;
@@ -314,6 +329,7 @@ export type MemberGrantUpdateInput = {
 export type MemberGrantUncheckedUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -324,6 +340,7 @@ export type MemberGrantUncheckedUpdateInput = {
 export type MemberGrantCreateManyInput = {
 	id?: string;
 	memberId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -333,12 +350,14 @@ export type MemberGrantCreateManyInput = {
 
 export type MemberGrantUpdateManyMutationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
 export type MemberGrantUncheckedUpdateManyInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -374,6 +393,7 @@ export type MemberGrantMemberIdExportIdCompoundUniqueInput = {
 export type MemberGrantCountOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	memberId?: Prisma.SortOrder;
+	role?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrder;
 	timelineId?: Prisma.SortOrder;
 	exportId?: Prisma.SortOrder;
@@ -384,6 +404,7 @@ export type MemberGrantCountOrderByAggregateInput = {
 export type MemberGrantMaxOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	memberId?: Prisma.SortOrder;
+	role?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrder;
 	timelineId?: Prisma.SortOrder;
 	exportId?: Prisma.SortOrder;
@@ -394,6 +415,7 @@ export type MemberGrantMaxOrderByAggregateInput = {
 export type MemberGrantMinOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	memberId?: Prisma.SortOrder;
+	role?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrder;
 	timelineId?: Prisma.SortOrder;
 	exportId?: Prisma.SortOrder;
@@ -571,6 +593,10 @@ export type MemberGrantUncheckedUpdateManyWithoutMemberNestedInput = {
 		| Prisma.MemberGrantUpdateManyWithWhereWithoutMemberInput
 		| Prisma.MemberGrantUpdateManyWithWhereWithoutMemberInput[];
 	deleteMany?: Prisma.MemberGrantScalarWhereInput | Prisma.MemberGrantScalarWhereInput[];
+};
+
+export type EnumGrantRoleFieldUpdateOperationsInput = {
+	set?: $Enums.GrantRole;
 };
 
 export type MemberGrantCreateNestedManyWithoutProjectInput = {
@@ -833,6 +859,7 @@ export type MemberGrantUncheckedUpdateManyWithoutExportNestedInput = {
 
 export type MemberGrantCreateWithoutCreatedByInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	member: Prisma.MemberCreateNestedOneWithoutMemberGrantsInput;
 	project?: Prisma.ProjectCreateNestedOneWithoutMemberGrantsInput;
@@ -843,6 +870,7 @@ export type MemberGrantCreateWithoutCreatedByInput = {
 export type MemberGrantUncheckedCreateWithoutCreatedByInput = {
 	id?: string;
 	memberId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -896,6 +924,7 @@ export type MemberGrantScalarWhereInput = {
 	NOT?: Prisma.MemberGrantScalarWhereInput | Prisma.MemberGrantScalarWhereInput[];
 	id?: Prisma.StringFilter<"MemberGrant"> | string;
 	memberId?: Prisma.StringFilter<"MemberGrant"> | string;
+	role?: Prisma.EnumGrantRoleFilter<"MemberGrant"> | $Enums.GrantRole;
 	projectId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 	timelineId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 	exportId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
@@ -905,6 +934,7 @@ export type MemberGrantScalarWhereInput = {
 
 export type MemberGrantCreateWithoutMemberInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	project?: Prisma.ProjectCreateNestedOneWithoutMemberGrantsInput;
 	timeline?: Prisma.TimelineCreateNestedOneWithoutMemberGrantsInput;
@@ -914,6 +944,7 @@ export type MemberGrantCreateWithoutMemberInput = {
 
 export type MemberGrantUncheckedCreateWithoutMemberInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -964,6 +995,7 @@ export type MemberGrantUpdateManyWithWhereWithoutMemberInput = {
 
 export type MemberGrantCreateWithoutProjectInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	member: Prisma.MemberCreateNestedOneWithoutMemberGrantsInput;
 	timeline?: Prisma.TimelineCreateNestedOneWithoutMemberGrantsInput;
@@ -974,6 +1006,7 @@ export type MemberGrantCreateWithoutProjectInput = {
 export type MemberGrantUncheckedCreateWithoutProjectInput = {
 	id?: string;
 	memberId: string;
+	role: $Enums.GrantRole;
 	timelineId?: string | null;
 	exportId?: string | null;
 	createdById?: string | null;
@@ -1023,6 +1056,7 @@ export type MemberGrantUpdateManyWithWhereWithoutProjectInput = {
 
 export type MemberGrantCreateWithoutTimelineInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	member: Prisma.MemberCreateNestedOneWithoutMemberGrantsInput;
 	project?: Prisma.ProjectCreateNestedOneWithoutMemberGrantsInput;
@@ -1033,6 +1067,7 @@ export type MemberGrantCreateWithoutTimelineInput = {
 export type MemberGrantUncheckedCreateWithoutTimelineInput = {
 	id?: string;
 	memberId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	exportId?: string | null;
 	createdById?: string | null;
@@ -1082,6 +1117,7 @@ export type MemberGrantUpdateManyWithWhereWithoutTimelineInput = {
 
 export type MemberGrantCreateWithoutExportInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	createdAt?: Date | string;
 	member: Prisma.MemberCreateNestedOneWithoutMemberGrantsInput;
 	project?: Prisma.ProjectCreateNestedOneWithoutMemberGrantsInput;
@@ -1092,6 +1128,7 @@ export type MemberGrantCreateWithoutExportInput = {
 export type MemberGrantUncheckedCreateWithoutExportInput = {
 	id?: string;
 	memberId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	createdById?: string | null;
@@ -1142,6 +1179,7 @@ export type MemberGrantUpdateManyWithWhereWithoutExportInput = {
 export type MemberGrantCreateManyCreatedByInput = {
 	id?: string;
 	memberId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -1150,6 +1188,7 @@ export type MemberGrantCreateManyCreatedByInput = {
 
 export type MemberGrantUpdateWithoutCreatedByInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	member?: Prisma.MemberUpdateOneRequiredWithoutMemberGrantsNestedInput;
 	project?: Prisma.ProjectUpdateOneWithoutMemberGrantsNestedInput;
@@ -1160,6 +1199,7 @@ export type MemberGrantUpdateWithoutCreatedByInput = {
 export type MemberGrantUncheckedUpdateWithoutCreatedByInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1169,6 +1209,7 @@ export type MemberGrantUncheckedUpdateWithoutCreatedByInput = {
 export type MemberGrantUncheckedUpdateManyWithoutCreatedByInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1177,6 +1218,7 @@ export type MemberGrantUncheckedUpdateManyWithoutCreatedByInput = {
 
 export type MemberGrantCreateManyMemberInput = {
 	id?: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	exportId?: string | null;
@@ -1186,6 +1228,7 @@ export type MemberGrantCreateManyMemberInput = {
 
 export type MemberGrantUpdateWithoutMemberInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	project?: Prisma.ProjectUpdateOneWithoutMemberGrantsNestedInput;
 	timeline?: Prisma.TimelineUpdateOneWithoutMemberGrantsNestedInput;
@@ -1195,6 +1238,7 @@ export type MemberGrantUpdateWithoutMemberInput = {
 
 export type MemberGrantUncheckedUpdateWithoutMemberInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1204,6 +1248,7 @@ export type MemberGrantUncheckedUpdateWithoutMemberInput = {
 
 export type MemberGrantUncheckedUpdateManyWithoutMemberInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1214,6 +1259,7 @@ export type MemberGrantUncheckedUpdateManyWithoutMemberInput = {
 export type MemberGrantCreateManyProjectInput = {
 	id?: string;
 	memberId: string;
+	role: $Enums.GrantRole;
 	timelineId?: string | null;
 	exportId?: string | null;
 	createdById?: string | null;
@@ -1222,6 +1268,7 @@ export type MemberGrantCreateManyProjectInput = {
 
 export type MemberGrantUpdateWithoutProjectInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	member?: Prisma.MemberUpdateOneRequiredWithoutMemberGrantsNestedInput;
 	timeline?: Prisma.TimelineUpdateOneWithoutMemberGrantsNestedInput;
@@ -1232,6 +1279,7 @@ export type MemberGrantUpdateWithoutProjectInput = {
 export type MemberGrantUncheckedUpdateWithoutProjectInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1241,6 +1289,7 @@ export type MemberGrantUncheckedUpdateWithoutProjectInput = {
 export type MemberGrantUncheckedUpdateManyWithoutProjectInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1250,6 +1299,7 @@ export type MemberGrantUncheckedUpdateManyWithoutProjectInput = {
 export type MemberGrantCreateManyTimelineInput = {
 	id?: string;
 	memberId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	exportId?: string | null;
 	createdById?: string | null;
@@ -1258,6 +1308,7 @@ export type MemberGrantCreateManyTimelineInput = {
 
 export type MemberGrantUpdateWithoutTimelineInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	member?: Prisma.MemberUpdateOneRequiredWithoutMemberGrantsNestedInput;
 	project?: Prisma.ProjectUpdateOneWithoutMemberGrantsNestedInput;
@@ -1268,6 +1319,7 @@ export type MemberGrantUpdateWithoutTimelineInput = {
 export type MemberGrantUncheckedUpdateWithoutTimelineInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1277,6 +1329,7 @@ export type MemberGrantUncheckedUpdateWithoutTimelineInput = {
 export type MemberGrantUncheckedUpdateManyWithoutTimelineInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1286,6 +1339,7 @@ export type MemberGrantUncheckedUpdateManyWithoutTimelineInput = {
 export type MemberGrantCreateManyExportInput = {
 	id?: string;
 	memberId: string;
+	role: $Enums.GrantRole;
 	projectId?: string | null;
 	timelineId?: string | null;
 	createdById?: string | null;
@@ -1294,6 +1348,7 @@ export type MemberGrantCreateManyExportInput = {
 
 export type MemberGrantUpdateWithoutExportInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	member?: Prisma.MemberUpdateOneRequiredWithoutMemberGrantsNestedInput;
 	project?: Prisma.ProjectUpdateOneWithoutMemberGrantsNestedInput;
@@ -1304,6 +1359,7 @@ export type MemberGrantUpdateWithoutExportInput = {
 export type MemberGrantUncheckedUpdateWithoutExportInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1313,6 +1369,7 @@ export type MemberGrantUncheckedUpdateWithoutExportInput = {
 export type MemberGrantUncheckedUpdateManyWithoutExportInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1325,6 +1382,7 @@ export type MemberGrantSelect<
 	{
 		id?: boolean;
 		memberId?: boolean;
+		role?: boolean;
 		projectId?: boolean;
 		timelineId?: boolean;
 		exportId?: boolean;
@@ -1345,6 +1403,7 @@ export type MemberGrantSelectCreateManyAndReturn<
 	{
 		id?: boolean;
 		memberId?: boolean;
+		role?: boolean;
 		projectId?: boolean;
 		timelineId?: boolean;
 		exportId?: boolean;
@@ -1365,6 +1424,7 @@ export type MemberGrantSelectUpdateManyAndReturn<
 	{
 		id?: boolean;
 		memberId?: boolean;
+		role?: boolean;
 		projectId?: boolean;
 		timelineId?: boolean;
 		exportId?: boolean;
@@ -1382,6 +1442,7 @@ export type MemberGrantSelectUpdateManyAndReturn<
 export type MemberGrantSelectScalar = {
 	id?: boolean;
 	memberId?: boolean;
+	role?: boolean;
 	projectId?: boolean;
 	timelineId?: boolean;
 	exportId?: boolean;
@@ -1392,7 +1453,14 @@ export type MemberGrantSelectScalar = {
 export type MemberGrantOmit<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-	"id" | "memberId" | "projectId" | "timelineId" | "exportId" | "createdById" | "createdAt",
+	| "id"
+	| "memberId"
+	| "role"
+	| "projectId"
+	| "timelineId"
+	| "exportId"
+	| "createdById"
+	| "createdAt",
 	ExtArgs["result"]["memberGrant"]
 >;
 export type MemberGrantInclude<
@@ -1441,6 +1509,10 @@ export type $MemberGrantPayload<
 		{
 			id: string;
 			memberId: string;
+			/**
+			 * What they may do there and in everything inside
+			 */
+			role: $Enums.GrantRole;
 			projectId: string | null;
 			timelineId: string | null;
 			exportId: string | null;
@@ -2083,6 +2155,7 @@ export interface Prisma__MemberGrantClient<
 export interface MemberGrantFieldRefs {
 	readonly id: Prisma.FieldRef<"MemberGrant", "String">;
 	readonly memberId: Prisma.FieldRef<"MemberGrant", "String">;
+	readonly role: Prisma.FieldRef<"MemberGrant", "GrantRole">;
 	readonly projectId: Prisma.FieldRef<"MemberGrant", "String">;
 	readonly timelineId: Prisma.FieldRef<"MemberGrant", "String">;
 	readonly exportId: Prisma.FieldRef<"MemberGrant", "String">;

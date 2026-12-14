@@ -493,6 +493,7 @@ export type InviteLinkScalarFieldEnum =
 export const MemberGrantScalarFieldEnum = {
 	id: "id",
 	memberId: "memberId",
+	role: "role",
 	projectId: "projectId",
 	timelineId: "timelineId",
 	exportId: "exportId",
@@ -506,6 +507,7 @@ export type MemberGrantScalarFieldEnum =
 export const InvitationGrantScalarFieldEnum = {
 	id: "id",
 	invitationId: "invitationId",
+	role: "role",
 	projectId: "projectId",
 	timelineId: "timelineId",
 	exportId: "exportId",

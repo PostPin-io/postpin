@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The button on a project, timeline or export card that opens its access list: the first few
-	// people with access, overlapping, then "+N" for the rest. docs/plans/access-list.md
-	import Mail from "@lucide/svelte/icons/mail";
+	// members with access to the whole thing, overlapping, then "+N" for the rest of them.
+	// docs/plans/access-list.md
 	import Avatar from "#lib/components/user/Avatar.svelte";
 	import type { AccessPreview } from "#lib/access.ts";
 
@@ -16,9 +16,13 @@
 	const rest = $derived(preview.count - preview.people.length);
 	const label = $derived.by(() => {
 		const names = preview.people.map((p) => p.name);
-		if (rest > 0) return `${names.join(", ")} and ${rest} more have access`;
-		if (names.length > 1) return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} have access`;
-		return names.length ? `${names[0]} has access` : "Nobody has access yet";
+		return rest > 0
+			? `${names.join(", ")} and ${rest} more have access`
+			: names.length > 1
+				? `${names.slice(0, -1).join(", ")} and ${names.at(-1)} have access`
+				: names.length
+					? `${names[0]} has access`
+					: "Nobody has access yet";
 	});
 </script>
 
@@ -33,13 +37,7 @@
 	<span class="flex items-center -space-x-1.5">
 		{#each preview.people as p (p.key)}
 			<span class="flex rounded-full ring-2 ring-base-100">
-				{#if p.pending}
-					<span class="grid size-6 place-items-center rounded-full bg-base-300">
-						<Mail class="size-3.5 text-base-content/60" />
-					</span>
-				{:else}
-					<Avatar image={p.image} name={p.name} hue={p.hue} size="xl" />
-				{/if}
+				<Avatar image={p.image} name={p.name} hue={p.hue} size="xl" />
 			</span>
 		{/each}
 		{#if rest > 0}

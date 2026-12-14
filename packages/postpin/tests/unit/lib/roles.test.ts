@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { GrantRole, Role } from "@postpin-io/shared/db/enums";
 import {
 	ACTIONS,
 	INVITE_ROLES,
@@ -11,7 +11,12 @@ import {
 	canInviteAs,
 	canLeave,
 	canRemoveMember,
+	defaultGrantRole,
+	effectiveGrantRole,
+	GRANT_ROLES,
+	grantRolesFor,
 	hasRoleOrHigher,
+	inviteRoleFor,
 	isOrgWide,
 	mayUsePlugins,
 	roleAllows,
@@ -143,20 +148,23 @@ const ALL_ACTIONS = (Object.keys(ACTIONS) as Area[]).flatMap((area) =>
 const expected = (role: Role, area: Area, action: string): Rule =>
 	(EXPECTED[role][area] as Record<string, Rule>)[action];
 
-/** All four combinations of the context flags, plus "no context at all" */
+/**
+ * All four combinations of the context flags, plus "no context at all". A grant as manager allows
+ * what the organization role does (roles per grant are tested below)
+ */
 const CONTEXTS = [
 	undefined,
-	{ isOwn: false, hasGrant: false },
-	{ isOwn: true, hasGrant: false },
-	{ isOwn: false, hasGrant: true },
-	{ isOwn: true, hasGrant: true },
+	{ isOwn: false, grant: null },
+	{ isOwn: true, grant: null },
+	{ isOwn: false, grant: GrantRole.MANAGER },
+	{ isOwn: true, grant: GrantRole.MANAGER },
 ];
 
 /** What `can()` must answer for a rule, derived from the legend above */
 function expectedCan(role: Role, rule: Rule, ctx: (typeof CONTEXTS)[number]) {
 	if (rule === "-") return false;
 	const isOwn = ctx?.isOwn === true;
-	const hasGrant = ctx?.hasGrant === true;
+	const hasGrant = !!ctx?.grant;
 	const grantOk = isOrgWide(role) || rule === "free" || hasGrant;
 	const ownOk = rule !== "own" || isOwn;
 	return grantOk && ownOk;
@@ -227,15 +235,19 @@ describe("invariants", () => {
 
 	it("fails closed: unknown roles can do nothing", () => {
 		for (const { area, action } of ALL_ACTIONS) {
-			expect(can("GUEST" as Role, area, action, { isOwn: true, hasGrant: true })).toBe(false);
+			expect(can("GUEST" as Role, area, action, { isOwn: true, grant: GrantRole.MANAGER })).toBe(
+				false,
+			);
 			expect(roleAllows("member" as Role, area, action)).toBe(false);
 		}
 	});
 
 	it("fails closed: truthy non-true context values do not count", () => {
-		const ctx = { isOwn: 1, hasGrant: "yes" } as never;
+		const ctx = { isOwn: 1, grant: "yes" } as never;
 		expect(can(MEMBER, "marker", "read", ctx)).toBe(false);
-		expect(can(REVIEWER, "marker", "update", { hasGrant: true, isOwn: 1 } as never)).toBe(false);
+		expect(can(REVIEWER, "marker", "update", { grant: GrantRole.MANAGER, isOwn: 1 } as never)).toBe(
+			false,
+		);
 	});
 
 	it("non-org-wide roles never act on a target without a grant, except `free` rules", () => {
@@ -422,5 +434,66 @@ describe("mayUsePlugins", () => {
 
 	it("lets someone without an organization in: the first one they create makes them its owner", () => {
 		expect(mayUsePlugins([])).toBe(true);
+	});
+});
+
+// ─── Roles per grant ────────────────────────────────────────────────────────
+
+describe("roles per grant", () => {
+	const contexts = (grant: GrantRole) => [
+		{ isOwn: false, grant },
+		{ isOwn: true, grant },
+	];
+	const lowerPairs = GRANT_ROLES.flatMap((higher, i) =>
+		GRANT_ROLES.slice(i + 1).map((lower) => [higher, lower] as const),
+	);
+
+	it.each(lowerPairs)("%s can do everything %s can", (higher, lower) => {
+		for (const role of [MEMBER, REVIEWER])
+			for (const { area, action } of ALL_ACTIONS)
+				for (const ctx of contexts(lower))
+					if (can(role, area, action, ctx))
+						expect(can(role, area, action, { ...ctx, grant: higher })).toBe(true);
+	});
+
+	it("the organization role stays the ceiling: a reviewer manages nothing", () => {
+		for (const { area, action } of ALL_ACTIONS)
+			for (const ctx of contexts(GrantRole.MANAGER))
+				expect(can(REVIEWER, area, action, ctx), `${area}.${action}`).toBe(
+					can(REVIEWER, area, action, { ...ctx, grant: GrantRole.REVIEWER }),
+				);
+	});
+
+	it("an editor does what a manager does, but hands out no access", () => {
+		const people: Area[] = ["grant", "invitation", "inviteLink"];
+		for (const { area, action } of ALL_ACTIONS)
+			for (const ctx of contexts(GrantRole.EDITOR))
+				expect(can(MEMBER, area, action, ctx), `${area}.${action}`).toBe(
+					!people.includes(area) && can(MEMBER, area, action, { ...ctx, grant: GrantRole.MANAGER }),
+				);
+	});
+
+	it("a viewer only reads", () => {
+		for (const { area, action } of ALL_ACTIONS)
+			for (const ctx of contexts(GrantRole.VIEWER))
+				// Beyond what needs no grant at all (creating a project)
+				if (can(MEMBER, area, action, ctx) && !can(MEMBER, area, action, { ...ctx, grant: null }))
+					expect(action, area).toBe("read");
+		expect(can(MEMBER, "export", "read", { grant: GrantRole.VIEWER })).toBe(true);
+		expect(can(MEMBER, "marker", "create", { grant: GrantRole.VIEWER })).toBe(false);
+	});
+
+	it("org-wide roles don't need a grant, creating a project needs none", () => {
+		expect(can(ADMIN, "export", "upload", { grant: GrantRole.VIEWER })).toBe(true);
+		expect(can(MEMBER, "project", "create", { grant: null })).toBe(true);
+	});
+
+	it("which grant roles an organization role can use", () => {
+		expect(grantRolesFor(MEMBER)).toEqual(GRANT_ROLES);
+		expect(grantRolesFor(REVIEWER)).toEqual([GrantRole.REVIEWER, GrantRole.VIEWER]);
+		expect(effectiveGrantRole(GrantRole.MANAGER, REVIEWER)).toBe(GrantRole.REVIEWER);
+		expect(effectiveGrantRole(GrantRole.VIEWER, MEMBER)).toBe(GrantRole.VIEWER);
+		expect(defaultGrantRole(MEMBER)).toBe(GrantRole.MANAGER);
+		expect(GRANT_ROLES.map(inviteRoleFor)).toEqual([MEMBER, MEMBER, REVIEWER, REVIEWER]);
 	});
 });

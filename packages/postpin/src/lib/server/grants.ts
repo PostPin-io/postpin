@@ -1,6 +1,6 @@
 import { isOrgWide } from "#lib/roles.ts";
 import type { Prisma } from "@postpin-io/shared/db";
-import type { Role } from "@postpin-io/shared/db/enums";
+import type { GrantRole, Role } from "@postpin-io/shared/db/enums";
 
 type Tx = Prisma.TransactionClient;
 
@@ -13,13 +13,14 @@ export type GrantTargetColumns =
 /**
  * Creates a grant, keeping grants minimal: a project grant replaces the timeline and export grants
  * inside it, a timeline grant the export grants inside it. A grant that a wider one already covers
- * is skipped. Idempotent.
+ * is skipped. Idempotent: an existing grant keeps its role (changing it is setGrantRole). Returns the id of the grant (also one that was there already), null
+ * when a wider one covers it.
  */
 export async function createGrant(
 	tx: Tx,
-	g: { memberId: string; createdById: string | null } & GrantTargetColumns,
-) {
-	const { memberId, createdById } = g;
+	g: { memberId: string; createdById: string | null; role: GrantRole } & GrantTargetColumns,
+): Promise<string | null> {
+	const { memberId, createdById, role } = g;
 	if (g.projectId) {
 		await tx.memberGrant.deleteMany({
 			where: {
@@ -30,12 +31,13 @@ export async function createGrant(
 				],
 			},
 		});
-		await tx.memberGrant.upsert({
+		const { id } = await tx.memberGrant.upsert({
 			where: { memberId_projectId: { memberId, projectId: g.projectId } },
-			create: { memberId, projectId: g.projectId, createdById },
+			create: { memberId, projectId: g.projectId, createdById, role },
 			update: {},
+			select: { id: true },
 		});
-		return;
+		return id;
 	}
 	if (g.timelineId) {
 		const timeline = await tx.timeline.findUniqueOrThrow({
@@ -45,14 +47,15 @@ export async function createGrant(
 		const covered = await tx.memberGrant.count({
 			where: { memberId, projectId: timeline.projectId },
 		});
-		if (covered) return;
+		if (covered) return null;
 		await tx.memberGrant.deleteMany({ where: { memberId, export: { timelineId: g.timelineId } } });
-		await tx.memberGrant.upsert({
+		const { id } = await tx.memberGrant.upsert({
 			where: { memberId_timelineId: { memberId, timelineId: g.timelineId } },
-			create: { memberId, timelineId: g.timelineId, createdById },
+			create: { memberId, timelineId: g.timelineId, createdById, role },
 			update: {},
+			select: { id: true },
 		});
-		return;
+		return id;
 	}
 	const exp = await tx.export.findUniqueOrThrow({
 		where: { id: g.exportId },
@@ -64,29 +67,32 @@ export async function createGrant(
 			OR: [{ projectId: exp.timeline.projectId }, { timelineId: exp.timelineId }],
 		},
 	});
-	if (covered) return;
-	await tx.memberGrant.upsert({
+	if (covered) return null;
+	const { id } = await tx.memberGrant.upsert({
 		where: { memberId_exportId: { memberId, exportId: g.exportId! } },
-		create: { memberId, exportId: g.exportId!, createdById },
+		create: { memberId, exportId: g.exportId!, createdById, role },
 		update: {},
+		select: { id: true },
 	});
+	return id;
 }
 
 /**
  * The same for someone invited by e-mail who hasn't joined yet: access waiting for them, member
  * grants once they accept. The new grant goes in before the ones it covers are deleted: a trigger
- * cancels an invitation that loses its last grant.
+ * cancels an invitation that loses its last grant. Returns the grant id like createGrant.
  */
 export async function createInvitationGrant(
 	tx: Tx,
-	g: { invitationId: string; createdById: string | null } & GrantTargetColumns,
-) {
-	const { invitationId, createdById } = g;
+	g: { invitationId: string; createdById: string | null; role: GrantRole } & GrantTargetColumns,
+): Promise<string | null> {
+	const { invitationId, createdById, role } = g;
 	if (g.projectId) {
-		await tx.invitationGrant.upsert({
+		const { id } = await tx.invitationGrant.upsert({
 			where: { invitationId_projectId: { invitationId, projectId: g.projectId } },
-			create: { invitationId, projectId: g.projectId, createdById },
+			create: { invitationId, projectId: g.projectId, createdById, role },
 			update: {},
+			select: { id: true },
 		});
 		await tx.invitationGrant.deleteMany({
 			where: {
@@ -97,7 +103,7 @@ export async function createInvitationGrant(
 				],
 			},
 		});
-		return;
+		return id;
 	}
 	if (g.timelineId) {
 		const timeline = await tx.timeline.findUniqueOrThrow({
@@ -105,16 +111,17 @@ export async function createInvitationGrant(
 			select: { projectId: true },
 		});
 		if (await tx.invitationGrant.count({ where: { invitationId, projectId: timeline.projectId } }))
-			return;
-		await tx.invitationGrant.upsert({
+			return null;
+		const { id } = await tx.invitationGrant.upsert({
 			where: { invitationId_timelineId: { invitationId, timelineId: g.timelineId } },
-			create: { invitationId, timelineId: g.timelineId, createdById },
+			create: { invitationId, timelineId: g.timelineId, createdById, role },
 			update: {},
+			select: { id: true },
 		});
 		await tx.invitationGrant.deleteMany({
 			where: { invitationId, export: { timelineId: g.timelineId } },
 		});
-		return;
+		return id;
 	}
 	const exp = await tx.export.findUniqueOrThrow({
 		where: { id: g.exportId },
@@ -126,16 +133,19 @@ export async function createInvitationGrant(
 			OR: [{ projectId: exp.timeline.projectId }, { timelineId: exp.timelineId }],
 		},
 	});
-	if (covered) return;
-	await tx.invitationGrant.upsert({
+	if (covered) return null;
+	const { id } = await tx.invitationGrant.upsert({
 		where: { invitationId_exportId: { invitationId, exportId: g.exportId! } },
-		create: { invitationId, exportId: g.exportId!, createdById },
+		create: { invitationId, exportId: g.exportId!, createdById, role },
 		update: {},
+		select: { id: true },
 	});
+	return id;
 }
 
 /** A project, timeline or export someone gets on joining, and who gave it to them */
 export type JoinGrant = {
+	role: GrantRole;
 	projectId: string | null;
 	timelineId: string | null;
 	exportId: string | null;
@@ -159,7 +169,7 @@ export async function joinWithAccess(
 
 	if (!isOrgWide(member.role)) {
 		for (const g of join.grants) {
-			const base = { memberId: member.id, createdById: g.createdById };
+			const base = { memberId: member.id, createdById: g.createdById, role: g.role };
 			if (g.projectId) await createGrant(tx, { ...base, projectId: g.projectId });
 			else if (g.timelineId) await createGrant(tx, { ...base, timelineId: g.timelineId });
 			else if (g.exportId) await createGrant(tx, { ...base, exportId: g.exportId });
