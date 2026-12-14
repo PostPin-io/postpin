@@ -525,10 +525,8 @@ describe("project-access tour", () => {
 		expect(projectAccessTour.steps.map((s) => s.id)).toEqual([
 			"open",
 			"add",
-			"access-tab",
 			"grants",
-			"links-tab",
-			"invite-link",
+			"others",
 			"done",
 		]);
 	});
@@ -538,11 +536,6 @@ describe("project-access tour", () => {
 		expect(byId("open").skipIf!()).toBe(false);
 		pageWith("add");
 		expect(byId("open").skipIf!()).toBe(true);
-	});
-
-	it("lets the user switch the tabs themselves", () => {
-		expect(byId("access-tab").advance).toBe("click");
-		expect(byId("links-tab").advance).toBe("click");
 	});
 });
 

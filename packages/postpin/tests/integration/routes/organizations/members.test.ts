@@ -6,7 +6,6 @@ import {
 	changeMemberRole,
 	getInviteLinks,
 	getOrg,
-	getTargetInvitations,
 	inviteMember,
 	removeMember,
 	resendInvitation,
@@ -197,6 +196,13 @@ describe("getOrg", () => {
 
 // ─── inviteMember ───────────────────────────────────────────────────────────
 
+const grantsOfInvitation = (invitationId: string) =>
+	prisma.invitationGrant.findMany({
+		where: { invitationId },
+		select: { projectId: true, timelineId: true, exportId: true, createdById: true },
+		orderBy: { createdAt: "asc" },
+	});
+
 describe("inviteMember", () => {
 	it("401 when not signed in", async () => {
 		signOut();
@@ -212,10 +218,10 @@ describe("inviteMember", () => {
 			organizationId: w.org.id,
 			role: ADMIN,
 			status: "pending",
-			projectId: null,
-			timelineId: null,
+			toOrganization: true,
 			inviterId: w.owner.user.id,
 		});
+		expect(await grantsOfInvitation(inv.id)).toEqual([]);
 		expect(inv.expiresAt.getTime()).toBeGreaterThan(Date.now() + 47 * 3600_000);
 
 		expect(fakes.emails).toHaveLength(1);
@@ -263,7 +269,10 @@ describe("inviteMember", () => {
 		as(w.member);
 		await inviteMember({ email: "x@test.local", role: REVIEWER, target: projectA() });
 		const inv = await prisma.invitation.findFirstOrThrow({ where: { email: "x@test.local" } });
-		expect(inv).toMatchObject({ projectId: w.projectA.id, timelineId: null, role: REVIEWER });
+		expect(inv).toMatchObject({ role: REVIEWER, toOrganization: false });
+		expect(await grantsOfInvitation(inv.id)).toEqual([
+			{ projectId: w.projectA.id, timelineId: null, exportId: null, createdById: w.member.user.id },
+		]);
 		expect(fakes.emails).toHaveLength(1);
 	});
 
@@ -275,7 +284,7 @@ describe("inviteMember", () => {
 			target: { type: "timeline", id: w.tlA.id },
 		});
 		const inv = await prisma.invitation.findFirstOrThrow({ where: { email: "x@test.local" } });
-		expect(inv).toMatchObject({ projectId: null, timelineId: w.tlA.id });
+		expect((await grantsOfInvitation(inv.id)).map((g) => g.timelineId)).toEqual([w.tlA.id]);
 	});
 
 	it("member cannot invite above their role", async () => {
@@ -331,9 +340,10 @@ describe("inviteMember", () => {
 		expect(await prisma.invitation.count()).toBe(1);
 	});
 
-	it("inviting the same address to the same target refreshes the pending invitation", async () => {
+	it("inviting the same address again refreshes the pending invitation", async () => {
 		as(w.owner);
 		const old = await f.createInvitation(w.org, { email: "x@test.local", role: REVIEWER });
+		const inviter = old.inviterId;
 		await prisma.invitation.update({
 			where: { id: old.id },
 			data: { expiresAt: new Date(Date.now() - 1000) },
@@ -344,16 +354,31 @@ describe("inviteMember", () => {
 		expect(await prisma.invitation.count()).toBe(1);
 		const inv = await findInvitation(old.id);
 		expect(inv.role).toBe(MEMBER);
-		expect(inv.inviterId).toBe(w.owner.user.id);
+		// still theirs: whoever sent it first
+		expect(inv.inviterId).toBe(inviter);
 		expect(inv.expiresAt.getTime()).toBeGreaterThan(Date.now());
 		expect(fakes.emails).toHaveLength(1);
 	});
 
-	it("a different target creates a second invitation", async () => {
+	it("one invitation per person: another target adds its access to it", async () => {
 		as(w.owner);
 		await inviteMember({ email: "x@test.local", role: MEMBER, target: projectA() });
-		await inviteMember({ email: "x@test.local", role: MEMBER, target: projectB() });
-		expect(await prisma.invitation.count()).toBe(2);
+		await inviteMember({ email: "X@test.local", role: MEMBER, target: projectB() });
+		const invitations = await prisma.invitation.findMany();
+		expect(invitations).toHaveLength(1);
+		expect((await grantsOfInvitation(invitations[0].id)).map((g) => g.projectId).sort()).toEqual(
+			[w.projectA.id, w.projectB.id].sort(),
+		);
+		expect(fakes.emails).toHaveLength(2);
+	});
+
+	it("inviting into the organization keeps the access already given", async () => {
+		as(w.owner);
+		await inviteMember({ email: "x@test.local", role: MEMBER, target: projectA() });
+		await inviteMember({ email: "x@test.local", role: MEMBER, target: orgTarget() });
+		const inv = await prisma.invitation.findFirstOrThrow();
+		expect(inv.toOrganization).toBe(true);
+		expect(await grantsOfInvitation(inv.id)).toHaveLength(1);
 	});
 
 	it("member re-inviting cannot take over an invitation someone else sent", async () => {
@@ -370,6 +395,24 @@ describe("inviteMember", () => {
 		const after = await findInvitation(adminInv.id);
 		expect(after.role).toBe(REVIEWER);
 		expect(after.inviterId).toBe(w.admin.user.id);
+	});
+
+	it("a member re-inviting someone pending elsewhere adds their project, the role stays", async () => {
+		await f.grant(w.member, { projectId: w.projectB.id });
+		const adminInv = await f.createInvitation(w.org, {
+			email: "x@test.local",
+			role: REVIEWER,
+			inviter: w.admin.user,
+			projectId: w.projectA.id,
+		});
+
+		as(w.member);
+		await inviteMember({ email: "x@test.local", role: MEMBER, target: projectB() });
+
+		expect((await findInvitation(adminInv.id)).role).toBe(REVIEWER);
+		expect((await grantsOfInvitation(adminInv.id)).map((g) => g.projectId).sort()).toEqual(
+			[w.projectA.id, w.projectB.id].sort(),
+		);
 	});
 });
 
@@ -575,51 +618,6 @@ describe("resendInvitation", () => {
 		as(w.owner);
 		await expectStatus(resendInvitation(inv.id), 404);
 		expect(fakes.emails).toHaveLength(0);
-	});
-});
-
-// ─── getTargetInvitations ───────────────────────────────────────────────────
-
-describe("getTargetInvitations", () => {
-	it("lists pending invitations of exactly that target, with own-only flags", async () => {
-		const own = await f.createInvitation(w.org, {
-			inviter: w.member.user,
-			projectId: w.projectA.id,
-		});
-		const others = await f.createInvitation(w.org, {
-			inviter: w.admin.user,
-			projectId: w.projectA.id,
-		});
-		const done = await f.createInvitation(w.org, { projectId: w.projectA.id });
-		await prisma.invitation.update({ where: { id: done.id }, data: { status: "accepted" } });
-		await f.createInvitation(w.org, { timelineId: w.tlA.id }); // other target
-		await f.createInvitation(w.org); // org-level
-
-		as(w.member);
-		const res = await getTargetInvitations(projectA());
-
-		expect(res.map((i) => i.id).sort()).toEqual([own.id, others.id].sort());
-		expect(res.find((i) => i.id === own.id)).toMatchObject({ canDelete: true, canResend: true });
-		expect(res.find((i) => i.id === others.id)).toMatchObject({
-			canDelete: false,
-			canResend: false,
-		});
-		expect(res[0]).not.toHaveProperty("inviterId");
-	});
-
-	it("member cannot list org-level invitations", async () => {
-		as(w.member);
-		await expectStatus(getTargetInvitations(orgTarget()), 403);
-	});
-
-	it("reviewer cannot list invitations", async () => {
-		as(w.reviewer);
-		await expectStatus(getTargetInvitations(projectA()), 403);
-	});
-
-	it("404 for a target in another org", async () => {
-		as(w.owner);
-		await expectStatus(getTargetInvitations({ type: "organization", id: w.other.id }), 404);
 	});
 });
 

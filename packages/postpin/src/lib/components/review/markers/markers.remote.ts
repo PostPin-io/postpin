@@ -26,6 +26,7 @@ import {
 } from "#lib/server/org-access.ts";
 
 import { can } from "#lib/roles.ts";
+import { userHue } from "#lib/user-color.ts";
 
 import * as v from "valibot";
 import {
@@ -47,6 +48,16 @@ const BULK_TRANSACTION = { timeout: 60_000, maxWait: 10_000 };
 type Tx = Prisma.TransactionClient;
 
 const authorSelect = { select: { id: true, name: true, image: true } } as const;
+
+/** The author with the color they're known by (user-color.ts) */
+const withHue = <T extends { id: string }>(author: T | null) =>
+	author && { ...author, hue: userHue(author.id) };
+/**
+ * The author as guests see them: name and color, not their id or picture. Typed like the team's
+ * author, so both branches return the same type
+ */
+const forGuests = (author: { id: string; name: string } | null) =>
+	author && { id: "", name: author.name, image: null as string | null, hue: userHue(author.id) };
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -227,7 +238,7 @@ export const getMarkers = query(
 				return {
 					...m,
 					authorId: hidden,
-					author: m.author && { id: "", name: m.author.name, image: hidden },
+					author: forGuests(m.author),
 					guestId: own ? m.guestId : hidden,
 					nleId: hidden,
 					nleTimelineId: hidden,
@@ -263,9 +274,15 @@ export const getMarkers = query(
 		});
 
 		return markers.map((m) => {
-			const t = { projectId: target.projectId, timelineId: target.timelineId, ownerId: m.authorId };
+			const t = {
+				projectId: target.projectId,
+				timelineId: target.timelineId,
+				exportId: target.exportId,
+				ownerId: m.authorId,
+			};
 			return {
 				...m,
+				author: withHue(m.author),
 				canUpdate: allowed("marker", "update", t),
 				canDelete: allowed("marker", "delete", t),
 				canResolve: allowed("marker", "resolve", t),
@@ -1202,7 +1219,7 @@ export const getResponses = query(
 			return responses.map((r) => ({
 				...r,
 				authorId: hidden,
-				author: r.author && { id: "", name: r.author.name, image: hidden },
+				author: forGuests(r.author),
 				guestId: hidden,
 				canDelete: r.guestId === reader.guest.id,
 			}));
@@ -1211,7 +1228,11 @@ export const getResponses = query(
 		const { user } = await authorize("marker", "read", { type: "marker", id: markerId });
 		const responses = await prisma.response.findMany({ where: { markerId }, orderBy, include });
 		// Everyone deletes only what they wrote themselves
-		return responses.map((r) => ({ ...r, canDelete: r.authorId === user.id }));
+		return responses.map((r) => ({
+			...r,
+			author: withHue(r.author),
+			canDelete: r.authorId === user.id,
+		}));
 	},
 );
 
@@ -1279,6 +1300,7 @@ export const createResponse = command(
 			allowed("marker", action, {
 				projectId: target.projectId,
 				timelineId: target.timelineId,
+				exportId: target.exportId,
 				ownerId,
 			});
 

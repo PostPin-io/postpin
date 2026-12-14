@@ -11,7 +11,8 @@
 	import RenameProjectModal from "#lib/components/projects/RenameProjectModal.svelte";
 	import NewOrgModal from "../../../lib/components/organizations/NewOrgModal.svelte";
 	import DeleteProjectModal from "#lib/components/projects/DeleteProjectModal.svelte";
-	import SharingSetupModal from "#lib/components/sharing/SharingSetupModal.svelte";
+	import AccessDialog from "#lib/components/sharing/AccessDialog.svelte";
+	import AccessStack from "#lib/components/sharing/AccessStack.svelte";
 	import LoadingAnimation from "#lib/components/layout/LoadingAnimation.svelte";
 	import UploadDropOverlay from "#lib/components/exports/UploadDropOverlay.svelte";
 	import { heldUpload } from "#lib/upload/held-upload.svelte.ts";
@@ -49,9 +50,11 @@
 	let projectDialog: NewProjectModal | null = null;
 	let renameProjectDialog: RenameProjectModal | null = null;
 	let delProjectDialog: DeleteProjectModal | null = null;
-	let inviteDialog: SharingSetupModal | null = null;
+	let accessDialog: AccessDialog | null = null;
 
 	let data = $derived(await getProjects());
+	// The access column only where there's a list they may open
+	const showAccess = $derived(data.projects.some((p) => p.access));
 
 	// The first organization is made in the first-upload tutorial: while it's open, the welcome
 	// card starts it instead of the plain dialog, which would leave its organization step out
@@ -88,9 +91,9 @@
 		renameProjectDialog?.open(project);
 	}
 
-	function openInvitations(project: (typeof data.projects)[number]) {
+	function openAccess(project: (typeof data.projects)[number]) {
 		closeMenu(project);
-		inviteDialog?.open({ projectId: project.id });
+		accessDialog?.open({ projectId: project.id });
 	}
 
 	function deleteProject(project: (typeof data.projects)[number]) {
@@ -158,9 +161,9 @@
 		</li>
 		{#if project.canShare}
 			<li class="mt-1 border-t border-base-300 pt-1">
-				<button type="button" onclick={() => openInvitations(project)}>
+				<button type="button" onclick={() => openAccess(project)}>
 					<UserGroup class="size-4" />
-					Invitations
+					Access
 				</button>
 			</li>
 		{/if}
@@ -395,6 +398,7 @@
 									Created {@render chevronToggle("created")}
 								</button>
 							</th>
+							{#if showAccess}<th>Access</th>{/if}
 							<th><span class="sr-only">Actions</span></th>
 						</tr>
 					</thead>
@@ -446,6 +450,13 @@
 								<td class="whitespace-nowrap text-base-content/70">
 									{new Date(project.createdAt).toLocaleDateString()}
 								</td>
+								{#if showAccess}
+									<td>
+										{#if project.access}
+											<AccessStack preview={project.access} onclick={() => openAccess(project)} />
+										{/if}
+									</td>
+								{/if}
 
 								<td class="text-right whitespace-nowrap">
 									<div class="flex items-center justify-end gap-2">
@@ -456,7 +467,9 @@
 							</tr>
 						{:else}
 							<tr>
-								<td colspan="5" class="py-8 text-center text-base-content/70">{emptyMessage}</td>
+								<td colspan={showAccess ? 6 : 5} class="py-8 text-center text-base-content/70"
+									>{emptyMessage}</td
+								>
 							</tr>
 						{/each}
 					</tbody>
@@ -520,6 +533,13 @@
 							</dl>
 
 							<div class="mt-4 card-actions items-center justify-end">
+								{#if project.access}
+									<AccessStack
+										class="me-auto"
+										preview={project.access}
+										onclick={() => openAccess(project)}
+									/>
+								{/if}
 								<a href={projectHref} class="btn btn-primary btn-sm">Open</a>
 							</div>
 						</div>
@@ -536,7 +556,7 @@
 <NewProjectModal bind:this={projectDialog} />
 <RenameProjectModal bind:this={renameProjectDialog} />
 <DeleteProjectModal bind:this={delProjectDialog} />
-<SharingSetupModal bind:this={inviteDialog} />
+<AccessDialog bind:this={accessDialog} />
 {#if canDropHere}
 	<UploadDropOverlay ondropped={(file) => heldUpload.hold(file)}>
 		Then choose the project and the timeline it goes to.

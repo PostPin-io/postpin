@@ -139,7 +139,7 @@ export async function createShareGuest(link: { id: string }, data: { name?: stri
 	});
 }
 
-type GrantTarget = { projectId: string } | { timelineId: string };
+type GrantTarget = { projectId: string } | { timelineId: string } | { exportId: string };
 
 export async function grant(
 	member: { id: string },
@@ -168,8 +168,19 @@ export async function createInvitation(
 			role: data.role ?? Role.MEMBER,
 			expiresAt: new Date(Date.now() + 86_400_000),
 			inviterId: inviter?.id ?? null,
-			projectId: "projectId" in data ? data.projectId : null,
-			timelineId: "timelineId" in data ? data.timelineId : null,
+			// Sent for a project, timeline or export: that's its first grant, from its inviter
+			...("projectId" in data || "timelineId" in data || "exportId" in data
+				? {
+						grants: {
+							create: {
+								projectId: "projectId" in data ? data.projectId : null,
+								timelineId: "timelineId" in data ? data.timelineId : null,
+								exportId: "exportId" in data ? data.exportId : null,
+								createdById: inviter?.id ?? null,
+							},
+						},
+					}
+				: { toOrganization: true }),
 		},
 	});
 }

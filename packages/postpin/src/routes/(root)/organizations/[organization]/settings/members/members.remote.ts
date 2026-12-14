@@ -12,12 +12,13 @@ import {
 
 import { prisma } from "#lib/server/database.ts";
 import { INVITATION_TTL_MS, sendInvitationEmail } from "#lib/server/invitations.ts";
-import { authorize, requireOrgRole } from "#lib/server/org-access.ts";
+import { authorize, grantScope, requireOrgRole } from "#lib/server/org-access.ts";
 import { command, query } from "$app/server";
 import { Prisma, Role } from "@postpin-io/shared/db";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
-import { InviteTarget, targetColumns } from "#lib/invite-target.ts";
+import { grantColumns, InvitationTarget, InviteTarget, targetColumns } from "#lib/invite-target.ts";
+import { createInvitationGrant } from "#lib/server/grants.ts";
 import {
 	newInviteToken,
 	revokeInvitesOf,
@@ -35,21 +36,30 @@ export const getOrg = query(v.string(), async (slug) => {
 		? []
 		: await prisma.memberGrant.findMany({
 				where: { memberId: me.id },
-				select: { projectId: true, timelineId: true, timeline: { select: { projectId: true } } },
+				select: {
+					projectId: true,
+					timeline: { select: { projectId: true } },
+					export: { select: { timeline: { select: { projectId: true } } } },
+				},
 			});
-	const grantedProjects = new Set(myGrants.flatMap((g) => (g.projectId ? [g.projectId] : [])));
-	const grantedTimelines = new Set(myGrants.flatMap((g) => (g.timelineId ? [g.timelineId] : [])));
 	/** Loose: every project I have any grant in */
 	const projectIds = [
 		...new Set(
-			myGrants.map((g) => g.projectId ?? g.timeline?.projectId).filter((id) => id != null),
+			myGrants
+				.map((g) => g.projectId ?? g.timeline?.projectId ?? g.export?.timeline.projectId)
+				.filter((id) => id != null),
 		),
 	];
 	const inMyProjects = {
-		OR: [{ projectId: { in: projectIds } }, { timeline: { projectId: { in: projectIds } } }],
+		OR: [
+			{ projectId: { in: projectIds } },
+			{ timeline: { projectId: { in: projectIds } } },
+			{ export: { timeline: { projectId: { in: projectIds } } } },
+		],
 	};
 
 	const canSeeInvitations = roleAllows(me.role, "invitation", "read");
+	const scope = await grantScope(me);
 
 	const [members, invitations, ownerCount] = await Promise.all([
 		prisma.member.findMany({
@@ -69,21 +79,39 @@ export const getOrg = query(v.string(), async (slug) => {
 		}),
 		canSeeInvitations
 			? prisma.invitation.findMany({
-					where: { organizationId: org.id, status: "pending", ...(orgWide ? {} : inMyProjects) },
-					include: { timeline: { select: { projectId: true } } },
+					where: {
+						organizationId: org.id,
+						status: "pending",
+						...(orgWide ? {} : { grants: { some: inMyProjects } }),
+					},
+					include: {
+						// What it was sent for: managing it is checked against that, like authorize()
+						grants: {
+							select: {
+								projectId: true,
+								timelineId: true,
+								exportId: true,
+								timeline: { select: { projectId: true } },
+								export: { select: { timelineId: true, timeline: { select: { projectId: true } } } },
+							},
+							orderBy: { createdAt: "asc" },
+							take: 1,
+						},
+					},
 					orderBy: { createdAt: "desc" },
 				})
 			: [],
 		prisma.member.count({ where: { organizationId: org.id, role: Role.OWNER } }),
 	]);
 
-	/** Same rule as `hasGrant` in authorize(): strict for timeline targets, org-level never */
+	/** Same rule as `hasGrant` in authorize(): on its first grant, strict; org-level never */
 	const hasGrantOn = (i: (typeof invitations)[number]) => {
-		if (orgWide) return true;
-		if (i.projectId) return grantedProjects.has(i.projectId);
-		if (i.timelineId)
-			return grantedTimelines.has(i.timelineId) || grantedProjects.has(i.timeline!.projectId);
-		return false;
+		const first = i.grants[0];
+		if (!first) return orgWide;
+		const projectId =
+			first.projectId ?? first.timeline?.projectId ?? first.export!.timeline.projectId;
+		const timelineId = first.timelineId ?? first.export?.timelineId ?? null;
+		return scope.covers(projectId, timelineId, first.exportId);
 	};
 
 	return {
@@ -106,8 +134,8 @@ export const getOrg = query(v.string(), async (slug) => {
 			canRemove: m.id !== me.id && canRemoveMember(me.role, m.role, ownerCount),
 		})),
 
-		invitations: invitations.map(({ timeline, ...i }) => {
-			const ctx = { isOwn: i.inviterId === me.userId, hasGrant: hasGrantOn({ ...i, timeline }) };
+		invitations: invitations.map(({ grants, ...i }) => {
+			const ctx = { isOwn: i.inviterId === me.userId, hasGrant: hasGrantOn({ ...i, grants }) };
 			return {
 				...i,
 				canUpdate: can(me.role, "invitation", "update", ctx) && canInviteAs(me.role, i.role),
@@ -322,7 +350,7 @@ export const inviteMember = command(
 	v.object({
 		email: v.pipe(v.string(), v.trim(), v.toLowerCase(), v.email()),
 		role: v.picklist(INVITE_ROLES),
-		target: InviteTarget,
+		target: InvitationTarget,
 	}),
 	async ({ email, role, target }) => {
 		const { user, member: me, target: resolved } = await authorize("invitation", "create", target);
@@ -334,28 +362,47 @@ export const inviteMember = command(
 		// existing members get access via a grant, not an invitation
 		if (alreadyMember) error(409, "Already a member of this organization");
 
-		const where = {
-			organizationId: resolved.organizationId,
-			email,
-			status: "pending",
-			projectId: target.type === "project" ? target.id : null,
-			timelineId: target.type === "timeline" ? target.id : null,
-		};
+		const organizationId = resolved.organizationId;
 		const expiresAt = new Date(Date.now() + INVITATION_TTL_MS);
+		const columns = grantColumns(target);
 
-		// same target again = refresh the pending invite instead of a duplicate
-		const existing = await prisma.invitation.findFirst({ where });
-		if (existing) {
-			await authorize("invitation", "update", { type: "invitation", id: existing.id });
-		}
-		const invitation = existing
-			? await prisma.invitation.update({
-					where: { id: existing.id },
-					data: { role, expiresAt, inviterId: user.id },
-				})
-			: await prisma.invitation.create({
-					data: { ...where, role, expiresAt, inviterId: user.id },
-				});
+		// One pending invitation per person: inviting them again, also from somewhere else, adds the
+		// access to it and sends it again. Its role changes only for who may manage it
+		const existing = await prisma.invitation.findFirst({
+			where: { organizationId, email: { equals: email, mode: "insensitive" }, status: "pending" },
+		});
+		const mayUpdate =
+			!!existing &&
+			(await authorize("invitation", "update", { type: "invitation", id: existing.id }).then(
+				() => true,
+				() => false,
+			));
+
+		const invitation = await prisma.$transaction(async (tx) => {
+			const inv = existing
+				? await tx.invitation.update({
+						where: { id: existing.id },
+						data: {
+							expiresAt,
+							...(mayUpdate ? { role } : {}),
+							...(columns ? {} : { toOrganization: true }),
+						},
+					})
+				: await tx.invitation.create({
+						data: {
+							organizationId,
+							email,
+							status: "pending",
+							role,
+							expiresAt,
+							inviterId: user.id,
+							toOrganization: !columns,
+						},
+					});
+			if (columns)
+				await createInvitationGrant(tx, { invitationId: inv.id, createdById: user.id, ...columns });
+			return inv;
+		});
 
 		const org = await prisma.organization.findUniqueOrThrow({
 			where: { id: resolved.organizationId },
@@ -384,22 +431,4 @@ export const resendInvitation = command(v.string(), async (invitationId) => {
 	});
 	await sendInvitationEmail(invitation, invitation.organization.name, user.name);
 	await getOrg(invitation.organization.slug).refresh();
-});
-
-export const getTargetInvitations = query(InviteTarget, async (target) => {
-	const { user, member, target: resolved } = await authorize("invitation", "read", target);
-	const invitations = await prisma.invitation.findMany({
-		where: { organizationId: resolved.organizationId, status: "pending", ...targetColumns(target) },
-		orderBy: { createdAt: "desc" },
-		select: { id: true, email: true, role: true, createdAt: true, inviterId: true },
-	});
-	return invitations.map(({ inviterId, ...i }) => {
-		// hasGrant: true, authorize() above already proved access to this target
-		const ctx = { isOwn: inviterId === user.id, hasGrant: true };
-		return {
-			...i,
-			canDelete: can(member.role, "invitation", "delete", ctx),
-			canResend: can(member.role, "invitation", "update", ctx) && canInviteAs(member.role, i.role),
-		};
-	});
 });

@@ -44,9 +44,8 @@ code:
   Members invite into a project or timeline instead, that is the
   [project-access](project-access.md) tour. The role selector offers Reviewer, Member and Admin,
   never Owner (`INVITE_ROLES`), and nothing above the inviter's own role (`canInviteAs`).
-- The same can be done without leaving the page: admins and owners have an "Invitations" button
-  next to the organization name in the header. It opens the Invitations dialog for the whole
-  organization (tabs "Add people" with e-mail only, "Invite links", "Access"). The tour stays on
-  the members settings, where everything is visible at once.
+- Admins and owners reach the members settings from the button next to the organization name in
+  the header. There is no dialog for the whole organization: projects and timelines have their
+  access list, the organization has this page.
 - Invite links: turning one off stops it for good; turning it on again gives a new URL. `links`
   doesn't explain that, the buttons say what they do.

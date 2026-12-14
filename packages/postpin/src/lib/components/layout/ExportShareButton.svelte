@@ -2,12 +2,12 @@
 	// The export's share links, at the right end of the header. Only on export pages.
 	import { page } from "$app/state";
 	import ShareArrow from "#lib/components/icons/ShareArrow.svelte";
-	import SharingSetupModal from "#lib/components/sharing/SharingSetupModal.svelte";
+	import ShareLinksDialog from "#lib/components/sharing/ShareLinksDialog.svelte";
 	import GuideButton from "#lib/components/guides/GuideButton.svelte";
 	import { getShareLinks } from "#lib/components/sharing/share-links/share-links.remote.ts";
 	import { getBreadcrumbNames } from "./breadcrumbs.remote.ts";
 
-	let sharingModal = $state<SharingSetupModal | null>(null);
+	let sharingModal = $state<ShareLinksDialog | null>(null);
 
 	const projectId = $derived(page.params.project);
 	const timelineId = $derived(page.params.timeline);
@@ -45,5 +45,5 @@
 	</button>
 	<!-- the share-link tour starts at the share button right before it -->
 	<GuideButton guide="share-link" />
-	<SharingSetupModal bind:this={sharingModal} />
+	<ShareLinksDialog bind:this={sharingModal} />
 {/if}

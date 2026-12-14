@@ -26,14 +26,22 @@ export const getInvitationPreview = query(v.string(), async (id) => {
 	};
 });
 
-/** Joins the org (existing members keep their role) and grants the invitation's project/timeline. */
+/** Joins the org (existing members keep their role) and grants what was given to the invitation. */
 export const acceptInvitation = command(v.string(), async (id) => {
 	const { locals, request } = getRequestEvent();
 	const user = locals.user;
 	if (!user) error(401, "Not signed in");
 
 	const organizationId = await prisma.$transaction(async (tx) => {
-		const inv = await tx.invitation.findUnique({ where: { id } });
+		const inv = await tx.invitation.findUnique({
+			where: { id },
+			include: {
+				grants: {
+					select: { projectId: true, timelineId: true, exportId: true, createdById: true },
+					orderBy: { createdAt: "asc" },
+				},
+			},
+		});
 		if (!inv || !isUsable(inv)) {
 			error(404, "This invitation is no longer valid");
 		}
@@ -52,9 +60,7 @@ export const acceptInvitation = command(v.string(), async (id) => {
 			organizationId: inv.organizationId,
 			userId: user.id,
 			role: inv.role,
-			projectId: inv.projectId,
-			timelineId: inv.timelineId,
-			createdById: inv.inviterId,
+			grants: inv.grants,
 		});
 		return inv.organizationId;
 	});

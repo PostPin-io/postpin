@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { userHue } from "#lib/user-color.ts";
 import { Role } from "@postpin-io/shared/db/enums";
 import {
 	createMarker,
@@ -155,7 +156,8 @@ describe("guests and shared markers", () => {
 			canResolve: false,
 			canShare: false,
 			authorId: null,
-			author: { id: "", name: w.owner.user.name, image: null },
+			// Their color, not their id
+			author: { id: "", name: w.owner.user.name, image: null, hue: userHue(w.owner.user.id) },
 			guest: null,
 		});
 		expect(list.find((m) => m.id === own)).toMatchObject({ isOwn: true, canUpdate: true });
@@ -227,7 +229,8 @@ describe("team responses", () => {
 			expect.objectContaining({
 				content: "Is this better?",
 				authorId: null,
-				author: { id: "", name: w.owner.user.name, image: null },
+				// Their color, not their id
+				author: { id: "", name: w.owner.user.name, image: null, hue: userHue(w.owner.user.id) },
 			}),
 		]);
 	});

@@ -19,10 +19,12 @@ export type ResolvedTarget = {
 	projectId: string | null;
 	/** Timeline the target lives in (null for project- and org-level targets) */
 	timelineId: string | null;
+	/** Export the target lives in (null above exports) */
+	exportId: string | null;
 	/** User who created the target, null if unknown or deleted */
 	ownerId: string | null;
 	/**
-	 * A grant on any timeline inside the project counts as access.
+	 * A grant on any timeline or export inside the project counts as access.
 	 * Needed for project-level things a timeline-only member must still use (categories).
 	 */
 	anyGrantInProject?: true;
@@ -31,11 +33,13 @@ export type ResolvedTarget = {
 // ─── Resolving targets ──────────────────────────────────────────────────────
 
 const exportPath = {
+	id: true,
 	timelineId: true,
 	timeline: { select: { projectId: true, project: { select: { organizationId: true } } } },
 } as const;
 
 function fromExport(exp: {
+	id: string;
 	timelineId: string;
 	timeline: { projectId: string; project: { organizationId: string } };
 }) {
@@ -43,6 +47,30 @@ function fromExport(exp: {
 		organizationId: exp.timeline.project.organizationId,
 		projectId: exp.timeline.projectId,
 		timelineId: exp.timelineId,
+		exportId: exp.id,
+	};
+}
+
+/** Member and invitation grants: the project, timeline or export they point at */
+const targetPath = {
+	projectId: true,
+	timelineId: true,
+	exportId: true,
+	timeline: { select: { projectId: true } },
+	export: { select: { timelineId: true, timeline: { select: { projectId: true } } } },
+} as const;
+
+function fromTargetColumns(t: {
+	projectId: string | null;
+	timelineId: string | null;
+	exportId: string | null;
+	timeline: { projectId: string } | null;
+	export: { timelineId: string; timeline: { projectId: string } } | null;
+}) {
+	return {
+		projectId: t.projectId ?? t.timeline?.projectId ?? t.export?.timeline.projectId ?? null,
+		timelineId: t.timelineId ?? t.export?.timelineId ?? null,
+		exportId: t.exportId,
 	};
 }
 
@@ -51,7 +79,15 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 	switch (type) {
 		case "organization": {
 			const org = await prisma.organization.findUnique({ where: { id }, select: { id: true } });
-			return org && { organizationId: org.id, projectId: null, timelineId: null, ownerId: null };
+			return (
+				org && {
+					organizationId: org.id,
+					projectId: null,
+					timelineId: null,
+					exportId: null,
+					ownerId: null,
+				}
+			);
 		}
 		case "project": {
 			const p = await prisma.project.findUnique({
@@ -63,6 +99,7 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 					organizationId: p.organizationId,
 					projectId: id,
 					timelineId: null,
+					exportId: null,
 					ownerId: p.creatorId,
 				}
 			);
@@ -77,6 +114,7 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 					organizationId: t.project.organizationId,
 					projectId: t.projectId,
 					timelineId: id,
+					exportId: null,
 					ownerId: null,
 				}
 			);
@@ -113,6 +151,7 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 					organizationId: c.project.organizationId,
 					projectId: c.projectId,
 					timelineId: null,
+					exportId: null,
 					ownerId: c.createdById,
 					anyGrantInProject: true,
 				}
@@ -130,26 +169,29 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 					organizationId: p.organizationId,
 					projectId: null,
 					timelineId: null,
+					exportId: null,
 					ownerId: p.createdById,
 				}
 			);
 		}
+		// Managing an invitation is checked against what it was sent for: its first grant. Without
+		// one it is into the organization itself (only org-wide roles pass a grant check there)
 		case "invitation": {
 			const i = await prisma.invitation.findUnique({
 				where: { id },
 				select: {
 					organizationId: true,
 					inviterId: true,
-					projectId: true,
-					timelineId: true,
-					timeline: { select: { projectId: true } },
+					grants: { select: targetPath, orderBy: { createdAt: "asc" }, take: 1 },
 				},
 			});
+			const first = i?.grants[0];
 			return (
 				i && {
 					organizationId: i.organizationId,
-					projectId: i.projectId ?? i.timeline?.projectId ?? null,
-					timelineId: i.timelineId,
+					...(first
+						? fromTargetColumns(first)
+						: { projectId: null, timelineId: null, exportId: null }),
 					ownerId: i.inviterId,
 				}
 			);
@@ -170,6 +212,7 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 					organizationId: l.organizationId,
 					projectId: l.projectId ?? l.timeline?.projectId ?? null,
 					timelineId: l.timelineId,
+					exportId: null,
 					ownerId: l.createdById,
 				}
 			);
@@ -177,19 +220,12 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 		case "grant": {
 			const g = await prisma.memberGrant.findUnique({
 				where: { id },
-				select: {
-					createdById: true,
-					projectId: true,
-					timelineId: true,
-					timeline: { select: { projectId: true } },
-					member: { select: { organizationId: true } },
-				},
+				select: { createdById: true, member: { select: { organizationId: true } }, ...targetPath },
 			});
 			return (
 				g && {
 					organizationId: g.member.organizationId,
-					projectId: g.projectId ?? g.timeline?.projectId ?? null,
-					timelineId: g.timelineId,
+					...fromTargetColumns(g),
 					ownerId: g.createdById,
 				}
 			);
@@ -199,7 +235,13 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 			// via a filtered list query, not via authorize().
 			const m = await prisma.member.findUnique({ where: { id }, select: { organizationId: true } });
 			return (
-				m && { organizationId: m.organizationId, projectId: null, timelineId: null, ownerId: null }
+				m && {
+					organizationId: m.organizationId,
+					projectId: null,
+					timelineId: null,
+					exportId: null,
+					ownerId: null,
+				}
 			);
 		}
 	}
@@ -209,14 +251,26 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 
 /**
  * Does the member have a grant at or above the target?
- * A project grant covers everything in the project, also timelines created later.
+ * A project grant covers everything in the project, also timelines created later; a timeline
+ * grant its exports, also later ones. An export grant only that one export.
+ *
+ * Loose: a grant anywhere below counts too. On a project: any timeline or export grant in it.
+ * On a timeline (only with `throughExports`, see authorize()): any export grant in it.
  */
 async function hasGrant(memberId: string, target: ResolvedTarget, loose: boolean) {
 	if (!target.projectId) return false; // org-level targets are never covered by a grant
 
-	const or: object[] = [{ projectId: target.projectId }];
+	const or: Prisma.MemberGrantWhereInput[] = [{ projectId: target.projectId }];
 	if (target.timelineId) or.push({ timelineId: target.timelineId });
-	else if (loose) or.push({ timeline: { projectId: target.projectId } });
+	if (target.exportId) or.push({ exportId: target.exportId });
+	if (loose && !target.timelineId) {
+		or.push(
+			{ timeline: { projectId: target.projectId } },
+			{ export: { timeline: { projectId: target.projectId } } },
+		);
+	} else if (loose && !target.exportId) {
+		or.push({ export: { timelineId: target.timelineId! } });
+	}
 
 	const count = await prisma.memberGrant.count({ where: { memberId, OR: or } });
 	return count > 0;
@@ -230,32 +284,68 @@ async function hasGrant(memberId: string, target: ResolvedTarget, loose: boolean
 
 type AccessMember = Pick<Member, "id" | "organizationId" | "role">;
 
+/** Projects with a grant on them or on one of their timelines (the plugins see these) */
 export function accessibleProjects(member: AccessMember): Prisma.ProjectWhereInput {
 	const inOrg = { organizationId: member.organizationId };
 	if (isOrgWide(member.role)) return inOrg;
+	const mine = { some: { memberId: member.id } };
 	return {
 		...inOrg,
-		OR: [
-			{ memberGrants: { some: { memberId: member.id } } },
-			{ timelines: { some: { memberGrants: { some: { memberId: member.id } } } } },
-		],
+		OR: [{ memberGrants: mine }, { timelines: { some: { memberGrants: mine } } }],
 	};
 }
 
+/** Timelines with a grant on them or their project: all of their exports are open */
 export function accessibleTimelines(member: AccessMember): Prisma.TimelineWhereInput {
 	const inOrg = { project: { organizationId: member.organizationId } };
 	if (isOrgWide(member.role)) return inOrg;
+	const mine = { some: { memberId: member.id } };
 	return {
 		...inOrg,
+		OR: [{ memberGrants: mine }, { project: { memberGrants: mine } }],
+	};
+}
+
+/** Exports in an accessible timeline, or granted on their own */
+export function accessibleExports(member: AccessMember): Prisma.ExportWhereInput {
+	if (isOrgWide(member.role)) return { timeline: accessibleTimelines(member) };
+	return {
 		OR: [
+			{ timeline: accessibleTimelines(member) },
 			{ memberGrants: { some: { memberId: member.id } } },
-			{ project: { memberGrants: { some: { memberId: member.id } } } },
 		],
 	};
 }
 
-export function accessibleExports(member: AccessMember): Prisma.ExportWhereInput {
-	return { timeline: accessibleTimelines(member) };
+/**
+ * For the app's navigation: accessible projects, plus those someone reaches only through an
+ * export grant (they see the way to it, nothing else in there). Not for the plugins.
+ */
+export function visibleProjects(member: AccessMember): Prisma.ProjectWhereInput {
+	if (isOrgWide(member.role)) return accessibleProjects(member);
+	return {
+		organizationId: member.organizationId,
+		OR: [
+			accessibleProjects(member),
+			{
+				timelines: {
+					some: { exports: { some: { memberGrants: { some: { memberId: member.id } } } } },
+				},
+			},
+		],
+	};
+}
+
+/** visibleProjects for timelines: accessible ones, plus those with a granted export */
+export function visibleTimelines(member: AccessMember): Prisma.TimelineWhereInput {
+	if (isOrgWide(member.role)) return accessibleTimelines(member);
+	return {
+		project: { organizationId: member.organizationId },
+		OR: [
+			accessibleTimelines(member),
+			{ exports: { some: { memberGrants: { some: { memberId: member.id } } } } },
+		],
+	};
 }
 
 /**
@@ -266,22 +356,33 @@ export async function grantScope(member: AccessMember) {
 	if (isOrgWide(member.role))
 		return {
 			// eslint-disable-next-line @typescript-eslint/no-unused-vars
-			covers: (_projectId: string, _timelineId?: string | null) => true,
+			covers: (_projectId: string, _timelineId?: string | null, _exportId?: string | null) => true,
 			// eslint-disable-next-line @typescript-eslint/no-unused-vars
 			coversAny: (_projectId: string) => true,
 		};
 	const mine = await prisma.memberGrant.findMany({
 		where: { memberId: member.id },
-		select: { projectId: true, timelineId: true, timeline: { select: { projectId: true } } },
+		select: {
+			projectId: true,
+			timelineId: true,
+			exportId: true,
+			timeline: { select: { projectId: true } },
+			export: { select: { timeline: { select: { projectId: true } } } },
+		},
 	});
 
 	const projects = new Set(mine.flatMap((g) => (g.projectId ? [g.projectId] : [])));
 	const timelines = new Set(mine.flatMap((g) => (g.timelineId ? [g.timelineId] : [])));
-	const anyInProject = new Set(mine.map((g) => g.projectId ?? g.timeline!.projectId));
+	const exports = new Set(mine.flatMap((g) => (g.exportId ? [g.exportId] : [])));
+	const anyInProject = new Set(
+		mine.map((g) => g.projectId ?? g.timeline?.projectId ?? g.export!.timeline.projectId),
+	);
 
 	return {
-		covers: (projectId: string, timelineId?: string | null) =>
-			projects.has(projectId) || (!!timelineId && timelines.has(timelineId)),
+		covers: (projectId: string, timelineId?: string | null, exportId?: string | null) =>
+			projects.has(projectId) ||
+			(!!timelineId && timelines.has(timelineId)) ||
+			(!!exportId && exports.has(exportId)),
 		coversAny: (projectId: string) => anyInProject.has(projectId),
 	};
 }
@@ -295,6 +396,7 @@ export async function accessChecker(member: AccessMember & { userId: string }) {
 		t: {
 			projectId: string | null;
 			timelineId?: string | null;
+			exportId?: string | null;
 			ownerId?: string | null;
 			loose?: boolean;
 		},
@@ -305,7 +407,7 @@ export async function accessChecker(member: AccessMember & { userId: string }) {
 				? false
 				: t.loose
 					? scope.coversAny(t.projectId)
-					: scope.covers(t.projectId, t.timelineId),
+					: scope.covers(t.projectId, t.timelineId, t.exportId),
 		});
 }
 
@@ -361,14 +463,30 @@ export async function requireOrgRole(organizationId: string, minRole: Role) {
  * - reading a project (navigating into it with a timeline grant)
  * - anything about categories (they live on the project)
  */
-function isLoose(resolved: ResolvedTarget, target: Target, area: Area, action: string) {
+function isLoose(
+	resolved: ResolvedTarget,
+	target: Target,
+	area: Area,
+	action: string,
+	throughExports = false,
+) {
 	return (
 		resolved.anyGrantInProject === true ||
-		(target.type === "project" && (action === "read" || area === "category"))
+		(target.type === "project" && (action === "read" || area === "category")) ||
+		(throughExports && target.type === "timeline" && action === "read")
 	);
 }
 
 // ─── authorize ──────────────────────────────────────────────────────────────
+
+type AuthorizeOptions = {
+	/**
+	 * Reading a timeline also passes with just one of its exports granted: the app's way to that
+	 * export (breadcrumbs, the export list, which then lists only that export). Never for the
+	 * plugins, they work on whole timelines.
+	 */
+	throughExports?: boolean;
+};
 
 /**
  * Loads the target and the current user's membership, then asks `can()`.
@@ -377,7 +495,12 @@ function isLoose(resolved: ResolvedTarget, target: Target, area: Area, action: s
  * The org always comes from the target, never from the request:
  * otherwise an admin of org A could act on a target in org B.
  */
-export async function authorize<A extends Area>(area: A, action: Action<A>, target: Target) {
+export async function authorize<A extends Area>(
+	area: A,
+	action: Action<A>,
+	target: Target,
+	options: AuthorizeOptions = {},
+) {
 	const user = requireUser();
 
 	const resolved = await resolveTarget(target);
@@ -385,7 +508,7 @@ export async function authorize<A extends Area>(area: A, action: Action<A>, targ
 
 	const member = await requireMember(resolved.organizationId, user.id);
 
-	const loose = isLoose(resolved, target, area, action);
+	const loose = isLoose(resolved, target, area, action, options.throughExports);
 
 	const ctx = {
 		isOwn: resolved.ownerId !== null && resolved.ownerId === user.id,
@@ -394,7 +517,7 @@ export async function authorize<A extends Area>(area: A, action: Action<A>, targ
 
 	if (!can(member.role, area, action, ctx)) {
 		// 403 only if the user may see the target at all, otherwise pretend it doesn't exist
-		const visible = await canSee(member, target, resolved, ctx);
+		const visible = await canSee(member, target, resolved, ctx, options.throughExports);
 		error(visible ? 403 : 404, visible ? "Not allowed" : "Not found");
 	}
 
@@ -440,6 +563,7 @@ async function canSee(
 	target: Target,
 	resolved: ResolvedTarget,
 	ctx: { isOwn: boolean; hasGrant: boolean },
+	throughExports = false,
 ) {
 	const actions: readonly string[] = ACTIONS[target.type];
 	// Areas without a read action (organization, grant): being a member is enough
@@ -448,7 +572,7 @@ async function canSee(
 	// "Could they read it?" must use the grant rule of a real read,
 	// which can be looser than the one of the denied action.
 	let hasGrantForRead = ctx.hasGrant;
-	if (!hasGrantForRead && isLoose(resolved, target, target.type, "read")) {
+	if (!hasGrantForRead && isLoose(resolved, target, target.type, "read", throughExports)) {
 		hasGrantForRead = await hasGrant(member.id, resolved, true);
 	}
 

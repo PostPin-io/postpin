@@ -21,7 +21,7 @@ model User {
   invitations     Invitation[]
 
   lastActiveOrganizationId String?
-  lastActiveOrganization   Organization?    @relation("LastActiveOrganization", fields: [lastActiveOrganizationId], references: [id], onDelete: SetNull)
+  lastActiveOrganization   Organization?     @relation("LastActiveOrganization", fields: [lastActiveOrganizationId], references: [id], onDelete: SetNull)
   markers                  Marker[]
   resolvedMarkers          Marker[]          @relation("MarkerResolvedBy")
   markerSets               MarkerSet[]
@@ -29,6 +29,7 @@ model User {
   markerClipboard          MarkerClipboard?
   responses                Response[]
   createdGrants            MemberGrant[]
+  createdInvitationGrants  InvitationGrant[]
   createdShareLinks        ShareLink[]
   sentShareLinkMails       ShareLinkMail[]
   createdCategories        Category[]

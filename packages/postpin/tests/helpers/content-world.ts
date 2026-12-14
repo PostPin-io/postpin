@@ -64,7 +64,7 @@ export async function contentWorld() {
 
 export type ContentWorld = Awaited<ReturnType<typeof contentWorld>>;
 
-type GrantTarget = { projectId: string } | { timelineId: string };
+type GrantTarget = { projectId: string } | { timelineId: string } | { exportId: string };
 
 /** New member of `org` with `role` and the given grants, signed in with `org` active. */
 export async function signInAs(org: { id: string }, role: Role, grants: GrantTarget[] = []) {

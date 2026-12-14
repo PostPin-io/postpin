@@ -1,16 +1,16 @@
 model Organization {
-  id           String       @id
-  name         String
-  slug         String
-  logo         String?
-  createdAt    DateTime
-  metadata     String?
-  storageQuota BigInt? // null = STORAGE_DEFAULT_ORG_QUOTA
-  members      Member[]
-  invitations  Invitation[]
-  inviteLinks  InviteLink[]
-  sessions     Session[]
-  projects     Project[]
+  id              String           @id
+  name            String
+  slug            String
+  logo            String?
+  createdAt       DateTime
+  metadata        String?
+  storageQuota    BigInt? // null = STORAGE_DEFAULT_ORG_QUOTA
+  members         Member[]
+  invitations     Invitation[]
+  inviteLinks     InviteLink[]
+  sessions        Session[]
+  projects        Project[]
   categoryPresets CategoryPreset[]
 
   lastActiveUsers User[] @relation("LastActiveOrganization")
@@ -54,15 +54,19 @@ model Invitation {
   createdAt      DateTime     @default(now())
   inviter        User?        @relation(fields: [inviterId], references: [id], onDelete: SetNull)
   inviterId      String?
-  project        Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  projectId      String?
-  timeline       Timeline?    @relation(fields: [timelineId], references: [id], onDelete: Cascade)
-  timelineId     String?
+
+  /// Sent into the organization itself (members settings), so it stays valid without any access.
+  /// Otherwise a trigger cancels it once its last grant is gone (removed, or its project, timeline
+  /// or export deleted): see the invitation_grants migration
+  toOrganization Boolean @default(false)
+
+  /// The projects, timelines and exports waiting for them: given while the invitation is pending,
+  /// member grants once it is accepted. One pending invitation per e-mail address and organization
+  /// (a partial unique index in the migration)
+  grants InvitationGrant[]
 
   @@index([organizationId])
   @@index([email])
-  @@index([projectId])
-  @@index([timelineId])
   @@map("invitation")
 }
 
@@ -98,6 +102,10 @@ model MemberGrant {
   timeline   Timeline? @relation(fields: [timelineId], references: [id], onDelete: Cascade)
   timelineId String?
 
+  /// Just this export (one version of a timeline), not later ones
+  export   Export? @relation(fields: [exportId], references: [id], onDelete: Cascade)
+  exportId String?
+
   createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdById String?
 
@@ -105,7 +113,42 @@ model MemberGrant {
 
   @@unique([memberId, projectId])
   @@unique([memberId, timelineId])
+  @@unique([memberId, exportId])
   @@index([projectId])
   @@index([timelineId])
+  @@index([exportId])
   @@map("member_grant")
+}
+
+/// Access given to someone invited by e-mail who hasn't joined yet. Same rules as MemberGrant:
+/// a whole project, one timeline or one export. Becomes a MemberGrant when the invitation is
+/// accepted. The invitation's first one (oldest) is what it was sent for: authorize() checks
+/// managing the invitation against it.
+model InvitationGrant {
+  id String @id @default(cuid())
+
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  invitationId String
+
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String?
+
+  timeline   Timeline? @relation(fields: [timelineId], references: [id], onDelete: Cascade)
+  timelineId String?
+
+  export   Export? @relation(fields: [exportId], references: [id], onDelete: Cascade)
+  exportId String?
+
+  createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdById String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([invitationId, projectId])
+  @@unique([invitationId, timelineId])
+  @@unique([invitationId, exportId])
+  @@index([projectId])
+  @@index([timelineId])
+  @@index([exportId])
+  @@map("invitation_grant")
 }

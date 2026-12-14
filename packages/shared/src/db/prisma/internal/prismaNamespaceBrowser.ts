@@ -74,6 +74,7 @@ export const ModelName = {
 	Invitation: "Invitation",
 	InviteLink: "InviteLink",
 	MemberGrant: "MemberGrant",
+	InvitationGrant: "InvitationGrant",
 	Project: "Project",
 	Timeline: "Timeline",
 	Export: "Export",
@@ -467,8 +468,7 @@ export const InvitationScalarFieldEnum = {
 	expiresAt: "expiresAt",
 	createdAt: "createdAt",
 	inviterId: "inviterId",
-	projectId: "projectId",
-	timelineId: "timelineId",
+	toOrganization: "toOrganization",
 } as const;
 
 export type InvitationScalarFieldEnum =
@@ -495,12 +495,26 @@ export const MemberGrantScalarFieldEnum = {
 	memberId: "memberId",
 	projectId: "projectId",
 	timelineId: "timelineId",
+	exportId: "exportId",
 	createdById: "createdById",
 	createdAt: "createdAt",
 } as const;
 
 export type MemberGrantScalarFieldEnum =
 	(typeof MemberGrantScalarFieldEnum)[keyof typeof MemberGrantScalarFieldEnum];
+
+export const InvitationGrantScalarFieldEnum = {
+	id: "id",
+	invitationId: "invitationId",
+	projectId: "projectId",
+	timelineId: "timelineId",
+	exportId: "exportId",
+	createdById: "createdById",
+	createdAt: "createdAt",
+} as const;
+
+export type InvitationGrantScalarFieldEnum =
+	(typeof InvitationGrantScalarFieldEnum)[keyof typeof InvitationGrantScalarFieldEnum];
 
 export const ProjectScalarFieldEnum = {
 	id: "id",

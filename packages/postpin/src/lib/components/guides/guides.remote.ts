@@ -129,7 +129,7 @@ export const getGuideStart = query(v.picklist(GUIDE_IDS), async (guideId) => {
 		});
 		return `/organizations/${org.slug}/settings/members`;
 	}
-	// a project the user may give access to; the tour opens its Invitations dialog there
+	// a project the user may give access to; the tour opens its Access dialog there
 	if (guideId === "project-access") {
 		const member = await getActiveMember();
 		if (!member) return null;

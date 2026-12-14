@@ -28,6 +28,7 @@ export type MemberGrantMinAggregateOutputType = {
 	memberId: string | null;
 	projectId: string | null;
 	timelineId: string | null;
+	exportId: string | null;
 	createdById: string | null;
 	createdAt: Date | null;
 };
@@ -37,6 +38,7 @@ export type MemberGrantMaxAggregateOutputType = {
 	memberId: string | null;
 	projectId: string | null;
 	timelineId: string | null;
+	exportId: string | null;
 	createdById: string | null;
 	createdAt: Date | null;
 };
@@ -46,6 +48,7 @@ export type MemberGrantCountAggregateOutputType = {
 	memberId: number;
 	projectId: number;
 	timelineId: number;
+	exportId: number;
 	createdById: number;
 	createdAt: number;
 	_all: number;
@@ -56,6 +59,7 @@ export type MemberGrantMinAggregateInputType = {
 	memberId?: true;
 	projectId?: true;
 	timelineId?: true;
+	exportId?: true;
 	createdById?: true;
 	createdAt?: true;
 };
@@ -65,6 +69,7 @@ export type MemberGrantMaxAggregateInputType = {
 	memberId?: true;
 	projectId?: true;
 	timelineId?: true;
+	exportId?: true;
 	createdById?: true;
 	createdAt?: true;
 };
@@ -74,6 +79,7 @@ export type MemberGrantCountAggregateInputType = {
 	memberId?: true;
 	projectId?: true;
 	timelineId?: true;
+	exportId?: true;
 	createdById?: true;
 	createdAt?: true;
 	_all?: true;
@@ -159,6 +165,7 @@ export type MemberGrantGroupByOutputType = {
 	memberId: string;
 	projectId: string | null;
 	timelineId: string | null;
+	exportId: string | null;
 	createdById: string | null;
 	createdAt: Date;
 	_count: MemberGrantCountAggregateOutputType | null;
@@ -186,6 +193,7 @@ export type MemberGrantWhereInput = {
 	memberId?: Prisma.StringFilter<"MemberGrant"> | string;
 	projectId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 	timelineId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
+	exportId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 	createdById?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 	createdAt?: Prisma.DateTimeFilter<"MemberGrant"> | Date | string;
 	member?: Prisma.XOR<Prisma.MemberScalarRelationFilter, Prisma.MemberWhereInput>;
@@ -194,6 +202,7 @@ export type MemberGrantWhereInput = {
 		Prisma.TimelineNullableScalarRelationFilter,
 		Prisma.TimelineWhereInput
 	> | null;
+	export?: Prisma.XOR<Prisma.ExportNullableScalarRelationFilter, Prisma.ExportWhereInput> | null;
 	createdBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null;
 };
 
@@ -202,11 +211,13 @@ export type MemberGrantOrderByWithRelationInput = {
 	memberId?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	timelineId?: Prisma.SortOrderInput | Prisma.SortOrder;
+	exportId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	createdById?: Prisma.SortOrderInput | Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	member?: Prisma.MemberOrderByWithRelationInput;
 	project?: Prisma.ProjectOrderByWithRelationInput;
 	timeline?: Prisma.TimelineOrderByWithRelationInput;
+	export?: Prisma.ExportOrderByWithRelationInput;
 	createdBy?: Prisma.UserOrderByWithRelationInput;
 };
 
@@ -215,12 +226,14 @@ export type MemberGrantWhereUniqueInput = Prisma.AtLeast<
 		id?: string;
 		memberId_projectId?: Prisma.MemberGrantMemberIdProjectIdCompoundUniqueInput;
 		memberId_timelineId?: Prisma.MemberGrantMemberIdTimelineIdCompoundUniqueInput;
+		memberId_exportId?: Prisma.MemberGrantMemberIdExportIdCompoundUniqueInput;
 		AND?: Prisma.MemberGrantWhereInput | Prisma.MemberGrantWhereInput[];
 		OR?: Prisma.MemberGrantWhereInput[];
 		NOT?: Prisma.MemberGrantWhereInput | Prisma.MemberGrantWhereInput[];
 		memberId?: Prisma.StringFilter<"MemberGrant"> | string;
 		projectId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 		timelineId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
+		exportId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 		createdById?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 		createdAt?: Prisma.DateTimeFilter<"MemberGrant"> | Date | string;
 		member?: Prisma.XOR<Prisma.MemberScalarRelationFilter, Prisma.MemberWhereInput>;
@@ -232,9 +245,10 @@ export type MemberGrantWhereUniqueInput = Prisma.AtLeast<
 			Prisma.TimelineNullableScalarRelationFilter,
 			Prisma.TimelineWhereInput
 		> | null;
+		export?: Prisma.XOR<Prisma.ExportNullableScalarRelationFilter, Prisma.ExportWhereInput> | null;
 		createdBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null;
 	},
-	"id" | "memberId_projectId" | "memberId_timelineId"
+	"id" | "memberId_projectId" | "memberId_timelineId" | "memberId_exportId"
 >;
 
 export type MemberGrantOrderByWithAggregationInput = {
@@ -242,6 +256,7 @@ export type MemberGrantOrderByWithAggregationInput = {
 	memberId?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	timelineId?: Prisma.SortOrderInput | Prisma.SortOrder;
+	exportId?: Prisma.SortOrderInput | Prisma.SortOrder;
 	createdById?: Prisma.SortOrderInput | Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	_count?: Prisma.MemberGrantCountOrderByAggregateInput;
@@ -261,6 +276,7 @@ export type MemberGrantScalarWhereWithAggregatesInput = {
 	memberId?: Prisma.StringWithAggregatesFilter<"MemberGrant"> | string;
 	projectId?: Prisma.StringNullableWithAggregatesFilter<"MemberGrant"> | string | null;
 	timelineId?: Prisma.StringNullableWithAggregatesFilter<"MemberGrant"> | string | null;
+	exportId?: Prisma.StringNullableWithAggregatesFilter<"MemberGrant"> | string | null;
 	createdById?: Prisma.StringNullableWithAggregatesFilter<"MemberGrant"> | string | null;
 	createdAt?: Prisma.DateTimeWithAggregatesFilter<"MemberGrant"> | Date | string;
 };
@@ -271,6 +287,7 @@ export type MemberGrantCreateInput = {
 	member: Prisma.MemberCreateNestedOneWithoutMemberGrantsInput;
 	project?: Prisma.ProjectCreateNestedOneWithoutMemberGrantsInput;
 	timeline?: Prisma.TimelineCreateNestedOneWithoutMemberGrantsInput;
+	export?: Prisma.ExportCreateNestedOneWithoutMemberGrantsInput;
 	createdBy?: Prisma.UserCreateNestedOneWithoutCreatedGrantsInput;
 };
 
@@ -279,6 +296,7 @@ export type MemberGrantUncheckedCreateInput = {
 	memberId: string;
 	projectId?: string | null;
 	timelineId?: string | null;
+	exportId?: string | null;
 	createdById?: string | null;
 	createdAt?: Date | string;
 };
@@ -289,6 +307,7 @@ export type MemberGrantUpdateInput = {
 	member?: Prisma.MemberUpdateOneRequiredWithoutMemberGrantsNestedInput;
 	project?: Prisma.ProjectUpdateOneWithoutMemberGrantsNestedInput;
 	timeline?: Prisma.TimelineUpdateOneWithoutMemberGrantsNestedInput;
+	export?: Prisma.ExportUpdateOneWithoutMemberGrantsNestedInput;
 	createdBy?: Prisma.UserUpdateOneWithoutCreatedGrantsNestedInput;
 };
 
@@ -297,6 +316,7 @@ export type MemberGrantUncheckedUpdateInput = {
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -306,6 +326,7 @@ export type MemberGrantCreateManyInput = {
 	memberId: string;
 	projectId?: string | null;
 	timelineId?: string | null;
+	exportId?: string | null;
 	createdById?: string | null;
 	createdAt?: Date | string;
 };
@@ -320,6 +341,7 @@ export type MemberGrantUncheckedUpdateManyInput = {
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -344,11 +366,17 @@ export type MemberGrantMemberIdTimelineIdCompoundUniqueInput = {
 	timelineId: string;
 };
 
+export type MemberGrantMemberIdExportIdCompoundUniqueInput = {
+	memberId: string;
+	exportId: string;
+};
+
 export type MemberGrantCountOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	memberId?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrder;
 	timelineId?: Prisma.SortOrder;
+	exportId?: Prisma.SortOrder;
 	createdById?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 };
@@ -358,6 +386,7 @@ export type MemberGrantMaxOrderByAggregateInput = {
 	memberId?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrder;
 	timelineId?: Prisma.SortOrder;
+	exportId?: Prisma.SortOrder;
 	createdById?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 };
@@ -367,6 +396,7 @@ export type MemberGrantMinOrderByAggregateInput = {
 	memberId?: Prisma.SortOrder;
 	projectId?: Prisma.SortOrder;
 	timelineId?: Prisma.SortOrder;
+	exportId?: Prisma.SortOrder;
 	createdById?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 };
@@ -715,12 +745,99 @@ export type MemberGrantUncheckedUpdateManyWithoutTimelineNestedInput = {
 	deleteMany?: Prisma.MemberGrantScalarWhereInput | Prisma.MemberGrantScalarWhereInput[];
 };
 
+export type MemberGrantCreateNestedManyWithoutExportInput = {
+	create?:
+		| Prisma.XOR<
+				Prisma.MemberGrantCreateWithoutExportInput,
+				Prisma.MemberGrantUncheckedCreateWithoutExportInput
+		  >
+		| Prisma.MemberGrantCreateWithoutExportInput[]
+		| Prisma.MemberGrantUncheckedCreateWithoutExportInput[];
+	connectOrCreate?:
+		| Prisma.MemberGrantCreateOrConnectWithoutExportInput
+		| Prisma.MemberGrantCreateOrConnectWithoutExportInput[];
+	createMany?: Prisma.MemberGrantCreateManyExportInputEnvelope;
+	connect?: Prisma.MemberGrantWhereUniqueInput | Prisma.MemberGrantWhereUniqueInput[];
+};
+
+export type MemberGrantUncheckedCreateNestedManyWithoutExportInput = {
+	create?:
+		| Prisma.XOR<
+				Prisma.MemberGrantCreateWithoutExportInput,
+				Prisma.MemberGrantUncheckedCreateWithoutExportInput
+		  >
+		| Prisma.MemberGrantCreateWithoutExportInput[]
+		| Prisma.MemberGrantUncheckedCreateWithoutExportInput[];
+	connectOrCreate?:
+		| Prisma.MemberGrantCreateOrConnectWithoutExportInput
+		| Prisma.MemberGrantCreateOrConnectWithoutExportInput[];
+	createMany?: Prisma.MemberGrantCreateManyExportInputEnvelope;
+	connect?: Prisma.MemberGrantWhereUniqueInput | Prisma.MemberGrantWhereUniqueInput[];
+};
+
+export type MemberGrantUpdateManyWithoutExportNestedInput = {
+	create?:
+		| Prisma.XOR<
+				Prisma.MemberGrantCreateWithoutExportInput,
+				Prisma.MemberGrantUncheckedCreateWithoutExportInput
+		  >
+		| Prisma.MemberGrantCreateWithoutExportInput[]
+		| Prisma.MemberGrantUncheckedCreateWithoutExportInput[];
+	connectOrCreate?:
+		| Prisma.MemberGrantCreateOrConnectWithoutExportInput
+		| Prisma.MemberGrantCreateOrConnectWithoutExportInput[];
+	upsert?:
+		| Prisma.MemberGrantUpsertWithWhereUniqueWithoutExportInput
+		| Prisma.MemberGrantUpsertWithWhereUniqueWithoutExportInput[];
+	createMany?: Prisma.MemberGrantCreateManyExportInputEnvelope;
+	set?: Prisma.MemberGrantWhereUniqueInput | Prisma.MemberGrantWhereUniqueInput[];
+	disconnect?: Prisma.MemberGrantWhereUniqueInput | Prisma.MemberGrantWhereUniqueInput[];
+	delete?: Prisma.MemberGrantWhereUniqueInput | Prisma.MemberGrantWhereUniqueInput[];
+	connect?: Prisma.MemberGrantWhereUniqueInput | Prisma.MemberGrantWhereUniqueInput[];
+	update?:
+		| Prisma.MemberGrantUpdateWithWhereUniqueWithoutExportInput
+		| Prisma.MemberGrantUpdateWithWhereUniqueWithoutExportInput[];
+	updateMany?:
+		| Prisma.MemberGrantUpdateManyWithWhereWithoutExportInput
+		| Prisma.MemberGrantUpdateManyWithWhereWithoutExportInput[];
+	deleteMany?: Prisma.MemberGrantScalarWhereInput | Prisma.MemberGrantScalarWhereInput[];
+};
+
+export type MemberGrantUncheckedUpdateManyWithoutExportNestedInput = {
+	create?:
+		| Prisma.XOR<
+				Prisma.MemberGrantCreateWithoutExportInput,
+				Prisma.MemberGrantUncheckedCreateWithoutExportInput
+		  >
+		| Prisma.MemberGrantCreateWithoutExportInput[]
+		| Prisma.MemberGrantUncheckedCreateWithoutExportInput[];
+	connectOrCreate?:
+		| Prisma.MemberGrantCreateOrConnectWithoutExportInput
+		| Prisma.MemberGrantCreateOrConnectWithoutExportInput[];
+	upsert?:
+		| Prisma.MemberGrantUpsertWithWhereUniqueWithoutExportInput
+		| Prisma.MemberGrantUpsertWithWhereUniqueWithoutExportInput[];
+	createMany?: Prisma.MemberGrantCreateManyExportInputEnvelope;
+	set?: Prisma.MemberGrantWhereUniqueInput | Prisma.MemberGrantWhereUniqueInput[];
+	disconnect?: Prisma.MemberGrantWhereUniqueInput | Prisma.MemberGrantWhereUniqueInput[];
+	delete?: Prisma.MemberGrantWhereUniqueInput | Prisma.MemberGrantWhereUniqueInput[];
+	connect?: Prisma.MemberGrantWhereUniqueInput | Prisma.MemberGrantWhereUniqueInput[];
+	update?:
+		| Prisma.MemberGrantUpdateWithWhereUniqueWithoutExportInput
+		| Prisma.MemberGrantUpdateWithWhereUniqueWithoutExportInput[];
+	updateMany?:
+		| Prisma.MemberGrantUpdateManyWithWhereWithoutExportInput
+		| Prisma.MemberGrantUpdateManyWithWhereWithoutExportInput[];
+	deleteMany?: Prisma.MemberGrantScalarWhereInput | Prisma.MemberGrantScalarWhereInput[];
+};
+
 export type MemberGrantCreateWithoutCreatedByInput = {
 	id?: string;
 	createdAt?: Date | string;
 	member: Prisma.MemberCreateNestedOneWithoutMemberGrantsInput;
 	project?: Prisma.ProjectCreateNestedOneWithoutMemberGrantsInput;
 	timeline?: Prisma.TimelineCreateNestedOneWithoutMemberGrantsInput;
+	export?: Prisma.ExportCreateNestedOneWithoutMemberGrantsInput;
 };
 
 export type MemberGrantUncheckedCreateWithoutCreatedByInput = {
@@ -728,6 +845,7 @@ export type MemberGrantUncheckedCreateWithoutCreatedByInput = {
 	memberId: string;
 	projectId?: string | null;
 	timelineId?: string | null;
+	exportId?: string | null;
 	createdAt?: Date | string;
 };
 
@@ -780,6 +898,7 @@ export type MemberGrantScalarWhereInput = {
 	memberId?: Prisma.StringFilter<"MemberGrant"> | string;
 	projectId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 	timelineId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
+	exportId?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 	createdById?: Prisma.StringNullableFilter<"MemberGrant"> | string | null;
 	createdAt?: Prisma.DateTimeFilter<"MemberGrant"> | Date | string;
 };
@@ -789,6 +908,7 @@ export type MemberGrantCreateWithoutMemberInput = {
 	createdAt?: Date | string;
 	project?: Prisma.ProjectCreateNestedOneWithoutMemberGrantsInput;
 	timeline?: Prisma.TimelineCreateNestedOneWithoutMemberGrantsInput;
+	export?: Prisma.ExportCreateNestedOneWithoutMemberGrantsInput;
 	createdBy?: Prisma.UserCreateNestedOneWithoutCreatedGrantsInput;
 };
 
@@ -796,6 +916,7 @@ export type MemberGrantUncheckedCreateWithoutMemberInput = {
 	id?: string;
 	projectId?: string | null;
 	timelineId?: string | null;
+	exportId?: string | null;
 	createdById?: string | null;
 	createdAt?: Date | string;
 };
@@ -846,6 +967,7 @@ export type MemberGrantCreateWithoutProjectInput = {
 	createdAt?: Date | string;
 	member: Prisma.MemberCreateNestedOneWithoutMemberGrantsInput;
 	timeline?: Prisma.TimelineCreateNestedOneWithoutMemberGrantsInput;
+	export?: Prisma.ExportCreateNestedOneWithoutMemberGrantsInput;
 	createdBy?: Prisma.UserCreateNestedOneWithoutCreatedGrantsInput;
 };
 
@@ -853,6 +975,7 @@ export type MemberGrantUncheckedCreateWithoutProjectInput = {
 	id?: string;
 	memberId: string;
 	timelineId?: string | null;
+	exportId?: string | null;
 	createdById?: string | null;
 	createdAt?: Date | string;
 };
@@ -903,6 +1026,7 @@ export type MemberGrantCreateWithoutTimelineInput = {
 	createdAt?: Date | string;
 	member: Prisma.MemberCreateNestedOneWithoutMemberGrantsInput;
 	project?: Prisma.ProjectCreateNestedOneWithoutMemberGrantsInput;
+	export?: Prisma.ExportCreateNestedOneWithoutMemberGrantsInput;
 	createdBy?: Prisma.UserCreateNestedOneWithoutCreatedGrantsInput;
 };
 
@@ -910,6 +1034,7 @@ export type MemberGrantUncheckedCreateWithoutTimelineInput = {
 	id?: string;
 	memberId: string;
 	projectId?: string | null;
+	exportId?: string | null;
 	createdById?: string | null;
 	createdAt?: Date | string;
 };
@@ -955,11 +1080,71 @@ export type MemberGrantUpdateManyWithWhereWithoutTimelineInput = {
 	>;
 };
 
+export type MemberGrantCreateWithoutExportInput = {
+	id?: string;
+	createdAt?: Date | string;
+	member: Prisma.MemberCreateNestedOneWithoutMemberGrantsInput;
+	project?: Prisma.ProjectCreateNestedOneWithoutMemberGrantsInput;
+	timeline?: Prisma.TimelineCreateNestedOneWithoutMemberGrantsInput;
+	createdBy?: Prisma.UserCreateNestedOneWithoutCreatedGrantsInput;
+};
+
+export type MemberGrantUncheckedCreateWithoutExportInput = {
+	id?: string;
+	memberId: string;
+	projectId?: string | null;
+	timelineId?: string | null;
+	createdById?: string | null;
+	createdAt?: Date | string;
+};
+
+export type MemberGrantCreateOrConnectWithoutExportInput = {
+	where: Prisma.MemberGrantWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.MemberGrantCreateWithoutExportInput,
+		Prisma.MemberGrantUncheckedCreateWithoutExportInput
+	>;
+};
+
+export type MemberGrantCreateManyExportInputEnvelope = {
+	data: Prisma.MemberGrantCreateManyExportInput | Prisma.MemberGrantCreateManyExportInput[];
+	skipDuplicates?: boolean;
+};
+
+export type MemberGrantUpsertWithWhereUniqueWithoutExportInput = {
+	where: Prisma.MemberGrantWhereUniqueInput;
+	update: Prisma.XOR<
+		Prisma.MemberGrantUpdateWithoutExportInput,
+		Prisma.MemberGrantUncheckedUpdateWithoutExportInput
+	>;
+	create: Prisma.XOR<
+		Prisma.MemberGrantCreateWithoutExportInput,
+		Prisma.MemberGrantUncheckedCreateWithoutExportInput
+	>;
+};
+
+export type MemberGrantUpdateWithWhereUniqueWithoutExportInput = {
+	where: Prisma.MemberGrantWhereUniqueInput;
+	data: Prisma.XOR<
+		Prisma.MemberGrantUpdateWithoutExportInput,
+		Prisma.MemberGrantUncheckedUpdateWithoutExportInput
+	>;
+};
+
+export type MemberGrantUpdateManyWithWhereWithoutExportInput = {
+	where: Prisma.MemberGrantScalarWhereInput;
+	data: Prisma.XOR<
+		Prisma.MemberGrantUpdateManyMutationInput,
+		Prisma.MemberGrantUncheckedUpdateManyWithoutExportInput
+	>;
+};
+
 export type MemberGrantCreateManyCreatedByInput = {
 	id?: string;
 	memberId: string;
 	projectId?: string | null;
 	timelineId?: string | null;
+	exportId?: string | null;
 	createdAt?: Date | string;
 };
 
@@ -969,6 +1154,7 @@ export type MemberGrantUpdateWithoutCreatedByInput = {
 	member?: Prisma.MemberUpdateOneRequiredWithoutMemberGrantsNestedInput;
 	project?: Prisma.ProjectUpdateOneWithoutMemberGrantsNestedInput;
 	timeline?: Prisma.TimelineUpdateOneWithoutMemberGrantsNestedInput;
+	export?: Prisma.ExportUpdateOneWithoutMemberGrantsNestedInput;
 };
 
 export type MemberGrantUncheckedUpdateWithoutCreatedByInput = {
@@ -976,6 +1162,7 @@ export type MemberGrantUncheckedUpdateWithoutCreatedByInput = {
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -984,6 +1171,7 @@ export type MemberGrantUncheckedUpdateManyWithoutCreatedByInput = {
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
 
@@ -991,6 +1179,7 @@ export type MemberGrantCreateManyMemberInput = {
 	id?: string;
 	projectId?: string | null;
 	timelineId?: string | null;
+	exportId?: string | null;
 	createdById?: string | null;
 	createdAt?: Date | string;
 };
@@ -1000,6 +1189,7 @@ export type MemberGrantUpdateWithoutMemberInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	project?: Prisma.ProjectUpdateOneWithoutMemberGrantsNestedInput;
 	timeline?: Prisma.TimelineUpdateOneWithoutMemberGrantsNestedInput;
+	export?: Prisma.ExportUpdateOneWithoutMemberGrantsNestedInput;
 	createdBy?: Prisma.UserUpdateOneWithoutCreatedGrantsNestedInput;
 };
 
@@ -1007,6 +1197,7 @@ export type MemberGrantUncheckedUpdateWithoutMemberInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -1015,6 +1206,7 @@ export type MemberGrantUncheckedUpdateManyWithoutMemberInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -1023,6 +1215,7 @@ export type MemberGrantCreateManyProjectInput = {
 	id?: string;
 	memberId: string;
 	timelineId?: string | null;
+	exportId?: string | null;
 	createdById?: string | null;
 	createdAt?: Date | string;
 };
@@ -1032,6 +1225,7 @@ export type MemberGrantUpdateWithoutProjectInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	member?: Prisma.MemberUpdateOneRequiredWithoutMemberGrantsNestedInput;
 	timeline?: Prisma.TimelineUpdateOneWithoutMemberGrantsNestedInput;
+	export?: Prisma.ExportUpdateOneWithoutMemberGrantsNestedInput;
 	createdBy?: Prisma.UserUpdateOneWithoutCreatedGrantsNestedInput;
 };
 
@@ -1039,6 +1233,7 @@ export type MemberGrantUncheckedUpdateWithoutProjectInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -1047,6 +1242,7 @@ export type MemberGrantUncheckedUpdateManyWithoutProjectInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
 	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -1055,6 +1251,7 @@ export type MemberGrantCreateManyTimelineInput = {
 	id?: string;
 	memberId: string;
 	projectId?: string | null;
+	exportId?: string | null;
 	createdById?: string | null;
 	createdAt?: Date | string;
 };
@@ -1064,6 +1261,7 @@ export type MemberGrantUpdateWithoutTimelineInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	member?: Prisma.MemberUpdateOneRequiredWithoutMemberGrantsNestedInput;
 	project?: Prisma.ProjectUpdateOneWithoutMemberGrantsNestedInput;
+	export?: Prisma.ExportUpdateOneWithoutMemberGrantsNestedInput;
 	createdBy?: Prisma.UserUpdateOneWithoutCreatedGrantsNestedInput;
 };
 
@@ -1071,6 +1269,7 @@ export type MemberGrantUncheckedUpdateWithoutTimelineInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -1079,6 +1278,43 @@ export type MemberGrantUncheckedUpdateManyWithoutTimelineInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
 	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	exportId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+
+export type MemberGrantCreateManyExportInput = {
+	id?: string;
+	memberId: string;
+	projectId?: string | null;
+	timelineId?: string | null;
+	createdById?: string | null;
+	createdAt?: Date | string;
+};
+
+export type MemberGrantUpdateWithoutExportInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	member?: Prisma.MemberUpdateOneRequiredWithoutMemberGrantsNestedInput;
+	project?: Prisma.ProjectUpdateOneWithoutMemberGrantsNestedInput;
+	timeline?: Prisma.TimelineUpdateOneWithoutMemberGrantsNestedInput;
+	createdBy?: Prisma.UserUpdateOneWithoutCreatedGrantsNestedInput;
+};
+
+export type MemberGrantUncheckedUpdateWithoutExportInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+};
+
+export type MemberGrantUncheckedUpdateManyWithoutExportInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	memberId?: Prisma.StringFieldUpdateOperationsInput | string;
+	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 };
@@ -1091,11 +1327,13 @@ export type MemberGrantSelect<
 		memberId?: boolean;
 		projectId?: boolean;
 		timelineId?: boolean;
+		exportId?: boolean;
 		createdById?: boolean;
 		createdAt?: boolean;
 		member?: boolean | Prisma.MemberDefaultArgs<ExtArgs>;
 		project?: boolean | Prisma.MemberGrant$projectArgs<ExtArgs>;
 		timeline?: boolean | Prisma.MemberGrant$timelineArgs<ExtArgs>;
+		export?: boolean | Prisma.MemberGrant$exportArgs<ExtArgs>;
 		createdBy?: boolean | Prisma.MemberGrant$createdByArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["memberGrant"]
@@ -1109,11 +1347,13 @@ export type MemberGrantSelectCreateManyAndReturn<
 		memberId?: boolean;
 		projectId?: boolean;
 		timelineId?: boolean;
+		exportId?: boolean;
 		createdById?: boolean;
 		createdAt?: boolean;
 		member?: boolean | Prisma.MemberDefaultArgs<ExtArgs>;
 		project?: boolean | Prisma.MemberGrant$projectArgs<ExtArgs>;
 		timeline?: boolean | Prisma.MemberGrant$timelineArgs<ExtArgs>;
+		export?: boolean | Prisma.MemberGrant$exportArgs<ExtArgs>;
 		createdBy?: boolean | Prisma.MemberGrant$createdByArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["memberGrant"]
@@ -1127,11 +1367,13 @@ export type MemberGrantSelectUpdateManyAndReturn<
 		memberId?: boolean;
 		projectId?: boolean;
 		timelineId?: boolean;
+		exportId?: boolean;
 		createdById?: boolean;
 		createdAt?: boolean;
 		member?: boolean | Prisma.MemberDefaultArgs<ExtArgs>;
 		project?: boolean | Prisma.MemberGrant$projectArgs<ExtArgs>;
 		timeline?: boolean | Prisma.MemberGrant$timelineArgs<ExtArgs>;
+		export?: boolean | Prisma.MemberGrant$exportArgs<ExtArgs>;
 		createdBy?: boolean | Prisma.MemberGrant$createdByArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["memberGrant"]
@@ -1142,6 +1384,7 @@ export type MemberGrantSelectScalar = {
 	memberId?: boolean;
 	projectId?: boolean;
 	timelineId?: boolean;
+	exportId?: boolean;
 	createdById?: boolean;
 	createdAt?: boolean;
 };
@@ -1149,7 +1392,7 @@ export type MemberGrantSelectScalar = {
 export type MemberGrantOmit<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-	"id" | "memberId" | "projectId" | "timelineId" | "createdById" | "createdAt",
+	"id" | "memberId" | "projectId" | "timelineId" | "exportId" | "createdById" | "createdAt",
 	ExtArgs["result"]["memberGrant"]
 >;
 export type MemberGrantInclude<
@@ -1158,6 +1401,7 @@ export type MemberGrantInclude<
 	member?: boolean | Prisma.MemberDefaultArgs<ExtArgs>;
 	project?: boolean | Prisma.MemberGrant$projectArgs<ExtArgs>;
 	timeline?: boolean | Prisma.MemberGrant$timelineArgs<ExtArgs>;
+	export?: boolean | Prisma.MemberGrant$exportArgs<ExtArgs>;
 	createdBy?: boolean | Prisma.MemberGrant$createdByArgs<ExtArgs>;
 };
 export type MemberGrantIncludeCreateManyAndReturn<
@@ -1166,6 +1410,7 @@ export type MemberGrantIncludeCreateManyAndReturn<
 	member?: boolean | Prisma.MemberDefaultArgs<ExtArgs>;
 	project?: boolean | Prisma.MemberGrant$projectArgs<ExtArgs>;
 	timeline?: boolean | Prisma.MemberGrant$timelineArgs<ExtArgs>;
+	export?: boolean | Prisma.MemberGrant$exportArgs<ExtArgs>;
 	createdBy?: boolean | Prisma.MemberGrant$createdByArgs<ExtArgs>;
 };
 export type MemberGrantIncludeUpdateManyAndReturn<
@@ -1174,6 +1419,7 @@ export type MemberGrantIncludeUpdateManyAndReturn<
 	member?: boolean | Prisma.MemberDefaultArgs<ExtArgs>;
 	project?: boolean | Prisma.MemberGrant$projectArgs<ExtArgs>;
 	timeline?: boolean | Prisma.MemberGrant$timelineArgs<ExtArgs>;
+	export?: boolean | Prisma.MemberGrant$exportArgs<ExtArgs>;
 	createdBy?: boolean | Prisma.MemberGrant$createdByArgs<ExtArgs>;
 };
 
@@ -1185,6 +1431,10 @@ export type $MemberGrantPayload<
 		member: Prisma.$MemberPayload<ExtArgs>;
 		project: Prisma.$ProjectPayload<ExtArgs> | null;
 		timeline: Prisma.$TimelinePayload<ExtArgs> | null;
+		/**
+		 * Just this export (one version of a timeline), not later ones
+		 */
+		export: Prisma.$ExportPayload<ExtArgs> | null;
 		createdBy: Prisma.$UserPayload<ExtArgs> | null;
 	};
 	scalars: runtime.Types.Extensions.GetPayloadResult<
@@ -1193,6 +1443,7 @@ export type $MemberGrantPayload<
 			memberId: string;
 			projectId: string | null;
 			timelineId: string | null;
+			exportId: string | null;
 			createdById: string | null;
 			createdAt: Date;
 		},
@@ -1773,6 +2024,19 @@ export interface Prisma__MemberGrantClient<
 		ExtArgs,
 		GlobalOmitOptions
 	>;
+	export<T extends Prisma.MemberGrant$exportArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.MemberGrant$exportArgs<ExtArgs>>,
+	): Prisma.Prisma__ExportClient<
+		runtime.Types.Result.GetResult<
+			Prisma.$ExportPayload<ExtArgs>,
+			T,
+			"findUniqueOrThrow",
+			GlobalOmitOptions
+		> | null,
+		null,
+		ExtArgs,
+		GlobalOmitOptions
+	>;
 	createdBy<T extends Prisma.MemberGrant$createdByArgs<ExtArgs> = {}>(
 		args?: Prisma.Subset<T, Prisma.MemberGrant$createdByArgs<ExtArgs>>,
 	): Prisma.Prisma__UserClient<
@@ -1821,6 +2085,7 @@ export interface MemberGrantFieldRefs {
 	readonly memberId: Prisma.FieldRef<"MemberGrant", "String">;
 	readonly projectId: Prisma.FieldRef<"MemberGrant", "String">;
 	readonly timelineId: Prisma.FieldRef<"MemberGrant", "String">;
+	readonly exportId: Prisma.FieldRef<"MemberGrant", "String">;
 	readonly createdById: Prisma.FieldRef<"MemberGrant", "String">;
 	readonly createdAt: Prisma.FieldRef<"MemberGrant", "DateTime">;
 }
@@ -2299,6 +2564,27 @@ export type MemberGrant$timelineArgs<
 	 */
 	include?: Prisma.TimelineInclude<ExtArgs> | null;
 	where?: Prisma.TimelineWhereInput;
+};
+
+/**
+ * MemberGrant.export
+ */
+export type MemberGrant$exportArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	/**
+	 * Select specific fields to fetch from the Export
+	 */
+	select?: Prisma.ExportSelect<ExtArgs> | null;
+	/**
+	 * Omit specific fields from the Export
+	 */
+	omit?: Prisma.ExportOmit<ExtArgs> | null;
+	/**
+	 * Choose, which related nodes to fetch as well
+	 */
+	include?: Prisma.ExportInclude<ExtArgs> | null;
+	where?: Prisma.ExportWhereInput;
 };
 
 /**

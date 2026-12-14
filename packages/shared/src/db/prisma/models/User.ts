@@ -282,6 +282,7 @@ export type UserWhereInput = {
 	> | null;
 	responses?: Prisma.ResponseListRelationFilter;
 	createdGrants?: Prisma.MemberGrantListRelationFilter;
+	createdInvitationGrants?: Prisma.InvitationGrantListRelationFilter;
 	createdShareLinks?: Prisma.ShareLinkListRelationFilter;
 	sentShareLinkMails?: Prisma.ShareLinkMailListRelationFilter;
 	createdCategories?: Prisma.CategoryListRelationFilter;
@@ -318,6 +319,7 @@ export type UserOrderByWithRelationInput = {
 	markerClipboard?: Prisma.MarkerClipboardOrderByWithRelationInput;
 	responses?: Prisma.ResponseOrderByRelationAggregateInput;
 	createdGrants?: Prisma.MemberGrantOrderByRelationAggregateInput;
+	createdInvitationGrants?: Prisma.InvitationGrantOrderByRelationAggregateInput;
 	createdShareLinks?: Prisma.ShareLinkOrderByRelationAggregateInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailOrderByRelationAggregateInput;
 	createdCategories?: Prisma.CategoryOrderByRelationAggregateInput;
@@ -364,6 +366,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<
 		> | null;
 		responses?: Prisma.ResponseListRelationFilter;
 		createdGrants?: Prisma.MemberGrantListRelationFilter;
+		createdInvitationGrants?: Prisma.InvitationGrantListRelationFilter;
 		createdShareLinks?: Prisma.ShareLinkListRelationFilter;
 		sentShareLinkMails?: Prisma.ShareLinkMailListRelationFilter;
 		createdCategories?: Prisma.CategoryListRelationFilter;
@@ -437,6 +440,7 @@ export type UserCreateInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -472,6 +476,7 @@ export type UserUncheckedCreateInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -507,6 +512,7 @@ export type UserUpdateInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -542,6 +548,7 @@ export type UserUncheckedUpdateInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -1239,6 +1246,34 @@ export type UserUpdateOneWithoutCreatedGrantsNestedInput = {
 	>;
 };
 
+export type UserCreateNestedOneWithoutCreatedInvitationGrantsInput = {
+	create?: Prisma.XOR<
+		Prisma.UserCreateWithoutCreatedInvitationGrantsInput,
+		Prisma.UserUncheckedCreateWithoutCreatedInvitationGrantsInput
+	>;
+	connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedInvitationGrantsInput;
+	connect?: Prisma.UserWhereUniqueInput;
+};
+
+export type UserUpdateOneWithoutCreatedInvitationGrantsNestedInput = {
+	create?: Prisma.XOR<
+		Prisma.UserCreateWithoutCreatedInvitationGrantsInput,
+		Prisma.UserUncheckedCreateWithoutCreatedInvitationGrantsInput
+	>;
+	connectOrCreate?: Prisma.UserCreateOrConnectWithoutCreatedInvitationGrantsInput;
+	upsert?: Prisma.UserUpsertWithoutCreatedInvitationGrantsInput;
+	disconnect?: Prisma.UserWhereInput | boolean;
+	delete?: Prisma.UserWhereInput | boolean;
+	connect?: Prisma.UserWhereUniqueInput;
+	update?: Prisma.XOR<
+		Prisma.XOR<
+			Prisma.UserUpdateToOneWithWhereWithoutCreatedInvitationGrantsInput,
+			Prisma.UserUpdateWithoutCreatedInvitationGrantsInput
+		>,
+		Prisma.UserUncheckedUpdateWithoutCreatedInvitationGrantsInput
+	>;
+};
+
 export type UserCreateNestedOneWithoutCreatedProjectsInput = {
 	create?: Prisma.XOR<
 		Prisma.UserCreateWithoutCreatedProjectsInput,
@@ -1377,6 +1412,7 @@ export type UserCreateWithoutSessionsInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -1411,6 +1447,7 @@ export type UserUncheckedCreateWithoutSessionsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -1473,6 +1510,7 @@ export type UserUpdateWithoutSessionsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -1507,6 +1545,7 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -1541,6 +1580,7 @@ export type UserCreateWithoutAccountsInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -1575,6 +1615,7 @@ export type UserUncheckedCreateWithoutAccountsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -1637,6 +1678,7 @@ export type UserUpdateWithoutAccountsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -1671,6 +1713,7 @@ export type UserUncheckedUpdateWithoutAccountsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -1705,6 +1748,7 @@ export type UserCreateWithoutTwoFactorsInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -1739,6 +1783,7 @@ export type UserUncheckedCreateWithoutTwoFactorsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -1801,6 +1846,7 @@ export type UserUpdateWithoutTwoFactorsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -1835,6 +1881,7 @@ export type UserUncheckedUpdateWithoutTwoFactorsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -1869,6 +1916,7 @@ export type UserCreateWithoutPasskeysInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -1903,6 +1951,7 @@ export type UserUncheckedCreateWithoutPasskeysInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -1965,6 +2014,7 @@ export type UserUpdateWithoutPasskeysInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -1999,6 +2049,7 @@ export type UserUncheckedUpdateWithoutPasskeysInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -2034,6 +2085,7 @@ export type UserCreateWithoutGuideProgressInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -2068,6 +2120,7 @@ export type UserUncheckedCreateWithoutGuideProgressInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -2130,6 +2183,7 @@ export type UserUpdateWithoutGuideProgressInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -2164,6 +2218,7 @@ export type UserUncheckedUpdateWithoutGuideProgressInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -2197,6 +2252,7 @@ export type UserCreateWithoutMarkerUndoStepsInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -2231,6 +2287,7 @@ export type UserUncheckedCreateWithoutMarkerUndoStepsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -2293,6 +2350,7 @@ export type UserUpdateWithoutMarkerUndoStepsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -2327,6 +2385,7 @@ export type UserUncheckedUpdateWithoutMarkerUndoStepsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -2361,6 +2420,7 @@ export type UserCreateWithoutMarkerClipboardInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -2395,6 +2455,7 @@ export type UserUncheckedCreateWithoutMarkerClipboardInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -2457,6 +2518,7 @@ export type UserUpdateWithoutMarkerClipboardInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -2491,6 +2553,7 @@ export type UserUncheckedUpdateWithoutMarkerClipboardInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -2525,6 +2588,7 @@ export type UserCreateWithoutMarkersInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -2559,6 +2623,7 @@ export type UserUncheckedCreateWithoutMarkersInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -2601,6 +2666,7 @@ export type UserCreateWithoutResolvedMarkersInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -2635,6 +2701,7 @@ export type UserUncheckedCreateWithoutResolvedMarkersInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -2697,6 +2764,7 @@ export type UserUpdateWithoutMarkersInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -2731,6 +2799,7 @@ export type UserUncheckedUpdateWithoutMarkersInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -2785,6 +2854,7 @@ export type UserUpdateWithoutResolvedMarkersInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -2819,6 +2889,7 @@ export type UserUncheckedUpdateWithoutResolvedMarkersInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -2854,6 +2925,7 @@ export type UserCreateWithoutCreatedCategoriesInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
@@ -2888,6 +2960,7 @@ export type UserUncheckedCreateWithoutCreatedCategoriesInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -2950,6 +3023,7 @@ export type UserUpdateWithoutCreatedCategoriesInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
@@ -2984,6 +3058,7 @@ export type UserUncheckedUpdateWithoutCreatedCategoriesInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -3018,6 +3093,7 @@ export type UserCreateWithoutCreatedCategoryPresetsInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -3052,6 +3128,7 @@ export type UserUncheckedCreateWithoutCreatedCategoryPresetsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -3114,6 +3191,7 @@ export type UserUpdateWithoutCreatedCategoryPresetsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -3148,6 +3226,7 @@ export type UserUncheckedUpdateWithoutCreatedCategoryPresetsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -3181,6 +3260,7 @@ export type UserCreateWithoutResponsesInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -3215,6 +3295,7 @@ export type UserUncheckedCreateWithoutResponsesInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -3277,6 +3358,7 @@ export type UserUpdateWithoutResponsesInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -3311,6 +3393,7 @@ export type UserUncheckedUpdateWithoutResponsesInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -3345,6 +3428,7 @@ export type UserCreateWithoutMarkerSetsInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -3379,6 +3463,7 @@ export type UserUncheckedCreateWithoutMarkerSetsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -3441,6 +3526,7 @@ export type UserUpdateWithoutMarkerSetsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -3475,6 +3561,7 @@ export type UserUncheckedUpdateWithoutMarkerSetsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -3509,6 +3596,7 @@ export type UserCreateWithoutLastActiveOrganizationInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -3543,6 +3631,7 @@ export type UserUncheckedCreateWithoutLastActiveOrganizationInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -3637,6 +3726,7 @@ export type UserCreateWithoutMembershipsInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -3671,6 +3761,7 @@ export type UserUncheckedCreateWithoutMembershipsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -3733,6 +3824,7 @@ export type UserUpdateWithoutMembershipsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -3767,6 +3859,7 @@ export type UserUncheckedUpdateWithoutMembershipsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -3801,6 +3894,7 @@ export type UserCreateWithoutInvitationsInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -3835,6 +3929,7 @@ export type UserUncheckedCreateWithoutInvitationsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -3897,6 +3992,7 @@ export type UserUpdateWithoutInvitationsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -3931,6 +4027,7 @@ export type UserUncheckedUpdateWithoutInvitationsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -3966,6 +4063,7 @@ export type UserCreateWithoutInviteLinksInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -4000,6 +4098,7 @@ export type UserUncheckedCreateWithoutInviteLinksInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -4062,6 +4161,7 @@ export type UserUpdateWithoutInviteLinksInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -4096,6 +4196,7 @@ export type UserUncheckedUpdateWithoutInviteLinksInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -4129,6 +4230,7 @@ export type UserCreateWithoutCreatedGrantsInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -4163,6 +4265,7 @@ export type UserUncheckedCreateWithoutCreatedGrantsInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -4225,6 +4328,7 @@ export type UserUpdateWithoutCreatedGrantsInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -4259,6 +4363,175 @@ export type UserUncheckedUpdateWithoutCreatedGrantsInput = {
 	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
+	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutCreatedByNestedInput;
+	guideProgress?: Prisma.GuideProgressUncheckedUpdateManyWithoutUserNestedInput;
+};
+
+export type UserCreateWithoutCreatedInvitationGrantsInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	email: string;
+	emailVerified?: boolean;
+	image?: string | null;
+	storageQuota?: bigint | number | null;
+	guidesEnabled?: boolean;
+	twoFactorEnabled?: boolean | null;
+	uploadedExports?: Prisma.ExportCreateNestedManyWithoutUploadedByInput;
+	sessions?: Prisma.SessionCreateNestedManyWithoutUserInput;
+	accounts?: Prisma.AccountCreateNestedManyWithoutUserInput;
+	twoFactors?: Prisma.TwoFactorCreateNestedManyWithoutUserInput;
+	passkeys?: Prisma.PasskeyCreateNestedManyWithoutUserInput;
+	createdProjects?: Prisma.ProjectCreateNestedManyWithoutCreatorInput;
+	memberships?: Prisma.MemberCreateNestedManyWithoutUserInput;
+	invitations?: Prisma.InvitationCreateNestedManyWithoutInviterInput;
+	lastActiveOrganization?: Prisma.OrganizationCreateNestedOneWithoutLastActiveUsersInput;
+	markers?: Prisma.MarkerCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerCreateNestedManyWithoutResolvedByInput;
+	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutCreatedByInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepCreateNestedManyWithoutUserInput;
+	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
+	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
+	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
+	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
+	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
+	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutCreatedByInput;
+	guideProgress?: Prisma.GuideProgressCreateNestedManyWithoutUserInput;
+};
+
+export type UserUncheckedCreateWithoutCreatedInvitationGrantsInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	email: string;
+	emailVerified?: boolean;
+	image?: string | null;
+	storageQuota?: bigint | number | null;
+	guidesEnabled?: boolean;
+	twoFactorEnabled?: boolean | null;
+	lastActiveOrganizationId?: string | null;
+	uploadedExports?: Prisma.ExportUncheckedCreateNestedManyWithoutUploadedByInput;
+	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutUserInput;
+	accounts?: Prisma.AccountUncheckedCreateNestedManyWithoutUserInput;
+	twoFactors?: Prisma.TwoFactorUncheckedCreateNestedManyWithoutUserInput;
+	passkeys?: Prisma.PasskeyUncheckedCreateNestedManyWithoutUserInput;
+	createdProjects?: Prisma.ProjectUncheckedCreateNestedManyWithoutCreatorInput;
+	memberships?: Prisma.MemberUncheckedCreateNestedManyWithoutUserInput;
+	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutInviterInput;
+	markers?: Prisma.MarkerUncheckedCreateNestedManyWithoutAuthorInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedCreateNestedManyWithoutResolvedByInput;
+	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutCreatedByInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedCreateNestedManyWithoutUserInput;
+	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
+	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
+	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
+	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutCreatedByInput;
+	guideProgress?: Prisma.GuideProgressUncheckedCreateNestedManyWithoutUserInput;
+};
+
+export type UserCreateOrConnectWithoutCreatedInvitationGrantsInput = {
+	where: Prisma.UserWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.UserCreateWithoutCreatedInvitationGrantsInput,
+		Prisma.UserUncheckedCreateWithoutCreatedInvitationGrantsInput
+	>;
+};
+
+export type UserUpsertWithoutCreatedInvitationGrantsInput = {
+	update: Prisma.XOR<
+		Prisma.UserUpdateWithoutCreatedInvitationGrantsInput,
+		Prisma.UserUncheckedUpdateWithoutCreatedInvitationGrantsInput
+	>;
+	create: Prisma.XOR<
+		Prisma.UserCreateWithoutCreatedInvitationGrantsInput,
+		Prisma.UserUncheckedCreateWithoutCreatedInvitationGrantsInput
+	>;
+	where?: Prisma.UserWhereInput;
+};
+
+export type UserUpdateToOneWithWhereWithoutCreatedInvitationGrantsInput = {
+	where?: Prisma.UserWhereInput;
+	data: Prisma.XOR<
+		Prisma.UserUpdateWithoutCreatedInvitationGrantsInput,
+		Prisma.UserUncheckedUpdateWithoutCreatedInvitationGrantsInput
+	>;
+};
+
+export type UserUpdateWithoutCreatedInvitationGrantsInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	email?: Prisma.StringFieldUpdateOperationsInput | string;
+	emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	guidesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null;
+	uploadedExports?: Prisma.ExportUpdateManyWithoutUploadedByNestedInput;
+	sessions?: Prisma.SessionUpdateManyWithoutUserNestedInput;
+	accounts?: Prisma.AccountUpdateManyWithoutUserNestedInput;
+	twoFactors?: Prisma.TwoFactorUpdateManyWithoutUserNestedInput;
+	passkeys?: Prisma.PasskeyUpdateManyWithoutUserNestedInput;
+	createdProjects?: Prisma.ProjectUpdateManyWithoutCreatorNestedInput;
+	memberships?: Prisma.MemberUpdateManyWithoutUserNestedInput;
+	invitations?: Prisma.InvitationUpdateManyWithoutInviterNestedInput;
+	lastActiveOrganization?: Prisma.OrganizationUpdateOneWithoutLastActiveUsersNestedInput;
+	markers?: Prisma.MarkerUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUpdateManyWithoutResolvedByNestedInput;
+	markerSets?: Prisma.MarkerSetUpdateManyWithoutCreatedByNestedInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUpdateManyWithoutUserNestedInput;
+	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
+	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
+	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
+	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
+	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
+	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
+	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutCreatedByNestedInput;
+	guideProgress?: Prisma.GuideProgressUpdateManyWithoutUserNestedInput;
+};
+
+export type UserUncheckedUpdateWithoutCreatedInvitationGrantsInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	email?: Prisma.StringFieldUpdateOperationsInput | string;
+	emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	image?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	guidesEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	twoFactorEnabled?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null;
+	lastActiveOrganizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	uploadedExports?: Prisma.ExportUncheckedUpdateManyWithoutUploadedByNestedInput;
+	sessions?: Prisma.SessionUncheckedUpdateManyWithoutUserNestedInput;
+	accounts?: Prisma.AccountUncheckedUpdateManyWithoutUserNestedInput;
+	twoFactors?: Prisma.TwoFactorUncheckedUpdateManyWithoutUserNestedInput;
+	passkeys?: Prisma.PasskeyUncheckedUpdateManyWithoutUserNestedInput;
+	createdProjects?: Prisma.ProjectUncheckedUpdateManyWithoutCreatorNestedInput;
+	memberships?: Prisma.MemberUncheckedUpdateManyWithoutUserNestedInput;
+	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutInviterNestedInput;
+	markers?: Prisma.MarkerUncheckedUpdateManyWithoutAuthorNestedInput;
+	resolvedMarkers?: Prisma.MarkerUncheckedUpdateManyWithoutResolvedByNestedInput;
+	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutCreatedByNestedInput;
+	markerUndoSteps?: Prisma.MarkerUndoStepUncheckedUpdateManyWithoutUserNestedInput;
+	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
+	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
+	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -4293,6 +4566,7 @@ export type UserCreateWithoutCreatedProjectsInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -4327,6 +4601,7 @@ export type UserUncheckedCreateWithoutCreatedProjectsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -4389,6 +4664,7 @@ export type UserUpdateWithoutCreatedProjectsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -4423,6 +4699,7 @@ export type UserUncheckedUpdateWithoutCreatedProjectsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -4457,6 +4734,7 @@ export type UserCreateWithoutUploadedExportsInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
@@ -4491,6 +4769,7 @@ export type UserUncheckedCreateWithoutUploadedExportsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -4553,6 +4832,7 @@ export type UserUpdateWithoutUploadedExportsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -4587,6 +4867,7 @@ export type UserUncheckedUpdateWithoutUploadedExportsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -4622,6 +4903,7 @@ export type UserCreateWithoutCreatedShareLinksInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
@@ -4656,6 +4938,7 @@ export type UserUncheckedCreateWithoutCreatedShareLinksInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedCreateNestedManyWithoutSenderInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -4718,6 +5001,7 @@ export type UserUpdateWithoutCreatedShareLinksInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
@@ -4752,6 +5036,7 @@ export type UserUncheckedUpdateWithoutCreatedShareLinksInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -4786,6 +5071,7 @@ export type UserCreateWithoutSentShareLinkMailsInput = {
 	markerClipboard?: Prisma.MarkerClipboardCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkCreateNestedManyWithoutCreatorInput;
 	createdCategories?: Prisma.CategoryCreateNestedManyWithoutCreatedByInput;
 	createdCategoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutCreatedByInput;
@@ -4820,6 +5106,7 @@ export type UserUncheckedCreateWithoutSentShareLinkMailsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedCreateNestedOneWithoutUserInput;
 	responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAuthorInput;
 	createdGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutCreatedByInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedCreateNestedManyWithoutCreatorInput;
 	createdCategories?: Prisma.CategoryUncheckedCreateNestedManyWithoutCreatedByInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutCreatedByInput;
@@ -4882,6 +5169,7 @@ export type UserUpdateWithoutSentShareLinkMailsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUpdateManyWithoutCreatedByNestedInput;
@@ -4916,6 +5204,7 @@ export type UserUncheckedUpdateWithoutSentShareLinkMailsInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdCategoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -4962,6 +5251,7 @@ export type UserUpdateWithoutLastActiveOrganizationInput = {
 	markerClipboard?: Prisma.MarkerClipboardUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUpdateManyWithoutCreatedByNestedInput;
@@ -4996,6 +5286,7 @@ export type UserUncheckedUpdateWithoutLastActiveOrganizationInput = {
 	markerClipboard?: Prisma.MarkerClipboardUncheckedUpdateOneWithoutUserNestedInput;
 	responses?: Prisma.ResponseUncheckedUpdateManyWithoutAuthorNestedInput;
 	createdGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
+	createdInvitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutCreatedByNestedInput;
 	createdShareLinks?: Prisma.ShareLinkUncheckedUpdateManyWithoutCreatorNestedInput;
 	sentShareLinkMails?: Prisma.ShareLinkMailUncheckedUpdateManyWithoutSenderNestedInput;
 	createdCategories?: Prisma.CategoryUncheckedUpdateManyWithoutCreatedByNestedInput;
@@ -5036,6 +5327,7 @@ export type UserCountOutputType = {
 	markerUndoSteps: number;
 	responses: number;
 	createdGrants: number;
+	createdInvitationGrants: number;
 	createdShareLinks: number;
 	sentShareLinkMails: number;
 	createdCategories: number;
@@ -5061,6 +5353,7 @@ export type UserCountOutputTypeSelect<
 	markerUndoSteps?: boolean | UserCountOutputTypeCountMarkerUndoStepsArgs;
 	responses?: boolean | UserCountOutputTypeCountResponsesArgs;
 	createdGrants?: boolean | UserCountOutputTypeCountCreatedGrantsArgs;
+	createdInvitationGrants?: boolean | UserCountOutputTypeCountCreatedInvitationGrantsArgs;
 	createdShareLinks?: boolean | UserCountOutputTypeCountCreatedShareLinksArgs;
 	sentShareLinkMails?: boolean | UserCountOutputTypeCountSentShareLinkMailsArgs;
 	createdCategories?: boolean | UserCountOutputTypeCountCreatedCategoriesArgs;
@@ -5210,6 +5503,15 @@ export type UserCountOutputTypeCountCreatedGrantsArgs<
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountCreatedInvitationGrantsArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	where?: Prisma.InvitationGrantWhereInput;
+};
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountCreatedShareLinksArgs<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
@@ -5292,6 +5594,7 @@ export type UserSelect<
 		markerClipboard?: boolean | Prisma.User$markerClipboardArgs<ExtArgs>;
 		responses?: boolean | Prisma.User$responsesArgs<ExtArgs>;
 		createdGrants?: boolean | Prisma.User$createdGrantsArgs<ExtArgs>;
+		createdInvitationGrants?: boolean | Prisma.User$createdInvitationGrantsArgs<ExtArgs>;
 		createdShareLinks?: boolean | Prisma.User$createdShareLinksArgs<ExtArgs>;
 		sentShareLinkMails?: boolean | Prisma.User$sentShareLinkMailsArgs<ExtArgs>;
 		createdCategories?: boolean | Prisma.User$createdCategoriesArgs<ExtArgs>;
@@ -5392,6 +5695,7 @@ export type UserInclude<
 	markerClipboard?: boolean | Prisma.User$markerClipboardArgs<ExtArgs>;
 	responses?: boolean | Prisma.User$responsesArgs<ExtArgs>;
 	createdGrants?: boolean | Prisma.User$createdGrantsArgs<ExtArgs>;
+	createdInvitationGrants?: boolean | Prisma.User$createdInvitationGrantsArgs<ExtArgs>;
 	createdShareLinks?: boolean | Prisma.User$createdShareLinksArgs<ExtArgs>;
 	sentShareLinkMails?: boolean | Prisma.User$sentShareLinkMailsArgs<ExtArgs>;
 	createdCategories?: boolean | Prisma.User$createdCategoriesArgs<ExtArgs>;
@@ -5432,6 +5736,7 @@ export type $UserPayload<
 		markerClipboard: Prisma.$MarkerClipboardPayload<ExtArgs> | null;
 		responses: Prisma.$ResponsePayload<ExtArgs>[];
 		createdGrants: Prisma.$MemberGrantPayload<ExtArgs>[];
+		createdInvitationGrants: Prisma.$InvitationGrantPayload<ExtArgs>[];
 		createdShareLinks: Prisma.$ShareLinkPayload<ExtArgs>[];
 		sentShareLinkMails: Prisma.$ShareLinkMailPayload<ExtArgs>[];
 		createdCategories: Prisma.$CategoryPayload<ExtArgs>[];
@@ -6139,6 +6444,17 @@ export interface Prisma__UserClient<
 	): Prisma.PrismaPromise<
 		| runtime.Types.Result.GetResult<
 				Prisma.$MemberGrantPayload<ExtArgs>,
+				T,
+				"findMany",
+				GlobalOmitOptions
+		  >
+		| Null
+	>;
+	createdInvitationGrants<T extends Prisma.User$createdInvitationGrantsArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.User$createdInvitationGrantsArgs<ExtArgs>>,
+	): Prisma.PrismaPromise<
+		| runtime.Types.Result.GetResult<
+				Prisma.$InvitationGrantPayload<ExtArgs>,
 				T,
 				"findMany",
 				GlobalOmitOptions
@@ -7086,6 +7402,34 @@ export type User$createdGrantsArgs<
 	take?: number;
 	skip?: number;
 	distinct?: Prisma.MemberGrantScalarFieldEnum | Prisma.MemberGrantScalarFieldEnum[];
+};
+
+/**
+ * User.createdInvitationGrants
+ */
+export type User$createdInvitationGrantsArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	/**
+	 * Select specific fields to fetch from the InvitationGrant
+	 */
+	select?: Prisma.InvitationGrantSelect<ExtArgs> | null;
+	/**
+	 * Omit specific fields from the InvitationGrant
+	 */
+	omit?: Prisma.InvitationGrantOmit<ExtArgs> | null;
+	/**
+	 * Choose, which related nodes to fetch as well
+	 */
+	include?: Prisma.InvitationGrantInclude<ExtArgs> | null;
+	where?: Prisma.InvitationGrantWhereInput;
+	orderBy?:
+		| Prisma.InvitationGrantOrderByWithRelationInput
+		| Prisma.InvitationGrantOrderByWithRelationInput[];
+	cursor?: Prisma.InvitationGrantWhereUniqueInput;
+	take?: number;
+	skip?: number;
+	distinct?: Prisma.InvitationGrantScalarFieldEnum | Prisma.InvitationGrantScalarFieldEnum[];
 };
 
 /**

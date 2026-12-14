@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The invite links of one organization, project or timeline: one row per role, each switched on
-	// and off in place. Used by the invitations dialog and the members settings alike.
+	// and off in place. Used by the members settings.
 	import { page } from "$app/state";
 	import type { InviteTarget } from "#lib/invite-target.ts";
 	import { remoteErrorMessage, remoteErrorStatus } from "#lib/remote-error.ts";

@@ -123,3 +123,21 @@ describe("getExportList", () => {
 		).toBe(true);
 	});
 });
+
+describe("getExportList: the faces on the access button", () => {
+	it("counts who sees just that export, not the other ones", async () => {
+		const onExport = await signInAs(w.org, REVIEWER, [{ exportId: w.exp1.id }]);
+		signIn(w.owner.user, w.org.id);
+		const res = await getExportList(w.tl1.id);
+		const of = (id: string) => res.exports.find((e) => e.id === id)!.access;
+		expect(of(w.exp1.id)?.count).toBe(2);
+		expect(of(w.exp1.id)?.people[0]!.key).toBe(`member:${onExport.id}`);
+		expect(of(w.exp1b.id)?.count).toBe(1);
+	});
+
+	it("none for a reviewer", async () => {
+		await signInAs(w.org, REVIEWER, [{ timelineId: w.tl1.id }]);
+		const res = await getExportList(w.tl1.id);
+		expect(res.exports.every((e) => e.access === null)).toBe(true);
+	});
+});

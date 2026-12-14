@@ -186,6 +186,14 @@ export type InviteLink = Prisma.InviteLinkModel;
  */
 export type MemberGrant = Prisma.MemberGrantModel;
 /**
+ * Model InvitationGrant
+ * Access given to someone invited by e-mail who hasn't joined yet. Same rules as MemberGrant:
+ * a whole project, one timeline or one export. Becomes a MemberGrant when the invitation is
+ * accepted. The invitation's first one (oldest) is what it was sent for: authorize() checks
+ * managing the invitation against it.
+ */
+export type InvitationGrant = Prisma.InvitationGrantModel;
+/**
  * Model Project
  *
  */

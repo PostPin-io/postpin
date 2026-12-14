@@ -11,7 +11,6 @@
 	import Shield from "@lucide/svelte/icons/shield";
 	import User from "@lucide/svelte/icons/user";
 	import UserGroup from "@lucide/svelte/icons/user-group";
-	import SharingSetupModal from "#lib/components/sharing/SharingSetupModal.svelte";
 	import { isOrgWide, toRole } from "#lib/roles.ts";
 	import { theme } from "#lib/theme.svelte.ts";
 	import { THEME_OPTIONS } from "#lib/components/layout/theme-options.ts";
@@ -22,6 +21,8 @@
 	import Breadcrumbs from "#lib/components/layout/Breadcrumbs.svelte";
 	import GuideButton from "#lib/components/guides/GuideButton.svelte";
 	import ExportShareButton from "#lib/components/layout/ExportShareButton.svelte";
+	import Avatar from "#lib/components/user/Avatar.svelte";
+	import { userHue } from "#lib/user-color.ts";
 
 	const session = authClient.useSession();
 	const organizations = authClient.useListOrganizations();
@@ -33,11 +34,10 @@
 	let activeOrganization = $derived(
 		$organizations.data?.find((org) => org.id === activeOrganizationId),
 	);
-	// Inviting into the whole organization is for admins and owners; the server checks it again
+	// Inviting into the whole organization is for admins and owners: the members settings
 	const activeMember = authClient.useActiveMember();
 	const activeRole = $derived(toRole($activeMember.data?.role));
 	const mayInviteToOrg = $derived(activeRole ? isOrgWide(activeRole) : false);
-	let invitationsModal: SharingSetupModal | null = null;
 
 	async function switchOrganization(organizationId: string) {
 		(document.activeElement as HTMLElement | null)?.blur();
@@ -198,15 +198,16 @@
 			</a>
 			{#if activeOrganization && mayInviteToOrg}
 				{@const org = activeOrganization}
-				<button
-					type="button"
+				<a
 					class="btn btn-square btn-ghost btn-sm max-lg:hidden lg:btn-xs"
-					title="Invitations for this organization"
-					aria-label="Invitations for this organization"
-					onclick={() => invitationsModal?.open({ organizationId: org.id })}
+					title="Members of this organization"
+					aria-label="Members of this organization"
+					href={resolve("/(root)/organizations/[organization]/settings/members", {
+						organization: org.slug,
+					})}
 				>
 					<UserGroup class="size-3.5" />
-				</button>
+				</a>
 			{/if}
 			<GuideButton guide="navigation" />
 			<Breadcrumbs />
@@ -225,6 +226,15 @@
 			<ExportShareButton />
 			<div class="dropdown dropdown-end max-lg:hidden">
 				<div tabindex="0" role="button" class="btn btn-ghost" data-guide="postpin-guides/menu">
+					{#if $session.data}
+						<!-- Your own color, as the others see you (user-color.ts) -->
+						<Avatar
+							image={$session.data.user.image}
+							name={$session.data.user.name}
+							hue={userHue($session.data.user.id)}
+							size="lg"
+						/>
+					{/if}
 					{$session.data?.user.name ?? "Account"}
 				</div>
 				<ul
@@ -244,8 +254,6 @@
 		</ul>
 	</div>
 </header>
-
-<SharingSetupModal bind:this={invitationsModal} />
 
 <style>
 	/* Light text over the picture; the menus that open from it keep the theme's colors */

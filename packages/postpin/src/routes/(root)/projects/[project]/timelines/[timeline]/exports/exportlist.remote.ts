@@ -5,11 +5,17 @@ import { query } from "$app/server";
 import { displayAspect, renditionQuality } from "@postpin-io/shared/media/hls";
 import { PICTURE_SIZE } from "#lib/server/export-aspect.ts";
 import { exportActivity, withActivity } from "#lib/server/activity.ts";
+import { accessPreviews } from "#lib/server/access-preview.ts";
 
 import * as valibot from "valibot";
 
 export const getTimelineName = query(valibot.string(), async (timelineId) => {
-	await authorize("timeline", "read", { type: "timeline", id: timelineId });
+	await authorize(
+		"timeline",
+		"read",
+		{ type: "timeline", id: timelineId },
+		{ throughExports: true },
+	);
 	const timeline = await prisma.timeline.findUniqueOrThrow({
 		where: { id: timelineId },
 		select: { name: true },
@@ -18,10 +24,13 @@ export const getTimelineName = query(valibot.string(), async (timelineId) => {
 });
 
 export const getExportList = query(valibot.string(), async (timelineId) => {
-	const { member, target } = await authorize("timeline", "read", {
-		type: "timeline",
-		id: timelineId,
-	});
+	// With just one export granted: the way to it, the list holds only that one
+	const { member, target } = await authorize(
+		"timeline",
+		"read",
+		{ type: "timeline", id: timelineId },
+		{ throughExports: true },
+	);
 	const allowed = await accessChecker(member);
 	const exports = await prisma.export.findMany({
 		where: {
@@ -47,22 +56,42 @@ export const getExportList = query(valibot.string(), async (timelineId) => {
 
 	const scope = { projectId: target.projectId, timelineId };
 	const activity = await exportActivity(exports.map((e) => e.id));
+	const canGrant = (exportId: string) => allowed("grant", "create", { ...scope, exportId });
+	// Only who may open the access list sees who's in it
+	const preview = exports.some((e) => canGrant(e.id))
+		? await accessPreviews(target.organizationId, [target.projectId!])
+		: null;
 	return {
 		exports: await Promise.all(
-			withActivity(exports, activity).map(async ({ media, ...e }) => ({
-				...e,
-				media: media && {
-					id: media.id,
-					status: media.status,
-					aspect: displayAspect(media.original),
-					thumbnail: media.thumbnail,
-				},
-				storage: media && storageOf(media),
-				processingStep: media?.status === "PROCESSING" ? await processingStep(media.id) : null,
-				canRename: allowed("export", "rename", scope),
-				canDelete: allowed("export", "delete", scope),
-				canShare: allowed("shareLink", "create", scope),
-			})),
+			withActivity(exports, activity).map(async ({ media, ...e }) => {
+				const at = { ...scope, exportId: e.id };
+				return {
+					...e,
+					media: media && {
+						id: media.id,
+						status: media.status,
+						aspect: displayAspect(media.original),
+						thumbnail: media.thumbnail,
+					},
+					storage: media && storageOf(media),
+					processingStep: media?.status === "PROCESSING" ? await processingStep(media.id) : null,
+					canRename: allowed("export", "rename", at),
+					canDelete: allowed("export", "delete", at),
+					canShare: allowed("shareLink", "create", at),
+					/** Its access list */
+					canGrant: canGrant(e.id),
+					/** The faces on its access button, when they may open the list */
+					access:
+						preview && canGrant(e.id)
+							? preview({
+									type: "export",
+									projectId: target.projectId!,
+									timelineId,
+									exportId: e.id,
+								})
+							: null,
+				};
+			}),
 		),
 		canUpload: allowed("export", "upload", scope),
 	};

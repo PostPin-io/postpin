@@ -5,7 +5,7 @@ import { expectStatus } from "../../../../helpers/expect.ts";
 import * as f from "../../../../helpers/factories.ts";
 import { signIn, signOut } from "../../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, MEMBER, REVIEWER } = Role;
 
 async function world() {
 	const org = await f.createOrg();
@@ -63,26 +63,6 @@ describe("getSharingTarget", () => {
 		});
 	});
 
-	it("organization, for an admin", async () => {
-		as(await f.createMember(w.org, ADMIN));
-		expect(await getSharingTarget({ organizationId: w.org.id })).toEqual({
-			type: "organization",
-			id: w.org.id,
-			name: w.org.name,
-			organizationSlug: w.org.slug,
-		});
-	});
-
-	it("organization: 403 for a member, who can't invite into the whole organization", async () => {
-		as(await f.createMember(w.org, MEMBER));
-		await expectStatus(getSharingTarget({ organizationId: w.org.id }), 403);
-	});
-
-	it("organization: 404 for another organization", async () => {
-		as(w.owner);
-		await expectStatus(getSharingTarget({ organizationId: w.other.id }), 404);
-	});
-
 	it("timeline wins over project", async () => {
 		as(w.owner);
 		expect(await getSharingTarget({ projectId: w.projectA.id, timelineId: w.tlA.id })).toEqual({
@@ -101,7 +81,13 @@ describe("getSharingTarget", () => {
 				timelineId: w.tlA.id,
 				exportId: w.expA.id,
 			}),
-		).toEqual({ type: "export", id: w.expA.id, name: "Export A", timelineName: "Cut A" });
+		).toEqual({
+			type: "export",
+			id: w.expA.id,
+			name: "Export A",
+			timelineName: "Cut A",
+			organizationSlug: w.org.slug,
+		});
 	});
 
 	it("404 when the ids don't belong together", async () => {

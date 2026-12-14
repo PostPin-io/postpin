@@ -16,7 +16,9 @@ async function world() {
 	const tl1 = await f.createTimeline(projectA);
 	const tl2 = await f.createTimeline(projectA);
 	const tlB = await f.createTimeline(projectB);
-	return { org, owner, member, projectA, projectB, tl1, tl2, tlB };
+	const exp1 = await f.createExport(tl1);
+	const exp2 = await f.createExport(tl2);
+	return { org, owner, member, projectA, projectB, tl1, tl2, tlB, exp1, exp2 };
 }
 
 let w: Awaited<ReturnType<typeof world>>;
@@ -27,7 +29,7 @@ beforeEach(async () => {
 
 const grantsOf = async (memberId: string) =>
 	(await prisma.memberGrant.findMany({ where: { memberId } }))
-		.map((g) => g.projectId ?? g.timelineId)
+		.map((g) => g.projectId ?? g.timelineId ?? g.exportId)
 		.sort();
 
 const inTx = <T>(fn: (tx: Prisma.TransactionClient) => Promise<T>) => prisma.$transaction(fn);
@@ -100,6 +102,46 @@ describe("createGrant", () => {
 		expect(grants.every((g) => g.createdById === w.owner.user.id)).toBe(true);
 	});
 
+	it("a project grant replaces the export grants inside it", async () => {
+		await f.grant(w.member, { exportId: w.exp1.id });
+		await inTx((tx) =>
+			createGrant(tx, { memberId: w.member.id, projectId: w.projectA.id, createdById: null }),
+		);
+		expect(await grantsOf(w.member.id)).toEqual([w.projectA.id]);
+	});
+
+	it("a timeline grant replaces the export grants of that timeline only", async () => {
+		await f.grant(w.member, { exportId: w.exp1.id });
+		await f.grant(w.member, { exportId: w.exp2.id });
+		await inTx((tx) =>
+			createGrant(tx, { memberId: w.member.id, timelineId: w.tl1.id, createdById: null }),
+		);
+		expect(await grantsOf(w.member.id)).toEqual([w.tl1.id, w.exp2.id].sort());
+	});
+
+	it("an export grant is skipped when its timeline or project is already granted", async () => {
+		await f.grant(w.member, { timelineId: w.tl1.id });
+		await f.grant(w.member, { projectId: w.projectB.id });
+		await inTx((tx) =>
+			createGrant(tx, { memberId: w.member.id, exportId: w.exp1.id, createdById: null }),
+		);
+		expect(await grantsOf(w.member.id)).toEqual([w.projectB.id, w.tl1.id].sort());
+
+		const colleague = await f.createMember(w.org, REVIEWER);
+		await f.grant(colleague, { projectId: w.projectA.id });
+		await inTx((tx) =>
+			createGrant(tx, { memberId: colleague.id, exportId: w.exp2.id, createdById: null }),
+		);
+		expect(await grantsOf(colleague.id)).toEqual([w.projectA.id]);
+	});
+
+	it("creates an export grant", async () => {
+		await inTx((tx) =>
+			createGrant(tx, { memberId: w.member.id, exportId: w.exp1.id, createdById: null }),
+		);
+		expect(await grantsOf(w.member.id)).toEqual([w.exp1.id]);
+	});
+
 	it("throws for an unknown timeline", async () => {
 		await expect(
 			inTx((tx) =>
@@ -114,16 +156,30 @@ describe("createGrant", () => {
 describe("joinWithAccess", () => {
 	const join = (
 		userId: string,
-		extra: Partial<{ role: Role; projectId: string; timelineId: string; createdById: string }> = {},
+		extra: Partial<{
+			role: Role;
+			projectId: string;
+			timelineId: string;
+			exportId: string;
+			createdById: string;
+		}> = {},
 	) =>
 		inTx((tx) =>
 			joinWithAccess(tx, {
 				organizationId: w.org.id,
 				userId,
 				role: extra.role ?? MEMBER,
-				projectId: extra.projectId ?? null,
-				timelineId: extra.timelineId ?? null,
-				createdById: extra.createdById ?? null,
+				grants:
+					extra.projectId || extra.timelineId || extra.exportId
+						? [
+								{
+									projectId: extra.projectId ?? null,
+									timelineId: extra.timelineId ?? null,
+									exportId: extra.exportId ?? null,
+									createdById: extra.createdById ?? null,
+								},
+							]
+						: [],
 			}),
 		);
 
@@ -145,6 +201,12 @@ describe("joinWithAccess", () => {
 		const u = await f.createUser();
 		const m = await join(u.id, { timelineId: w.tl1.id });
 		expect(await grantsOf(m.id)).toEqual([w.tl1.id]);
+	});
+
+	it("grants the export", async () => {
+		const u = await f.createUser();
+		const m = await join(u.id, { exportId: w.exp1.id });
+		expect(await grantsOf(m.id)).toEqual([w.exp1.id]);
 	});
 
 	it("existing member keeps their role and membership", async () => {

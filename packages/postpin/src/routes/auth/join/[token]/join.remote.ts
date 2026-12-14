@@ -50,9 +50,17 @@ export const joinViaLink = command(v.string(), async (token) => {
 			organizationId: link.organizationId,
 			userId: signedInUser.id,
 			role: link.role,
-			projectId: link.projectId,
-			timelineId: link.timelineId,
-			createdById: link.createdById,
+			grants:
+				link.projectId || link.timelineId
+					? [
+							{
+								projectId: link.projectId,
+								timelineId: link.timelineId,
+								exportId: null,
+								createdById: link.createdById,
+							},
+						]
+					: [],
 		}),
 	);
 

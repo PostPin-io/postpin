@@ -13,7 +13,8 @@
 	import ScrubBar from "./player/ScrubBar.svelte";
 	import NotebookPen from "@lucide/svelte/icons/notebook-pen";
 	import { contrastColor } from "../categories/category-color.ts";
-	import { initials, markerAuthorName } from "./markers/marker-list.ts";
+	import { markerAuthorName } from "./markers/marker-list.ts";
+	import UserInitials from "#lib/components/user/UserInitials.svelte";
 	import type { ReviewMarker } from "./markers/types.ts";
 	import { markerAtPlayhead, settleSheet, sheetHeights, type SheetSnap } from "./vertical-view.ts";
 	import { frameAtSeconds, type FrameTiming } from "@postpin-io/shared/logic/timecode";
@@ -221,9 +222,11 @@
 								<span class="min-w-0 truncate font-medium">
 									{chipMarker.name?.trim() || "Untitled marker"}
 								</span>
-								<span class="shrink-0 text-xs text-white/60"
-									>{initials(markerAuthorName(chipMarker))}</span
-								>
+								<UserInitials
+									name={markerAuthorName(chipMarker)}
+									hue={chipMarker.author?.hue}
+									class="text-xs text-white/60"
+								/>
 							</button>
 						{/if}
 					</div>

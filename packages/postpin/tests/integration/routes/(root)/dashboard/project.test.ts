@@ -4,6 +4,7 @@ import { getProjects } from "../../../../../src/routes/(root)/dashboard/project.
 import { contentWorld, signInAs, type ContentWorld } from "../../../../helpers/content-world.ts";
 import { prisma } from "../../../../helpers/db.ts";
 import { signIn, signOut } from "../../../../helpers/request-event.ts";
+import * as f from "../../../../helpers/factories.ts";
 
 const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
 
@@ -78,5 +79,36 @@ describe("getProjects", () => {
 		const res = await getProjects();
 		const tl1 = res.projects.flatMap((p) => p.timelines).find((t) => t.id === w.tl1.id)!;
 		expect(tl1.exports.map((e) => e.id)).toEqual([w.exp1b.id]);
+	});
+});
+
+describe("getProjects: the faces on the access button", () => {
+	it("who was given the project first, owners and admins after; count of everyone", async () => {
+		const zoe = await f.createMember(w.org, MEMBER, await f.createUser({ name: "Zoe" }));
+		const ann = await f.createMember(w.org, REVIEWER, await f.createUser({ name: "Ann" }));
+		await f.grant(zoe, { projectId: w.projectA.id });
+		await f.grant(ann, { timelineId: w.tl1.id }); // partial: counts, as in the list
+		await f.createInvitation(w.org, { email: "new@test.local", projectId: w.projectA.id });
+		await f.createMember(w.org, ADMIN);
+		signIn(w.owner.user, w.org.id);
+
+		const a = (await getProjects()).projects.find((p) => p.id === w.projectA.id)!;
+		// Zoe is a member, Ann a reviewer: by role, then the invitation, then owner and admin
+		expect(a.access?.people.map((p) => [p.name, p.pending])).toEqual([
+			["Zoe", false],
+			["Ann", false],
+			["new@test.local", true],
+		]);
+		expect(a.access?.count).toBe(5);
+		expect(a.access?.people[0]!.hue).toEqual(expect.any(Number));
+		expect(a.access?.people[2]!.hue).toBeNull();
+
+		const b = (await getProjects()).projects.find((p) => p.id === w.projectB.id)!;
+		expect(b.access?.count).toBe(2); // owner and admin
+	});
+
+	it("none for who may not open the access list", async () => {
+		await signInAs(w.org, REVIEWER, [{ projectId: w.projectA.id }]);
+		expect((await getProjects()).projects.map((p) => p.access)).toEqual([null]);
 	});
 });

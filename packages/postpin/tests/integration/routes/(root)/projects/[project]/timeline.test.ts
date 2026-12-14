@@ -75,3 +75,27 @@ describe("getTimelines", () => {
 		expect(tl1.exports.map((e) => e.id)).toEqual([w.exp1b.id]);
 	});
 });
+
+describe("getTimelines: the faces on the access button", () => {
+	it("everyone who can open each timeline, also through the project", async () => {
+		const viaProject = await signInAs(w.org, MEMBER, [{ projectId: w.projectA.id }]);
+		const onTl1 = await signInAs(w.org, REVIEWER, [{ timelineId: w.tl1.id }]);
+		signIn(viaProject.user, w.org.id);
+		const res = await getTimelines(w.projectA.id);
+		const count = (id: string) => res.timelines.find((t) => t.id === id)!.access?.count;
+		expect(count(w.tl1.id)).toBe(3); // owner, viaProject, onTl1
+		expect(count(w.tl2.id)).toBe(2);
+		const tl1 = res.timelines.find((t) => t.id === w.tl1.id)!;
+		expect(tl1.access?.people.map((p) => p.key)).toEqual([
+			`member:${viaProject.id}`,
+			`member:${onTl1.id}`,
+			`member:${w.owner.id}`,
+		]);
+	});
+
+	it("none for a reviewer", async () => {
+		await signInAs(w.org, REVIEWER, [{ projectId: w.projectA.id }]);
+		const res = await getTimelines(w.projectA.id);
+		expect(res.timelines.map((t) => t.access)).toEqual([null, null]);
+	});
+});

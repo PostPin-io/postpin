@@ -305,6 +305,40 @@ describe("removeGrant", () => {
 		await expectRevoked(gone);
 	});
 
+	it("export invitations stay while the export, its timeline or project is still granted", async () => {
+		const member = await f.createMember(w.org, MEMBER);
+		const e1 = await f.createExport(w.t1);
+		const e2 = await f.createExport(w.t2);
+		const exportGrant = await f.grant(member, { exportId: e1.id });
+		await f.grant(member, { timelineId: w.t2.id });
+		const lost = await f.createInvitation(w.org, { inviter: member.user, exportId: e1.id });
+		const viaTimeline = await f.createInvitation(w.org, { inviter: member.user, exportId: e2.id });
+		signIn(w.owner.user, w.org.id);
+
+		await removeGrant(exportGrant.id);
+
+		expect(await invitationStatus(lost.id)).toBe("canceled");
+		expect(await invitationStatus(viaTimeline.id)).toBe("pending");
+	});
+
+	it("accepting an export invitation grants just that export", async () => {
+		const e1 = await f.createExport(w.t1);
+		const invitee = await f.createUser();
+		const inv = await f.createInvitation(w.org, {
+			inviter: w.owner.user,
+			email: invitee.email,
+			role: REVIEWER,
+			exportId: e1.id,
+		});
+		signIn(invitee);
+
+		await acceptInvitation(inv.id);
+
+		const member = await prisma.member.findFirstOrThrow({ where: { userId: invitee.id } });
+		const grants = await prisma.memberGrant.findMany({ where: { memberId: member.id } });
+		expect(grants.map((g) => g.exportId)).toEqual([e1.id]);
+	});
+
 	it("a timeline grant does not cover project-level invites", async () => {
 		// A project link needs a project grant; after losing the project grant, a remaining
 		// timeline grant in that project is not enough to keep it

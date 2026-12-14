@@ -5,7 +5,7 @@
 	import { afterNavigate } from "$app/navigation";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import UserGroup from "@lucide/svelte/icons/user-group";
-	import SharingSetupModal from "#lib/components/sharing/SharingSetupModal.svelte";
+	import AccessDialog from "#lib/components/sharing/AccessDialog.svelte";
 	import {
 		getBreadcrumbNames,
 		getExportSiblings,
@@ -23,7 +23,7 @@
 		share?: { label: string; icon: Component; open: () => void };
 	};
 
-	let sharingModal: SharingSetupModal | null = null;
+	let accessDialog: AccessDialog | null = null;
 
 	const projectId = $derived(page.params.project);
 	const timelineId = $derived(page.params.timeline);
@@ -104,9 +104,9 @@
 				siblingHref: projectHref,
 				share: project.canShare
 					? {
-							label: "Invitations for this project",
+							label: "Access to this project",
 							icon: UserGroup,
-							open: () => sharingModal?.open({ projectId: project.id }),
+							open: () => accessDialog?.open({ projectId: project.id }),
 						}
 					: undefined,
 			},
@@ -121,9 +121,9 @@
 			siblingHref: (id) => timelineHref(project.id, id),
 			share: timeline.canShare
 				? {
-						label: "Invitations for this timeline",
+						label: "Access to this timeline",
 						icon: UserGroup,
-						open: () => sharingModal?.open({ projectId: project.id, timelineId: timeline.id }),
+						open: () => accessDialog?.open({ projectId: project.id, timelineId: timeline.id }),
 					}
 				: undefined,
 		});
@@ -135,7 +135,20 @@
 			name: exp.name,
 			href: exportHref(project.id, timeline.id, exp.id),
 			siblingHref: (id) => exportHref(project.id, timeline.id, id),
-			// its share links sit at the right end of the header, see ExportShareButton
+			// Who on the team can open it; its guest share links sit at the right end of the header,
+			// see ExportShareButton
+			share: exp.canGrant
+				? {
+						label: "Access to this export",
+						icon: UserGroup,
+						open: () =>
+							accessDialog?.open({
+								projectId: project.id,
+								timelineId: timeline.id,
+								exportId: exp.id,
+							}),
+					}
+				: undefined,
 		});
 		return result;
 	});
@@ -234,4 +247,4 @@
 	</nav>
 {/if}
 
-<SharingSetupModal bind:this={sharingModal} />
+<AccessDialog bind:this={accessDialog} />

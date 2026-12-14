@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { userHue } from "#lib/user-color.ts";
 import { Role } from "@postpin-io/shared/db/enums";
 import { categoryPreset } from "@postpin-io/shared/logic/category-presets";
 import {
@@ -740,7 +741,12 @@ describe("responses", () => {
 
 		const res = await getResponses(m.id);
 		expect(res.map((r) => r.content)).toEqual(["first", "second"]);
-		expect(res[1]!.author).toEqual({ id: w.owner.user.id, name: w.owner.user.name, image: null });
+		expect(res[1]!.author).toEqual({
+			id: w.owner.user.id,
+			name: w.owner.user.name,
+			image: null,
+			hue: userHue(w.owner.user.id),
+		});
 	});
 
 	it("401 when signed out", async () => {

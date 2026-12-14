@@ -18,6 +18,8 @@
 	import MemberGrantsModal from "./MemberGrantsModal.svelte";
 	import InviteLinks from "#lib/components/sharing/InviteLinks.svelte";
 	import GuideButton from "#lib/components/guides/GuideButton.svelte";
+	import Avatar from "#lib/components/user/Avatar.svelte";
+	import { userHue } from "#lib/user-color.ts";
 	let grantsModal: MemberGrantsModal | null = null;
 
 	const org = $derived(await getOrg(page.params.organization!));
@@ -163,7 +165,12 @@
 			<tbody>
 				{#each org.members as member (member.id)}
 					<tr>
-						<td>{member.user.name}</td>
+						<td>
+							<span class="flex items-center gap-2">
+								<Avatar name={member.user.name} hue={userHue(member.user.id)} size="lg" />
+								{member.user.name}
+							</span>
+						</td>
 						<td>{member.user.email}</td>
 						<td>
 							{@render roleSelect(

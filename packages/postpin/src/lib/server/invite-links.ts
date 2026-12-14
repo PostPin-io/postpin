@@ -38,9 +38,11 @@ export async function revokeInvitesOf(
 }
 
 /**
- * After a grant was removed: takes back the member's links and pending invitations for targets
- * they no longer have a grant on. A project needs a project grant (that's what creating an invite
- * there needs); a timeline is still covered by a grant on its project.
+ * After a grant was removed: takes back what the member handed out for targets they no longer have
+ * a grant on. Their invite links there are revoked; the access they gave to pending invitations
+ * there is removed (an invitation left without any is canceled, see the invitation_grant trigger).
+ * A project needs a project grant (that's what giving access there needs); a timeline is still
+ * covered by a grant on its project, an export by a grant on its timeline or project.
  * Org-wide roles need no grants, nothing to do for them.
  */
 export async function revokeInvitesOutsideGrants(
@@ -51,18 +53,27 @@ export async function revokeInvitesOutsideGrants(
 
 	const grants = await tx.memberGrant.findMany({
 		where: { memberId: member.id },
-		select: { projectId: true, timelineId: true },
+		select: { projectId: true, timelineId: true, exportId: true },
 	});
 	const projects = new Set(grants.flatMap((g) => (g.projectId ? [g.projectId] : [])));
 	const timelines = new Set(grants.flatMap((g) => (g.timelineId ? [g.timelineId] : [])));
+	const exports = new Set(grants.flatMap((g) => (g.exportId ? [g.exportId] : [])));
+	const coversTimeline = (timelineId: string, projectId: string) =>
+		timelines.has(timelineId) || projects.has(projectId);
 	const covered = (t: {
 		projectId: string | null;
 		timelineId: string | null;
 		timeline: { projectId: string } | null;
+		exportId?: string | null;
+		export?: { timelineId: string; timeline: { projectId: string } } | null;
 	}) =>
 		t.projectId
 			? projects.has(t.projectId)
-			: !!t.timelineId && (timelines.has(t.timelineId) || projects.has(t.timeline!.projectId));
+			: t.timelineId
+				? coversTimeline(t.timelineId, t.timeline!.projectId)
+				: !!t.exportId &&
+					(exports.has(t.exportId) ||
+						coversTimeline(t.export!.timelineId, t.export!.timeline.projectId));
 
 	// Filtered here, not in SQL: NOT (… IN …) on nullable target columns would skip rows silently
 	const target = {
@@ -71,20 +82,28 @@ export async function revokeInvitesOutsideGrants(
 		timeline: { select: { projectId: true } },
 	} as const;
 	const mine = { organizationId: member.organizationId };
-	const [links, invitations] = await Promise.all([
+	const [links, invitationGrants] = await Promise.all([
 		tx.inviteLink.findMany({
 			where: { ...mine, createdById: member.userId },
 			select: { id: true, ...target },
 		}),
-		tx.invitation.findMany({
-			where: { ...mine, inviterId: member.userId, status: "pending" },
-			select: { id: true, ...target },
+		tx.invitationGrant.findMany({
+			where: { createdById: member.userId, invitation: { ...mine, status: "pending" } },
+			select: {
+				id: true,
+				...target,
+				exportId: true,
+				export: { select: { timelineId: true, timeline: { select: { projectId: true } } } },
+			},
 		}),
 	]);
 
+	await tx.invitationGrant.deleteMany({
+		where: { id: { in: invitationGrants.filter((g) => !covered(g)).map((g) => g.id) } },
+	});
 	await revoke(tx, {
 		links: { id: { in: links.filter((l) => !covered(l)).map((l) => l.id) } },
-		invitations: { id: { in: invitations.filter((i) => !covered(i)).map((i) => i.id) } },
+		invitations: { id: { in: [] } },
 	});
 }
 

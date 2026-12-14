@@ -191,7 +191,7 @@ export type TimelineWhereInput = {
 	exports?: Prisma.ExportListRelationFilter;
 	markerSets?: Prisma.MarkerSetListRelationFilter;
 	memberGrants?: Prisma.MemberGrantListRelationFilter;
-	invitations?: Prisma.InvitationListRelationFilter;
+	invitationGrants?: Prisma.InvitationGrantListRelationFilter;
 	inviteLinks?: Prisma.InviteLinkListRelationFilter;
 };
 
@@ -206,7 +206,7 @@ export type TimelineOrderByWithRelationInput = {
 	exports?: Prisma.ExportOrderByRelationAggregateInput;
 	markerSets?: Prisma.MarkerSetOrderByRelationAggregateInput;
 	memberGrants?: Prisma.MemberGrantOrderByRelationAggregateInput;
-	invitations?: Prisma.InvitationOrderByRelationAggregateInput;
+	invitationGrants?: Prisma.InvitationGrantOrderByRelationAggregateInput;
 	inviteLinks?: Prisma.InviteLinkOrderByRelationAggregateInput;
 };
 
@@ -225,7 +225,7 @@ export type TimelineWhereUniqueInput = Prisma.AtLeast<
 		exports?: Prisma.ExportListRelationFilter;
 		markerSets?: Prisma.MarkerSetListRelationFilter;
 		memberGrants?: Prisma.MemberGrantListRelationFilter;
-		invitations?: Prisma.InvitationListRelationFilter;
+		invitationGrants?: Prisma.InvitationGrantListRelationFilter;
 		inviteLinks?: Prisma.InviteLinkListRelationFilter;
 	},
 	"id"
@@ -267,7 +267,7 @@ export type TimelineCreateInput = {
 	exports?: Prisma.ExportCreateNestedManyWithoutTimelineInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutTimelineInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutTimelineInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutTimelineInput;
 };
 
@@ -281,7 +281,7 @@ export type TimelineUncheckedCreateInput = {
 	exports?: Prisma.ExportUncheckedCreateNestedManyWithoutTimelineInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutTimelineInput;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutTimelineInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutTimelineInput;
 };
 
@@ -295,7 +295,7 @@ export type TimelineUpdateInput = {
 	exports?: Prisma.ExportUpdateManyWithoutTimelineNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutTimelineNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutTimelineNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutTimelineNestedInput;
 };
 
@@ -309,7 +309,7 @@ export type TimelineUncheckedUpdateInput = {
 	exports?: Prisma.ExportUncheckedUpdateManyWithoutTimelineNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutTimelineNestedInput;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutTimelineNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutTimelineNestedInput;
 };
 
@@ -412,34 +412,6 @@ export type TimelineUpdateOneRequiredWithoutMarkerSetsNestedInput = {
 	>;
 };
 
-export type TimelineCreateNestedOneWithoutInvitationsInput = {
-	create?: Prisma.XOR<
-		Prisma.TimelineCreateWithoutInvitationsInput,
-		Prisma.TimelineUncheckedCreateWithoutInvitationsInput
-	>;
-	connectOrCreate?: Prisma.TimelineCreateOrConnectWithoutInvitationsInput;
-	connect?: Prisma.TimelineWhereUniqueInput;
-};
-
-export type TimelineUpdateOneWithoutInvitationsNestedInput = {
-	create?: Prisma.XOR<
-		Prisma.TimelineCreateWithoutInvitationsInput,
-		Prisma.TimelineUncheckedCreateWithoutInvitationsInput
-	>;
-	connectOrCreate?: Prisma.TimelineCreateOrConnectWithoutInvitationsInput;
-	upsert?: Prisma.TimelineUpsertWithoutInvitationsInput;
-	disconnect?: Prisma.TimelineWhereInput | boolean;
-	delete?: Prisma.TimelineWhereInput | boolean;
-	connect?: Prisma.TimelineWhereUniqueInput;
-	update?: Prisma.XOR<
-		Prisma.XOR<
-			Prisma.TimelineUpdateToOneWithWhereWithoutInvitationsInput,
-			Prisma.TimelineUpdateWithoutInvitationsInput
-		>,
-		Prisma.TimelineUncheckedUpdateWithoutInvitationsInput
-	>;
-};
-
 export type TimelineCreateNestedOneWithoutInviteLinksInput = {
 	create?: Prisma.XOR<
 		Prisma.TimelineCreateWithoutInviteLinksInput,
@@ -493,6 +465,34 @@ export type TimelineUpdateOneWithoutMemberGrantsNestedInput = {
 			Prisma.TimelineUpdateWithoutMemberGrantsInput
 		>,
 		Prisma.TimelineUncheckedUpdateWithoutMemberGrantsInput
+	>;
+};
+
+export type TimelineCreateNestedOneWithoutInvitationGrantsInput = {
+	create?: Prisma.XOR<
+		Prisma.TimelineCreateWithoutInvitationGrantsInput,
+		Prisma.TimelineUncheckedCreateWithoutInvitationGrantsInput
+	>;
+	connectOrCreate?: Prisma.TimelineCreateOrConnectWithoutInvitationGrantsInput;
+	connect?: Prisma.TimelineWhereUniqueInput;
+};
+
+export type TimelineUpdateOneWithoutInvitationGrantsNestedInput = {
+	create?: Prisma.XOR<
+		Prisma.TimelineCreateWithoutInvitationGrantsInput,
+		Prisma.TimelineUncheckedCreateWithoutInvitationGrantsInput
+	>;
+	connectOrCreate?: Prisma.TimelineCreateOrConnectWithoutInvitationGrantsInput;
+	upsert?: Prisma.TimelineUpsertWithoutInvitationGrantsInput;
+	disconnect?: Prisma.TimelineWhereInput | boolean;
+	delete?: Prisma.TimelineWhereInput | boolean;
+	connect?: Prisma.TimelineWhereUniqueInput;
+	update?: Prisma.XOR<
+		Prisma.XOR<
+			Prisma.TimelineUpdateToOneWithWhereWithoutInvitationGrantsInput,
+			Prisma.TimelineUpdateWithoutInvitationGrantsInput
+		>,
+		Prisma.TimelineUncheckedUpdateWithoutInvitationGrantsInput
 	>;
 };
 
@@ -617,7 +617,7 @@ export type TimelineCreateWithoutMarkerSetsInput = {
 	project: Prisma.ProjectCreateNestedOneWithoutTimelinesInput;
 	exports?: Prisma.ExportCreateNestedManyWithoutTimelineInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutTimelineInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutTimelineInput;
 };
 
@@ -630,7 +630,7 @@ export type TimelineUncheckedCreateWithoutMarkerSetsInput = {
 	nleTimelineId?: string | null;
 	exports?: Prisma.ExportUncheckedCreateNestedManyWithoutTimelineInput;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutTimelineInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutTimelineInput;
 };
 
@@ -671,7 +671,7 @@ export type TimelineUpdateWithoutMarkerSetsInput = {
 	project?: Prisma.ProjectUpdateOneRequiredWithoutTimelinesNestedInput;
 	exports?: Prisma.ExportUpdateManyWithoutTimelineNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutTimelineNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutTimelineNestedInput;
 };
 
@@ -684,87 +684,7 @@ export type TimelineUncheckedUpdateWithoutMarkerSetsInput = {
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exports?: Prisma.ExportUncheckedUpdateManyWithoutTimelineNestedInput;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutTimelineNestedInput;
-	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutTimelineNestedInput;
-};
-
-export type TimelineCreateWithoutInvitationsInput = {
-	id?: string;
-	name: string;
-	createdAt?: Date | string;
-	updatedAt?: Date | string;
-	nleTimelineId?: string | null;
-	project: Prisma.ProjectCreateNestedOneWithoutTimelinesInput;
-	exports?: Prisma.ExportCreateNestedManyWithoutTimelineInput;
-	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutTimelineInput;
-	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutTimelineInput;
-	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutTimelineInput;
-};
-
-export type TimelineUncheckedCreateWithoutInvitationsInput = {
-	id?: string;
-	name: string;
-	createdAt?: Date | string;
-	updatedAt?: Date | string;
-	projectId: string;
-	nleTimelineId?: string | null;
-	exports?: Prisma.ExportUncheckedCreateNestedManyWithoutTimelineInput;
-	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutTimelineInput;
-	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutTimelineInput;
-	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutTimelineInput;
-};
-
-export type TimelineCreateOrConnectWithoutInvitationsInput = {
-	where: Prisma.TimelineWhereUniqueInput;
-	create: Prisma.XOR<
-		Prisma.TimelineCreateWithoutInvitationsInput,
-		Prisma.TimelineUncheckedCreateWithoutInvitationsInput
-	>;
-};
-
-export type TimelineUpsertWithoutInvitationsInput = {
-	update: Prisma.XOR<
-		Prisma.TimelineUpdateWithoutInvitationsInput,
-		Prisma.TimelineUncheckedUpdateWithoutInvitationsInput
-	>;
-	create: Prisma.XOR<
-		Prisma.TimelineCreateWithoutInvitationsInput,
-		Prisma.TimelineUncheckedCreateWithoutInvitationsInput
-	>;
-	where?: Prisma.TimelineWhereInput;
-};
-
-export type TimelineUpdateToOneWithWhereWithoutInvitationsInput = {
-	where?: Prisma.TimelineWhereInput;
-	data: Prisma.XOR<
-		Prisma.TimelineUpdateWithoutInvitationsInput,
-		Prisma.TimelineUncheckedUpdateWithoutInvitationsInput
-	>;
-};
-
-export type TimelineUpdateWithoutInvitationsInput = {
-	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	name?: Prisma.StringFieldUpdateOperationsInput | string;
-	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	project?: Prisma.ProjectUpdateOneRequiredWithoutTimelinesNestedInput;
-	exports?: Prisma.ExportUpdateManyWithoutTimelineNestedInput;
-	markerSets?: Prisma.MarkerSetUpdateManyWithoutTimelineNestedInput;
-	memberGrants?: Prisma.MemberGrantUpdateManyWithoutTimelineNestedInput;
-	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutTimelineNestedInput;
-};
-
-export type TimelineUncheckedUpdateWithoutInvitationsInput = {
-	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	name?: Prisma.StringFieldUpdateOperationsInput | string;
-	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	projectId?: Prisma.StringFieldUpdateOperationsInput | string;
-	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	exports?: Prisma.ExportUncheckedUpdateManyWithoutTimelineNestedInput;
-	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutTimelineNestedInput;
-	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutTimelineNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutTimelineNestedInput;
 };
 
@@ -778,7 +698,7 @@ export type TimelineCreateWithoutInviteLinksInput = {
 	exports?: Prisma.ExportCreateNestedManyWithoutTimelineInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutTimelineInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutTimelineInput;
 };
 
 export type TimelineUncheckedCreateWithoutInviteLinksInput = {
@@ -791,7 +711,7 @@ export type TimelineUncheckedCreateWithoutInviteLinksInput = {
 	exports?: Prisma.ExportUncheckedCreateNestedManyWithoutTimelineInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutTimelineInput;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutTimelineInput;
 };
 
 export type TimelineCreateOrConnectWithoutInviteLinksInput = {
@@ -832,7 +752,7 @@ export type TimelineUpdateWithoutInviteLinksInput = {
 	exports?: Prisma.ExportUpdateManyWithoutTimelineNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutTimelineNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutTimelineNestedInput;
 };
 
 export type TimelineUncheckedUpdateWithoutInviteLinksInput = {
@@ -845,7 +765,7 @@ export type TimelineUncheckedUpdateWithoutInviteLinksInput = {
 	exports?: Prisma.ExportUncheckedUpdateManyWithoutTimelineNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutTimelineNestedInput;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutTimelineNestedInput;
 };
 
 export type TimelineCreateWithoutMemberGrantsInput = {
@@ -857,7 +777,7 @@ export type TimelineCreateWithoutMemberGrantsInput = {
 	project: Prisma.ProjectCreateNestedOneWithoutTimelinesInput;
 	exports?: Prisma.ExportCreateNestedManyWithoutTimelineInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutTimelineInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutTimelineInput;
 };
 
@@ -870,7 +790,7 @@ export type TimelineUncheckedCreateWithoutMemberGrantsInput = {
 	nleTimelineId?: string | null;
 	exports?: Prisma.ExportUncheckedCreateNestedManyWithoutTimelineInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutTimelineInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutTimelineInput;
 };
 
@@ -911,7 +831,7 @@ export type TimelineUpdateWithoutMemberGrantsInput = {
 	project?: Prisma.ProjectUpdateOneRequiredWithoutTimelinesNestedInput;
 	exports?: Prisma.ExportUpdateManyWithoutTimelineNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutTimelineNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutTimelineNestedInput;
 };
 
@@ -924,7 +844,87 @@ export type TimelineUncheckedUpdateWithoutMemberGrantsInput = {
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	exports?: Prisma.ExportUncheckedUpdateManyWithoutTimelineNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutTimelineNestedInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutTimelineNestedInput;
+};
+
+export type TimelineCreateWithoutInvitationGrantsInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	nleTimelineId?: string | null;
+	project: Prisma.ProjectCreateNestedOneWithoutTimelinesInput;
+	exports?: Prisma.ExportCreateNestedManyWithoutTimelineInput;
+	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutTimelineInput;
+	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutTimelineInput;
+	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutTimelineInput;
+};
+
+export type TimelineUncheckedCreateWithoutInvitationGrantsInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	projectId: string;
+	nleTimelineId?: string | null;
+	exports?: Prisma.ExportUncheckedCreateNestedManyWithoutTimelineInput;
+	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutTimelineInput;
+	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutTimelineInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutTimelineInput;
+};
+
+export type TimelineCreateOrConnectWithoutInvitationGrantsInput = {
+	where: Prisma.TimelineWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.TimelineCreateWithoutInvitationGrantsInput,
+		Prisma.TimelineUncheckedCreateWithoutInvitationGrantsInput
+	>;
+};
+
+export type TimelineUpsertWithoutInvitationGrantsInput = {
+	update: Prisma.XOR<
+		Prisma.TimelineUpdateWithoutInvitationGrantsInput,
+		Prisma.TimelineUncheckedUpdateWithoutInvitationGrantsInput
+	>;
+	create: Prisma.XOR<
+		Prisma.TimelineCreateWithoutInvitationGrantsInput,
+		Prisma.TimelineUncheckedCreateWithoutInvitationGrantsInput
+	>;
+	where?: Prisma.TimelineWhereInput;
+};
+
+export type TimelineUpdateToOneWithWhereWithoutInvitationGrantsInput = {
+	where?: Prisma.TimelineWhereInput;
+	data: Prisma.XOR<
+		Prisma.TimelineUpdateWithoutInvitationGrantsInput,
+		Prisma.TimelineUncheckedUpdateWithoutInvitationGrantsInput
+	>;
+};
+
+export type TimelineUpdateWithoutInvitationGrantsInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	project?: Prisma.ProjectUpdateOneRequiredWithoutTimelinesNestedInput;
+	exports?: Prisma.ExportUpdateManyWithoutTimelineNestedInput;
+	markerSets?: Prisma.MarkerSetUpdateManyWithoutTimelineNestedInput;
+	memberGrants?: Prisma.MemberGrantUpdateManyWithoutTimelineNestedInput;
+	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutTimelineNestedInput;
+};
+
+export type TimelineUncheckedUpdateWithoutInvitationGrantsInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	projectId?: Prisma.StringFieldUpdateOperationsInput | string;
+	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	exports?: Prisma.ExportUncheckedUpdateManyWithoutTimelineNestedInput;
+	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutTimelineNestedInput;
+	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutTimelineNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutTimelineNestedInput;
 };
 
@@ -937,7 +937,7 @@ export type TimelineCreateWithoutProjectInput = {
 	exports?: Prisma.ExportCreateNestedManyWithoutTimelineInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutTimelineInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutTimelineInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutTimelineInput;
 };
 
@@ -950,7 +950,7 @@ export type TimelineUncheckedCreateWithoutProjectInput = {
 	exports?: Prisma.ExportUncheckedCreateNestedManyWithoutTimelineInput;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutTimelineInput;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutTimelineInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutTimelineInput;
 };
 
@@ -1016,7 +1016,7 @@ export type TimelineCreateWithoutExportsInput = {
 	project: Prisma.ProjectCreateNestedOneWithoutTimelinesInput;
 	markerSets?: Prisma.MarkerSetCreateNestedManyWithoutTimelineInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutTimelineInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutTimelineInput;
 };
 
@@ -1029,7 +1029,7 @@ export type TimelineUncheckedCreateWithoutExportsInput = {
 	nleTimelineId?: string | null;
 	markerSets?: Prisma.MarkerSetUncheckedCreateNestedManyWithoutTimelineInput;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutTimelineInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutTimelineInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutTimelineInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutTimelineInput;
 };
 
@@ -1070,7 +1070,7 @@ export type TimelineUpdateWithoutExportsInput = {
 	project?: Prisma.ProjectUpdateOneRequiredWithoutTimelinesNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutTimelineNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutTimelineNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutTimelineNestedInput;
 };
 
@@ -1083,7 +1083,7 @@ export type TimelineUncheckedUpdateWithoutExportsInput = {
 	nleTimelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutTimelineNestedInput;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutTimelineNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutTimelineNestedInput;
 };
 
@@ -1104,7 +1104,7 @@ export type TimelineUpdateWithoutProjectInput = {
 	exports?: Prisma.ExportUpdateManyWithoutTimelineNestedInput;
 	markerSets?: Prisma.MarkerSetUpdateManyWithoutTimelineNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutTimelineNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutTimelineNestedInput;
 };
 
@@ -1117,7 +1117,7 @@ export type TimelineUncheckedUpdateWithoutProjectInput = {
 	exports?: Prisma.ExportUncheckedUpdateManyWithoutTimelineNestedInput;
 	markerSets?: Prisma.MarkerSetUncheckedUpdateManyWithoutTimelineNestedInput;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutTimelineNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutTimelineNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutTimelineNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutTimelineNestedInput;
 };
 
@@ -1137,7 +1137,7 @@ export type TimelineCountOutputType = {
 	exports: number;
 	markerSets: number;
 	memberGrants: number;
-	invitations: number;
+	invitationGrants: number;
 	inviteLinks: number;
 };
 
@@ -1147,7 +1147,7 @@ export type TimelineCountOutputTypeSelect<
 	exports?: boolean | TimelineCountOutputTypeCountExportsArgs;
 	markerSets?: boolean | TimelineCountOutputTypeCountMarkerSetsArgs;
 	memberGrants?: boolean | TimelineCountOutputTypeCountMemberGrantsArgs;
-	invitations?: boolean | TimelineCountOutputTypeCountInvitationsArgs;
+	invitationGrants?: boolean | TimelineCountOutputTypeCountInvitationGrantsArgs;
 	inviteLinks?: boolean | TimelineCountOutputTypeCountInviteLinksArgs;
 };
 
@@ -1193,10 +1193,10 @@ export type TimelineCountOutputTypeCountMemberGrantsArgs<
 /**
  * TimelineCountOutputType without action
  */
-export type TimelineCountOutputTypeCountInvitationsArgs<
+export type TimelineCountOutputTypeCountInvitationGrantsArgs<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
-	where?: Prisma.InvitationWhereInput;
+	where?: Prisma.InvitationGrantWhereInput;
 };
 
 /**
@@ -1222,7 +1222,7 @@ export type TimelineSelect<
 		exports?: boolean | Prisma.Timeline$exportsArgs<ExtArgs>;
 		markerSets?: boolean | Prisma.Timeline$markerSetsArgs<ExtArgs>;
 		memberGrants?: boolean | Prisma.Timeline$memberGrantsArgs<ExtArgs>;
-		invitations?: boolean | Prisma.Timeline$invitationsArgs<ExtArgs>;
+		invitationGrants?: boolean | Prisma.Timeline$invitationGrantsArgs<ExtArgs>;
 		inviteLinks?: boolean | Prisma.Timeline$inviteLinksArgs<ExtArgs>;
 		_count?: boolean | Prisma.TimelineCountOutputTypeDefaultArgs<ExtArgs>;
 	},
@@ -1281,7 +1281,7 @@ export type TimelineInclude<
 	exports?: boolean | Prisma.Timeline$exportsArgs<ExtArgs>;
 	markerSets?: boolean | Prisma.Timeline$markerSetsArgs<ExtArgs>;
 	memberGrants?: boolean | Prisma.Timeline$memberGrantsArgs<ExtArgs>;
-	invitations?: boolean | Prisma.Timeline$invitationsArgs<ExtArgs>;
+	invitationGrants?: boolean | Prisma.Timeline$invitationGrantsArgs<ExtArgs>;
 	inviteLinks?: boolean | Prisma.Timeline$inviteLinksArgs<ExtArgs>;
 	_count?: boolean | Prisma.TimelineCountOutputTypeDefaultArgs<ExtArgs>;
 };
@@ -1305,7 +1305,7 @@ export type $TimelinePayload<
 		exports: Prisma.$ExportPayload<ExtArgs>[];
 		markerSets: Prisma.$MarkerSetPayload<ExtArgs>[];
 		memberGrants: Prisma.$MemberGrantPayload<ExtArgs>[];
-		invitations: Prisma.$InvitationPayload<ExtArgs>[];
+		invitationGrants: Prisma.$InvitationGrantPayload<ExtArgs>[];
 		inviteLinks: Prisma.$InviteLinkPayload<ExtArgs>[];
 	};
 	scalars: runtime.Types.Extensions.GetPayloadResult<
@@ -1902,11 +1902,11 @@ export interface Prisma__TimelineClient<
 		  >
 		| Null
 	>;
-	invitations<T extends Prisma.Timeline$invitationsArgs<ExtArgs> = {}>(
-		args?: Prisma.Subset<T, Prisma.Timeline$invitationsArgs<ExtArgs>>,
+	invitationGrants<T extends Prisma.Timeline$invitationGrantsArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.Timeline$invitationGrantsArgs<ExtArgs>>,
 	): Prisma.PrismaPromise<
 		| runtime.Types.Result.GetResult<
-				Prisma.$InvitationPayload<ExtArgs>,
+				Prisma.$InvitationGrantPayload<ExtArgs>,
 				T,
 				"findMany",
 				GlobalOmitOptions
@@ -2468,29 +2468,31 @@ export type Timeline$memberGrantsArgs<
 };
 
 /**
- * Timeline.invitations
+ * Timeline.invitationGrants
  */
-export type Timeline$invitationsArgs<
+export type Timeline$invitationGrantsArgs<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
 	/**
-	 * Select specific fields to fetch from the Invitation
+	 * Select specific fields to fetch from the InvitationGrant
 	 */
-	select?: Prisma.InvitationSelect<ExtArgs> | null;
+	select?: Prisma.InvitationGrantSelect<ExtArgs> | null;
 	/**
-	 * Omit specific fields from the Invitation
+	 * Omit specific fields from the InvitationGrant
 	 */
-	omit?: Prisma.InvitationOmit<ExtArgs> | null;
+	omit?: Prisma.InvitationGrantOmit<ExtArgs> | null;
 	/**
 	 * Choose, which related nodes to fetch as well
 	 */
-	include?: Prisma.InvitationInclude<ExtArgs> | null;
-	where?: Prisma.InvitationWhereInput;
-	orderBy?: Prisma.InvitationOrderByWithRelationInput | Prisma.InvitationOrderByWithRelationInput[];
-	cursor?: Prisma.InvitationWhereUniqueInput;
+	include?: Prisma.InvitationGrantInclude<ExtArgs> | null;
+	where?: Prisma.InvitationGrantWhereInput;
+	orderBy?:
+		| Prisma.InvitationGrantOrderByWithRelationInput
+		| Prisma.InvitationGrantOrderByWithRelationInput[];
+	cursor?: Prisma.InvitationGrantWhereUniqueInput;
 	take?: number;
 	skip?: number;
-	distinct?: Prisma.InvitationScalarFieldEnum | Prisma.InvitationScalarFieldEnum[];
+	distinct?: Prisma.InvitationGrantScalarFieldEnum | Prisma.InvitationGrantScalarFieldEnum[];
 };
 
 /**
