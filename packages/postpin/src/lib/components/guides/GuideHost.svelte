@@ -8,8 +8,8 @@
 	import { MediaQuery } from "svelte/reactivity";
 	import { GuideStatus } from "@postpin-io/shared/db/enums";
 	import { authClient } from "#lib/auth-client.ts";
-	import { GUIDES, roleCanDo, type GuideId } from "#lib/guides.ts";
-	import { toRole } from "#lib/roles.ts";
+	import { GUIDES, roleCanDo, type GuideAbilities, type GuideId } from "#lib/guides.ts";
+	import { toOrgRole } from "#lib/roles.ts";
 	import GuideFeedback from "./GuideFeedback.svelte";
 	import Tour from "./Tour.svelte";
 	import {
@@ -21,6 +21,7 @@
 		syncEnded,
 	} from "./guide-state.svelte.ts";
 	import {
+		getGuideAbilities,
 		getGuideAvailability,
 		getGuideProgress,
 		getGuidesEnabled,
@@ -63,15 +64,23 @@
 	});
 
 	const activeMember = authClient.useActiveMember();
-	const role = $derived(toRole($activeMember.data?.role));
+	const role = $derived(toOrgRole($activeMember.data?.role));
 	const organizations = authClient.useListOrganizations();
 	/** A fresh account: the tutorial starts with creating the organization */
 	const noOrganization = $derived($organizations.data?.length === 0);
-	/** Only what the user's role can do at all runs, also when started by hand (rule 17) */
+	// What they may do beyond their role: start projects, use the plugins. Until known, nothing
+	// that needs it (a fresh account may do both: its first organization will be its own)
+	const abilitiesQuery = $derived(getGuideAbilities($activeMember.data?.organizationId ?? null));
+	const abilities = $derived<GuideAbilities>({
+		role,
+		canCreateProjects: abilitiesQuery.current?.canCreateProjects ?? noOrganization,
+		usesPlugins: abilitiesQuery.current?.usesPlugins ?? noOrganization,
+	});
+	/** Only what the user can do at all runs, also when started by hand (rule 17) */
 	const roleAllowsGuide = (id: GuideId) =>
 		roleCanDo(
 			GUIDES.find((g) => g.id === id)!,
-			role,
+			abilities,
 		);
 	const requested = $derived(
 		guideState.requested && roleAllowsGuide(guideState.requested) ? guideState.requested : null,

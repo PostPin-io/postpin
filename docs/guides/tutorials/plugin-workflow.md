@@ -4,6 +4,7 @@ type: tutorial
 title: Working from your NLE
 status: planned
 minRole: member
+needs: plugins
 permission: export.upload
 trigger: automatic
 starts: from the welcome step of first-upload (the user picks the plugin path)
@@ -135,6 +136,7 @@ is the automatic start of the install tutorials, not a guide. Built in
   install tutorial runs and goes on after it), not a nested guide. To decide when implementing
   whether that is two guides in `GuideHost` or one tutorial that includes the install steps.
 - Continues with [first-review](first-review.md).
-- Roles: rendering and uploading from the plugin needs `export.upload` (Member and up). The
-  plugins as a whole are for members and up (`plugin.use`): a reviewer can't sign in a plugin, so
+- Roles: rendering and uploading from the plugin needs `export.upload` (Editor access and up). The
+  plugins as a whole are for who edits or manages something (`plugin.use`, `needs: plugins`): an
+  account that only reviews can't sign in a plugin, so
   neither this tutorial nor the install tutorials nor [sync-to-nle](sync-to-nle.md) are for them.

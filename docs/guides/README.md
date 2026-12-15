@@ -136,14 +136,22 @@ feature you can discover later, it's a **tour**.
 
     Never mixed: a Look step doesn't ask for a click, a Your-turn step doesn't offer "Next".
 
-17. **Roles: every guide has a minimum role.** The roles are Reviewer < Member < Admin < Owner
-    (permission matrix: `lib/roles.ts`), plus guests, who have no role. A guide never teaches
-    something the user can't do, never points at a button they don't have, and never stops at a
-    step they can't finish. How that is kept:
+17. **Roles: every guide has a minimum role.** The organization roles are Member < Admin < Owner
+    (permission matrix: `lib/roles.ts`), plus guests, who have no role. What a member may do in a
+    project, timeline or export is the role of their access there (Manager, Editor, Reviewer,
+    Viewer); "a reviewer" in the guide files is someone whose access is Reviewer. A guide never
+    teaches something the user can't do, never points at a button they don't have, and never
+    stops at a step they can't finish. How that is kept:
     - **Every guide names its minimum role:** `minRole` in the frontmatter and in `GUIDES`, the
       lowest role in the active organization that can do the guide at all; higher roles inherit
-      it. Anything with an upload needs Member (a reviewer can't upload), sharing too; organization
-      settings need Admin. Reviewer means everyone with an account.
+      it. `everyone` (null in `GUIDES`) is every account, also one without an organization yet;
+      organization settings need Admin.
+    - **And what it needs beyond the role:** `needs` in `GUIDES` and the frontmatter. Starting a
+      project of their own (`createProjects`: Member.canCreateProjects, owners and admins always)
+      for first-upload; the plugins (`plugins`: Editor or Manager somewhere, or the right to create
+      projects, `mayUsePluginsIn`) for the install tutorials and sync-to-nle. The server says
+      which the user has (`getGuideAbilities`); without it the guide is locked like below its
+      role, and the PostPin Guides page names what's missing.
     - **And the right it is about:** `permission`, the `area.action` of the matrix (e.g.
       `shareLink.create`). `minRole` must be the lowest role with that right; a test checks it
       (`lowestRoleWith`), so the two can't drift apart when the matrix changes. Where the right
@@ -154,7 +162,7 @@ feature you can discover later, it's a **tour**.
       a lock and "Needs the <role> role" instead of its status, and its button disabled; its info
       says which role the user has. So everyone sees what PostPin has to offer and what to ask for
       (`roleCanDo` in `lib/guides.ts`).
-    - **No organization yet:** there is no role. Only guides for everyone (minimum Reviewer) and
+    - **No organization yet:** there is no role. Only guides for everyone and
       the one that creates the organization (first-upload, `withoutOrganization`) can be done.
     - **Role yes, target not (yet):** when the role has the right but nothing to use it on (no
       export the user may share, no project with a grant), the row stays on the PostPin Guides
@@ -189,7 +197,8 @@ id: first-upload # stable, never renamed once implemented (progress is stored by
 type: tutorial # tutorial | tour
 title: Your first upload # as shown on the PostPin Guides page
 status: planned # planned | in-progress | implemented
-minRole: member # the lowest role that can do it at all: reviewer | member | admin | owner | guest (higher roles inherit; rule 17)
+minRole: member # the lowest role that can do it at all: everyone | member | admin | owner | guest (higher roles inherit; rule 17)
+needs: createProjects # beyond the role: createProjects | plugins. Leave out if nothing (rule 17)
 permission: project.create # the right of roles.ts (area.action) it is about; minRole is the lowest role with it. Leave out if there is none
 trigger: automatic # automatic (tutorials, the postpin-guides tour) | manual (all other tours)
 starts: on the dashboard after sign-up # automatic: when and where; manual: where the guide button sits
@@ -306,27 +315,29 @@ button next to the element of its first step.
 
 | id                                                        | Title                               | Minimum role |
 | --------------------------------------------------------- | ----------------------------------- | ------------ |
-| [first-upload](tutorials/first-upload.md)                 | Your first upload                   | Member       |
-| [plugin-workflow](tutorials/plugin-workflow.md)           | Working from your NLE               | Member       |
-| [install-resolve](tutorials/install-resolve.md)           | Installing the Resolve plugin       | Member       |
-| [install-premiere](tutorials/install-premiere.md)         | Installing the Premiere Pro plugin  | Member       |
-| [install-aftereffects](tutorials/install-aftereffects.md) | Installing the After Effects plugin | Member       |
-| [install-desktop](tutorials/install-desktop.md)           | Installing PostPin Desktop          | Member       |
-| [first-review](tutorials/first-review.md)                 | Your first review                   | Reviewer     |
-| [sync-to-nle](tutorials/sync-to-nle.md)                   | Using the plugin                    | Member       |
+| [first-upload](tutorials/first-upload.md)                 | Your first upload                   | Member ¹     |
+| [plugin-workflow](tutorials/plugin-workflow.md)           | Working from your NLE               | Member ²     |
+| [install-resolve](tutorials/install-resolve.md)           | Installing the Resolve plugin       | Member ²     |
+| [install-premiere](tutorials/install-premiere.md)         | Installing the Premiere Pro plugin  | Member ²     |
+| [install-aftereffects](tutorials/install-aftereffects.md) | Installing the After Effects plugin | Member ²     |
+| [install-desktop](tutorials/install-desktop.md)           | Installing PostPin Desktop          | Member ²     |
+| [first-review](tutorials/first-review.md)                 | Your first review                   | Everyone     |
+| [sync-to-nle](tutorials/sync-to-nle.md)                   | Using the plugin                    | Member ²     |
+
+¹ and may create projects (`needs: createProjects`). ² and may use the plugins (`needs: plugins`).
 
 ### Tours
 
 | id                                        | Title                   | Area          | Minimum role |
 | ----------------------------------------- | ----------------------- | ------------- | ------------ |
-| [navigation](tours/navigation.md)         | Finding your way        | Basics        | Reviewer     |
-| [marker-filter](tours/marker-filter.md)   | Filtering markers       | Review        | Reviewer     |
-| [categories](tours/categories.md)         | Categories              | Review        | Reviewer     |
-| [pointer-notes](tours/pointer-notes.md)   | Drawing and pointing    | Review        | Reviewer     |
-| [marker-ranges](tours/marker-ranges.md)   | Marker ranges           | Review        | Reviewer     |
-| [shortcuts](tours/shortcuts.md)           | Keyboard shortcuts      | Review        | Reviewer     |
-| [timeline-view](tours/timeline-view.md)   | Timeline view           | Review        | Reviewer     |
-| [import](tours/import.md)                 | Importing markers       | Review        | Reviewer     |
+| [navigation](tours/navigation.md)         | Finding your way        | Basics        | Everyone     |
+| [marker-filter](tours/marker-filter.md)   | Filtering markers       | Review        | Everyone     |
+| [categories](tours/categories.md)         | Categories              | Review        | Everyone     |
+| [pointer-notes](tours/pointer-notes.md)   | Drawing and pointing    | Review        | Everyone     |
+| [marker-ranges](tours/marker-ranges.md)   | Marker ranges           | Review        | Everyone     |
+| [shortcuts](tours/shortcuts.md)           | Keyboard shortcuts      | Review        | Everyone     |
+| [timeline-view](tours/timeline-view.md)   | Timeline view           | Review        | Everyone     |
+| [import](tours/import.md)                 | Importing markers       | Review        | Everyone     |
 | [new-version](tours/new-version.md)       | Uploading a new version | Review        | Member       |
 | [share-link](tours/share-link.md)         | Share links             | Collaboration | Member       |
 | [guest-review](tours/guest-review.md)     | Reviewing as a guest    | Collaboration | Guest        |
@@ -334,4 +345,4 @@ button next to the element of its first step.
 | [project-access](tours/project-access.md) | Project access          | Collaboration | Member       |
 | [screening](tours/screening.md)           | Screenings              | Collaboration | Member       |
 | [org-settings](tours/org-settings.md)     | Organization settings   | Organization  | Admin        |
-| [postpin-guides](tours/postpin-guides.md) | PostPin Guides          | Guides        | Reviewer     |
+| [postpin-guides](tours/postpin-guides.md) | PostPin Guides          | Guides        | Everyone     |

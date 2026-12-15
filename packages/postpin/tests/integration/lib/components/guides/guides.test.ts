@@ -1,8 +1,9 @@
-import { defaultGrantRole } from "#lib/roles.ts";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { GuideStatus, Role } from "@postpin-io/shared/db/enums";
+import { GuideStatus, OrgRole } from "@postpin-io/shared/db/enums";
+import { asMember, defaultGrantRole, Persona } from "../../../../helpers/persona.ts";
 import {
+	getGuideAbilities,
 	getGuideAvailability,
 	getGuideStart,
 	getGuideProgress,
@@ -168,7 +169,7 @@ describe("guide availability", () => {
 
 	it("has the navigation tour once there is an export to walk to", async () => {
 		const org = await f.createOrg();
-		const me = await f.createMember(org, Role.OWNER);
+		const me = await f.createMember(org, OrgRole.OWNER);
 		signIn(me.user, org.id);
 		expect((await getGuideAvailability()).navigation).toBe(false);
 		const timeline = await f.createTimeline(await f.createProject(org, { creator: me.user }));
@@ -179,13 +180,44 @@ describe("guide availability", () => {
 
 	it("only counts exports the member may open", async () => {
 		const org = await f.createOrg();
-		const owner = await f.createMember(org, Role.OWNER);
+		const owner = await f.createMember(org, OrgRole.OWNER);
 		await f.createExport(
 			await f.createTimeline(await f.createProject(org, { creator: owner.user })),
 		);
-		const reviewer = await f.createMember(org, Role.REVIEWER);
+		const reviewer = await f.createMember(org, Persona.REVIEWER);
 		signIn(reviewer.user, org.id);
 		expect((await getGuideAvailability()).navigation).toBe(false);
+	});
+});
+
+describe("guide abilities", () => {
+	it("an account without an organization may do everything: its first one will be its own", async () => {
+		const u = await f.createUser();
+		signIn(u);
+		expect(await getGuideAbilities(null)).toEqual({
+			role: null,
+			canCreateProjects: true,
+			usesPlugins: true,
+		});
+	});
+
+	it("a member who only reviews: no projects of their own, no plugins", async () => {
+		const org = await f.createOrg();
+		const reviewer = await f.createMember(org, Persona.REVIEWER);
+		signIn(reviewer.user, org.id);
+		expect(await getGuideAbilities(org.id)).toEqual({
+			role: OrgRole.MEMBER,
+			canCreateProjects: false,
+			usesPlugins: false,
+		});
+	});
+
+	it("owners and admins may always start projects", async () => {
+		const org = await f.createOrg();
+		const admin = await f.createMember(org, OrgRole.ADMIN);
+		await prisma.member.update({ where: { id: admin.id }, data: { canCreateProjects: false } });
+		signIn(admin.user, org.id);
+		expect(await getGuideAbilities(org.id)).toMatchObject({ canCreateProjects: true });
 	});
 });
 
@@ -197,7 +229,7 @@ describe("guide start", () => {
 
 	it("sends the share links tour to the latest export the member may share", async () => {
 		const org = await f.createOrg();
-		const me = await f.createMember(org, Role.OWNER);
+		const me = await f.createMember(org, OrgRole.OWNER);
 		signIn(me.user, org.id);
 		expect(await getGuideStart("share-link")).toBeNull();
 		const timeline = await f.createTimeline(await f.createProject(org, { creator: me.user }));
@@ -209,18 +241,18 @@ describe("guide start", () => {
 
 	it("has no start for exports the member can't reach", async () => {
 		const org = await f.createOrg();
-		const owner = await f.createMember(org, Role.OWNER);
+		const owner = await f.createMember(org, OrgRole.OWNER);
 		await f.createExport(
 			await f.createTimeline(await f.createProject(org, { creator: owner.user })),
 		);
-		const reviewer = await f.createMember(org, Role.REVIEWER);
+		const reviewer = await f.createMember(org, Persona.REVIEWER);
 		signIn(reviewer.user, org.id);
 		expect(await getGuideStart("share-link")).toBeNull();
 	});
 
 	it("sends first-review to the latest export the member may leave markers on", async () => {
 		const org = await f.createOrg();
-		const owner = await f.createMember(org, Role.OWNER);
+		const owner = await f.createMember(org, OrgRole.OWNER);
 		const timeline = await f.createTimeline(await f.createProject(org, { creator: owner.user }));
 		const exp = await f.createExport(timeline);
 		// a reviewer of the whole org reaches nothing without a grant; the owner reaches all
@@ -228,33 +260,33 @@ describe("guide start", () => {
 		expect(await getGuideStart("first-review")).toBe(
 			`/projects/${timeline.projectId}/timelines/${timeline.id}/exports/${exp.id}`,
 		);
-		const reviewer = await f.createMember(org, Role.REVIEWER);
+		const reviewer = await f.createMember(org, Persona.REVIEWER);
 		signIn(reviewer.user, org.id);
 		expect(await getGuideStart("first-review")).toBeNull();
 	});
 
 	it("sends invite-team to the members settings, for admins and owners only", async () => {
 		const org = await f.createOrg();
-		const admin = await f.createMember(org, Role.ADMIN);
+		const admin = await f.createMember(org, OrgRole.ADMIN);
 		signIn(admin.user, org.id);
 		expect(await getGuideStart("invite-team")).toBe(`/organizations/${org.slug}/settings/members`);
-		const member = await f.createMember(org, Role.MEMBER);
+		const member = await f.createMember(org, OrgRole.MEMBER);
 		signIn(member.user, org.id);
 		expect(await getGuideStart("invite-team")).toBeNull();
 	});
 
 	it("sends project-access to the latest project the member may give access to", async () => {
 		const org = await f.createOrg();
-		const owner = await f.createMember(org, Role.OWNER);
+		const owner = await f.createMember(org, OrgRole.OWNER);
 		const granted = await f.createProject(org, { creator: owner.user });
 		await f.createProject(org, { creator: owner.user }); // newer, but no grant for the member
-		const member = await f.createMember(org, Role.MEMBER);
+		const member = await f.createMember(org, OrgRole.MEMBER);
 		signIn(member.user, org.id);
 		expect(await getGuideStart("project-access")).toBeNull();
 		await f.grant(member, { projectId: granted.id });
 		expect(await getGuideStart("project-access")).toBe(`/projects/${granted.id}`);
 		// a reviewer can't give access, even with a grant
-		const reviewer = await f.createMember(org, Role.REVIEWER);
+		const reviewer = await f.createMember(org, Persona.REVIEWER);
 		await f.grant(reviewer, { projectId: granted.id });
 		signIn(reviewer.user, org.id);
 		expect(await getGuideStart("project-access")).toBeNull();
@@ -329,19 +361,19 @@ describe("plugin tutorial", () => {
 			},
 		});
 
-	async function setup(role: Role = Role.MEMBER) {
+	async function setup(role: Persona = OrgRole.MEMBER) {
 		const org = await f.createOrg();
-		const owner = await f.createMember(org, Role.OWNER);
+		const owner = await f.createMember(org, OrgRole.OWNER);
 		const project = await f.createProject(org, { creator: owner.user });
 		const timeline = await f.createTimeline(project);
-		const me = role === Role.OWNER ? owner : await f.createMember(org, role);
-		if (role !== Role.OWNER) {
+		const me = role === OrgRole.OWNER ? owner : await f.createMember(org, role);
+		if (role !== OrgRole.OWNER) {
 			await prisma.memberGrant.create({
 				data: {
 					memberId: me.id,
 					projectId: project.id,
 					createdById: owner.user.id,
-					role: defaultGrantRole(role),
+					role: defaultGrantRole(asMember(role)),
 				},
 			});
 		}
@@ -356,7 +388,7 @@ describe("plugin tutorial", () => {
 	});
 
 	it("needs an export with markers: then it starts on the dashboard", async () => {
-		const { project, timeline } = await setup(Role.OWNER);
+		const { project, timeline } = await setup(OrgRole.OWNER);
 		const empty = await f.createExport(timeline);
 		expect(await getGuideStart("sync-to-nle")).toBeNull();
 		expect((await getGuideAvailability())["sync-to-nle"]).toBe(false);
@@ -377,14 +409,14 @@ describe("plugin tutorial", () => {
 	});
 
 	it("has no export for a reviewer: the plugins are for members", async () => {
-		const { project, timeline } = await setup(Role.REVIEWER);
+		const { project, timeline } = await setup(Persona.REVIEWER);
 		await f.createMarker(await f.createExport(timeline), await f.createCategory(project));
 		expect(await getGuideStart("sync-to-nle")).toBeNull();
 		expect((await getPluginTutorial()).export).toBeNull();
 	});
 
 	it("knows the program from the latest sync, before that from the plugin signed in", async () => {
-		const { timeline, me } = await setup(Role.OWNER);
+		const { timeline, me } = await setup(OrgRole.OWNER);
 		const exp = await f.createExport(timeline);
 		expect(await getPluginTutorial()).toMatchObject({ connected: false, program: null });
 
@@ -411,7 +443,7 @@ describe("plugin tutorial", () => {
 	});
 
 	it("doesn't guess the program from PostPin Desktop alone: it works with Pro Tools, REAPER, Baselight, FilmCraft, EffectCraft and SoundCraft", async () => {
-		const { timeline, me } = await setup(Role.OWNER);
+		const { timeline, me } = await setup(OrgRole.OWNER);
 		const exp = await f.createExport(timeline);
 		await prisma.session.create({
 			data: {
@@ -436,7 +468,7 @@ describe("plugin tutorial", () => {
 	});
 
 	it("knows EffectCraft, the other program of PostPin Desktop, from its sync", async () => {
-		const { timeline, me } = await setup(Role.OWNER);
+		const { timeline, me } = await setup(OrgRole.OWNER);
 		const exp = await f.createExport(timeline);
 		await markerSet({
 			userId: me.user.id,
@@ -450,7 +482,7 @@ describe("plugin tutorial", () => {
 	});
 
 	it("reports the latest pull, and the latest push that brought a marker", async () => {
-		const { timeline, me } = await setup(Role.OWNER);
+		const { timeline, me } = await setup(OrgRole.OWNER);
 		const exp = await f.createExport(timeline);
 		const other = await f.createUser();
 		const base = { timelineId: timeline.id, exportId: exp.id };

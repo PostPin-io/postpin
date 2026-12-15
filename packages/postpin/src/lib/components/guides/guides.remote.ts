@@ -12,7 +12,8 @@ import {
 } from "#lib/server/org-access.ts";
 import { isOrgWide } from "#lib/roles.ts";
 import { DEVICE_CLIENTS } from "#lib/device-clients.ts";
-import { GUIDE_IDS, type GuideId } from "#lib/guides.ts";
+import { GUIDE_IDS, type GuideAbilities, type GuideId } from "#lib/guides.ts";
+import { userMayUsePlugins } from "#lib/server/plugin-access.ts";
 import { programByClient, programByHost } from "#lib/plugin-programs.ts";
 import type { MarkerSetSummary } from "@postpin-io/shared/logic/marker-sets";
 
@@ -298,6 +299,31 @@ export const getPluginTutorial = query(async () => {
  * Whether a guide can run for the user right now; guides not listed always can. Their guide
  * buttons only show when it can: navigation walks into a real export, so it needs one.
  */
+/**
+ * What the user may do in an organization (the active one), for which guides they get (rule 17,
+ * `roleCanDo`). By organization id, so switching organizations asks again. Without one, or before
+ * joining any: everything, the first organization they create is theirs.
+ */
+export const getGuideAbilities = query(
+	v.nullable(v.string()),
+	async (organizationId): Promise<GuideAbilities> => {
+		const user = requireUser();
+		const member = organizationId
+			? await prisma.member.findFirst({ where: { organizationId, userId: user.id } })
+			: null;
+		if (!member) {
+			const inAny = await prisma.member.count({ where: { userId: user.id } });
+			return { role: null, canCreateProjects: inAny === 0, usesPlugins: inAny === 0 };
+		}
+		return {
+			role: member.role,
+			canCreateProjects: isOrgWide(member.role) || member.canCreateProjects,
+			// The plugins sign in for the account, not for one organization
+			usesPlugins: await userMayUsePlugins(user.id),
+		};
+	},
+);
+
 export const getGuideAvailability = query(async () => {
 	requireUser();
 	const member = await getActiveMember();

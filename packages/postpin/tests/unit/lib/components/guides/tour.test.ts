@@ -16,7 +16,7 @@ import {
 import { signalGuide } from "#lib/components/guides/guide-signals.svelte.ts";
 import { shareLinkTour } from "#lib/components/guides/tours/share-link.ts";
 import { GUIDES, GUIDE_IDS, lowestRoleWith, roleCanDo } from "#lib/guides.ts";
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
 import { postpinGuidesTour } from "#lib/components/guides/tours/postpin-guides.ts";
 import { navigationTour } from "#lib/components/guides/tours/navigation.ts";
 import { firstReviewTour } from "#lib/components/guides/tutorials/first-review.ts";
@@ -164,19 +164,22 @@ describe("guide roles (rule 17)", () => {
 	it.each(GUIDES.filter((g) => "permission" in g).map((g) => [g.id, g] as const))(
 		"%s: its lowest role is the lowest one with its right",
 		(_, guide) => {
-			expect(lowestRoleWith(guide.permission!)).toBe(guide.minRole);
+			// null: everyone, and members are the lowest role there is
+			expect(lowestRoleWith(guide.permission!)).toBe(guide.minRole ?? OrgRole.MEMBER);
 		},
 	);
 
-	it("lets only Member and up do what has an upload or sharing in it", () => {
-		for (const id of ["first-upload", "share-link"]) {
-			expect(roleCanDo(byId(id), Role.REVIEWER), id).toBe(false);
-			expect(roleCanDo(byId(id), Role.MEMBER), id).toBe(true);
-		}
-		expect(roleCanDo(byId("first-review"), Role.REVIEWER)).toBe(true);
+	/** A member who only reviews: can't start projects, no plugins */
+	const reviewer = { role: OrgRole.MEMBER, canCreateProjects: false, usesPlugins: false };
+	const team = { role: OrgRole.MEMBER, canCreateProjects: true, usesPlugins: true };
+
+	it("keeps the first upload from who may not start projects", () => {
+		expect(roleCanDo(byId("first-upload"), reviewer)).toBe(false);
+		expect(roleCanDo(byId("first-upload"), team)).toBe(true);
+		expect(roleCanDo(byId("first-review"), reviewer)).toBe(true);
 	});
 
-	it("keeps the plugins, and so their install tutorials, from reviewers", () => {
+	it("keeps the plugins, and so their install tutorials, from who only reviews", () => {
 		for (const id of [
 			"install-resolve",
 			"install-premiere",
@@ -184,15 +187,16 @@ describe("guide roles (rule 17)", () => {
 			"install-desktop",
 			"sync-to-nle",
 		]) {
-			expect(roleCanDo(byId(id), Role.REVIEWER), id).toBe(false);
-			expect(roleCanDo(byId(id), Role.MEMBER), id).toBe(true);
+			expect(roleCanDo(byId(id), reviewer), id).toBe(false);
+			expect(roleCanDo(byId(id), { ...reviewer, usesPlugins: true }), id).toBe(true);
 		}
 	});
 
 	it("without an organization: what everyone can do, and what creates the organization", () => {
-		expect(roleCanDo(byId("first-upload"), null)).toBe(true);
-		expect(roleCanDo(byId("postpin-guides"), null)).toBe(true);
-		expect(roleCanDo(byId("share-link"), null)).toBe(false);
+		const none = { role: null, canCreateProjects: true, usesPlugins: true };
+		expect(roleCanDo(byId("first-upload"), none)).toBe(true);
+		expect(roleCanDo(byId("postpin-guides"), none)).toBe(true);
+		expect(roleCanDo(byId("share-link"), none)).toBe(false);
 	});
 });
 
@@ -342,7 +346,7 @@ describe("marker-ranges tour", () => {
 
 	it("adds a marker first and shapes only that one, which a reviewer may change (rule 17)", () => {
 		expect(markerRangesTour.steps[0]!.id).toBe("add-marker");
-		expect(GUIDES.find((g) => g.id === "marker-ranges")?.minRole).toBe(Role.REVIEWER);
+		expect(GUIDES.find((g) => g.id === "marker-ranges")?.minRole).toBeNull();
 	});
 
 	it("goes through the steps of its guide file, in order", () => {
@@ -536,6 +540,6 @@ describe("project-access tour", () => {
 describe("invite-team tour", () => {
 	it("goes through the steps of its guide file, in order, for admins and up", () => {
 		expect(inviteTeamTour.steps.map((s) => s.id)).toEqual(["invite", "roles", "links", "done"]);
-		expect(GUIDES.find((g) => g.id === "invite-team")?.minRole).toBe(Role.ADMIN);
+		expect(GUIDES.find((g) => g.id === "invite-team")?.minRole).toBe(OrgRole.ADMIN);
 	});
 });

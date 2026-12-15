@@ -3,7 +3,7 @@ id: first-review
 type: tutorial
 title: Your first review
 status: implemented
-minRole: reviewer
+minRole: everyone
 permission: marker.create
 trigger: automatic
 starts: automatically on the review page once its video can be played, on desktop (for an uploader that is their own export right after first-upload, for a reviewer the first export they open) · from PostPin Guides: the latest export the user may leave markers on (`getGuideStart`)

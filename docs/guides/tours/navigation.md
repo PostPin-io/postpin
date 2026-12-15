@@ -3,7 +3,7 @@ id: navigation
 type: tour
 title: Finding your way
 status: implemented
-minRole: reviewer
+minRole: everyone
 trigger: manual
 starts: guide button next to the dashboard button (logo and organization name) in the header, on every page with the header · from PostPin Guides: right there (its first step is in the header)
 prerequisites: [at least one export in the active organization that the user can open]

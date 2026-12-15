@@ -3,7 +3,7 @@ id: import
 type: tour
 title: Importing markers
 status: planned
-minRole: reviewer
+minRole: everyone
 permission: marker.create
 trigger: manual
 starts: guide button in the ⋯ menu (cuts and import) of the player bar

@@ -3,7 +3,7 @@ id: marker-filter
 type: tour
 title: Filtering markers
 status: planned
-minRole: reviewer
+minRole: everyone
 trigger: manual
 starts: guide button next to the filter of the marker panel
 prerequisites: [first-review]

@@ -3,7 +3,7 @@ id: categories
 type: tour
 title: Categories
 status: planned
-minRole: reviewer
+minRole: everyone
 permission: category.create
 trigger: manual
 starts: guide button next to the category selector

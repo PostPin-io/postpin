@@ -3,7 +3,7 @@ id: timeline-view
 type: tour
 title: Timeline view
 status: planned
-minRole: reviewer
+minRole: everyone
 trigger: manual
 starts: guide button in the timeline toolbar
 prerequisites: [first-review]

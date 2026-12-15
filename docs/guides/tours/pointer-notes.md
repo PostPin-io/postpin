@@ -3,7 +3,7 @@ id: pointer-notes
 type: tour
 title: Drawing and pointing
 status: planned
-minRole: reviewer
+minRole: everyone
 permission: marker.create
 trigger: manual
 starts: guide button next to the pointer selector in the marker editor

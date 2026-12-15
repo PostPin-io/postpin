@@ -3,7 +3,7 @@ id: shortcuts
 type: tour
 title: Keyboard shortcuts
 status: planned
-minRole: reviewer
+minRole: everyone
 trigger: manual
 starts: guide button in the player's menu bar
 prerequisites: [first-review]

@@ -3,7 +3,7 @@ id: postpin-guides
 type: tour
 title: PostPin Guides
 status: implemented
-minRole: reviewer
+minRole: everyone
 trigger: automatic
 starts: automatically, once per user, once first-upload is completed or skipped, or for someone who can't do it (no right to create projects); new accounts right after first-upload, existing accounts on their next visit; also from the PostPin Guides page
 prerequisites: []

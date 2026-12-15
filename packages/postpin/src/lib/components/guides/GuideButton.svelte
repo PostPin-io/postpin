@@ -6,9 +6,14 @@
 	import { page } from "$app/state";
 	import { authClient } from "#lib/auth-client.ts";
 	import { GUIDES, GUIDE_STYLE, roleCanDo, type GuideId } from "#lib/guides.ts";
-	import { toRole } from "#lib/roles.ts";
+	import { toOrgRole } from "#lib/roles.ts";
 	import { guideState, isOpen, requestGuide } from "./guide-state.svelte.ts";
-	import { getGuideAvailability, getGuideProgress, getGuidesEnabled } from "./guides.remote.ts";
+	import {
+		getGuideAbilities,
+		getGuideAvailability,
+		getGuideProgress,
+		getGuidesEnabled,
+	} from "./guides.remote.ts";
 
 	interface Props {
 		guide: GuideId;
@@ -20,13 +25,16 @@
 	const title = $derived(definition.title);
 	// The role's minimum (rule 17): no button for a tour the user's role can't do
 	const activeMember = authClient.useActiveMember();
-	const role = $derived(toRole($activeMember.data?.role));
+	const role = $derived(toOrgRole($activeMember.data?.role));
 	// Signed-in pages only: guests have no progress to read
 	const signedIn = $derived(!!page.route.id?.startsWith("/(root)/"));
 	// .current, not await: a button must never hold up the header it sits in
 	const progress = $derived(signedIn ? getGuideProgress().current : undefined);
 	const enabled = $derived(guideState.enabled ?? (signedIn ? getGuidesEnabled().current : false));
 	const availability = $derived(signedIn ? getGuideAvailability().current : undefined);
+	const abilities = $derived(
+		signedIn ? getGuideAbilities($activeMember.data?.organizationId ?? null).current : undefined,
+	);
 
 	const visible = $derived(
 		enabled === true &&
@@ -34,7 +42,8 @@
 			!!availability &&
 			availability[guide] !== false &&
 			isOpen(progress, guide) &&
-			roleCanDo(definition, role) &&
+			!!abilities &&
+			roleCanDo(definition, { ...abilities, role }) &&
 			guideState.running === null,
 	);
 </script>

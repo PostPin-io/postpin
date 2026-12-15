@@ -3,7 +3,7 @@ id: marker-ranges
 type: tour
 title: Marker ranges
 status: implemented
-minRole: reviewer
+minRole: everyone
 permission: marker.create
 trigger: manual
 starts: guide button in the timeline toolbar, next to the shortcut hint ("… ⌥ drag a marker for a range or its edge to resize") · from PostPin Guides: the latest export the user may leave markers on (`getGuideStart`)
