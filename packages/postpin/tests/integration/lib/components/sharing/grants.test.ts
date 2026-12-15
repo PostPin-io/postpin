@@ -3,8 +3,11 @@ import { GrantRole } from "@postpin-io/shared/db/enums";
 import { Persona } from "../../../../helpers/persona.ts";
 import {
 	addGrant,
+	exceptFromGrant,
+	getGrantPlaces,
 	getMemberGrants,
 	getTargetAccess,
+	limitGrant,
 	removeGrant,
 	removeGrants,
 	removeInvitationGrant,
@@ -443,12 +446,17 @@ describe("getTargetAccess", () => {
 			grantId: grant.id,
 			role: "MANAGER",
 			from: { type: "project", id: w.projectA.id, name: "Alpha", canOpen: true },
+			canEdit: true,
+			// Cut 2, and v2 next to v1
+			rest: 2,
 		});
 		expect(of(onExport, onTl1.id).access).toEqual({
 			kind: "viaTimeline",
 			grantId: tlGrant.id,
 			role: "REVIEWER",
 			from: { type: "timeline", id: w.tl1.id, name: "Cut 1", canOpen: true },
+			canEdit: true,
+			rest: 1,
 		});
 	});
 
@@ -949,6 +957,227 @@ describe("access for people invited who haven't joined yet", () => {
 });
 
 // ─── getMemberGrants ────────────────────────────────────────────────────────
+
+describe("limiting access to a whole project or timeline", () => {
+	const places = (
+		grants: {
+			projectId: string | null;
+			timelineId: string | null;
+			exportId: string | null;
+			role: GrantRole;
+		}[],
+	) => grants.map((g) => [g.projectId ?? g.timelineId ?? g.exportId, g.role]).sort();
+	const grantsOf = (memberId: string) => prisma.memberGrant.findMany({ where: { memberId } });
+	const mine = (id: string) => ({ type: "member" as const, id });
+
+	it("getGrantPlaces: the timelines of a project by name, the exports of a timeline newest first", async () => {
+		const g = await f.grant(w.reviewer, { projectId: w.projectA.id }, w.member.user);
+		const t = await f.grant(w.reviewer, { timelineId: w.tlB.id }, w.member.user);
+		const v1 = await f.createExport(w.tlB, { name: "v1" });
+		const v2 = await f.createExport(w.tlB, { name: "v2" });
+		await prisma.export.update({ where: { id: v1.id }, data: { createdAt: new Date(2020, 0, 1) } });
+
+		as(w.admin);
+		expect(await getGrantPlaces(mine(g.id))).toEqual({
+			type: "project",
+			name: "Alpha",
+			role: "REVIEWER",
+			items: [
+				{ type: "timeline", id: w.tl1.id, name: "Cut 1" },
+				{ type: "timeline", id: w.tl2.id, name: "Cut 2" },
+			],
+		});
+		expect((await getGrantPlaces(mine(t.id))).items.map((i) => i.id)).toEqual([v2.id, v1.id]);
+	});
+
+	it("limitGrant splits the project grant into the timelines kept, each with its role", async () => {
+		const tl3 = await f.createTimeline(w.projectA, { name: "Cut 3" });
+		const g = await f.grant(
+			w.reviewer,
+			{ projectId: w.projectA.id },
+			w.member.user,
+			GrantRole.EDITOR,
+		);
+
+		as(w.member);
+		await limitGrant({
+			grant: mine(g.id),
+			keep: [
+				{ type: "timeline", id: w.tl1.id, role: GrantRole.EDITOR },
+				{ type: "timeline", id: tl3.id, role: GrantRole.VIEWER },
+			],
+		});
+		const after = await grantsOf(w.reviewer.id);
+		expect(places(after)).toEqual(
+			[
+				[w.tl1.id, GrantRole.EDITOR],
+				[tl3.id, GrantRole.VIEWER],
+			].sort(),
+		);
+		// Still the member's: they may manage them as before
+		expect(after.every((a) => a.createdById === w.member.user.id)).toBe(true);
+		// What is added later stays closed
+		const res = await getTargetAccess(project(w.projectA));
+		expect(res.people.find((p) => p.memberId === w.reviewer.id)!.access.kind).toBe("partial");
+	});
+
+	it("limitGrant on a timeline keeps exports; an export of a kept timeline needs no grant", async () => {
+		const t = await f.grant(w.reviewer, { timelineId: w.tl1.id });
+		as(w.admin);
+		await limitGrant({
+			grant: mine(t.id),
+			keep: [{ type: "export", id: w.exp1b.id, role: GrantRole.REVIEWER }],
+		});
+		expect(places(await grantsOf(w.reviewer.id))).toEqual([[w.exp1b.id, GrantRole.REVIEWER]]);
+
+		// The factory doesn't replace what a project grant covers, as createGrant does
+		await prisma.memberGrant.deleteMany({ where: { memberId: w.reviewer.id } });
+		const g = await f.grant(w.reviewer, { projectId: w.projectA.id });
+		await limitGrant({
+			grant: mine(g.id),
+			keep: [
+				{ type: "timeline", id: w.tl1.id, role: GrantRole.REVIEWER },
+				{ type: "export", id: w.exp1.id, role: GrantRole.EDITOR },
+			],
+		});
+		expect(places(await grantsOf(w.reviewer.id))).toEqual([[w.tl1.id, GrantRole.REVIEWER]]);
+	});
+
+	it("400 for a place outside the grant, or a grant on an export; nothing changes", async () => {
+		const g = await f.grant(w.reviewer, { projectId: w.projectA.id });
+		await f.grant(w.reviewer, { projectId: w.projectB.id });
+		const onExport = await f.grant(await f.createMember(w.org, REVIEWER), { exportId: w.exp1.id });
+
+		as(w.admin);
+		await expectStatus(
+			limitGrant({
+				grant: mine(g.id),
+				keep: [{ type: "timeline", id: w.tlB.id, role: GrantRole.VIEWER }],
+			}),
+			400,
+		);
+		await expectStatus(limitGrant({ grant: mine(onExport.id), keep: [] }), 400);
+		expect(await grantsOf(w.reviewer.id)).toHaveLength(2);
+	});
+
+	it("only who may change the grant: managers what they gave, admins all", async () => {
+		const theirs = await f.grant(w.reviewer, { projectId: w.projectA.id }, w.admin.user);
+		as(w.member);
+		await expectStatus(limitGrant({ grant: mine(theirs.id), keep: [] }), 403);
+		await expectStatus(getGrantPlaces(mine(theirs.id)), 403);
+		as(w.reviewer);
+		await expectStatus(
+			exceptFromGrant({ grant: mine(theirs.id), place: timeline(w.tl1), role: null }),
+			403,
+		);
+		expect(await grantsOf(w.reviewer.id)).toHaveLength(1);
+	});
+
+	it("exceptFromGrant takes a timeline out: the others stay at the grant's role", async () => {
+		const tl3 = await f.createTimeline(w.projectA);
+		const g = await f.grant(
+			w.reviewer,
+			{ projectId: w.projectA.id },
+			w.member.user,
+			GrantRole.EDITOR,
+		);
+		as(w.member);
+		await exceptFromGrant({ grant: mine(g.id), place: timeline(w.tl2), role: null });
+		expect(places(await grantsOf(w.reviewer.id))).toEqual(
+			[
+				[w.tl1.id, GrantRole.EDITOR],
+				[tl3.id, GrantRole.EDITOR],
+			].sort(),
+		);
+	});
+
+	it("exceptFromGrant gives an export another role: the rest of project and timeline around it", async () => {
+		const g = await f.grant(
+			w.reviewer,
+			{ projectId: w.projectA.id },
+			undefined,
+			GrantRole.REVIEWER,
+		);
+		as(w.admin);
+		await exceptFromGrant({ grant: mine(g.id), place: exp(w.exp1), role: GrantRole.VIEWER });
+		expect(places(await grantsOf(w.reviewer.id))).toEqual(
+			[
+				[w.tl2.id, GrantRole.REVIEWER],
+				[w.exp1b.id, GrantRole.REVIEWER],
+				[w.exp1.id, GrantRole.VIEWER],
+			].sort(),
+		);
+	});
+
+	it("exceptFromGrant on the only thing inside removes the access", async () => {
+		const g = await f.grant(w.reviewer, { timelineId: w.tlB.id });
+		const only = await f.createExport(w.tlB);
+		as(w.admin);
+		await exceptFromGrant({ grant: mine(g.id), place: exp(only), role: null });
+		expect(await grantsOf(w.reviewer.id)).toHaveLength(0);
+	});
+
+	it("400 for a place outside the grant", async () => {
+		const g = await f.grant(w.reviewer, { timelineId: w.tl1.id });
+		as(w.admin);
+		await expectStatus(
+			exceptFromGrant({ grant: mine(g.id), place: timeline(w.tl1), role: null }),
+			400,
+		);
+		await expectStatus(
+			exceptFromGrant({ grant: mine(g.id), place: exp({ id: "nope" }), role: null }),
+			400,
+		);
+		expect(await grantsOf(w.reviewer.id)).toHaveLength(1);
+	});
+
+	it("an invitation: split up it stays; its last access gone, it is canceled", async () => {
+		const inv = await f.createInvitation(w.org, {
+			projectId: w.projectA.id,
+			inviter: w.member.user,
+		});
+		const [g] = await prisma.invitationGrant.findMany({ where: { invitationId: inv.id } });
+		as(w.member);
+		await exceptFromGrant({
+			grant: { type: "invitation", id: g.id },
+			place: timeline(w.tl1),
+			role: null,
+		});
+		const left = await prisma.invitationGrant.findMany({ where: { invitationId: inv.id } });
+		expect(left.map((l) => l.timelineId)).toEqual([w.tl2.id]);
+		expect((await prisma.invitation.findUniqueOrThrow({ where: { id: inv.id } })).status).toBe(
+			"pending",
+		);
+
+		// A timeline with a single export: taking it out leaves nothing
+		const only = await f.createExport(w.tl2);
+		await exceptFromGrant({
+			grant: { type: "invitation", id: left[0].id },
+			place: exp(only),
+			role: null,
+		});
+		expect((await prisma.invitation.findUniqueOrThrow({ where: { id: inv.id } })).status).toBe(
+			"canceled",
+		);
+	});
+
+	it("links they handed out for what they no longer see stop working", async () => {
+		const g = await f.grant(
+			w.reviewer,
+			{ projectId: w.projectA.id },
+			w.member.user,
+			GrantRole.MANAGER,
+		);
+		const link = await f.createInviteLink(w.org, {
+			projectId: w.projectA.id,
+			createdBy: w.reviewer.user,
+		});
+		as(w.member);
+		await exceptFromGrant({ grant: mine(g.id), place: timeline(w.tl2), role: null });
+		const after = await prisma.inviteLink.findUniqueOrThrow({ where: { id: link.id } });
+		expect(after.token).not.toBe(link.token);
+	});
+});
 
 describe("getMemberGrants", () => {
 	/** Every grant in the tree, flat: [label, role, canEdit] */

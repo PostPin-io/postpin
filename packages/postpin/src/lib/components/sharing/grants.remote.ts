@@ -217,6 +217,228 @@ export const setGrantRole = command(
 	},
 );
 
+/** A grant on a whole project or timeline, with whose it is: what limitGrant splits up */
+type WholeGrant = {
+	ref: v.InferOutput<typeof GrantRef>;
+	/** The member or invitation it belongs to */
+	holderId: string;
+	role: GrantRole;
+	createdById: string | null;
+	projectId: string | null;
+	timelineId: string | null;
+};
+
+/**
+ * Loads a grant on a whole project or timeline to split it up, if the user may change it: same
+ * right as taking it back (removeGrant). An export has nothing inside, 400.
+ */
+async function loadWholeGrant(ref: v.InferOutput<typeof GrantRef>): Promise<WholeGrant> {
+	const select = {
+		role: true,
+		createdById: true,
+		projectId: true,
+		timelineId: true,
+		exportId: true,
+	} as const;
+	let grant: Prisma.MemberGrantGetPayload<{ select: typeof select }> & { holderId: string };
+	if (ref.type === "member") {
+		await authorize("grant", "delete", { type: "grant", id: ref.id });
+		const g = await prisma.memberGrant.findUniqueOrThrow({
+			where: { id: ref.id },
+			select: { ...select, memberId: true },
+		});
+		grant = { ...g, holderId: g.memberId };
+	} else {
+		await authorizeInvitationGrantRemoval(ref.id);
+		const g = await prisma.invitationGrant.findUniqueOrThrow({
+			where: { id: ref.id },
+			select: { ...select, invitationId: true },
+		});
+		grant = { ...g, holderId: g.invitationId };
+	}
+	if (grant.exportId) error(400, "An export has nothing inside to keep");
+	return {
+		ref,
+		holderId: grant.holderId,
+		role: grant.role,
+		createdById: grant.createdById,
+		projectId: grant.projectId,
+		timelineId: grant.timelineId,
+	};
+}
+
+/** A timeline or export inside a whole grant that is kept when it's split, with its own role */
+const KeptPlace = v.object({
+	type: v.picklist(["timeline", "export"]),
+	id: v.string(),
+	role: v.picklist(GRANT_ROLES),
+});
+type KeptPlace = v.InferOutput<typeof KeptPlace>;
+
+/**
+ * Replaces a grant on a whole project or timeline by grants on the places inside it. The ones of
+ * who gave the whole grant: who may manage it then may manage them. Nothing inside: the access is
+ * gone. The new grants go in before the old one is deleted: a trigger cancels an invitation that
+ * loses its last grant.
+ */
+async function replaceWholeGrant(tx: Prisma.TransactionClient, g: WholeGrant, places: KeptPlace[]) {
+	const rows = places.map((p) => ({
+		role: p.role,
+		createdById: g.createdById,
+		...(p.type === "timeline" ? { timelineId: p.id } : { exportId: p.id }),
+	}));
+	if (g.ref.type === "member") {
+		await tx.memberGrant.createMany({
+			data: rows.map((r) => ({ memberId: g.holderId, ...r })),
+			skipDuplicates: true,
+		});
+		await tx.memberGrant.delete({ where: { id: g.ref.id } });
+		// Links and invitations they handed out for what they no longer see stop working
+		const member = await tx.member.findUniqueOrThrow({ where: { id: g.holderId } });
+		await revokeInvitesOutsideGrants(tx, member);
+	} else {
+		await tx.invitationGrant.createMany({
+			data: rows.map((r) => ({ invitationId: g.holderId, ...r })),
+			skipDuplicates: true,
+		});
+		await tx.invitationGrant.delete({ where: { id: g.ref.id } });
+	}
+}
+
+/**
+ * What a whole grant can be limited to (limitGrant): the timelines of its project, or the exports
+ * of its timeline (newest first, like the export list). Same right as changing the grant.
+ */
+export const getGrantPlaces = query(GrantRef, async (ref) => {
+	const grant = await loadWholeGrant(ref);
+	if (grant.projectId) {
+		const project = await prisma.project.findUniqueOrThrow({
+			where: { id: grant.projectId },
+			select: { name: true, timelines: { select: { id: true, name: true } } },
+		});
+		return {
+			type: "project" as const,
+			name: project.name,
+			role: grant.role,
+			items: project.timelines
+				.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+				.map((t) => ({ type: "timeline" as const, ...t })),
+		};
+	}
+	const timeline = await prisma.timeline.findUniqueOrThrow({
+		where: { id: grant.timelineId! },
+		select: {
+			name: true,
+			exports: { select: { id: true, name: true }, orderBy: { createdAt: "desc" } },
+		},
+	});
+	return {
+		type: "timeline" as const,
+		name: timeline.name,
+		role: grant.role,
+		items: timeline.exports.map((e) => ({ type: "export" as const, ...e })),
+	};
+});
+
+/**
+ * Limits access to a whole project (or timeline) to some timelines (or exports) in it, each with
+ * its own role: the grant is split into theirs. What is added to the project or timeline later
+ * stays closed to them then. Same right as changing the grant (setGrantRole).
+ */
+export const limitGrant = command(
+	v.object({ grant: GrantRef, keep: v.pipe(v.array(KeptPlace), v.maxLength(500)) }),
+	async ({ grant: ref, keep }) => {
+		const grant = await loadWholeGrant(ref);
+		const timelineIds = keep.filter((p) => p.type === "timeline").map((p) => p.id);
+		const exportIds = keep.filter((p) => p.type === "export").map((p) => p.id);
+		await prisma.$transaction(async (tx) => {
+			// Only what lies inside the grant
+			const [timelines, exports] = await Promise.all([
+				grant.projectId
+					? tx.timeline.count({ where: { id: { in: timelineIds }, projectId: grant.projectId } })
+					: 0,
+				tx.export.findMany({
+					where: {
+						id: { in: exportIds },
+						...(grant.projectId
+							? { timeline: { projectId: grant.projectId } }
+							: { timelineId: grant.timelineId! }),
+					},
+					select: { id: true, timelineId: true },
+				}),
+			]);
+			if (timelines !== new Set(timelineIds).size || exports.length !== new Set(exportIds).size)
+				error(400, `Keep only what lies inside the ${grant.projectId ? "project" : "timeline"}`);
+			// An export of a timeline that is kept as a whole needs no grant of its own
+			const covered = new Set(
+				exports.filter((e) => timelineIds.includes(e.timelineId)).map((e) => e.id),
+			);
+			await replaceWholeGrant(
+				tx,
+				grant,
+				keep.filter((p) => !covered.has(p.id)),
+			);
+		});
+	},
+);
+
+/**
+ * Takes one timeline or export out of someone's access to its whole project or timeline, or gives
+ * them another role there (`role`; null: no access there). The grant is split into the places
+ * around it, at its role: the other timelines of the project (and on an export the other exports
+ * of its timeline). What is added later stays closed to them then. Same right as changing the grant.
+ */
+export const exceptFromGrant = command(
+	v.object({
+		grant: GrantRef,
+		place: v.object({ type: v.picklist(["timeline", "export"]), id: v.string() }),
+		role: v.nullable(v.picklist(GRANT_ROLES)),
+	}),
+	async ({ grant: ref, place, role }) => {
+		const grant = await loadWholeGrant(ref);
+		const outside = () =>
+			error(400, `It doesn't lie inside the ${grant.projectId ? "project" : "timeline"}`);
+		await prisma.$transaction(async (tx) => {
+			const places: KeptPlace[] = [];
+			const otherTimelines = async (projectId: string, except: string) =>
+				(
+					await tx.timeline.findMany({
+						where: { projectId, id: { not: except } },
+						select: { id: true },
+					})
+				).map((t): KeptPlace => ({ type: "timeline", id: t.id, role: grant.role }));
+
+			if (place.type === "timeline") {
+				const timeline = await tx.timeline.findUnique({
+					where: { id: place.id },
+					select: { projectId: true },
+				});
+				if (!grant.projectId || timeline?.projectId !== grant.projectId) outside();
+				places.push(...(await otherTimelines(grant.projectId!, place.id)));
+			} else {
+				const exp = await tx.export.findUnique({
+					where: { id: place.id },
+					select: { timelineId: true, timeline: { select: { projectId: true } } },
+				});
+				if (!exp) outside();
+				if (grant.projectId) {
+					if (exp!.timeline.projectId !== grant.projectId) outside();
+					places.push(...(await otherTimelines(grant.projectId, exp!.timelineId)));
+				} else if (exp!.timelineId !== grant.timelineId) outside();
+				const otherExports = await tx.export.findMany({
+					where: { timelineId: exp!.timelineId, id: { not: place.id } },
+					select: { id: true },
+				});
+				places.push(
+					...otherExports.map((e): KeptPlace => ({ type: "export", id: e.id, role: grant.role })),
+				);
+			}
+			if (role) places.push({ ...place, role });
+			await replaceWholeGrant(tx, grant, places);
+		});
+	},
+);
+
 /** A grant inside the project in question, of a member or an invitation */
 const grantRow = {
 	id: true,
@@ -271,6 +493,13 @@ export type AccessView =
 			grantId: string;
 			role: GrantRole;
 			from: AccessOrigin;
+			/**
+			 * We may take this place out of the grant above, or give it another role here
+			 * (exceptFromGrant): same right as changing that grant
+			 */
+			canEdit: boolean;
+			/** The places they keep when it's taken out: the other timelines (and exports) in it */
+			rest: number;
 	  }
 	| { kind: "partial"; items: AccessItem[] };
 
@@ -333,6 +562,14 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 			: null,
 		grantScope(me),
 	]);
+	// What someone keeps when this place is taken out of their access to the whole project or
+	// timeline: the other timelines of the project, on an export the other exports of its timeline
+	const [otherTimelines, otherExports] = await Promise.all([
+		timelineId ? prisma.timeline.count({ where: { projectId, id: { not: timelineId } } }) : 0,
+		target.type === "export"
+			? prisma.export.count({ where: { timelineId: timelineId!, id: { not: target.id } } })
+			: 0,
+	]);
 
 	/** Whether we may take back (or change) a grant here or inside: what we gave, admins all */
 	const mayRemove = (grant: { createdById: string | null }) =>
@@ -340,6 +577,12 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 		can(me.role, "grant", "delete", { isOwn: grant.createdById === user.id, grant: myGrant });
 	const mayGrantOn = (timeline?: string | null) =>
 		can(me.role, "grant", "create", { grant: scope.covers(projectId, timeline) });
+	/** The same for a grant further up, on the whole project or timeline: our grant there counts */
+	const mayChangeAbove = (grant: { createdById: string | null }, timeline?: string | null) =>
+		can(me.role, "grant", "delete", {
+			isOwn: grant.createdById === user.id,
+			grant: scope.covers(projectId, timeline),
+		});
 
 	function view(access: Access<Grant> | null): AccessView | null {
 		if (!access) return null;
@@ -359,6 +602,8 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 					grantId: access.grant.id,
 					role: access.grant.role,
 					from: { type: "project", id: projectId, name: project.name, canOpen: mayGrantOn() },
+					canEdit: mayChangeAbove(access.grant),
+					rest: otherTimelines + otherExports,
 				};
 			case "viaTimeline":
 				return {
@@ -371,6 +616,8 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 						name: timeline!.name,
 						canOpen: mayGrantOn(timelineId),
 					},
+					canEdit: mayChangeAbove(access.grant, timelineId),
+					rest: otherExports,
 				};
 			case "partial":
 				return {
