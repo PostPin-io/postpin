@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
 import {
 	createMarker,
 	createResponse,
@@ -27,7 +27,7 @@ async function world() {
 	const range = { startFrameIndex: 1000, durationFrameCount: 500 };
 	const exp = await f.createExport(tl, { snapshot: range });
 	const otherExp = await f.createExport(tl, { snapshot: range });
-	const owner = await f.createMember(org, Role.OWNER);
+	const owner = await f.createMember(org, OrgRole.OWNER);
 	const teamCategory = await f.createCategory(project, { createdBy: owner.user });
 	const link = await f.createShareLink(exp, { creator: owner.user });
 	const anna = fakeCookies().cookies;

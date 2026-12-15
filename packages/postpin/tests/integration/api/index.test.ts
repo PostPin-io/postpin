@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../helpers/persona.ts";
 import { POSTPIN_API_VERSION } from "@postpin-io/shared/api-version";
 import { handleApiRequest } from "../../../src/api/index.ts";
 import { prisma } from "../../helpers/db.ts";
@@ -190,15 +190,15 @@ describe("errors", () => {
 		expect(body).toMatchObject({ name: "HttpError", message: "Not found" });
 	});
 
-	it("a reviewer's 403 says that the role is the reason, by name, so plugins can tell", async () => {
-		await signInAs(w, Role.REVIEWER, { projectId: w.projectA.id });
+	it("a reviewer's 403 says that their access is the reason, by name, so plugins can tell", async () => {
+		await signInAs(w, Persona.REVIEWER, { projectId: w.projectA.id });
 		const { status, body } = await call(exportsPath(), {
 			method: "POST",
 			json: { nleTimelineId: null, nleProjectId: null },
 		});
 		expect(status).toBe(403);
 		expect(body).toMatchObject({ name: "PluginRoleError" });
-		expect((body as { message: string }).message).toContain("reviewers can't upload exports");
+		expect((body as { message: string }).message).toContain("You only review or watch here");
 		expect(await prisma.export.count()).toBe(4);
 	});
 

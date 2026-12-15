@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import {
 	accessChecker,
 	accessibleExports,
@@ -18,7 +18,7 @@ import { expectStatus } from "../../../helpers/expect.ts";
 import * as f from "../../../helpers/factories.ts";
 import { signIn, signOut } from "../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 /**
  * One org with two projects; project A has two timelines, each with an export,
@@ -70,7 +70,7 @@ beforeEach(async () => {
 });
 
 /** New member of the world's org, signed in */
-async function as(role: Role) {
+async function as(role: Persona) {
 	const m = await f.createMember(w.org, role);
 	signIn(m.user, w.org.id);
 	return m;
@@ -524,19 +524,18 @@ describe("getActiveMember", () => {
 describe("requireOrgRole", () => {
 	it("401 when signed out", async () => {
 		signOut();
-		await expectStatus(requireOrgRole(w.org.id, REVIEWER), 401);
+		await expectStatus(requireOrgRole(w.org.id, MEMBER), 401);
 	});
 
 	it("404 for non-members", async () => {
 		signIn(w.otherOwner.user, w.org.id);
-		await expectStatus(requireOrgRole(w.org.id, REVIEWER), 404);
+		await expectStatus(requireOrgRole(w.org.id, MEMBER), 404);
 	});
 
 	it("403 below the required role, member at or above", async () => {
 		const m = await as(MEMBER);
 		await expectStatus(requireOrgRole(w.org.id, ADMIN), 403);
 		expect((await requireOrgRole(w.org.id, MEMBER)).id).toBe(m.id);
-		expect((await requireOrgRole(w.org.id, REVIEWER)).id).toBe(m.id);
 	});
 });
 

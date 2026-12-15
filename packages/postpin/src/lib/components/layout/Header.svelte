@@ -11,7 +11,7 @@
 	import Shield from "@lucide/svelte/icons/shield";
 	import User from "@lucide/svelte/icons/user";
 	import UserGroup from "@lucide/svelte/icons/user-group";
-	import { isOrgWide, toRole } from "#lib/roles.ts";
+	import { isOrgWide, toOrgRole } from "#lib/roles.ts";
 	import { theme } from "#lib/theme.svelte.ts";
 	import { THEME_OPTIONS } from "#lib/components/layout/theme-options.ts";
 
@@ -36,7 +36,7 @@
 	);
 	// Inviting into the whole organization is for admins and owners: the members settings
 	const activeMember = authClient.useActiveMember();
-	const activeRole = $derived(toRole($activeMember.data?.role));
+	const activeRole = $derived(toOrgRole($activeMember.data?.role));
 	const mayInviteToOrg = $derived(activeRole ? isOrgWide(activeRole) : false);
 
 	async function switchOrganization(organizationId: string) {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import { ProjectController } from "../../../../src/api/controllers/ProjectController.ts";
 import { prisma } from "../../../helpers/db.ts";
 import * as f from "../../../helpers/factories.ts";
@@ -12,7 +12,7 @@ import {
 import { apiWorld, signInAs, type ApiWorld } from "../../../helpers/api-world.ts";
 import { signOut } from "../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let w: ApiWorld;
 const controller = new ProjectController();

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "@postpin-io/shared/db";
-import type { Role } from "@postpin-io/shared/db/enums";
+import type { OrgRole } from "@postpin-io/shared/db/enums";
 import { INVITE_ROLES, canInviteAs, isOrgWide } from "#lib/roles.ts";
 
 type Tx = Prisma.TransactionClient;
@@ -18,7 +18,7 @@ export const newInviteToken = () => randomBytes(24).toString("base64url");
 export async function revokeInvitesOf(
 	tx: Tx,
 	member: { organizationId: string; userId: string },
-	newRole: Role | null,
+	newRole: OrgRole | null,
 ) {
 	const roles = newRole ? INVITE_ROLES.filter((r) => !canInviteAs(newRole, r)) : INVITE_ROLES;
 	if (roles.length === 0) return;
@@ -47,7 +47,7 @@ export async function revokeInvitesOf(
  */
 export async function revokeInvitesOutsideGrants(
 	tx: Tx,
-	member: { id: string; organizationId: string; userId: string; role: Role },
+	member: { id: string; organizationId: string; userId: string; role: OrgRole },
 ) {
 	if (isOrgWide(member.role)) return;
 

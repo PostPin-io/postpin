@@ -18,7 +18,7 @@ export interface $DbEnums {
 	PointerKind: "ARROW" | "RECT";
 	MarkerSetAction: "PUSH" | "PULL" | "CLEAR" | "RESTORE";
 	MediaStatus: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
-	Role: "OWNER" | "ADMIN" | "MEMBER" | "REVIEWER";
+	OrgRole: "OWNER" | "ADMIN" | "MEMBER";
 	GrantRole: "MANAGER" | "EDITOR" | "REVIEWER" | "VIEWER";
 	ShareLinkKind: "STANDARD" | "SCREENING";
 }

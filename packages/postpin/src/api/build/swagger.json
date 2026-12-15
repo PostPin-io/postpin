@@ -1746,7 +1746,7 @@
 						}
 					},
 					"403": {
-						"description": "Reviewer in every organization: the plugins need the Member role"
+						"description": "Only reviews everywhere: the plugins need Editor or Manager access"
 					}
 				},
 				"security": [

@@ -26,7 +26,12 @@ model Member {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   userId         String
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role           Role
+  role           OrgRole
+
+  /// May start new projects of their own (and becomes their manager). Owners and admins always
+  /// may. On for whoever joins the organization itself, off for who is invited into a project,
+  /// timeline or export
+  canCreateProjects Boolean @default(false)
 
   memberGrants MemberGrant[]
 
@@ -36,15 +41,15 @@ model Member {
   @@map("member")
 }
 
-enum Role {
+/// What someone is in the organization (roles.ts): owners and admins see and manage all of it,
+/// members only what their grants give them access to
+enum OrgRole {
   OWNER
   ADMIN
   MEMBER
-  REVIEWER
 }
 
-/// What someone may do where a grant gives them access (roles.ts). Their organization role stays
-/// the ceiling: a reviewer of the organization reviews also as a project's manager.
+/// What someone may do where a grant gives them access (roles.ts)
 enum GrantRole {
   MANAGER
   EDITOR
@@ -57,7 +62,9 @@ model Invitation {
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   email          String
-  role           Role
+  role           OrgRole
+  /// Member.canCreateProjects once they join
+  canCreateProjects Boolean @default(false)
   status         String       @default("pending")
   expiresAt      DateTime
   createdAt      DateTime     @default(now())
@@ -83,7 +90,10 @@ model InviteLink {
   id             String       @id @default(cuid())
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  role           Role
+  role           OrgRole
+  /// A project or timeline link: the role of the access it gives there. Null for links into the
+  /// organization itself
+  grantRole      GrantRole?
   token          String       @unique
   enabled        Boolean      @default(true)
   createdBy      User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
@@ -95,7 +105,7 @@ model InviteLink {
   timeline       Timeline?    @relation(fields: [timelineId], references: [id], onDelete: Cascade)
   timelineId     String?
 
-  @@unique([organizationId, role, projectId, timelineId])
+  @@unique([organizationId, role, grantRole, projectId, timelineId])
   @@map("invite_link")
 }
 

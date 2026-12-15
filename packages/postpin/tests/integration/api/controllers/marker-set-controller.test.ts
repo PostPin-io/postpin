@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import type { PostPinMarkerSnapshot } from "@postpin-io/shared/logic/marker-sets";
 import { MarkerController } from "../../../../src/api/controllers/MarkerController.ts";
 import { MarkerSetController } from "../../../../src/api/controllers/MarkerSetController.ts";
@@ -9,7 +9,7 @@ import * as f from "../../../helpers/factories.ts";
 import { expectHttpError, expectPluginRoleError } from "../../../helpers/api.ts";
 import { apiWorld, signInAs, type ApiWorld } from "../../../helpers/api-world.ts";
 
-const { MEMBER, REVIEWER } = Role;
+const { MEMBER, REVIEWER } = Persona;
 
 let w: ApiWorld;
 const markers = new MarkerController();

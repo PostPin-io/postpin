@@ -1,6 +1,6 @@
 import { isOrgWide } from "#lib/roles.ts";
 import type { Prisma } from "@postpin-io/shared/db";
-import type { GrantRole, Role } from "@postpin-io/shared/db/enums";
+import type { GrantRole, OrgRole } from "@postpin-io/shared/db/enums";
 
 type Tx = Prisma.TransactionClient;
 
@@ -155,16 +155,24 @@ export type JoinGrant = {
 /**
  * Makes the user a member of the org (an existing member keeps their role) and gives them the
  * grants: an invite link's project or timeline, or what was given to an e-mail invitation while
- * it was pending. Used by e-mail invitations and invite links.
+ * it was pending. Used by e-mail invitations and invite links. `canCreateProjects` only ever turns
+ * the switch on for an existing member: joining again never takes a right away.
  */
 export async function joinWithAccess(
 	tx: Tx,
-	join: { organizationId: string; userId: string; role: Role; grants: JoinGrant[] },
+	join: {
+		organizationId: string;
+		userId: string;
+		role: OrgRole;
+		canCreateProjects: boolean;
+		grants: JoinGrant[];
+	},
 ) {
+	const { organizationId, userId, role, canCreateProjects } = join;
 	const member = await tx.member.upsert({
-		where: { organizationId_userId: { organizationId: join.organizationId, userId: join.userId } },
-		create: { organizationId: join.organizationId, userId: join.userId, role: join.role },
-		update: {},
+		where: { organizationId_userId: { organizationId, userId } },
+		create: { organizationId, userId, role, canCreateProjects },
+		update: canCreateProjects ? { canCreateProjects } : {},
 	});
 
 	if (!isOrgWide(member.role)) {

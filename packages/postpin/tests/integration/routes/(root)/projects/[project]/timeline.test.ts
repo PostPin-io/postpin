@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../helpers/persona.ts";
 import { getTimelines } from "../../../../../../src/routes/(root)/projects/[project]/timeline.remote.ts";
 import { contentWorld, signInAs, type ContentWorld } from "../../../../../helpers/content-world.ts";
 import { prisma } from "../../../../../helpers/db.ts";
 import { expectStatus } from "../../../../../helpers/expect.ts";
 import { signIn, signOut } from "../../../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 

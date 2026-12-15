@@ -15,7 +15,8 @@ import { HttpError, PluginRoleError } from "../HttpError.ts";
 import type { Request as HapiRequest } from "@hapi/hapi";
 import { apiAuthorize } from "../access.ts";
 import { accessibleProjects, accessibleTimelines } from "#lib/server/org-access.ts";
-import { isOrgWide, roleAllows } from "#lib/roles.ts";
+import { isOrgWide } from "#lib/roles.ts";
+import { pluginMemberships } from "#lib/server/plugin-access.ts";
 import { GrantRole } from "@postpin-io/shared/db/enums";
 import {
 	byActivity,
@@ -57,12 +58,12 @@ interface ProjectWithOrg extends Project {
 @Route("v1/projects")
 export class ProjectController extends Controller {
 	@Get("")
-	@Response(403, "Reviewer in every organization: the plugins need the Member role")
+	@Response(403, "Only reviews everywhere: the plugins need Editor or Manager access")
 	public async getProjects(@Request() request: HapiRequest): Promise<ProjectWithOrg[]> {
-		const all = request.app.locals.user!.memberships;
-		if (all.length === 0) return [];
-		// Only organizations where the user may use the plugin; a reviewer everywhere learns why
-		const memberships = all.filter((m) => roleAllows(m.role, "plugin", "use"));
+		const user = request.app.locals.user!;
+		if (user.memberships.length === 0) return [];
+		// Only organizations where the user may use the plugin; who only reviews learns why
+		const memberships = await pluginMemberships(user.id);
 		if (memberships.length === 0) throw new PluginRoleError();
 		const projects = await prisma.project.findMany({
 			where: { OR: memberships.map(accessibleProjects) },
@@ -145,7 +146,7 @@ export class ProjectController extends Controller {
 				creatorId: user.id,
 				organizationId: member.organizationId,
 				...(!isOrgWide(member.role) && {
-					// Who creates a project manages it (as far as their own role goes)
+					// Who creates a project manages it
 					memberGrants: {
 						create: { memberId: member.id, createdById: user.id, role: GrantRole.MANAGER },
 					},

@@ -3,9 +3,9 @@ import { error } from "@sveltejs/kit";
 import { command, getRequestEvent, query } from "$app/server";
 import * as v from "valibot";
 import { DEVICE_CLIENTS } from "#lib/device-clients.ts";
-import { canLeave, roleAllows } from "#lib/roles.ts";
+import { canLeave, mayUsePluginsIn } from "#lib/roles.ts";
 import { requireOrgRole } from "#lib/server/org-access.ts";
-import { Role } from "@postpin-io/shared/db";
+import { OrgRole } from "@postpin-io/shared/db";
 import { revokeInvitesOf } from "#lib/server/invite-links.ts";
 import {
 	getOrgUsage,
@@ -99,6 +99,8 @@ export const getMyStorage = query(async () => {
 			where: { userId: user.id },
 			select: {
 				role: true,
+				canCreateProjects: true,
+				memberGrants: { select: { role: true } },
 				organization: { select: { id: true, name: true, storageQuota: true } },
 			},
 			orderBy: { organization: { name: "asc" } },
@@ -111,7 +113,13 @@ export const getMyStorage = query(async () => {
 
 	const organizations = await Promise.all(
 		memberships
-			.filter((m) => roleAllows(m.role, "export", "upload"))
+			// Where they may upload: the same people as for the plugins
+			.filter((m) =>
+				mayUsePluginsIn(
+					m,
+					m.memberGrants.map((g) => g.role),
+				),
+			)
 			.map(async ({ organization: org }) => {
 				const orgQuotaBytes = orgQuota(org.storageQuota);
 				const orgLeft =
@@ -201,12 +209,12 @@ export const revokeSession = command(v.string(), async (id) => {
 
 /** hooks.server.ts moves the active organization elsewhere on the next request. */
 export const leaveOrganization = command(v.string(), async (organizationId) => {
-	const me = await requireOrgRole(organizationId, Role.REVIEWER);
+	const me = await requireOrgRole(organizationId, OrgRole.MEMBER);
 
 	// Serializable: two owners leaving at once must not leave the org without an owner
 	await prisma.$transaction(
 		async (tx) => {
-			const ownerCount = await tx.member.count({ where: { organizationId, role: Role.OWNER } });
+			const ownerCount = await tx.member.count({ where: { organizationId, role: OrgRole.OWNER } });
 			if (!canLeave(me.role, ownerCount)) {
 				error(400, "The last owner can't leave. Make someone else owner first.");
 			}

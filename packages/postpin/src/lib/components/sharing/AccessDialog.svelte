@@ -15,8 +15,7 @@
 	import { refreshAll } from "$app/navigation";
 	import GuideButton from "#lib/components/guides/GuideButton.svelte";
 	import { remoteErrorMessage, remoteErrorStatus } from "#lib/remote-error.ts";
-	import type { GrantRole } from "@postpin-io/shared/db/enums";
-	import type { InviteRole } from "#lib/roles.ts";
+	import { OrgRole, type GrantRole } from "@postpin-io/shared/db/enums";
 	import { getSharingTarget, type SharingLevel } from "./sharing.remote";
 	import {
 		addGrant,
@@ -133,13 +132,13 @@
 		});
 	}
 
-	function invite(email: string, role: InviteRole, grantRole: GrantRole) {
+	function invite(email: string, grantRole: GrantRole) {
 		const where = target;
 		if (!where) return;
 		void run(
 			"invite",
 			async () => {
-				await inviteMember({ email, role, target: where, grantRole });
+				await inviteMember({ email, role: OrgRole.MEMBER, target: where, grantRole });
 				search = "";
 				message = { text: `Invited ${email}.`, error: false };
 			},

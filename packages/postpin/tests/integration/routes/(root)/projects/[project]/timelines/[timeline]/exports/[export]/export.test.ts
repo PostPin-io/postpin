@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../../../../../helpers/persona.ts";
 import {
 	getExport,
 	getMovieBarcode,
@@ -18,7 +18,7 @@ import { expectStatus } from "../../../../../../../../../helpers/expect.ts";
 import { fakes } from "../../../../../../../../../helpers/fakes.ts";
 import { signIn, signOut } from "../../../../../../../../../helpers/request-event.ts";
 
-const { MEMBER, REVIEWER } = Role;
+const { MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 let mediaId: string;

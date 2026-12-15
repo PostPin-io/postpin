@@ -12,17 +12,11 @@
 	import { authClient } from "#lib/auth-client.ts";
 	import Avatar from "#lib/components/user/Avatar.svelte";
 	import {
-		canInviteAs,
 		GRANT_ROLE_LABELS,
 		GRANT_ROLES,
-		grantRolesFor,
-		inviteRoleFor,
-		ROLE_LABELS,
-		roleAllows,
+		orgRoleAllows,
 		suggestedGrantRole,
-		TARGET_INVITE_ROLES,
-		toRole,
-		type InviteRole,
+		toOrgRole,
 	} from "#lib/roles.ts";
 	import { enterAction, inviteAddress, matchesPerson } from "./access-search.ts";
 	import type { getTargetAccess } from "./grants.remote";
@@ -43,8 +37,8 @@
 		busyKey: string | null;
 		/** role: what they may do here */
 		onadd: (p: Person, role: GrantRole) => void;
-		/** role: the organization role the invitation carries, grantRole what they may do here */
-		oninvite: (email: string, role: InviteRole, grantRole: GrantRole) => void;
+		/** grantRole: what they may do here. They join the organization as a member */
+		oninvite: (email: string, grantRole: GrantRole) => void;
 	}
 	let {
 		search = $bindable(),
@@ -62,30 +56,20 @@
 	let panel = $state<HTMLElement>();
 
 	const activeMember = authClient.useActiveMember();
-	const myRole = $derived(toRole($activeMember.data?.role));
-	const mayInvite = $derived(myRole ? roleAllows(myRole, "invitation", "create") : false);
-	/** Roles to invite with: those whose organization role we may invite as */
-	const inviteRoles = $derived(
-		myRole
-			? GRANT_ROLES.filter(
-					(r) =>
-						TARGET_INVITE_ROLES.includes(inviteRoleFor(r)) && canInviteAs(myRole, inviteRoleFor(r)),
-				)
-			: [],
-	);
-
+	const myRole = $derived(toOrgRole($activeMember.data?.role));
+	const mayInvite = $derived(myRole ? orgRoleAllows(myRole, "invitation", "create") : false);
 	let inviteRole: GrantRole = $state(GrantRole.REVIEWER);
 	/** Role picked per suggestion, by person */
 	const picked = $state<Record<string, GrantRole>>({});
 	const keyOf = (p: Person) => `${p.ref.type}:${p.ref.id}`;
-	const roleOf = (p: Person) => picked[keyOf(p)] ?? suggestedGrantRole(p.role);
+	const roleOf = (p: Person) => picked[keyOf(p)] ?? suggestedGrantRole(p);
 
 	const suggestions = $derived(candidates.filter((p) => matchesPerson(p, search)));
 	const invite = $derived(inviteAddress(search, knownEmails, mayInvite));
 	const busy = $derived(busyKey !== null);
 
 	function sendInvite(email: string) {
-		oninvite(email, inviteRoleFor(inviteRole), inviteRole);
+		oninvite(email, inviteRole);
 	}
 
 	async function onkeydown(event: KeyboardEvent) {
@@ -175,7 +159,7 @@
 							bind:value={inviteRole}
 							disabled={busy}
 						>
-							{#each inviteRoles as r (r)}
+							{#each GRANT_ROLES as r (r)}
 								<option value={r}>{GRANT_ROLE_LABELS[r]}</option>
 							{/each}
 						</select>
@@ -191,8 +175,8 @@
 						</button>
 					</div>
 					<p class="text-xs text-base-content/60">
-						They join your organization as {ROLE_LABELS[inviteRoleFor(inviteRole)]} and get access here
-						once they accept.
+						They join your organization as a member and get access here once they accept. They can't
+						create projects of their own.
 					</p>
 				</div>
 			{/if}
@@ -232,7 +216,7 @@
 								onchange={(e) => (picked[key] = e.currentTarget.value as GrantRole)}
 								disabled={busy}
 							>
-								{#each grantRolesFor(p.role) as r (r)}
+								{#each GRANT_ROLES as r (r)}
 									<option value={r}>{GRANT_ROLE_LABELS[r]}</option>
 								{/each}
 							</select>

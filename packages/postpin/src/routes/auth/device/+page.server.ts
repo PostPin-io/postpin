@@ -1,6 +1,6 @@
 import { redirect } from "@sveltejs/kit";
 import { prisma } from "#lib/server/database.ts";
-import { mayUsePlugins } from "#lib/roles.ts";
+import { userMayUsePlugins } from "#lib/server/plugin-access.ts";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -8,8 +8,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		throw redirect(302, `/auth/login?redirect=${encodeURIComponent(`/auth/device${url.search}`)}`);
 	}
 
-	// Every device client is a plugin, and plugins need the Member role somewhere
-	const pluginsAllowed = mayUsePlugins(locals.user.memberships.map((m) => m.role));
+	// Every device client is a plugin, and plugins need the plugin right somewhere
+	const pluginsAllowed = await userMayUsePlugins(locals.user.id);
 	if (!pluginsAllowed) return { deviceName: null, pluginsAllowed };
 
 	const userCode = url.searchParams.get("user_code")?.trim().replace(/-/g, "").toUpperCase();

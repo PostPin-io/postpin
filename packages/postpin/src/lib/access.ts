@@ -1,7 +1,7 @@
 // The access list of a project, timeline or export: who can open it and how. Shared by
 // getTargetAccess (grants.remote.ts), the faces on the cards (access-preview.ts) and the dialog.
 // docs/plans/access-list.md
-import type { Role } from "@postpin-io/shared/db/enums";
+import type { OrgRole } from "@postpin-io/shared/db/enums";
 import { isOrgWide, ORG_ROLES } from "#lib/roles.ts";
 
 /** A grant of a member or an invitation inside the project in question */
@@ -41,7 +41,7 @@ export type AccessPlace =
 /** null: they can't open the place, nor anything in it */
 export function accessAt<G extends GrantRow>(
 	place: AccessPlace,
-	role: Role,
+	role: OrgRole,
 	grants: G[],
 ): Access<G> | null {
 	if (isOrgWide(role)) return { kind: "orgWide" };
@@ -89,11 +89,13 @@ export type AccessPreview = {
 	}[];
 };
 
-const rank = (role: Role) => ORG_ROLES.indexOf(role);
+const rank = (role: OrgRole) => ORG_ROLES.indexOf(role);
 
-/** Owners first, then admins, members and reviewers; by name within a role */
-export const byRoleThenName = (a: { role: Role; name: string }, b: { role: Role; name: string }) =>
-	rank(a.role) - rank(b.role) || a.name.localeCompare(b.name);
+/** Owners first, then admins, then members; by name within a role */
+export const byRoleThenName = (
+	a: { role: OrgRole; name: string },
+	b: { role: OrgRole; name: string },
+) => rank(a.role) - rank(b.role) || a.name.localeCompare(b.name);
 
 /**
  * The order of the access list: access to the whole thing first (owners, admins, then by role and
@@ -104,7 +106,7 @@ export function accessGroup(p: { pending: unknown; access: { kind: Access["kind"
 }
 
 export const byAccessGroup = <
-	T extends { pending: unknown; access: { kind: Access["kind"] }; role: Role; name: string },
+	T extends { pending: unknown; access: { kind: Access["kind"] }; role: OrgRole; name: string },
 >(
 	a: T,
 	b: T,

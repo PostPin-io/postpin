@@ -11,13 +11,13 @@ import {
 	type Area,
 } from "#lib/roles.ts";
 import type { Member, Prisma } from "@postpin-io/shared/db";
-import type { GrantRole, Role } from "@postpin-io/shared/db/enums";
+import type { GrantRole, OrgRole } from "@postpin-io/shared/db/enums";
 
 /**
  * The object an action is performed on. For `create`, this is the parent:
  * new timeline → project, new marker → export, new project → organization.
  */
-// The plugin right has no target: it is checked on the role (roleAllows), not on a resource
+// The plugin right has no target: it is checked on the role (orgRoleAllows), not on a resource
 export type Target = { type: Exclude<Area, "plugin">; id: string };
 
 /** What `can()` needs to know about a target, loaded from the DB */
@@ -413,7 +413,9 @@ export async function grantScope(member: AccessMember) {
 }
 
 /** Same rules as authorize(), for many targets at once and without throwing. For UI flags. */
-export async function accessChecker(member: AccessMember & { userId: string }) {
+export async function accessChecker(
+	member: AccessMember & { userId: string; canCreateProjects: boolean },
+) {
 	const scope = await grantScope(member);
 	return <A extends Area>(
 		area: A,
@@ -433,6 +435,7 @@ export async function accessChecker(member: AccessMember & { userId: string }) {
 				: t.loose
 					? scope.coversAny(t.projectId)
 					: scope.covers(t.projectId, t.timelineId, t.exportId),
+			canCreateProjects: member.canCreateProjects,
 		});
 }
 
@@ -460,23 +463,36 @@ async function requireMember(organizationId: string, userId: string) {
 }
 
 /**
- * The signed-in user's role in the organization the target belongs to, or null when the target
- * doesn't exist or the user isn't in its organization. For checks that depend on the role alone
- * (the plugin right); prefer authorize().
+ * Whether the signed-in user may use the plugins on the target: owners and admins, and members
+ * whose grant there allows it (Editor, Manager). Where nothing is granted (the organization
+ * itself, e.g. creating a project) who may start projects. null when the target doesn't exist or
+ * the user isn't in its organization. For the plugin API's own error; prefer authorize().
  */
-export async function roleAt(target: Target) {
+export async function pluginAllowedAt(target: Target) {
 	const user = requireUser();
 	const resolved = await resolveTarget(target);
 	if (!resolved) return null;
 	const member = await prisma.member.findFirst({
 		where: { organizationId: resolved.organizationId, userId: user.id },
-		select: { role: true },
 	});
-	return member?.role ?? null;
+	if (!member) return null;
+	const grant = isOrgWide(member.role) ? null : await grantAt(member.id, resolved, true);
+	return pluginAllowed(member, grant);
 }
 
+/**
+ * The plugin right for a member acting with `grant` (null: none there): owners and admins always,
+ * members as their grant allows, and without one only who may start projects.
+ */
+export const pluginAllowed = (
+	member: { role: OrgRole; canCreateProjects: boolean },
+	grant: GrantRole | null,
+) =>
+	isOrgWide(member.role) ||
+	(grant ? can(member.role, "plugin", "use", { grant }) : member.canCreateProjects);
+
 /** For checks about who someone is, e.g. "admins and above". Prefer authorize(). */
-export async function requireOrgRole(organizationId: string, minRole: Role) {
+export async function requireOrgRole(organizationId: string, minRole: OrgRole) {
 	const user = requireUser();
 	const member = await requireMember(organizationId, user.id);
 	if (!hasRoleOrHigher(member.role, minRole)) error(403, "Not allowed");
@@ -538,6 +554,7 @@ export async function authorize<A extends Area>(
 	const ctx = {
 		isOwn: resolved.ownerId !== null && resolved.ownerId === user.id,
 		grant: isOrgWide(member.role) ? null : await grantAt(member.id, resolved, loose),
+		canCreateProjects: member.canCreateProjects,
 	};
 
 	if (!can(member.role, area, action, ctx)) {
@@ -585,7 +602,7 @@ export async function authorizeMarkers(
 }
 
 async function canSee(
-	member: { id: string; role: Role },
+	member: { id: string; role: OrgRole },
 	target: Target,
 	resolved: ResolvedTarget,
 	ctx: { isOwn: boolean; grant: GrantRole | null },

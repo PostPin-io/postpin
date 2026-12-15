@@ -6,7 +6,7 @@
 	import Link from "@lucide/svelte/icons/link";
 	import Plus from "@lucide/svelte/icons/plus";
 	import { authClient } from "#lib/auth-client.ts";
-	import { roleAllows, toRole } from "#lib/roles.ts";
+	import { orgRoleAllows, toOrgRole } from "#lib/roles.ts";
 	import {
 		createShareLink,
 		getShareLinks,
@@ -42,9 +42,10 @@
 	let { exportId, onscreening }: Props = $props();
 
 	const activeMember = authClient.useActiveMember();
-	const role = $derived(toRole($activeMember.data?.role));
-	// Reviewers have no share-link rights at all: no requests, nothing shown
-	const mayShare = $derived(role ? roleAllows(role, "shareLink", "create") : false);
+	const role = $derived(toOrgRole($activeMember.data?.role));
+	// Opened only where the export may be shared (canShare); a role without share-link rights at
+	// all asks nothing
+	const mayShare = $derived(role ? orgRoleAllows(role, "shareLink", "create") : false);
 
 	const links = $derived(mayShare ? getShareLinks(exportId) : undefined);
 	// Active first, expired after; revoked ones stay in the DB for traceability, but aren't shown

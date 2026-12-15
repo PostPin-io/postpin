@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { userHue } from "#lib/user-color.ts";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../helpers/persona.ts";
 import { categoryPreset } from "@postpin-io/shared/logic/category-presets";
 import {
 	changeCategoryColor,
@@ -35,7 +35,7 @@ import { expectStatus } from "../../../../../helpers/expect.ts";
 import * as f from "../../../../../helpers/factories.ts";
 import { signIn, signOut } from "../../../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 

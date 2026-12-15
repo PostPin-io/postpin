@@ -27,7 +27,8 @@ export type InvitationMinAggregateOutputType = {
 	id: string | null;
 	organizationId: string | null;
 	email: string | null;
-	role: $Enums.Role | null;
+	role: $Enums.OrgRole | null;
+	canCreateProjects: boolean | null;
 	status: string | null;
 	expiresAt: Date | null;
 	createdAt: Date | null;
@@ -39,7 +40,8 @@ export type InvitationMaxAggregateOutputType = {
 	id: string | null;
 	organizationId: string | null;
 	email: string | null;
-	role: $Enums.Role | null;
+	role: $Enums.OrgRole | null;
+	canCreateProjects: boolean | null;
 	status: string | null;
 	expiresAt: Date | null;
 	createdAt: Date | null;
@@ -52,6 +54,7 @@ export type InvitationCountAggregateOutputType = {
 	organizationId: number;
 	email: number;
 	role: number;
+	canCreateProjects: number;
 	status: number;
 	expiresAt: number;
 	createdAt: number;
@@ -65,6 +68,7 @@ export type InvitationMinAggregateInputType = {
 	organizationId?: true;
 	email?: true;
 	role?: true;
+	canCreateProjects?: true;
 	status?: true;
 	expiresAt?: true;
 	createdAt?: true;
@@ -77,6 +81,7 @@ export type InvitationMaxAggregateInputType = {
 	organizationId?: true;
 	email?: true;
 	role?: true;
+	canCreateProjects?: true;
 	status?: true;
 	expiresAt?: true;
 	createdAt?: true;
@@ -89,6 +94,7 @@ export type InvitationCountAggregateInputType = {
 	organizationId?: true;
 	email?: true;
 	role?: true;
+	canCreateProjects?: true;
 	status?: true;
 	expiresAt?: true;
 	createdAt?: true;
@@ -175,7 +181,8 @@ export type InvitationGroupByOutputType = {
 	id: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects: boolean;
 	status: string;
 	expiresAt: Date;
 	createdAt: Date;
@@ -205,7 +212,8 @@ export type InvitationWhereInput = {
 	id?: Prisma.StringFilter<"Invitation"> | string;
 	organizationId?: Prisma.StringFilter<"Invitation"> | string;
 	email?: Prisma.StringFilter<"Invitation"> | string;
-	role?: Prisma.EnumRoleFilter<"Invitation"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFilter<"Invitation"> | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFilter<"Invitation"> | boolean;
 	status?: Prisma.StringFilter<"Invitation"> | string;
 	expiresAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
 	createdAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
@@ -221,6 +229,7 @@ export type InvitationOrderByWithRelationInput = {
 	organizationId?: Prisma.SortOrder;
 	email?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	status?: Prisma.SortOrder;
 	expiresAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
@@ -239,7 +248,8 @@ export type InvitationWhereUniqueInput = Prisma.AtLeast<
 		NOT?: Prisma.InvitationWhereInput | Prisma.InvitationWhereInput[];
 		organizationId?: Prisma.StringFilter<"Invitation"> | string;
 		email?: Prisma.StringFilter<"Invitation"> | string;
-		role?: Prisma.EnumRoleFilter<"Invitation"> | $Enums.Role;
+		role?: Prisma.EnumOrgRoleFilter<"Invitation"> | $Enums.OrgRole;
+		canCreateProjects?: Prisma.BoolFilter<"Invitation"> | boolean;
 		status?: Prisma.StringFilter<"Invitation"> | string;
 		expiresAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
 		createdAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
@@ -260,6 +270,7 @@ export type InvitationOrderByWithAggregationInput = {
 	organizationId?: Prisma.SortOrder;
 	email?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	status?: Prisma.SortOrder;
 	expiresAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
@@ -281,7 +292,8 @@ export type InvitationScalarWhereWithAggregatesInput = {
 	id?: Prisma.StringWithAggregatesFilter<"Invitation"> | string;
 	organizationId?: Prisma.StringWithAggregatesFilter<"Invitation"> | string;
 	email?: Prisma.StringWithAggregatesFilter<"Invitation"> | string;
-	role?: Prisma.EnumRoleWithAggregatesFilter<"Invitation"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleWithAggregatesFilter<"Invitation"> | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolWithAggregatesFilter<"Invitation"> | boolean;
 	status?: Prisma.StringWithAggregatesFilter<"Invitation"> | string;
 	expiresAt?: Prisma.DateTimeWithAggregatesFilter<"Invitation"> | Date | string;
 	createdAt?: Prisma.DateTimeWithAggregatesFilter<"Invitation"> | Date | string;
@@ -292,7 +304,8 @@ export type InvitationScalarWhereWithAggregatesInput = {
 export type InvitationCreateInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
@@ -306,7 +319,8 @@ export type InvitationUncheckedCreateInput = {
 	id?: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
@@ -318,7 +332,8 @@ export type InvitationUncheckedCreateInput = {
 export type InvitationUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -332,7 +347,8 @@ export type InvitationUncheckedUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -345,7 +361,8 @@ export type InvitationCreateManyInput = {
 	id?: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
@@ -356,7 +373,8 @@ export type InvitationCreateManyInput = {
 export type InvitationUpdateManyMutationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -367,7 +385,8 @@ export type InvitationUncheckedUpdateManyInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -390,6 +409,7 @@ export type InvitationCountOrderByAggregateInput = {
 	organizationId?: Prisma.SortOrder;
 	email?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	status?: Prisma.SortOrder;
 	expiresAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
@@ -402,6 +422,7 @@ export type InvitationMaxOrderByAggregateInput = {
 	organizationId?: Prisma.SortOrder;
 	email?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	status?: Prisma.SortOrder;
 	expiresAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
@@ -414,6 +435,7 @@ export type InvitationMinOrderByAggregateInput = {
 	organizationId?: Prisma.SortOrder;
 	email?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	status?: Prisma.SortOrder;
 	expiresAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
@@ -627,7 +649,8 @@ export type InvitationUpdateOneRequiredWithoutGrantsNestedInput = {
 export type InvitationCreateWithoutInviterInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
@@ -640,7 +663,8 @@ export type InvitationUncheckedCreateWithoutInviterInput = {
 	id?: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
@@ -696,7 +720,8 @@ export type InvitationScalarWhereInput = {
 	id?: Prisma.StringFilter<"Invitation"> | string;
 	organizationId?: Prisma.StringFilter<"Invitation"> | string;
 	email?: Prisma.StringFilter<"Invitation"> | string;
-	role?: Prisma.EnumRoleFilter<"Invitation"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFilter<"Invitation"> | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFilter<"Invitation"> | boolean;
 	status?: Prisma.StringFilter<"Invitation"> | string;
 	expiresAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
 	createdAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
@@ -707,7 +732,8 @@ export type InvitationScalarWhereInput = {
 export type InvitationCreateWithoutOrganizationInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
@@ -719,7 +745,8 @@ export type InvitationCreateWithoutOrganizationInput = {
 export type InvitationUncheckedCreateWithoutOrganizationInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
@@ -773,7 +800,8 @@ export type InvitationUpdateManyWithWhereWithoutOrganizationInput = {
 export type InvitationCreateWithoutGrantsInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
@@ -786,7 +814,8 @@ export type InvitationUncheckedCreateWithoutGrantsInput = {
 	id?: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
@@ -825,7 +854,8 @@ export type InvitationUpdateToOneWithWhereWithoutGrantsInput = {
 export type InvitationUpdateWithoutGrantsInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -838,7 +868,8 @@ export type InvitationUncheckedUpdateWithoutGrantsInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -850,7 +881,8 @@ export type InvitationCreateManyInviterInput = {
 	id?: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
@@ -860,7 +892,8 @@ export type InvitationCreateManyInviterInput = {
 export type InvitationUpdateWithoutInviterInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -873,7 +906,8 @@ export type InvitationUncheckedUpdateWithoutInviterInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -885,7 +919,8 @@ export type InvitationUncheckedUpdateManyWithoutInviterInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -895,7 +930,8 @@ export type InvitationUncheckedUpdateManyWithoutInviterInput = {
 export type InvitationCreateManyOrganizationInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
@@ -906,7 +942,8 @@ export type InvitationCreateManyOrganizationInput = {
 export type InvitationUpdateWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -918,7 +955,8 @@ export type InvitationUpdateWithoutOrganizationInput = {
 export type InvitationUncheckedUpdateWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -930,7 +968,8 @@ export type InvitationUncheckedUpdateWithoutOrganizationInput = {
 export type InvitationUncheckedUpdateManyWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -981,6 +1020,7 @@ export type InvitationSelect<
 		organizationId?: boolean;
 		email?: boolean;
 		role?: boolean;
+		canCreateProjects?: boolean;
 		status?: boolean;
 		expiresAt?: boolean;
 		createdAt?: boolean;
@@ -1002,6 +1042,7 @@ export type InvitationSelectCreateManyAndReturn<
 		organizationId?: boolean;
 		email?: boolean;
 		role?: boolean;
+		canCreateProjects?: boolean;
 		status?: boolean;
 		expiresAt?: boolean;
 		createdAt?: boolean;
@@ -1021,6 +1062,7 @@ export type InvitationSelectUpdateManyAndReturn<
 		organizationId?: boolean;
 		email?: boolean;
 		role?: boolean;
+		canCreateProjects?: boolean;
 		status?: boolean;
 		expiresAt?: boolean;
 		createdAt?: boolean;
@@ -1037,6 +1079,7 @@ export type InvitationSelectScalar = {
 	organizationId?: boolean;
 	email?: boolean;
 	role?: boolean;
+	canCreateProjects?: boolean;
 	status?: boolean;
 	expiresAt?: boolean;
 	createdAt?: boolean;
@@ -1051,6 +1094,7 @@ export type InvitationOmit<
 	| "organizationId"
 	| "email"
 	| "role"
+	| "canCreateProjects"
 	| "status"
 	| "expiresAt"
 	| "createdAt"
@@ -1098,7 +1142,11 @@ export type $InvitationPayload<
 			id: string;
 			organizationId: string;
 			email: string;
-			role: $Enums.Role;
+			role: $Enums.OrgRole;
+			/**
+			 * Member.canCreateProjects once they join
+			 */
+			canCreateProjects: boolean;
 			status: string;
 			expiresAt: Date;
 			createdAt: Date;
@@ -1719,7 +1767,8 @@ export interface InvitationFieldRefs {
 	readonly id: Prisma.FieldRef<"Invitation", "String">;
 	readonly organizationId: Prisma.FieldRef<"Invitation", "String">;
 	readonly email: Prisma.FieldRef<"Invitation", "String">;
-	readonly role: Prisma.FieldRef<"Invitation", "Role">;
+	readonly role: Prisma.FieldRef<"Invitation", "OrgRole">;
+	readonly canCreateProjects: Prisma.FieldRef<"Invitation", "Boolean">;
 	readonly status: Prisma.FieldRef<"Invitation", "String">;
 	readonly expiresAt: Prisma.FieldRef<"Invitation", "DateTime">;
 	readonly createdAt: Prisma.FieldRef<"Invitation", "DateTime">;

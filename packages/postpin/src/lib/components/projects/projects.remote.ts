@@ -28,7 +28,7 @@ export const createProject = command(
 				creatorId: user.id,
 				organizationId: member.organizationId,
 				...(!isOrgWide(member.role) && {
-					// Who creates a project manages it (as far as their own role goes)
+					// Who creates a project manages it
 					memberGrants: {
 						create: { memberId: member.id, createdById: user.id, role: GrantRole.MANAGER },
 					},

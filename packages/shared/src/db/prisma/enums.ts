@@ -56,14 +56,13 @@ export const MediaStatus = {
 
 export type MediaStatus = (typeof MediaStatus)[keyof typeof MediaStatus];
 
-export const Role = {
+export const OrgRole = {
 	OWNER: "OWNER",
 	ADMIN: "ADMIN",
 	MEMBER: "MEMBER",
-	REVIEWER: "REVIEWER",
 } as const;
 
-export type Role = (typeof Role)[keyof typeof Role];
+export type OrgRole = (typeof OrgRole)[keyof typeof OrgRole];
 
 export const GrantRole = {
 	MANAGER: "MANAGER",

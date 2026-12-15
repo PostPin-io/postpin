@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import { ExportController } from "../../../../src/api/controllers/ExportController.ts";
 import { prisma } from "../../../helpers/db.ts";
@@ -11,7 +11,7 @@ import { apiWorld, signInAs, type ApiWorld } from "../../../helpers/api-world.ts
 import { signOut } from "../../../helpers/request-event.ts";
 import { storedExport } from "../../../helpers/storage.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 const MiB = 1024 * 1024;
 
 let w: ApiWorld;

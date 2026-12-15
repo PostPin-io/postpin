@@ -20,9 +20,9 @@
 	import type { GrantRole } from "@postpin-io/shared/db/enums";
 	import {
 		GRANT_ROLE_LABELS,
-		grantRolesFor,
+		GRANT_ROLES,
 		higherGrantRole,
-		ROLE_LABELS,
+		ORG_ROLE_LABELS,
 		suggestedGrantRole,
 	} from "#lib/roles.ts";
 	import type { AccessItem, AccessOrigin, getTargetAccess } from "./grants.remote";
@@ -93,9 +93,8 @@
 	function ask(kind: Confirm) {
 		// What they have in their items already, at most
 		widenRole =
-			items.reduce<GrantRole | null>((top, i) => higherGrantRole(top, i.role.given), null) ??
-			suggestedGrantRole(p.role);
-		if (!grantRolesFor(p.role).includes(widenRole)) widenRole = suggestedGrantRole(p.role);
+			items.reduce<GrantRole | null>((top, i) => higherGrantRole(top, i.role), null) ??
+			suggestedGrantRole(p);
 		onconfirm(kind);
 	}
 
@@ -174,7 +173,7 @@
 		{#if p.access.kind === "orgWide"}
 			<span
 				class="shrink-0 px-2 text-xs text-base-content/60"
-				title="Owners and admins see every project">{ROLE_LABELS[p.role]}</span
+				title="Owners and admins see every project">{ORG_ROLE_LABELS[p.role]}</span
 			>
 		{:else if p.access.kind === "direct"}
 			{@const grantId = p.access.grantId}
@@ -287,7 +286,7 @@
 								bind:value={widenRole}
 								disabled={busy}
 							>
-								{#each grantRolesFor(p.role) as role (role)}
+								{#each GRANT_ROLES as role (role)}
 									<option value={role}>{GRANT_ROLE_LABELS[role]}</option>
 								{/each}
 							</select>

@@ -695,7 +695,7 @@ export type GetProjectsData = {
 
 export type GetProjectsErrors = {
 	/**
-	 * Reviewer in every organization: the plugins need the Member role
+	 * Only reviews everywhere: the plugins need Editor or Manager access
 	 */
 	403: unknown;
 };

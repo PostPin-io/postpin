@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../helpers/persona.ts";
 import {
 	deleteSubtitleTrack,
 	getSubtitleTracks,
@@ -13,7 +13,7 @@ import { expectStatus } from "../../../../../helpers/expect.ts";
 import * as f from "../../../../../helpers/factories.ts";
 import { signIn, signOut, useCookies } from "../../../../../helpers/request-event.ts";
 
-const { MEMBER, REVIEWER } = Role;
+const { MEMBER, REVIEWER } = Persona;
 const FPS_24 = { fpsNumerator: 24, fpsDenominator: 1, dropFrame: false };
 
 let w: ContentWorld;

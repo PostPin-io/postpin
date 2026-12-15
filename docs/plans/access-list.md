@@ -103,6 +103,46 @@ Ersetzt 3–5, 14, 16 und die Zählweise in 18, wo sie sich widersprechen.
 23. **Knopf an Cards**: Gesichter und „+N“ zählen nur Mitglieder mit Zugriff auf das ganze Objekt;
     Teilzugriff und Einladungen stehen nur in der Liste, nicht am Knopf.
 
+## Org-Rollen und Grant-Rollen getrennt
+
+Ersetzt in 22 die Obergrenze durch die Org-Rolle und die Einladungs-Rollen.
+
+24. **Org-Rollen: Owner, Admin, Member** (`OrgRole`, vorher `Role`; Migration `org_roles`). Die
+    Org-Rolle sagt nur, was jemand in der Organisation ist; was ein Member in einem Projekt, einer
+    Timeline oder einem Export darf, sagt allein die Grant-Rolle. Die Org-Rolle Reviewer entfällt
+    (sie war neben der Grant-Rolle Reviewer doppelt und verwirrend), ebenso die Obergrenze
+    (`maxGrantRole`, `grantRolesFor`, `effectiveGrantRole`): jede Grant-Rolle für jeden.
+25. **Schalter „Can create projects“** (`member.canCreateProjects`, `invitation.canCreateProjects`)
+    statt einer eigenen Rolle für Externe: das Einzige, was ohne Grant geht (`withoutGrant`), ist
+    ein Projekt anlegen. Owner und Admins dürfen es immer und haben keinen Schalter. An für alle,
+    die der Organisation selbst beitreten (Einladung in die Org, standardmäßig an; Org-Link), aus
+    für alle, die in ein Projekt, eine Timeline oder einen Export eingeladen werden. Erneutes
+    Beitreten schaltet ihn nur an, nie aus. Ändern darf, wer die Rolle ändern darf (Admins).
+26. **Plugins** (`plugin.use`) hängen am Grant: Editor und Manager dürfen, Reviewer und Viewer nicht
+    (`pluginAllowed`, `apiAuthorize`); ohne Grant (Projekt anlegen, Liste der Projekte) wer Projekte
+    anlegen darf. Anmelden eines Plugins: wer irgendwo darf (`mayUsePluginsIn`,
+    `userMayUsePlugins`). Speicher im Profil: dieselben Orgs.
+27. **Migration:** Org-Reviewer werden Member ohne „Can create projects“, ihre Manager- und
+    Editor-Grants werden Reviewer (das, was die Obergrenze ihnen ließ); offene Einladungen ebenso.
+    Invite-Links in Projekte und Timelines tragen die Grant-Rolle (`invite_link.grantRole`:
+    Member-Link → Manager, Reviewer-Link → Reviewer), Reviewer-Links in die Org selbst entfallen.
+    Niemand bekommt oder verliert ein Recht.
+28. **Mitgliederseite:** Rolle als Menü wie im Access-Dialog (`OrgRoleMenu.svelte` auf
+    `RoleMenu.svelte`, das auch `GrantRoleMenu` nutzt): Rollen mit einer Zeile Erklärung. „Can
+    create projects“ steht nicht im Menü, sondern in einer eigenen Spalte daneben
+    (`CreateProjectsToggle.svelte`: Schalter für Member, „Always“ für Owner und Admins); bei offenen
+    Einladungen ebenso, im Einladungsformular als Schalter neben der Rolle, solange sie Member ist.
+    Offene Einladungen sieht ein Member nur in Projekten, in denen er Manager ist.
+29. **Im Access-Dialog** vorausgewählt: Editor für alle, die Projekte anlegen dürfen (das Team),
+    sonst Reviewer (`suggestedGrantRole`). Per Mail Eingeladene treten als Member ohne den Schalter
+    bei.
+30. **Guides:** `needs` neben `minRole` (`createProjects` für first-upload, `plugins` für die
+    Installations-Tutorials und sync-to-nle), vom Server per `getGuideAbilities`; `minRole: null`
+    (in den Guide-Dateien `everyone`) statt Reviewer.
+
+Offen: Ein Manager-Grant zeigt im Access-Dialog alle Mitglieder der Org als Vorschläge, auch einem
+Externen, der Manager ist.
+
 ## Umsetzung
 
 - `AccessDialog.svelte` (Liste „People“) mit `AccessPerson.svelte` (eine Zeile, aufklappbar),

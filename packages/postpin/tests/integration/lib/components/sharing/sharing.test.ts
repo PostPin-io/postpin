@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../helpers/persona.ts";
 import { getSharingTarget } from "#lib/components/sharing/sharing.remote.ts";
 import { expectStatus } from "../../../../helpers/expect.ts";
 import * as f from "../../../../helpers/factories.ts";
 import { signIn, signOut } from "../../../../helpers/request-event.ts";
 
-const { OWNER, MEMBER, REVIEWER } = Role;
+const { OWNER, MEMBER, REVIEWER } = Persona;
 
 async function world() {
 	const org = await f.createOrg();

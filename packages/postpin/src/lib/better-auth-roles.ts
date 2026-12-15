@@ -1,4 +1,4 @@
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
 import { createAccessControl } from "better-auth/plugins/access";
 import {
 	defaultStatements,
@@ -10,8 +10,7 @@ import {
 export const ac = createAccessControl(defaultStatements);
 
 export const betterAuthRoles = {
-	[Role.OWNER]: ownerAc,
-	[Role.ADMIN]: adminAc,
-	[Role.MEMBER]: memberAc,
-	[Role.REVIEWER]: memberAc,
+	[OrgRole.OWNER]: ownerAc,
+	[OrgRole.ADMIN]: adminAc,
+	[OrgRole.MEMBER]: memberAc,
 };

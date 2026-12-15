@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../helpers/persona.ts";
 import { screeningDate } from "@postpin-io/shared/logic/share-links";
 import {
 	createScreeningLink,
@@ -16,7 +16,7 @@ import { expectStatus } from "../../../../../helpers/expect.ts";
 import * as f from "../../../../../helpers/factories.ts";
 import { signIn, signOut } from "../../../../../helpers/request-event.ts";
 
-const { ADMIN, MEMBER, REVIEWER } = Role;
+const { ADMIN, MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 beforeEach(async () => {

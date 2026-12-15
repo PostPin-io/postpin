@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../helpers/persona.ts";
 import { MAX_POINTERS_PER_MARKER } from "@postpin-io/shared/logic/pointers";
 import {
 	createPointer,
@@ -16,7 +16,7 @@ import { expectStatus } from "../../../../../helpers/expect.ts";
 import * as f from "../../../../../helpers/factories.ts";
 import { signIn, signOut, useCookies } from "../../../../../helpers/request-event.ts";
 
-const { MEMBER, REVIEWER } = Role;
+const { MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 

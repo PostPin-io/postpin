@@ -4,7 +4,7 @@
 	import { page } from "$app/state";
 	import { authClient } from "#lib/auth-client.ts";
 	import { acceptInvitation, getInvitationPreview } from "./invite.remote.ts";
-	import { roleLabel } from "#lib/roles.ts";
+	import { orgRoleLabel } from "#lib/roles.ts";
 
 	const id = page.params.id!;
 	const invite = $derived(await getInvitationPreview(id));
@@ -65,7 +65,7 @@
 	<header class="space-y-1.5 text-center">
 		<h1 class="text-2xl font-semibold">Join {invite.organizationName}</h1>
 		<p class="text-sm text-base-content/70">
-			You've been invited to join as <span class="font-medium">{roleLabel(invite.role)}</span>.
+			You've been invited to join as <span class="font-medium">{orgRoleLabel(invite.role)}</span>.
 		</p>
 	</header>
 

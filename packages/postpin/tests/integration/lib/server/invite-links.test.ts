@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import { auth } from "#lib/server/auth.ts";
 import { removeGrant } from "#lib/components/sharing/grants.remote.ts";
 import {
@@ -26,7 +27,7 @@ import { signIn } from "../../../helpers/request-event.ts";
  * no longer hand it out: removed, left, demoted, lost the grant, or their account is gone.
  */
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 async function world() {
 	const org = await f.createOrg();
@@ -54,7 +55,7 @@ const invitationStatus = async (id: string) =>
 
 /** A member who handed out a link and an invitation per role they may hand out */
 async function handedOut(member: Awaited<ReturnType<typeof f.createMember>>, target = {}) {
-	const roles = [ADMIN, MEMBER, REVIEWER].filter(
+	const roles = [ADMIN, MEMBER].filter(
 		(r) => member.role === OWNER || member.role === ADMIN || r !== ADMIN,
 	);
 	const links = Object.fromEntries(
@@ -74,8 +75,8 @@ async function handedOut(member: Awaited<ReturnType<typeof f.createMember>>, tar
 		),
 	);
 	return { links, invitations } as {
-		links: Record<Role, Awaited<ReturnType<typeof f.createInviteLink>>>;
-		invitations: Record<Role, Awaited<ReturnType<typeof f.createInvitation>>>;
+		links: Record<OrgRole, Awaited<ReturnType<typeof f.createInviteLink>>>;
+		invitations: Record<OrgRole, Awaited<ReturnType<typeof f.createInvitation>>>;
 	};
 }
 
@@ -189,24 +190,8 @@ describe("changeMemberRole", () => {
 
 		await expectRevoked(out.links[ADMIN]);
 		expect(await invitationStatus(out.invitations[ADMIN].id)).toBe("canceled");
-		for (const role of [MEMBER, REVIEWER] as const) {
-			await expectUntouched(out.links[role]);
-			expect(await invitationStatus(out.invitations[role].id)).toBe("pending");
-		}
-	});
-
-	it("member → reviewer: MEMBER links go, REVIEWER links stay", async () => {
-		const member = await f.createMember(w.org, MEMBER);
-		await f.grant(member, { projectId: w.p1.id });
-		const out = await handedOut(member, { projectId: w.p1.id });
-		signIn(w.owner.user, w.org.id);
-
-		await changeMemberRole({ memberId: member.id, role: REVIEWER });
-
-		await expectRevoked(out.links[MEMBER]);
-		expect(await invitationStatus(out.invitations[MEMBER].id)).toBe("canceled");
-		await expectUntouched(out.links[REVIEWER]);
-		expect(await invitationStatus(out.invitations[REVIEWER].id)).toBe("pending");
+		await expectUntouched(out.links[MEMBER]);
+		expect(await invitationStatus(out.invitations[MEMBER].id)).toBe("pending");
 	});
 
 	it("admin → member: org-level and ungranted targets go, granted ones stay", async () => {
@@ -231,21 +216,6 @@ describe("changeMemberRole", () => {
 		await expectRevoked(orgLink);
 		await expectUntouched(onP1);
 		expect(await invitationStatus(onT2.id)).toBe("canceled");
-	});
-
-	it("member → reviewer keeps what their grants cover", async () => {
-		const member = await f.createMember(w.org, MEMBER);
-		await f.grant(member, { projectId: w.p1.id });
-		const link = await f.createInviteLink(w.org, {
-			role: REVIEWER,
-			createdBy: member.user,
-			projectId: w.p1.id,
-		});
-		signIn(w.owner.user, w.org.id);
-
-		await changeMemberRole({ memberId: member.id, role: REVIEWER });
-
-		await expectUntouched(link);
 	});
 
 	it("a promotion takes nothing away", async () => {

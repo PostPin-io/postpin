@@ -4,7 +4,7 @@
 	import { page } from "$app/state";
 	import type { InviteTarget } from "#lib/invite-target.ts";
 	import { remoteErrorMessage, remoteErrorStatus } from "#lib/remote-error.ts";
-	import { ROLE_LABELS, TARGET_INVITE_ROLES, type InviteRole } from "#lib/roles.ts";
+	import { ORG_ROLE_LABELS, type InviteRole } from "#lib/roles.ts";
 	import {
 		getInviteLinks,
 		resetInviteLink,
@@ -21,12 +21,7 @@
 	const problem = $derived(
 		links.error ? (remoteErrorStatus(links.error) === 403 ? "forbidden" : "failed") : null,
 	);
-	// Projects and timelines offer no Admin links, but an old one stays listed while on, so it can be turned off
-	const rows = $derived(
-		(links.current ?? []).filter(
-			(l) => target.type === "organization" || TARGET_INVITE_ROLES.includes(l.role) || l.enabled,
-		),
-	);
+	const rows = $derived(links.current ?? []);
 
 	let busyRole = $state<InviteRole | null>(null);
 	let confirmingReset = $state<InviteRole | null>(null);
@@ -78,17 +73,14 @@
 				<div class="flex items-center gap-3">
 					<div class="min-w-0 flex-1">
 						<p class="text-sm font-medium">
-							{ROLE_LABELS[link.role]}
-							{#if target.type !== "organization" && !TARGET_INVITE_ROLES.includes(link.role)}
-								<span class="badge badge-ghost badge-sm">no longer offered</span>
-							{/if}
+							{ORG_ROLE_LABELS[link.role]}
 						</p>
 					</div>
 					{#if link.canManage}
 						<button
 							type="button"
 							class="btn btn-sm {link.enabled ? 'btn-ghost text-error' : 'btn-outline btn-primary'}"
-							aria-label="{link.enabled ? 'Turn off' : 'Turn on'} the {ROLE_LABELS[
+							aria-label="{link.enabled ? 'Turn off' : 'Turn on'} the {ORG_ROLE_LABELS[
 								link.role
 							]} invite link"
 							disabled={busy}
@@ -106,7 +98,7 @@
 						<input
 							type="text"
 							readonly
-							aria-label="{ROLE_LABELS[link.role]} invite link URL"
+							aria-label="{ORG_ROLE_LABELS[link.role]} invite link URL"
 							class="input min-w-0 flex-1 font-mono input-sm"
 							value={linkUrl(token)}
 							bind:this={inputs[link.role]}

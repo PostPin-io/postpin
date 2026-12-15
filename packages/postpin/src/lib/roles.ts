@@ -1,4 +1,4 @@
-import { GrantRole, Role } from "@postpin-io/shared/db/enums";
+import { GrantRole, OrgRole } from "@postpin-io/shared/db/enums";
 
 // ─── Actions ────────────────────────────────────────────────────────────────
 
@@ -43,7 +43,10 @@ export type Action<A extends Area> = (typeof ACTIONS)[A][number];
 type Rule = {
 	/** Only on resources the user created themselves */
 	onlyOwn?: true;
-	/** Allowed without a grant on the target (e.g. creating a new top-level project) */
+	/**
+	 * Allowed without a grant on the target: creating a new top-level project. For members only
+	 * with `canCreateProjects` (owners and admins always)
+	 */
 	withoutGrant?: true;
 };
 
@@ -52,6 +55,7 @@ type Permissions = { [A in Area]?: { [K in Action<A>]?: Rule } };
 // ─── Matrix ─────────────────────────────────────────────────────────────────
 // Each role inherits everything from the role below it. An action listed again
 // replaces the inherited rule (e.g. Member drops `onlyOwn` on markers).
+// `reviewer` is no organization role, only a grant role (below); the members build on it.
 
 const all: Rule = {};
 const own: Rule = { onlyOwn: true };
@@ -94,17 +98,16 @@ const owner = extend(admin, {
 	organization: { rename: all, delete: all },
 });
 
-export const roles: Record<Role, Permissions> = {
-	[Role.OWNER]: owner,
-	[Role.ADMIN]: admin,
-	[Role.MEMBER]: member,
-	[Role.REVIEWER]: reviewer,
+/** What each organization role may do; for members only within their grants (can()) */
+export const orgRoles: Record<OrgRole, Permissions> = {
+	[OrgRole.OWNER]: owner,
+	[OrgRole.ADMIN]: admin,
+	[OrgRole.MEMBER]: member,
 };
 
 // ─── Roles per grant ────────────────────────────────────────────────────────
-// What someone may do where a grant gives them access: in its project, timeline or export and
-// everything inside. Checked on top of the organization role, which stays the ceiling (can()):
-// a manager who is a reviewer of the organization still only reviews.
+// What a member may do where a grant gives them access: in its project, timeline or export and
+// everything inside (can()). Owners and admins need no grants.
 
 const viewer = {
 	project: { read: all },
@@ -134,57 +137,65 @@ function extend(base: Permissions, extra: Permissions): Permissions {
 	return merged;
 }
 
-// ─── Roles ──────────────────────────────────────────────────────────────────
+// ─── Organization roles ─────────────────────────────────────────────────────
 
-const RANK: Record<Role, number> = {
-	[Role.REVIEWER]: 0,
-	[Role.MEMBER]: 1,
-	[Role.ADMIN]: 2,
-	[Role.OWNER]: 3,
+const RANK: Record<OrgRole, number> = {
+	[OrgRole.MEMBER]: 0,
+	[OrgRole.ADMIN]: 1,
+	[OrgRole.OWNER]: 2,
 };
-/** Display names for roles. Record<Role, …> → a new role without a label is a type error. */
-export const ROLE_LABELS: Record<Role, string> = {
-	[Role.OWNER]: "Owner",
-	[Role.ADMIN]: "Admin",
-	[Role.MEMBER]: "Member",
-	[Role.REVIEWER]: "Reviewer",
+/** Display names. Record<OrgRole, …> → a new role without a label is a type error. */
+export const ORG_ROLE_LABELS: Record<OrgRole, string> = {
+	[OrgRole.OWNER]: "Owner",
+	[OrgRole.ADMIN]: "Admin",
+	[OrgRole.MEMBER]: "Member",
 };
+
+export const ORG_ROLE_DESCRIPTIONS: Record<OrgRole, string> = {
+	[OrgRole.OWNER]: "Everything, also renaming and deleting the organization",
+	[OrgRole.ADMIN]: "Sees every project, manages members and settings",
+	[OrgRole.MEMBER]: "Sees only what they are given access to",
+};
+
+/** Next to the switch on the members page and in the invite form */
+export const CREATE_PROJECTS_LABEL = "Can create projects";
+export const CREATE_PROJECTS_DESCRIPTION = "Starts new projects and manages them";
 
 /**
  * Label for any role value, also the plain strings better-auth hands out
  * (`$activeMember.data.role`, `invite.role`). Unknown values are shown as they are.
  */
-export const roleLabel = (role: string | null | undefined) =>
-	role ? (Object.hasOwn(ROLE_LABELS, role) ? ROLE_LABELS[role as Role] : role) : "Unknown";
+export const orgRoleLabel = (role: string | null | undefined) =>
+	role
+		? Object.hasOwn(ORG_ROLE_LABELS, role)
+			? ORG_ROLE_LABELS[role as OrgRole]
+			: role
+		: "Unknown";
 
 /** Highest first */
-export const ORG_ROLES = (Object.keys(RANK) as Role[]).sort((a, b) => RANK[b] - RANK[a]);
+export const ORG_ROLES = (Object.keys(RANK) as OrgRole[]).sort((a, b) => RANK[b] - RANK[a]);
 
 /**
- * better-auth types roles as plain strings. Turns such a value into a `Role`,
+ * better-auth types roles as plain strings. Turns such a value into an `OrgRole`,
  * or null if it isn't one (e.g. an old lowercase "member").
  */
-export const toRole = (value: string | null | undefined): Role | null =>
-	ORG_ROLES.includes(value as Role) ? (value as Role) : null;
+export const toOrgRole = (value: string | null | undefined): OrgRole | null =>
+	ORG_ROLES.includes(value as OrgRole) ? (value as OrgRole) : null;
 
-export const MANAGER_ROLES: Role[] = [Role.OWNER, Role.ADMIN];
-/** These roles act org-wide; all others only below their grants */
-const ORG_WIDE_ROLES: Role[] = MANAGER_ROLES;
+/** These roles act org-wide; members only below their grants */
+export const ORG_WIDE_ROLES: OrgRole[] = [OrgRole.OWNER, OrgRole.ADMIN];
 
 /** Roles that can be handed out via invitation or invite link */
-export type InviteRole = Exclude<Role, typeof Role.OWNER>;
-export const INVITE_ROLES = ORG_ROLES.filter((r): r is InviteRole => r !== Role.OWNER);
-/**
- * Roles offered when inviting to a project or timeline, default first. No Admin: admins see the
- * whole organization, so tying them to one project would mislead.
- */
-export const TARGET_INVITE_ROLES: InviteRole[] = [Role.REVIEWER, Role.MEMBER];
+export type InviteRole = Exclude<OrgRole, typeof OrgRole.OWNER>;
+export const INVITE_ROLES = ORG_ROLES.filter((r): r is InviteRole => r !== OrgRole.OWNER);
 
 /** Unknown roles never pass */
-export const hasRoleOrHigher = (test: Role, against: Role) =>
+export const hasRoleOrHigher = (test: OrgRole, against: OrgRole) =>
 	(RANK[test] ?? -1) >= (RANK[against] ?? Number.POSITIVE_INFINITY);
 
-export const isOrgWide = (role: Role) => ORG_WIDE_ROLES.includes(role);
+export const isOrgWide = (role: OrgRole) => ORG_WIDE_ROLES.includes(role);
+
+// ─── Grant roles ────────────────────────────────────────────────────────────
 
 const GRANT_RANK: Record<GrantRole, number> = {
 	[GrantRole.VIEWER]: 0,
@@ -216,36 +227,11 @@ export const higherGrantRole = (a: GrantRole | null, b: GrantRole | null) =>
 	!a ? b : !b ? a : GRANT_RANK[a] >= GRANT_RANK[b] ? a : b;
 
 /**
- * The highest grant role an organization role can make use of: a reviewer of the organization
- * reviews at most. Owners and admins need no grants.
+ * Preselected where someone is given access in the dialog: who may start projects is on the
+ * team and edits; everyone else reviews
  */
-export const maxGrantRole = (role: Role): GrantRole =>
-	role === Role.REVIEWER ? GrantRole.REVIEWER : GrantRole.MANAGER;
-
-/** The grant roles someone with this organization role can be given, highest first */
-export const grantRolesFor = (role: Role) =>
-	GRANT_ROLES.filter((r) => GRANT_RANK[r] <= GRANT_RANK[maxGrantRole(role)]);
-
-/** What a grant lets them do: its role, capped by their organization role */
-export const effectiveGrantRole = (grant: GrantRole, role: Role): GrantRole =>
-	GRANT_RANK[grant] <= GRANT_RANK[maxGrantRole(role)] ? grant : maxGrantRole(role);
-
-/**
- * The role of a grant nobody picked one for (invite links, the creator of a project, older
- * callers): what the organization role allowed before there were roles per grant.
- */
-export const defaultGrantRole = (role: Role): GrantRole => maxGrantRole(role);
-
-/** Preselected where someone is given access in the dialog: editing, not handing out access */
-export const suggestedGrantRole = (role: Role): GrantRole =>
-	role === Role.REVIEWER ? GrantRole.REVIEWER : GrantRole.EDITOR;
-
-/**
- * The organization role an e-mail invitation for a grant role carries: who may edit joins as a
- * member, who only reviews or watches as a reviewer.
- */
-export const inviteRoleFor = (grant: GrantRole): InviteRole =>
-	grant === GrantRole.MANAGER || grant === GrantRole.EDITOR ? Role.MEMBER : Role.REVIEWER;
+export const suggestedGrantRole = (p: { canCreateProjects: boolean }): GrantRole =>
+	p.canCreateProjects ? GrantRole.EDITOR : GrantRole.REVIEWER;
 
 // ─── Checks ─────────────────────────────────────────────────────────────────
 
@@ -254,15 +240,16 @@ export type AccessContext = {
 	isOwn?: boolean;
 	/**
 	 * Role of the user's grant at or above the target, null without one (ignored for org-wide
-	 * roles). Within the grant the user may do what both their organization role and this role
-	 * allow.
+	 * roles). Within the grant a member may do what this role allows.
 	 */
 	grant?: GrantRole | null;
+	/** Member.canCreateProjects: needed for what a member may do without a grant (`withoutGrant`) */
+	canCreateProjects?: boolean;
 };
 
 /** Matrix only: does the role have this action at all? For UI gating, not for authorization. */
-export function roleAllows<A extends Area>(role: Role, area: A, action: Action<A>): boolean {
-	return getRule(roles[role], area, action) !== undefined;
+export function orgRoleAllows<A extends Area>(role: OrgRole, area: A, action: Action<A>): boolean {
+	return getRule(orgRoles[role], area, action) !== undefined;
 }
 
 /** Matrix only, for a grant role: does it have this action at all? For UI gating. */
@@ -271,31 +258,37 @@ export function grantRoleAllows<A extends Area>(role: GrantRole, area: A, action
 }
 
 /**
- * Whether someone with these organization roles may sign in a plugin: in at least one organization
- * they may use it. Without any organization yet they may too: the first one they create makes them
- * its owner.
+ * Whether a member may use the plugins in their organization: owners and admins, who may start
+ * projects (they manage those), and who edits or manages a project, timeline or export there.
+ * Reviewers and viewers review in the browser. Each API call still checks the grant it acts in.
  */
-export const mayUsePlugins = (roles: Role[]) =>
-	roles.length === 0 || roles.some((role) => roleAllows(role, "plugin", "use"));
+export const mayUsePluginsIn = (
+	member: { role: OrgRole; canCreateProjects: boolean },
+	grantRoles: readonly GrantRole[],
+) =>
+	isOrgWide(member.role) ||
+	member.canCreateProjects ||
+	grantRoles.some((r) => grantRoleAllows(r, "plugin", "use"));
 
-/** Shown where a reviewer-only account tries to sign in a plugin */
+/** Shown where an account without the plugin right anywhere tries to sign in a plugin */
 export const PLUGIN_SIGN_IN_DENIED =
-	"PostPin plugins need the Member role, and you're a Reviewer in all your organizations. The plugins upload exports and sync everyone's markers, and a reviewer can do neither. Ask an admin to change your role, or review right here in the browser.";
+	"PostPin plugins need Editor or Manager access to a project, or the right to create projects. The plugins upload exports and sync everyone's markers, which reviewing doesn't include. Ask whoever manages your project, or review right here in the browser.";
 
 /**
  * Full check. Fails closed: if a rule needs `isOwn` or a `grant` and the
  * context does not say `true`, the answer is `false`.
  */
 export function can<A extends Area>(
-	role: Role,
+	role: OrgRole,
 	area: A,
 	action: Action<A>,
 	ctx: AccessContext = {},
 ): boolean {
-	const rule = getRule(roles[role], area, action);
+	const rule = getRule(orgRoles[role], area, action);
 	if (!rule) return false;
 	if (rule.onlyOwn && ctx.isOwn !== true) return false;
-	if (isOrgWide(role) || rule.withoutGrant) return true;
+	if (isOrgWide(role)) return true;
+	if (rule.withoutGrant) return ctx.canCreateProjects === true;
 	// Within a grant: its role must allow it too
 	if (!ctx.grant) return false;
 	const grantRule = getRule(grantRoles[ctx.grant], area, action);
@@ -313,27 +306,42 @@ function getRule<A extends Area>(
 }
 
 /** May `actor` hand out `role` via invitation / invite link? Never owner, never above own role. */
-export const canInviteAs = (actor: Role, role: Role) =>
-	role !== Role.OWNER && hasRoleOrHigher(actor, role);
+export const canInviteAs = (actor: OrgRole, role: OrgRole) =>
+	role !== OrgRole.OWNER && hasRoleOrHigher(actor, role);
 
 /**
  * May `actor` change the role of a member who currently has `target` to `next`?
  * `ownerCount` = owners in the org right now (protects the last owner).
  */
-export function canChangeRole(actor: Role, target: Role, next: Role, ownerCount: number): boolean {
-	if (!roleAllows(actor, "member", "updateRole")) return false;
+export function canChangeRole(
+	actor: OrgRole,
+	target: OrgRole,
+	next: OrgRole,
+	ownerCount: number,
+): boolean {
+	if (!orgRoleAllows(actor, "member", "updateRole")) return false;
 	if (!hasRoleOrHigher(actor, target) || !hasRoleOrHigher(actor, next)) return false;
-	if (target === Role.OWNER && next !== Role.OWNER && ownerCount <= 1) return false;
+	if (target === OrgRole.OWNER && next !== OrgRole.OWNER && ownerCount <= 1) return false;
 	return true;
 }
 
 /** May `actor` remove a member who has `target` from the org? */
-export function canRemoveMember(actor: Role, target: Role, ownerCount: number): boolean {
-	if (!roleAllows(actor, "member", "remove")) return false;
+export function canRemoveMember(actor: OrgRole, target: OrgRole, ownerCount: number): boolean {
+	if (!orgRoleAllows(actor, "member", "remove")) return false;
 	if (!hasRoleOrHigher(actor, target)) return false;
-	if (target === Role.OWNER && ownerCount <= 1) return false;
+	if (target === OrgRole.OWNER && ownerCount <= 1) return false;
 	return true;
 }
 
 /** Anyone may leave, except the last owner. */
-export const canLeave = (role: Role, ownerCount: number) => role !== Role.OWNER || ownerCount > 1;
+export const canLeave = (role: OrgRole, ownerCount: number) =>
+	role !== OrgRole.OWNER || ownerCount > 1;
+
+/**
+ * May `actor` switch "Can create projects" for a member who has `target`? Only members have the
+ * switch (owners and admins always may), and only who may change their role.
+ */
+export const canChangeCreateProjects = (actor: OrgRole, target: OrgRole) =>
+	target === OrgRole.MEMBER &&
+	orgRoleAllows(actor, "member", "updateRole") &&
+	hasRoleOrHigher(actor, target);

@@ -1,33 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { GrantRole, Role } from "@postpin-io/shared/db/enums";
+import { GrantRole, OrgRole } from "@postpin-io/shared/db/enums";
 import {
 	ACTIONS,
 	INVITE_ROLES,
-	MANAGER_ROLES,
+	ORG_WIDE_ROLES,
 	ORG_ROLES,
-	ROLE_LABELS,
+	ORG_ROLE_LABELS,
 	can,
+	canChangeCreateProjects,
 	canChangeRole,
 	canInviteAs,
 	canLeave,
 	canRemoveMember,
-	defaultGrantRole,
-	effectiveGrantRole,
 	GRANT_ROLES,
-	grantRolesFor,
+	grantRoleAllows,
 	hasRoleOrHigher,
-	inviteRoleFor,
 	isOrgWide,
-	mayUsePlugins,
-	roleAllows,
-	roleLabel,
-	roles,
-	toRole,
+	mayUsePluginsIn,
+	orgRoleAllows,
+	orgRoleLabel,
+	orgRoles,
+	suggestedGrantRole,
+	toOrgRole,
 	type Action,
 	type Area,
 } from "#lib/roles.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER } = OrgRole;
 
 // ─── Expected matrix ────────────────────────────────────────────────────────
 // Written out by hand per role, deliberately without inheritance, so that every
@@ -35,37 +34,39 @@ const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
 //
 //   all  = allowed (non-org-wide roles still need a grant on the target)
 //   own  = only on resources the user created
-//   free = allowed without a grant on the target
+//   free = allowed without a grant on the target (members: only with canCreateProjects)
 //   -    = not allowed
 
 type Rule = "all" | "own" | "free" | "-";
 type Matrix = { [A in Area]: { [K in Action<A>]: Rule } };
 
-const EXPECTED: Record<Role, Matrix> = {
-	[REVIEWER]: {
-		project: { read: "all", create: "-", rename: "-", delete: "-" },
-		timeline: { read: "all", create: "-", rename: "-", delete: "-", uploadMetadata: "-" },
-		export: { read: "all", upload: "-", rename: "-", delete: "-" },
-		marker: {
-			read: "all",
-			create: "all",
-			update: "own",
-			delete: "own",
-			respond: "all",
-			resolve: "own",
-			share: "-",
-			respondToGuests: "-",
-		},
-		category: { read: "all", create: "all", update: "own", delete: "own" },
-		categoryPreset: { read: "all", apply: "-", create: "-", delete: "-" },
-		invitation: { read: "-", create: "-", update: "-", delete: "-" },
-		inviteLink: { read: "-", create: "-", delete: "-" },
-		shareLink: { read: "-", create: "-", update: "-", delete: "-" },
-		grant: { create: "-", delete: "-" },
-		member: { read: "all", updateRole: "-", remove: "-" },
-		organization: { rename: "-", delete: "-", updateSettings: "-" },
-		plugin: { use: "-" },
+/** What a member may do through a Reviewer grant: no organization role, a grant role */
+const EXPECTED_REVIEWER_GRANT: Matrix = {
+	project: { read: "all", create: "-", rename: "-", delete: "-" },
+	timeline: { read: "all", create: "-", rename: "-", delete: "-", uploadMetadata: "-" },
+	export: { read: "all", upload: "-", rename: "-", delete: "-" },
+	marker: {
+		read: "all",
+		create: "all",
+		update: "own",
+		delete: "own",
+		respond: "all",
+		resolve: "own",
+		share: "-",
+		respondToGuests: "-",
 	},
+	category: { read: "all", create: "all", update: "own", delete: "own" },
+	categoryPreset: { read: "all", apply: "-", create: "-", delete: "-" },
+	invitation: { read: "-", create: "-", update: "-", delete: "-" },
+	inviteLink: { read: "-", create: "-", delete: "-" },
+	shareLink: { read: "-", create: "-", update: "-", delete: "-" },
+	grant: { create: "-", delete: "-" },
+	member: { read: "all", updateRole: "-", remove: "-" },
+	organization: { rename: "-", delete: "-", updateSettings: "-" },
+	plugin: { use: "-" },
+};
+
+const EXPECTED: Record<OrgRole, Matrix> = {
 	[MEMBER]: {
 		project: { read: "all", create: "free", rename: "all", delete: "all" },
 		timeline: { read: "all", create: "all", rename: "all", delete: "all", uploadMetadata: "all" },
@@ -145,27 +146,31 @@ const ALL_ACTIONS = (Object.keys(ACTIONS) as Area[]).flatMap((area) =>
 	(ACTIONS[area] as readonly string[]).map((action) => ({ area, action })),
 ) as { area: Area; action: Action<Area> }[];
 
-const expected = (role: Role, area: Area, action: string): Rule =>
+const expected = (role: OrgRole, area: Area, action: string): Rule =>
 	(EXPECTED[role][area] as Record<string, Rule>)[action];
 
 /**
- * All four combinations of the context flags, plus "no context at all". A grant as manager allows
+ * All combinations of the context flags, plus "no context at all". A grant as manager allows
  * what the organization role does (roles per grant are tested below)
  */
 const CONTEXTS = [
 	undefined,
-	{ isOwn: false, grant: null },
-	{ isOwn: true, grant: null },
-	{ isOwn: false, grant: GrantRole.MANAGER },
-	{ isOwn: true, grant: GrantRole.MANAGER },
+	...[false, true].flatMap((canCreateProjects) => [
+		{ isOwn: false, grant: null, canCreateProjects },
+		{ isOwn: true, grant: null, canCreateProjects },
+		{ isOwn: false, grant: GrantRole.MANAGER, canCreateProjects },
+		{ isOwn: true, grant: GrantRole.MANAGER, canCreateProjects },
+	]),
 ];
 
+type Context = { isOwn: boolean; grant: GrantRole | null; canCreateProjects?: boolean };
+
 /** What `can()` must answer for a rule, derived from the legend above */
-function expectedCan(role: Role, rule: Rule, ctx: (typeof CONTEXTS)[number]) {
+function expectedCan(role: OrgRole, rule: Rule, ctx: Context | undefined) {
 	if (rule === "-") return false;
 	const isOwn = ctx?.isOwn === true;
 	const hasGrant = !!ctx?.grant;
-	const grantOk = isOrgWide(role) || rule === "free" || hasGrant;
+	const grantOk = isOrgWide(role) || (rule === "free" ? ctx?.canCreateProjects === true : hasGrant);
 	const ownOk = rule !== "own" || isOwn;
 	return grantOk && ownOk;
 }
@@ -184,12 +189,12 @@ describe("expected matrix", () => {
 
 describe("roles matrix", () => {
 	it("has an entry for every role", () => {
-		expect(Object.keys(roles).sort()).toEqual(Object.values(Role).sort());
+		expect(Object.keys(orgRoles).sort()).toEqual(Object.values(OrgRole).sort());
 	});
 
 	it("only contains areas and actions that exist in ACTIONS", () => {
 		for (const role of ORG_ROLES) {
-			for (const [area, rules] of Object.entries(roles[role])) {
+			for (const [area, rules] of Object.entries(orgRoles[role])) {
 				expect(ACTIONS, `${role}: unknown area ${area}`).toHaveProperty(area);
 				for (const action of Object.keys(rules ?? {})) {
 					expect(ACTIONS[area as Area], `${role}.${area}: unknown action`).toContain(action);
@@ -200,8 +205,8 @@ describe("roles matrix", () => {
 });
 
 describe.each(ORG_ROLES)("%s", (role) => {
-	it.each(ALL_ACTIONS)("roleAllows $area.$action", ({ area, action }) => {
-		expect(roleAllows(role, area, action)).toBe(expected(role, area, action) !== "-");
+	it.each(ALL_ACTIONS)("orgRoleAllows $area.$action", ({ area, action }) => {
+		expect(orgRoleAllows(role, area, action)).toBe(expected(role, area, action) !== "-");
 	});
 
 	it.each(ALL_ACTIONS)("can $area.$action in every context", ({ area, action }) => {
@@ -235,19 +240,20 @@ describe("invariants", () => {
 
 	it("fails closed: unknown roles can do nothing", () => {
 		for (const { area, action } of ALL_ACTIONS) {
-			expect(can("GUEST" as Role, area, action, { isOwn: true, grant: GrantRole.MANAGER })).toBe(
+			expect(can("GUEST" as OrgRole, area, action, { isOwn: true, grant: GrantRole.MANAGER })).toBe(
 				false,
 			);
-			expect(roleAllows("member" as Role, area, action)).toBe(false);
+			expect(orgRoleAllows("member" as OrgRole, area, action)).toBe(false);
 		}
 	});
 
 	it("fails closed: truthy non-true context values do not count", () => {
 		const ctx = { isOwn: 1, grant: "yes" } as never;
 		expect(can(MEMBER, "marker", "read", ctx)).toBe(false);
-		expect(can(REVIEWER, "marker", "update", { grant: GrantRole.MANAGER, isOwn: 1 } as never)).toBe(
+		expect(can(MEMBER, "marker", "update", { grant: GrantRole.REVIEWER, isOwn: 1 } as never)).toBe(
 			false,
 		);
+		expect(can(MEMBER, "project", "create", { canCreateProjects: 1 } as never)).toBe(false);
 	});
 
 	it("non-org-wide roles never act on a target without a grant, except `free` rules", () => {
@@ -267,19 +273,19 @@ describe("invariants", () => {
 	});
 });
 
-// ─── Role helpers ───────────────────────────────────────────────────────────
+// ─── Role helpers ──────────────────────────────────────────────────────────────
 
-describe("ORG_ROLES / INVITE_ROLES / MANAGER_ROLES", () => {
+describe("ORG_ROLES / INVITE_ROLES / ORG_WIDE_ROLES", () => {
 	it("lists roles highest first", () => {
-		expect(ORG_ROLES).toEqual([OWNER, ADMIN, MEMBER, REVIEWER]);
+		expect(ORG_ROLES).toEqual([OWNER, ADMIN, MEMBER]);
 	});
 
 	it("never offers OWNER for invitations", () => {
-		expect(INVITE_ROLES).toEqual([ADMIN, MEMBER, REVIEWER]);
+		expect(INVITE_ROLES).toEqual([ADMIN, MEMBER]);
 	});
 
 	it("managers are owner and admin, and they are the org-wide roles", () => {
-		expect(MANAGER_ROLES).toEqual([OWNER, ADMIN]);
+		expect(ORG_WIDE_ROLES).toEqual([OWNER, ADMIN]);
 		expect(ORG_ROLES.filter(isOrgWide)).toEqual([OWNER, ADMIN]);
 	});
 });
@@ -287,53 +293,52 @@ describe("ORG_ROLES / INVITE_ROLES / MANAGER_ROLES", () => {
 describe("hasRoleOrHigher", () => {
 	it.each([
 		[OWNER, OWNER, true],
-		[OWNER, REVIEWER, true],
+		[OWNER, MEMBER, true],
 		[ADMIN, OWNER, false],
 		[ADMIN, ADMIN, true],
 		[MEMBER, ADMIN, false],
-		[MEMBER, REVIEWER, true],
-		[REVIEWER, MEMBER, false],
-		[REVIEWER, REVIEWER, true],
+		[MEMBER, MEMBER, true],
 	])("%s >= %s → %s", (test, against, result) => {
 		expect(hasRoleOrHigher(test, against)).toBe(result);
 	});
 
 	it("unknown roles never pass, on either side", () => {
-		expect(hasRoleOrHigher("x" as Role, REVIEWER)).toBe(false);
-		expect(hasRoleOrHigher(OWNER, "x" as Role)).toBe(false);
-		expect(hasRoleOrHigher("x" as Role, "x" as Role)).toBe(false);
+		expect(hasRoleOrHigher("x" as OrgRole, MEMBER)).toBe(false);
+		expect(hasRoleOrHigher(OWNER, "x" as OrgRole)).toBe(false);
+		expect(hasRoleOrHigher("x" as OrgRole, "x" as OrgRole)).toBe(false);
 	});
 });
 
-describe("ROLE_LABELS / roleLabel", () => {
+describe("ORG_ROLE_LABELS / orgRoleLabel", () => {
 	it("has a label for every role", () => {
-		for (const role of Object.values(Role)) expect(ROLE_LABELS[role]).toBeTruthy();
+		for (const role of Object.values(OrgRole)) expect(ORG_ROLE_LABELS[role]).toBeTruthy();
 	});
 
 	it.each([
 		[OWNER, "Owner"],
-		[REVIEWER, "Reviewer"],
+		[MEMBER, "Member"],
+		["REVIEWER", "REVIEWER"],
 		["member", "member"],
 		["something", "something"],
 		["", "Unknown"],
 		[null, "Unknown"],
 		[undefined, "Unknown"],
-	])("roleLabel(%j) → %j", (input, label) => {
-		expect(roleLabel(input)).toBe(label);
+	])("orgRoleLabel(%j) → %j", (input, label) => {
+		expect(orgRoleLabel(input)).toBe(label);
 	});
 
 	it("does not resolve Object.prototype keys as labels", () => {
-		expect(roleLabel("toString")).toBe("toString");
+		expect(orgRoleLabel("toString")).toBe("toString");
 	});
 });
 
-describe("toRole", () => {
-	it.each(Object.values(Role))("accepts %s", (role) => {
-		expect(toRole(role)).toBe(role);
+describe("toOrgRole", () => {
+	it.each(Object.values(OrgRole))("accepts %s", (role) => {
+		expect(toOrgRole(role)).toBe(role);
 	});
 
 	it.each(["member", "owner", "Admin", "", "GUEST", null, undefined])("rejects %j", (value) => {
-		expect(toRole(value)).toBeNull();
+		expect(toOrgRole(value)).toBeNull();
 	});
 });
 
@@ -342,14 +347,11 @@ describe("toRole", () => {
 describe("canInviteAs", () => {
 	it.each([
 		[OWNER, ADMIN, true],
-		[OWNER, REVIEWER, true],
+		[OWNER, MEMBER, true],
 		[ADMIN, ADMIN, true],
 		[ADMIN, MEMBER, true],
 		[MEMBER, MEMBER, true],
-		[MEMBER, REVIEWER, true],
 		[MEMBER, ADMIN, false],
-		[REVIEWER, REVIEWER, true],
-		[REVIEWER, MEMBER, false],
 	])("%s may invite as %s → %s", (actor, role, result) => {
 		expect(canInviteAs(actor, role)).toBe(result);
 	});
@@ -360,7 +362,8 @@ describe("canInviteAs", () => {
 });
 
 describe("canChangeRole", () => {
-	it.each([MEMBER, REVIEWER])("%s may change nobody's role", (actor) => {
+	it("a member may change nobody's role", () => {
+		const actor = MEMBER;
 		for (const target of ORG_ROLES) {
 			for (const next of ORG_ROLES) {
 				expect(canChangeRole(actor, target, next, 2)).toBe(false);
@@ -369,9 +372,8 @@ describe("canChangeRole", () => {
 	});
 
 	it("admin may change roles up to admin, but never touch or create owners", () => {
-		expect(canChangeRole(ADMIN, REVIEWER, MEMBER, 1)).toBe(true);
 		expect(canChangeRole(ADMIN, MEMBER, ADMIN, 1)).toBe(true);
-		expect(canChangeRole(ADMIN, ADMIN, REVIEWER, 1)).toBe(true);
+		expect(canChangeRole(ADMIN, ADMIN, MEMBER, 1)).toBe(true);
 		expect(canChangeRole(ADMIN, MEMBER, OWNER, 1)).toBe(false);
 		expect(canChangeRole(ADMIN, OWNER, ADMIN, 2)).toBe(false);
 	});
@@ -382,7 +384,7 @@ describe("canChangeRole", () => {
 	});
 
 	it("the last owner cannot be demoted", () => {
-		for (const next of [ADMIN, MEMBER, REVIEWER]) {
+		for (const next of [ADMIN, MEMBER]) {
 			expect(canChangeRole(OWNER, OWNER, next, 1)).toBe(false);
 			expect(canChangeRole(OWNER, OWNER, next, 0)).toBe(false);
 		}
@@ -394,12 +396,11 @@ describe("canChangeRole", () => {
 });
 
 describe("canRemoveMember", () => {
-	it.each([MEMBER, REVIEWER])("%s may remove nobody", (actor) => {
-		for (const target of ORG_ROLES) expect(canRemoveMember(actor, target, 2)).toBe(false);
+	it("a member may remove nobody", () => {
+		for (const target of ORG_ROLES) expect(canRemoveMember(MEMBER, target, 2)).toBe(false);
 	});
 
 	it("admin may remove up to admin, never an owner", () => {
-		expect(canRemoveMember(ADMIN, REVIEWER, 1)).toBe(true);
 		expect(canRemoveMember(ADMIN, MEMBER, 1)).toBe(true);
 		expect(canRemoveMember(ADMIN, ADMIN, 1)).toBe(true);
 		expect(canRemoveMember(ADMIN, OWNER, 3)).toBe(false);
@@ -408,12 +409,12 @@ describe("canRemoveMember", () => {
 	it("owner may remove an owner unless it is the last one", () => {
 		expect(canRemoveMember(OWNER, OWNER, 2)).toBe(true);
 		expect(canRemoveMember(OWNER, OWNER, 1)).toBe(false);
-		expect(canRemoveMember(OWNER, REVIEWER, 1)).toBe(true);
+		expect(canRemoveMember(OWNER, MEMBER, 1)).toBe(true);
 	});
 });
 
 describe("canLeave", () => {
-	it.each([ADMIN, MEMBER, REVIEWER])("%s may always leave", (role) => {
+	it.each([ADMIN, MEMBER])("%s may always leave", (role) => {
 		expect(canLeave(role, 0)).toBe(true);
 		expect(canLeave(role, 1)).toBe(true);
 	});
@@ -424,16 +425,34 @@ describe("canLeave", () => {
 	});
 });
 
-describe("mayUsePlugins", () => {
-	it("needs the Member role in at least one organization", () => {
-		expect(mayUsePlugins([REVIEWER])).toBe(false);
-		expect(mayUsePlugins([REVIEWER, REVIEWER])).toBe(false);
-		expect(mayUsePlugins([REVIEWER, MEMBER])).toBe(true);
-		expect(mayUsePlugins([OWNER])).toBe(true);
+describe("canChangeCreateProjects", () => {
+	it("only for members, by who may change their role", () => {
+		expect(canChangeCreateProjects(ADMIN, MEMBER)).toBe(true);
+		expect(canChangeCreateProjects(OWNER, MEMBER)).toBe(true);
+		expect(canChangeCreateProjects(MEMBER, MEMBER)).toBe(false);
+		// Owners and admins always may: no switch
+		expect(canChangeCreateProjects(OWNER, ADMIN)).toBe(false);
+		expect(canChangeCreateProjects(OWNER, OWNER)).toBe(false);
+	});
+});
+
+describe("mayUsePluginsIn", () => {
+	const member = (canCreateProjects: boolean) => ({ role: MEMBER, canCreateProjects });
+
+	it("owners and admins always", () => {
+		expect(mayUsePluginsIn({ role: OWNER, canCreateProjects: false }, [])).toBe(true);
+		expect(mayUsePluginsIn({ role: ADMIN, canCreateProjects: false }, [])).toBe(true);
 	});
 
-	it("lets someone without an organization in: the first one they create makes them its owner", () => {
-		expect(mayUsePlugins([])).toBe(true);
+	it("members who may start projects, or who edit or manage something", () => {
+		expect(mayUsePluginsIn(member(true), [])).toBe(true);
+		expect(mayUsePluginsIn(member(false), [GrantRole.EDITOR])).toBe(true);
+		expect(mayUsePluginsIn(member(false), [GrantRole.VIEWER, GrantRole.MANAGER])).toBe(true);
+	});
+
+	it("not who only reviews or watches", () => {
+		expect(mayUsePluginsIn(member(false), [])).toBe(false);
+		expect(mayUsePluginsIn(member(false), [GrantRole.REVIEWER, GrantRole.VIEWER])).toBe(false);
 	});
 });
 
@@ -449,19 +468,30 @@ describe("roles per grant", () => {
 	);
 
 	it.each(lowerPairs)("%s can do everything %s can", (higher, lower) => {
-		for (const role of [MEMBER, REVIEWER])
-			for (const { area, action } of ALL_ACTIONS)
-				for (const ctx of contexts(lower))
-					if (can(role, area, action, ctx))
-						expect(can(role, area, action, { ...ctx, grant: higher })).toBe(true);
+		for (const { area, action } of ALL_ACTIONS)
+			for (const ctx of contexts(lower))
+				if (can(MEMBER, area, action, ctx))
+					expect(can(MEMBER, area, action, { ...ctx, grant: higher })).toBe(true);
 	});
 
-	it("the organization role stays the ceiling: a reviewer manages nothing", () => {
+	it("a manager does what the member role does", () => {
 		for (const { area, action } of ALL_ACTIONS)
 			for (const ctx of contexts(GrantRole.MANAGER))
-				expect(can(REVIEWER, area, action, ctx), `${area}.${action}`).toBe(
-					can(REVIEWER, area, action, { ...ctx, grant: GrantRole.REVIEWER }),
+				expect(can(MEMBER, area, action, ctx), `${area}.${action}`).toBe(
+					expectedCan(MEMBER, expected(MEMBER, area, action), ctx),
 				);
+	});
+
+	it.each(ALL_ACTIONS)("a reviewer: $area.$action as written out", ({ area, action }) => {
+		const rule = (EXPECTED_REVIEWER_GRANT[area] as Record<string, Rule>)[action];
+		expect(grantRoleAllows(GrantRole.REVIEWER, area, action)).toBe(rule !== "-");
+		for (const ctx of contexts(GrantRole.REVIEWER)) {
+			// Creating a project needs no grant: the reviewer grant changes nothing about it
+			if (rule === "free") continue;
+			expect(can(MEMBER, area, action, ctx), JSON.stringify(ctx)).toBe(
+				expectedCan(MEMBER, rule, ctx),
+			);
+		}
 	});
 
 	it("an editor does what a manager does, but hands out no access", () => {
@@ -483,17 +513,16 @@ describe("roles per grant", () => {
 		expect(can(MEMBER, "marker", "create", { grant: GrantRole.VIEWER })).toBe(false);
 	});
 
-	it("org-wide roles don't need a grant, creating a project needs none", () => {
+	it("org-wide roles don't need a grant; creating a project needs none, but the switch", () => {
 		expect(can(ADMIN, "export", "upload", { grant: GrantRole.VIEWER })).toBe(true);
-		expect(can(MEMBER, "project", "create", { grant: null })).toBe(true);
+		expect(can(ADMIN, "project", "create")).toBe(true);
+		expect(can(MEMBER, "project", "create", { canCreateProjects: true })).toBe(true);
+		expect(can(MEMBER, "project", "create", { canCreateProjects: false })).toBe(false);
+		expect(can(MEMBER, "project", "create", { grant: GrantRole.MANAGER })).toBe(false);
 	});
 
-	it("which grant roles an organization role can use", () => {
-		expect(grantRolesFor(MEMBER)).toEqual(GRANT_ROLES);
-		expect(grantRolesFor(REVIEWER)).toEqual([GrantRole.REVIEWER, GrantRole.VIEWER]);
-		expect(effectiveGrantRole(GrantRole.MANAGER, REVIEWER)).toBe(GrantRole.REVIEWER);
-		expect(effectiveGrantRole(GrantRole.VIEWER, MEMBER)).toBe(GrantRole.VIEWER);
-		expect(defaultGrantRole(MEMBER)).toBe(GrantRole.MANAGER);
-		expect(GRANT_ROLES.map(inviteRoleFor)).toEqual([MEMBER, MEMBER, REVIEWER, REVIEWER]);
+	it("preselects Editor for the team, Reviewer for everyone else", () => {
+		expect(suggestedGrantRole({ canCreateProjects: true })).toBe(GrantRole.EDITOR);
+		expect(suggestedGrantRole({ canCreateProjects: false })).toBe(GrantRole.REVIEWER);
 	});
 });

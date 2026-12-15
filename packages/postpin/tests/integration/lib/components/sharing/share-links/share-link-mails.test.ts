@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../helpers/persona.ts";
 import { MAX_RECIPIENTS_PER_DAY } from "@postpin-io/shared/logic/share-links";
 import { sendShareLink } from "#lib/components/sharing/share-links/share-links.remote.ts";
 import { contentWorld, signInAs, type ContentWorld } from "../../../../../helpers/content-world.ts";
@@ -9,7 +9,7 @@ import * as f from "../../../../../helpers/factories.ts";
 import { fakes } from "../../../../../helpers/fakes.ts";
 import { signIn } from "../../../../../helpers/request-event.ts";
 
-const { MEMBER, REVIEWER } = Role;
+const { MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 let link: Awaited<ReturnType<typeof f.createShareLink>>;

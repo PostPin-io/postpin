@@ -1,6 +1,6 @@
 import { error } from "@sveltejs/kit";
 import { prisma } from "#lib/server/database.ts";
-import { roleAllows } from "#lib/roles.ts";
+import { orgRoleAllows } from "#lib/roles.ts";
 import type { LayoutServerLoad } from "./$types";
 
 export const load: LayoutServerLoad = async ({ params, locals }) => {
@@ -12,5 +12,5 @@ export const load: LayoutServerLoad = async ({ params, locals }) => {
 	});
 	if (!member) error(404, "Organization not found");
 
-	return { canEditSettings: roleAllows(member.role, "organization", "updateSettings") };
+	return { canEditSettings: orgRoleAllows(member.role, "organization", "updateSettings") };
 };

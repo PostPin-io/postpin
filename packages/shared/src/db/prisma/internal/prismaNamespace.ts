@@ -3406,6 +3406,7 @@ export const MemberScalarFieldEnum = {
 	organizationId: "organizationId",
 	userId: "userId",
 	role: "role",
+	canCreateProjects: "canCreateProjects",
 } as const;
 
 export type MemberScalarFieldEnum =
@@ -3416,6 +3417,7 @@ export const InvitationScalarFieldEnum = {
 	organizationId: "organizationId",
 	email: "email",
 	role: "role",
+	canCreateProjects: "canCreateProjects",
 	status: "status",
 	expiresAt: "expiresAt",
 	createdAt: "createdAt",
@@ -3430,6 +3432,7 @@ export const InviteLinkScalarFieldEnum = {
 	id: "id",
 	organizationId: "organizationId",
 	role: "role",
+	grantRole: "grantRole",
 	token: "token",
 	enabled: "enabled",
 	createdById: "createdById",
@@ -3761,14 +3764,17 @@ export type ListEnumMediaStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
- * Reference to a field of type 'Role'
+ * Reference to a field of type 'OrgRole'
  */
-export type EnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, "Role">;
+export type EnumOrgRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, "OrgRole">;
 
 /**
- * Reference to a field of type 'Role[]'
+ * Reference to a field of type 'OrgRole[]'
  */
-export type ListEnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, "Role[]">;
+export type ListEnumOrgRoleFieldRefInput<$PrismaModel> = FieldRefInputType<
+	$PrismaModel,
+	"OrgRole[]"
+>;
 
 /**
  * Reference to a field of type 'GrantRole'

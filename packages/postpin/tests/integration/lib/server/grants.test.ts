@@ -1,11 +1,12 @@
 import type { Prisma } from "@postpin-io/shared/db";
 import { beforeEach, describe, expect, it } from "vitest";
-import { GrantRole, Role } from "@postpin-io/shared/db/enums";
+import { GrantRole, OrgRole } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import { createGrant, joinWithAccess } from "#lib/server/grants.ts";
 import { prisma } from "../../../helpers/db.ts";
 import * as f from "../../../helpers/factories.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 async function world() {
 	const org = await f.createOrg();
@@ -218,7 +219,8 @@ describe("joinWithAccess", () => {
 	const join = (
 		userId: string,
 		extra: Partial<{
-			role: Role;
+			role: OrgRole;
+			canCreateProjects: boolean;
 			projectId: string;
 			timelineId: string;
 			exportId: string;
@@ -230,6 +232,7 @@ describe("joinWithAccess", () => {
 				organizationId: w.org.id,
 				userId,
 				role: extra.role ?? MEMBER,
+				canCreateProjects: extra.canCreateProjects ?? false,
 				grants:
 					extra.projectId || extra.timelineId || extra.exportId
 						? [
@@ -245,11 +248,24 @@ describe("joinWithAccess", () => {
 			}),
 		);
 
-	it("creates the membership with the given role", async () => {
+	it("creates the membership with the given role and switch", async () => {
 		const u = await f.createUser();
-		const m = await join(u.id, { role: REVIEWER });
-		expect(m).toMatchObject({ organizationId: w.org.id, userId: u.id, role: REVIEWER });
+		const m = await join(u.id, { role: ADMIN, canCreateProjects: true });
+		expect(m).toMatchObject({
+			organizationId: w.org.id,
+			userId: u.id,
+			role: ADMIN,
+			canCreateProjects: true,
+		});
 		expect(await grantsOf(m.id)).toEqual([]);
+	});
+
+	it("joining again may turn the switch on, never off", async () => {
+		const u = await f.createUser();
+		const m = await join(u.id);
+		expect(m.canCreateProjects).toBe(false);
+		expect((await join(u.id, { canCreateProjects: true })).canCreateProjects).toBe(true);
+		expect((await join(u.id, { canCreateProjects: false })).canCreateProjects).toBe(true);
 	});
 
 	it("grants the project, with createdById", async () => {

@@ -8,12 +8,10 @@ import {
 import {
 	can,
 	canInviteAs,
-	defaultGrantRole,
-	effectiveGrantRole,
 	GRANT_ROLE_LABELS,
 	GRANT_ROLES,
-	grantRolesFor,
 	isOrgWide,
+	suggestedGrantRole,
 } from "#lib/roles.ts";
 import { userHue } from "#lib/user-color.ts";
 import { prisma } from "#lib/server/database.ts";
@@ -28,7 +26,7 @@ import {
 	requireOrgRole,
 } from "#lib/server/org-access.ts";
 import { command, getRequestEvent, query } from "$app/server";
-import { Prisma, Role, type GrantRole } from "@postpin-io/shared/db";
+import { Prisma, OrgRole, type GrantRole } from "@postpin-io/shared/db";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
 
@@ -65,8 +63,8 @@ function widerThan(
 /**
  * Gives a member access to a project, timeline or export, or someone invited who hasn't joined yet
  * (their access waits on the invitation, without another e-mail), with a role for what they may do
- * there (default: what their organization role allows; never more). Returns the grant (null: they
- * had it already, its role unchanged).
+ * there (default: Editor for who may start projects, otherwise Reviewer). Returns the grant (null:
+ * they had it already, its role unchanged).
  */
 export const addGrant = command(
 	v.object({
@@ -77,7 +75,7 @@ export const addGrant = command(
 	async ({ person, target, role }) => {
 		const { user, target: resolved } = await authorize("grant", "create", target);
 		const wider = widerThan(target, resolved);
-		let orgRole: Role;
+		let canCreateProjects: boolean;
 
 		if (person.type === "member") {
 			const grantee = await prisma.member.findUnique({ where: { id: person.id } });
@@ -85,7 +83,7 @@ export const addGrant = command(
 			if (!grantee || grantee.organizationId !== resolved.organizationId) error(404, "Not found");
 			// org-wide roles don't need grants, they already have access to everything
 			if (isOrgWide(grantee.role)) error(400, "Admins and owners already see everything");
-			orgRole = grantee.role;
+			canCreateProjects = grantee.canCreateProjects;
 			if (
 				wider.length &&
 				(await prisma.memberGrant.findFirst({ where: { memberId: person.id, OR: wider } }))
@@ -102,7 +100,7 @@ export const addGrant = command(
 				error(404, "Not found");
 			}
 			if (isOrgWide(invitation.role)) error(400, "Admins and owners already see everything");
-			orgRole = invitation.role;
+			canCreateProjects = invitation.canCreateProjects;
 			if (
 				wider.length &&
 				(await prisma.invitationGrant.findFirst({ where: { invitationId: person.id, OR: wider } }))
@@ -111,14 +109,12 @@ export const addGrant = command(
 			}
 		}
 
-		assertRoleFits(role, orgRole);
-
 		try {
 			// Both also remove the grants inside that a wider new one makes redundant
 			const grantId = await prisma.$transaction(async (tx) => {
 				const base = {
 					createdById: user.id,
-					role: role ?? defaultGrantRole(orgRole),
+					role: role ?? suggestedGrantRole({ canCreateProjects }),
 					...columnsOf(target),
 				};
 				return person.type === "member"
@@ -133,11 +129,6 @@ export const addGrant = command(
 		}
 	},
 );
-/** A grant role their organization role can make use of: no manager who may only review */
-function assertRoleFits(role: GrantRole | undefined, orgRole: Role) {
-	if (role && !grantRolesFor(orgRole).includes(role))
-		error(400, "That role needs a higher role in the organization");
-}
 
 export const removeGrant = command(v.string(), async (grantId) => {
 	await authorize("grant", "delete", { type: "grant", id: grantId });
@@ -218,26 +209,16 @@ export const removeGrants = command(
 
 /**
  * Changes what someone may do through one of their grants. Same right as taking it back: managers
- * what they gave, admins all. Never more than their organization role allows.
+ * what they gave, admins all.
  */
 export const setGrantRole = command(
 	v.object({ grant: GrantRef, role: v.picklist(GRANT_ROLES) }),
 	async ({ grant, role }) => {
 		if (grant.type === "member") {
 			await authorize("grant", "delete", { type: "grant", id: grant.id });
-			const { member } = await prisma.memberGrant.findUniqueOrThrow({
-				where: { id: grant.id },
-				select: { member: { select: { role: true } } },
-			});
-			assertRoleFits(role, member.role);
 			await prisma.memberGrant.update({ where: { id: grant.id }, data: { role } });
 		} else {
 			await authorizeInvitationGrantRemoval(grant.id);
-			const { invitation } = await prisma.invitationGrant.findUniqueOrThrow({
-				where: { id: grant.id },
-				select: { invitation: { select: { role: true } } },
-			});
-			assertRoleFits(role, invitation.role);
 			await prisma.invitationGrant.update({ where: { id: grant.id }, data: { role } });
 		}
 	},
@@ -268,7 +249,7 @@ type Grant = Prisma.MemberGrantGetPayload<{ select: typeof grantRow }>;
  */
 export type AccessItem = {
 	grantId: string;
-	role: GrantRoleView;
+	role: GrantRole;
 	type: "timeline" | "export";
 	timelineId: string;
 	exportId: string | null;
@@ -288,20 +269,14 @@ export type AccessOrigin = {
 	canOpen: boolean;
 };
 
-/**
- * The role of a grant: what was given, what they may do with it (capped by their organization
- * role) and what it could be changed to
- */
-export type GrantRoleView = { given: GrantRole; effective: GrantRole; options: GrantRole[] };
-
 /** How someone can open the place, as the dialog shows it (Access in access.ts) */
 export type AccessView =
 	| { kind: "orgWide" }
-	| { kind: "direct"; grantId: string; role: GrantRoleView; canRemove: boolean }
+	| { kind: "direct"; grantId: string; role: GrantRole; canRemove: boolean }
 	| {
 			kind: "viaProject" | "viaTimeline";
 			grantId: string;
-			role: GrantRoleView;
+			role: GrantRole;
 			from: AccessOrigin;
 	  }
 	| { kind: "partial"; items: AccessItem[] };
@@ -339,6 +314,7 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 			select: {
 				id: true,
 				role: true,
+				canCreateProjects: true,
 				userId: true,
 				user: { select: { name: true, email: true, image: true } },
 				// Only the grants in this project matter
@@ -351,6 +327,7 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 				id: true,
 				email: true,
 				role: true,
+				canCreateProjects: true,
 				expiresAt: true,
 				inviterId: true,
 				// All of them: the first one is what it was sent for, managing it is checked there
@@ -364,20 +341,14 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 		grantScope(me),
 	]);
 
-	/** Whether we may take back a grant inside what we may manage: what we gave, admins all */
 	/** Whether we may take back (or change) a grant here or inside: what we gave, admins all */
 	const mayRemove = (grant: { createdById: string | null }) =>
 		// Our grant at the target (authorize() above) covers everything inside it too
 		can(me.role, "grant", "delete", { isOwn: grant.createdById === user.id, grant: myGrant });
 	const mayGrantOn = (timeline?: string | null) =>
 		can(me.role, "grant", "create", { grant: scope.covers(projectId, timeline) });
-	const roleOf = (grant: Grant, orgRole: Role): GrantRoleView => ({
-		given: grant.role,
-		effective: effectiveGrantRole(grant.role, orgRole),
-		options: grantRolesFor(orgRole),
-	});
 
-	function view(access: Access<Grant> | null, orgRole: Role): AccessView | null {
+	function view(access: Access<Grant> | null): AccessView | null {
 		if (!access) return null;
 		switch (access.kind) {
 			case "orgWide":
@@ -386,21 +357,21 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 				return {
 					kind: "direct",
 					grantId: access.grant.id,
-					role: roleOf(access.grant, orgRole),
+					role: access.grant.role,
 					canRemove: mayRemove(access.grant),
 				};
 			case "viaProject":
 				return {
 					kind: "viaProject",
 					grantId: access.grant.id,
-					role: roleOf(access.grant, orgRole),
+					role: access.grant.role,
 					from: { type: "project", id: projectId, name: project.name, canOpen: mayGrantOn() },
 				};
 			case "viaTimeline":
 				return {
 					kind: "viaTimeline",
 					grantId: access.grant.id,
-					role: roleOf(access.grant, orgRole),
+					role: access.grant.role,
 					from: {
 						type: "timeline",
 						id: timelineId!,
@@ -414,7 +385,7 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 					items: access.grants
 						.map((g): AccessItem => ({
 							grantId: g.id,
-							role: roleOf(g, orgRole),
+							role: g.role,
 							type: g.exportId ? "export" : "timeline",
 							timelineId: g.timelineId ?? g.export!.timelineId,
 							exportId: g.exportId,
@@ -439,12 +410,14 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 		email: m.user.email,
 		image: m.user.image,
 		role: m.role,
+		/** On the team: preselects Editor when they're added (suggestedGrantRole) */
+		canCreateProjects: m.canCreateProjects,
 		/** The color they're known by (user-color.ts) */
 		hue: userHue(m.userId) as number | null,
 		isYou: m.userId === user.id,
 		/** Invited by e-mail, not joined yet */
 		pending: null as { expired: boolean; canResend: boolean } | null,
-		access: view(accessAt(place, m.role, m.memberGrants), m.role),
+		access: view(accessAt(place, m.role, m.memberGrants)),
 	}));
 
 	const now = new Date();
@@ -473,6 +446,7 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 				email: i.email,
 				image: null as string | null,
 				role: i.role,
+				canCreateProjects: i.canCreateProjects,
 				// No account yet: their color comes with it
 				hue: null as number | null,
 				isYou: false,
@@ -482,7 +456,7 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 						can(me.role, "invitation", "update", { isOwn: i.inviterId === user.id, grant }) &&
 						canInviteAs(me.role, i.role),
 				},
-				access: view(accessAt(place, i.role, inHere), i.role),
+				access: view(accessAt(place, i.role, inHere)),
 			};
 		});
 
@@ -517,7 +491,7 @@ export const getMemberGrants = query(v.string(), async (memberId) => {
 	});
 	if (!grantee) error(404, "Not found");
 
-	const me = await requireOrgRole(grantee.organizationId, Role.REVIEWER); // 404 if not in that org
+	const me = await requireOrgRole(grantee.organizationId, OrgRole.MEMBER); // 404 if not in that org
 	const { user } = getRequestEvent().locals;
 	const scope = await grantScope(me);
 
@@ -559,8 +533,8 @@ export const getMemberGrants = query(v.string(), async (memberId) => {
 		return {
 			id: g.id,
 			label: path.join(" › "),
-			/** What they may do there, capped by their organization role */
-			role: GRANT_ROLE_LABELS[effectiveGrantRole(g.role, grantee.role)],
+			/** What they may do there */
+			role: GRANT_ROLE_LABELS[g.role],
 			kind: g.project
 				? ("project" as const)
 				: g.timeline

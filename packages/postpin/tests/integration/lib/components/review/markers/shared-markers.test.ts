@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { userHue } from "#lib/user-color.ts";
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../helpers/persona.ts";
 import {
 	createMarker,
 	createResponse,
@@ -22,7 +23,7 @@ import { expectStatus } from "../../../../../helpers/expect.ts";
 import * as f from "../../../../../helpers/factories.ts";
 import { signIn, signOut, useCookies } from "../../../../../helpers/request-event.ts";
 
-const { MEMBER, REVIEWER } = Role;
+const { MEMBER, REVIEWER } = Persona;
 
 /**
  * The team shows markers to the guests of the export's share links, and talks with them in the
@@ -35,7 +36,7 @@ async function world() {
 	const range = { startFrameIndex: 1000, durationFrameCount: 500 };
 	const exp = await f.createExport(tl, { snapshot: range });
 	const otherExp = await f.createExport(tl, { snapshot: range });
-	const owner = await f.createMember(org, Role.OWNER);
+	const owner = await f.createMember(org, OrgRole.OWNER);
 	const category = await f.createCategory(project, { createdBy: owner.user });
 	const link = await f.createShareLink(exp, { creator: owner.user });
 	const anna = fakeCookies().cookies;

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GrantRole, Role } from "@postpin-io/shared/db/enums";
+import { GrantRole } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../helpers/persona.ts";
 import {
 	addGrant,
 	getMemberGrants,
@@ -19,7 +20,7 @@ import { signIn, signOut } from "../../../../helpers/request-event.ts";
 import { acceptInvitation } from "../../../../../src/routes/auth/invite/[id]/invite.remote.ts";
 import { auth } from "#lib/server/auth.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 /**
  * Org with owner, admin, a member granted project A, and an ungranted reviewer.
@@ -365,7 +366,7 @@ describe("getTargetAccess", () => {
 		expect(itemsOf(res, w.reviewer.id)).toEqual([
 			{
 				grantId: g.id,
-				role: { given: "REVIEWER", effective: "REVIEWER", options: ["REVIEWER", "VIEWER"] },
+				role: "REVIEWER",
 				type: "timeline",
 				timelineId: w.tl1.id,
 				exportId: null,
@@ -440,17 +441,13 @@ describe("getTargetAccess", () => {
 		expect(of(onExport, w.member.id).access).toEqual({
 			kind: "viaProject",
 			grantId: grant.id,
-			role: {
-				given: "MANAGER",
-				effective: "MANAGER",
-				options: ["MANAGER", "EDITOR", "REVIEWER", "VIEWER"],
-			},
+			role: "MANAGER",
 			from: { type: "project", id: w.projectA.id, name: "Alpha", canOpen: true },
 		});
 		expect(of(onExport, onTl1.id).access).toEqual({
 			kind: "viaTimeline",
 			grantId: tlGrant.id,
-			role: { given: "REVIEWER", effective: "REVIEWER", options: ["REVIEWER", "VIEWER"] },
+			role: "REVIEWER",
 			from: { type: "timeline", id: w.tl1.id, name: "Cut 1", canOpen: true },
 		});
 	});
@@ -509,7 +506,7 @@ describe("getTargetAccess", () => {
 		expect(of(res, w.reviewer.id).access).toEqual({
 			kind: "direct",
 			grantId: mine.id,
-			role: { given: "REVIEWER", effective: "REVIEWER", options: ["REVIEWER", "VIEWER"] },
+			role: "REVIEWER",
 			canRemove: true,
 		});
 		expect(of(res, extra.id).access).toMatchObject({ kind: "direct", canRemove: false });
@@ -575,7 +572,7 @@ describe("roles per grant", () => {
 	const roleOf = async (id: string) =>
 		(await prisma.memberGrant.findUniqueOrThrow({ where: { id } })).role;
 
-	it("addGrant: the role picked, by default what the organization role allows", async () => {
+	it("addGrant: the role picked, by default Editor for the team, Reviewer for everyone else", async () => {
 		const editor = await f.createMember(w.org, MEMBER);
 		as(w.admin);
 		const picked = await addGrant({
@@ -589,23 +586,23 @@ describe("roles per grant", () => {
 			target: timeline(w.tl1),
 		});
 		expect(await roleOf(byDefault.grantId!)).toBe(GrantRole.REVIEWER);
+		const team = await addGrant({
+			person: { type: "member", id: editor.id },
+			target: timeline(w.tl2),
+		});
+		expect(await roleOf(team.grantId!)).toBe(GrantRole.EDITOR);
 	});
 
-	it("never more than the organization role allows", async () => {
+	it("any role for anyone: who can't start projects may still edit or manage", async () => {
 		as(w.admin);
-		await expectStatus(
-			addGrant({
-				person: { type: "member", id: w.reviewer.id },
-				target: timeline(w.tl1),
-				role: GrantRole.EDITOR,
-			}),
-			400,
-		);
-		const g = await f.grant(w.reviewer, { timelineId: w.tl1.id });
-		await expectStatus(
-			setGrantRole({ grant: { type: "member", id: g.id }, role: GrantRole.MANAGER }),
-			400,
-		);
+		const { grantId } = await addGrant({
+			person: { type: "member", id: w.reviewer.id },
+			target: timeline(w.tl1),
+			role: GrantRole.EDITOR,
+		});
+		expect(await roleOf(grantId!)).toBe(GrantRole.EDITOR);
+		await setGrantRole({ grant: { type: "member", id: grantId! }, role: GrantRole.MANAGER });
+		expect(await roleOf(grantId!)).toBe(GrantRole.MANAGER);
 	});
 
 	it("an editor uploads and edits, but adds nobody", async () => {
@@ -633,15 +630,11 @@ describe("roles per grant", () => {
 		await authorize("marker", "create", { type: "export", id: w.exp1.id });
 	});
 
-	it("a reviewer of the organization reviews also as manager", async () => {
+	it("a manager grant manages, whether or not they may start projects", async () => {
 		await f.grant(w.reviewer, { projectId: w.projectB.id }, undefined, GrantRole.MANAGER);
 		as(w.reviewer);
-		await expectStatus(
-			authorize("timeline", "create", { type: "project", id: w.projectB.id }),
-			403,
-		);
-		const res = await getTargetAccess(project(w.projectB)).catch((e: unknown) => e);
-		expect(res).toMatchObject({ status: 403 });
+		await authorize("timeline", "create", { type: "project", id: w.projectB.id });
+		await getTargetAccess(project(w.projectB));
 	});
 
 	it("setGrantRole: as taking it back, managers what they gave, admins all", async () => {
@@ -667,22 +660,13 @@ describe("roles per grant", () => {
 		as(w.member);
 		const { grantId } = await inviteMember({
 			email: invitee.email,
-			role: REVIEWER,
+			role: MEMBER,
 			target: { type: "timeline", id: w.tl1.id },
 			grantRole: GrantRole.VIEWER,
 		});
 		const inv = await prisma.invitation.findFirstOrThrow({ where: { email: invitee.email } });
 		expect((await prisma.invitationGrant.findUniqueOrThrow({ where: { id: grantId! } })).role).toBe(
 			GrantRole.VIEWER,
-		);
-		await expectStatus(
-			inviteMember({
-				email: "other@test.local",
-				role: REVIEWER,
-				target: { type: "timeline", id: w.tl1.id },
-				grantRole: GrantRole.EDITOR,
-			}),
-			400,
 		);
 
 		signIn(invitee);
@@ -692,14 +676,13 @@ describe("roles per grant", () => {
 		expect(grant!.role).toBe(GrantRole.VIEWER);
 	});
 
-	it("the list shows the role given, what it allows and what it could be", async () => {
+	it("the list shows the role given, and who may start projects", async () => {
 		const g = await f.grant(w.reviewer, { timelineId: w.tl1.id }, undefined, GrantRole.MANAGER);
 		as(w.admin);
 		const res = await getTargetAccess(timeline(w.tl1));
-		expect(res.people.find((p) => p.memberId === w.reviewer.id)!.access).toMatchObject({
-			grantId: g.id,
-			role: { given: "MANAGER", effective: "REVIEWER", options: ["REVIEWER", "VIEWER"] },
-		});
+		const person = res.people.find((p) => p.memberId === w.reviewer.id)!;
+		expect(person).toMatchObject({ canCreateProjects: false });
+		expect(person.access).toMatchObject({ grantId: g.id, role: "MANAGER" });
 	});
 });
 
