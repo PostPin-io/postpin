@@ -55,6 +55,9 @@ code:
   "N items", then invitations), so every step's element is on screen. Everyone else to add opens
   from the search field, not as a list of its own. No invite links here: they are not part of the
   access list.
+- Limiting access afterwards ("Limit to some timelines…" in the role menu, and the menu of a
+  "via project" row that changes or removes this one place only) isn't a step either: like
+  removing, it is only for grants the user gave, and the menus and their confirmations explain it.
 - Roles per grant ("Editor ▾": Manager, Editor, Reviewer, Viewer) decide what someone may do
   there, capped by their organization role. The tour doesn't explain them step by step; the menu
   describes each role. Giving access needs the Manager role there (`grant.create`).

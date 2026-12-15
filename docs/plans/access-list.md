@@ -155,6 +155,32 @@ Ersetzt in 22 die Obergrenze durch die Org-Rolle und die Einladungs-Rollen.
     ohne Hinweis auf weitere (verriete, dass es sie gibt). Offen: Zugriff von hier aus geben,
     dieselbe Übersicht für offene Einladungen.
 
+## Zugriff nachträglich einschränken
+
+Bisher ging Erweitern in einem Schritt („Give project access“), Einschränken nicht: Wer eine
+Timeline im Projekt nicht sehen sollte, musste aus dem Projekt raus und jede andere Timeline
+einzeln wieder bekommen. Zugriff bleibt rein positiv (keine Ausnahmen unter einem Grant, kein
+„No access“): Einschränken teilt den Grant auf.
+
+34. **„Limit to some timelines…“** (bzw. „…exports…“ auf einer Timeline) im Rollenmenü eines
+    Grants auf das ganze Projekt oder die ganze Timeline, im Access-Dialog wie auf der
+    Mitgliederseite. Es klappt eine Auswahl auf (`LimitGrant.svelte`): jede Timeline (nach Name)
+    bzw. jeder Export (neueste zuerst) mit Häkchen und eigener Rolle, anfangs alle mit der Rolle des
+    Grants. „Keep N of M“ ersetzt den Grant durch Grants auf die gewählten (`limitGrant`); mit
+    Hinweis, dass später Hinzugefügtes dann zu bleibt. Danach steht die Person als Teilzugriff da,
+    ihre Items aufgeklappt.
+35. **Geerbter Zugriff ist im Dialog nicht mehr schreibgeschützt**, wo man den Grant oben ändern
+    darf: das Rollenmenü von „via project“/„via timeline“ (mit Hinweis oben, dass die Rolle nur
+    hier gilt) gibt diesem Ort eine andere Rolle, „Remove from this timeline“ nimmt ihn heraus
+    (`exceptFromGrant`), beides mit Bestätigung. Der Grant oben wird in die Orte drumherum
+    aufgeteilt, mit seiner Rolle: die anderen Timelines des Projekts, auf einem Export auch die
+    anderen Exporte seiner Timeline (`rest` im Dialog: „they keep the other N items“). Bleibt nichts
+    übrig, ist der Zugriff weg (eine Einladung, deren letzter Zugriff weg ist, bricht der Trigger ab).
+36. **Recht wie Rolle ändern** (`setGrantRole`): Manager, was sie gegeben haben, Admins alles. Die
+    neuen Grants behalten `createdById` des alten, wer ihn verwalten durfte, verwaltet sie weiter.
+    Invite-Links und Einladungen, die die Person für Herausgenommenes verteilt hat, werden wie beim
+    Entfernen widerrufen (`revokeInvitesOutsideGrants`).
+
 Offen: Ein Manager-Grant zeigt im Access-Dialog alle Mitglieder der Org als Vorschläge, auch einem
 Externen, der Manager ist.
 
