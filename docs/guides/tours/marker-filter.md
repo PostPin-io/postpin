@@ -29,8 +29,8 @@ code:
 ## Notes
 
 - Popover copy is a draft.
-- Roles: read-only features, the same for every role from Reviewer up (and none of the steps
-  needs a right beyond `marker.read`).
+- Roles: read-only features, the same for every access, Viewer too (none of the steps needs a
+  right beyond `marker.read`, and none asks to add a marker).
 - Closing a marker (the [check] button on each card, `marker.resolve`) isn't part of this tour, only
   showing and hiding the closed ones. Closed markers look faded with a green tint while shown.
   The archive button (with the number of hidden ones as a badge) is only there once a marker of the

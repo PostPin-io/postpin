@@ -206,14 +206,35 @@ describe("joinViaLink", () => {
 		});
 	});
 
-	it("an existing member is not promoted by an admin link, but joins the team", async () => {
+	it("an org link with the switch off: members may not start projects", async () => {
+		const link = await f.createInviteLink(w.org, { role: MEMBER, canCreateProjects: false });
+		await signInWithMemberships(w.visitor);
+		await joinViaLink(link.token);
+		expect(await membershipOf(w.visitor.id)).toMatchObject({
+			role: MEMBER,
+			canCreateProjects: false,
+		});
+	});
+
+	it("an existing member is not promoted by an admin link", async () => {
 		await f.createMember(w.org, REVIEWER, w.visitor);
 		const link = await f.createInviteLink(w.org, { role: ADMIN });
 		await signInWithMemberships(w.visitor);
 		await joinViaLink(link.token);
 		expect(await membershipOf(w.visitor.id)).toMatchObject({
 			role: MEMBER,
-			canCreateProjects: true,
+			canCreateProjects: false,
+		});
+	});
+
+	it("an org link doesn't turn the switch back on that an admin turned off", async () => {
+		await f.createMember(w.org, REVIEWER, w.visitor);
+		const link = await f.createInviteLink(w.org, { role: MEMBER });
+		await signInWithMemberships(w.visitor);
+		await joinViaLink(link.token);
+		expect(await membershipOf(w.visitor.id)).toMatchObject({
+			role: MEMBER,
+			canCreateProjects: false,
 		});
 	});
 

@@ -481,6 +481,7 @@ export const InviteLinkScalarFieldEnum = {
 	organizationId: "organizationId",
 	role: "role",
 	grantRole: "grantRole",
+	canCreateProjects: "canCreateProjects",
 	token: "token",
 	enabled: "enabled",
 	createdById: "createdById",

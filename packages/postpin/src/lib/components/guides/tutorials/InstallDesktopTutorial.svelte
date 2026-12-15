@@ -278,8 +278,8 @@
 		</details>
 	{:else}
 		<p class="text-base-content/70">
-			You can now create projects and timelines from PostPin Desktop, upload bounces of your Pro
-			Tools session, and pull your reviewers' markers back onto it.
+			PostPin Desktop uploads bounces of your Pro Tools session and pulls your reviewers' markers
+			back onto it.
 		</p>
 	{/if}
 {/snippet}

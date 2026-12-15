@@ -155,8 +155,9 @@ export type JoinGrant = {
 /**
  * Makes the user a member of the org (an existing member keeps their role) and gives them the
  * grants: an invite link's project or timeline, or what was given to an e-mail invitation while
- * it was pending. Used by e-mail invitations and invite links. `canCreateProjects` only ever turns
- * the switch on for an existing member: joining again never takes a right away.
+ * it was pending. Used by e-mail invitations and invite links. `canCreateProjects` is for a new
+ * member; for an existing one it only counts with `raiseExisting`, and then only ever turns the
+ * switch on: joining again never takes a right away.
  */
 export async function joinWithAccess(
 	tx: Tx,
@@ -165,14 +166,19 @@ export async function joinWithAccess(
 		userId: string;
 		role: OrgRole;
 		canCreateProjects: boolean;
+		/**
+		 * E-mail invitations: an admin set it up for this one person. Not invite links: anyone with
+		 * the URL could switch it back on after an admin turned it off for them
+		 */
+		raiseExisting: boolean;
 		grants: JoinGrant[];
 	},
 ) {
-	const { organizationId, userId, role, canCreateProjects } = join;
+	const { organizationId, userId, role, canCreateProjects, raiseExisting } = join;
 	const member = await tx.member.upsert({
 		where: { organizationId_userId: { organizationId, userId } },
 		create: { organizationId, userId, role, canCreateProjects },
-		update: canCreateProjects ? { canCreateProjects } : {},
+		update: canCreateProjects && raiseExisting ? { canCreateProjects } : {},
 	});
 
 	if (!isOrgWide(member.role)) {

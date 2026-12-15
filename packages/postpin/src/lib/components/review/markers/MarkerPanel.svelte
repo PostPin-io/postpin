@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from "$app/state";
-	import { tick } from "svelte";
+	import { tick, untrack } from "svelte";
 	import { SvelteSet } from "svelte/reactivity";
 	import Archive from "@lucide/svelte/icons/archive";
 	import {
@@ -85,6 +85,11 @@
 		location?: { organization: string; project: string; timeline: string } | null;
 		/** What the review plays: the marker export grabs its thumbnails from it */
 		videoSource?: VideoSource;
+		/**
+		 * May add no markers here (a Viewer): the list only shows them. No editor below or beside it
+		 * (a selected marker opens in the list instead), no M, no pasting
+		 */
+		readOnly?: boolean;
 	}
 	let {
 		exportId,
@@ -102,6 +107,7 @@
 		exportName = "",
 		location = null,
 		videoSource,
+		readOnly = false,
 	}: Props = $props();
 	let updateMarkerComponent: UpdateMarker | null = null;
 	let exportModal = $state<ExportMarkersModal>();
@@ -253,6 +259,7 @@
 	// The batch panel (several markers selected) shares it: open or folded together
 	let panelOpen = $derived(
 		!mobile &&
+			!readOnly &&
 			(!editorFolded || (!!selectedMarker && (unfoldedFor === selectedMarkerId || isResponding))),
 	);
 	let batchShown = $derived(showBatch && panelOpen);
@@ -287,7 +294,7 @@
 		if (event.key !== "e" && event.key !== "E") return;
 		if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
 		if (isTypingTarget(event) || isInsideOverlay(event)) return;
-		if (mobile) return;
+		if (mobile || readOnly) return;
 		event.preventDefault();
 		setEditorFolded(panelOpen);
 	}
@@ -317,6 +324,14 @@
 			(expanded ? closedIds : openedIds).delete(id);
 		}
 	}
+
+	// Read-only there's no editor to show the selected marker: it opens in the list instead, with
+	// its description, timecodes, pointers and conversation. Closing it again stays possible
+	$effect(() => {
+		const id = selectedMarkerId;
+		if (!readOnly || mobile || !id) return;
+		untrack(() => setExpanded([id], true));
+	});
 
 	// Where the playhead is, highlighted in the list: ranges it is in, and the last marker it passed,
 	// like a chapter until the next one starts. A point marker is one frame long, playing past it
@@ -383,6 +398,7 @@
 	}
 
 	async function addMarkerAtPlayhead() {
+		if (readOnly) return;
 		if (existingAtNext) return existingAtNext;
 		if (creating) return;
 		creating = true;
@@ -538,7 +554,7 @@
 
 	async function pasteMarkers() {
 		const pasted = clipboard;
-		if (!pasted || pasting) return;
+		if (!pasted || pasting || readOnly) return;
 		pasting = true;
 		try {
 			// Guests' markers go to the link's category
@@ -565,7 +581,7 @@
 		if (!hasCommandKey(event) || event.altKey || event.shiftKey) return;
 		if (event.key !== "v" && event.key !== "V") return;
 		if (isTypingTarget(event)) return;
-		if (!clipboard) return;
+		if (!clipboard || readOnly) return;
 
 		event.preventDefault();
 		void pasteMarkers();
@@ -585,6 +601,7 @@
 
 	function mKeypress(event: KeyboardEvent) {
 		if (event.key !== "m" && event.key !== "M") return;
+		if (readOnly) return;
 		if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
 
 		if (isTypingTarget(event)) return;
@@ -861,6 +878,7 @@
 							onshare={() => shareMarkers([marker.id], !marker.shared)}
 							{mobile}
 							onedit={() => (editingMarkerId = marker.id)}
+							showPointers={readOnly && !mobile}
 							{frameRate}
 							{startFrame}
 							{frameCount}
@@ -872,12 +890,14 @@
 							<!-- Touch screens have no keyboard: only the button there -->
 							<p class="text-base-content/70">
 								No markers yet.
-								<span class="pointer-coarse:hidden">
-									Press <kbd class="kbd kbd-sm">M</kbd> or click
-								</span>
-								<span class="pointer-fine:hidden">Tap</span>
-								<DiamondPlus class="inline size-3.5" />
-								{addButtonPlace} to add one.
+								{#if !readOnly}
+									<span class="pointer-coarse:hidden">
+										Press <kbd class="kbd kbd-sm">M</kbd> or click
+									</span>
+									<span class="pointer-fine:hidden">Tap</span>
+									<DiamondPlus class="inline size-3.5" />
+									{addButtonPlace} to add one.
+								{/if}
 							</p>
 						</div>
 					{:else if shownMarkers.length === 0}
@@ -985,7 +1005,7 @@
 			{/if}
 		</Splitpanes>
 		<!-- Guests have no batch panel: with several markers selected there's nothing to fold -->
-		{#if !mobile && !panelOpen && (showBatch || selectedMarkerIds.length <= 1)}
+		{#if !mobile && !readOnly && !panelOpen && (showBatch || selectedMarkerIds.length <= 1)}
 			<!-- The folded editor: a selected marker stays selected and open in the list. Its category's
 		stripe, as on its card, shows the bar follows the selection -->
 			{@const title = showBatch

@@ -5,7 +5,7 @@ import { query } from "$app/server";
 import { s3PresignClient } from "#lib/server/storage.ts";
 import { prisma } from "#lib/server/database.ts";
 import { getMediaJobs } from "#lib/server/media.ts";
-import { requireMediaAccess } from "#lib/server/org-access.ts";
+import { accessChecker, requireMediaAccess } from "#lib/server/org-access.ts";
 import { readExport, readMedia, requireTimeline, urlLifetime } from "#lib/server/review-access.ts";
 import * as v from "valibot";
 import { getPresignedUrl } from "@postpin-io/shared/storage";
@@ -88,6 +88,18 @@ export const getExport = query(
 		const mayUpload =
 			reader.kind === "member" &&
 			can(reader.member.role, "export", "upload", { grant: reader.grant });
+		// A new export goes into the timeline: checked there, like the upload itself. A grant on just
+		// this export doesn't reach it
+		const mayUploadToTimeline =
+			mayUpload &&
+			(await accessChecker(reader.member))("export", "upload", {
+				projectId: reader.target.projectId,
+				timelineId: reader.target.timelineId,
+			});
+		// Guests: the share link decides, by showing its marker panel or not
+		const mayAddMarkers =
+			reader.kind === "guest" ||
+			can(reader.member.role, "marker", "create", { grant: reader.grant });
 		return {
 			...fields,
 			media,
@@ -105,12 +117,17 @@ export const getExport = query(
 			importedMarkers:
 				reader.kind === "guest" ? null : await importedMarkerCounts(prisma, exportId),
 			canChangeCuts: mayUpload,
+			/** May add and remove subtitle tracks of this export */
+			canEditSubtitles: mayUpload,
 			/** May upload a new export into this export's timeline (a video dropped on the page) */
-			canUpload: mayUpload,
+			canUpload: mayUploadToTimeline,
+			/**
+			 * May add markers here (and paste and import them). Without it, a Viewer, the review only
+			 * shows them: no add button, no M, no editor
+			 */
+			canCreateMarkers: mayAddMarkers,
 			/** May import markers from timeline data, see importCutList */
-			canImportMarkers:
-				reader.kind === "member" &&
-				can(reader.member.role, "marker", "create", { grant: reader.grant }),
+			canImportMarkers: reader.kind === "member" && mayAddMarkers,
 			timelineSnapshot: playable(
 				hideClips ? timingOnly(exp.timelineSnapshot) : exp.timelineSnapshot,
 				exp.media?.original?.duration,

@@ -6,7 +6,7 @@ status: implemented
 minRole: member
 permission: grant.create
 trigger: manual
-starts: guide button in the "Access" dialog of a project or timeline · from PostPin Guides: the latest project the user may give access to (`getGuideStart`), where `open` opens the dialog
+starts: guide button in the "Access" dialog of a project, timeline or export · from PostPin Guides: the latest project the user may give access to, else timeline, else export (`getGuideStart`), where `open` opens the dialog
 prerequisites: [may give access (`permission`)]
 code:
   - packages/postpin/src/lib/components/guides/tours/project-access.ts
@@ -19,13 +19,13 @@ code:
 
 # Project access
 
-**Goal:** The user gives someone access to a single project or timeline only.
+**Goal:** The user gives someone access to a single project, timeline or export only.
 
 ## Steps
 
-1. `open` (click): **Highlights:** the Access button of the project in the breadcrumbs.
-   **Title:** "Access". **Text:** "Who can open this project, and how people get in. Open its
-   access list with [user-group]." Left out when the dialog is open already (started from its
+1. `open` (click): **Highlights:** the first Access button in the breadcrumbs (the project's, or
+   for a timeline or export manager the timeline's or export's). **Title:** "Access". **Text:**
+   "Who can open it, and how people get in. Open its access list with [user-group]." Left out when the dialog is open already (started from its
    guide button).
 2. `add`: **Highlights:** the search field. **Title:** "Add people". **Text:** "Click into the
    field to see everyone you can add. Type to filter, or enter an e-mail address to invite someone

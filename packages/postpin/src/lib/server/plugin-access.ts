@@ -8,7 +8,8 @@ import { prisma } from "./database.ts";
 export async function pluginMemberships(userId: string) {
 	const memberships = await prisma.member.findMany({
 		where: { userId },
-		include: { memberGrants: { select: { role: true } } },
+		// a grant on a single export gives no plugin right (mayUsePluginsIn)
+		include: { memberGrants: { where: { exportId: null }, select: { role: true } } },
 	});
 	return memberships.filter((m) =>
 		mayUsePluginsIn(

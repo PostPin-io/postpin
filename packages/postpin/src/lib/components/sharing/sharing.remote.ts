@@ -6,13 +6,15 @@ import { accessChecker, authorize } from "#lib/server/org-access.ts";
 
 /**
  * One level on the way to what is being shared, project first. canGrant: its access list may be
- * opened (the access dialog's breadcrumbs switch to it)
+ * opened (the access dialog's breadcrumbs switch to it). canInvite: someone new may be invited by
+ * e-mail into it, from its access list
  */
 export type SharingLevel = {
 	type: "project" | "timeline" | "export";
 	id: string;
 	name: string;
 	canGrant: boolean;
+	canInvite: boolean;
 };
 
 // The most specific id given decides what is being shared: export, then timeline, then project.
@@ -61,18 +63,21 @@ export const getSharingTarget = query(
 						id: project.id,
 						name: project.name,
 						canGrant: allowed("grant", "create", { projectId }),
+						canInvite: allowed("invitation", "create", { projectId }),
 					},
 					{
 						type: "timeline",
 						id: timeline.id,
 						name: timeline.name,
 						canGrant: allowed("grant", "create", { projectId, timelineId }),
+						canInvite: allowed("invitation", "create", { projectId, timelineId }),
 					},
 					{
 						type: "export",
 						id: exp.id,
 						name: exp.name,
 						canGrant: allowed("grant", "create", { projectId, timelineId, exportId }),
+						canInvite: allowed("invitation", "create", { projectId, timelineId, exportId }),
 					},
 				] satisfies SharingLevel[],
 			};
@@ -103,12 +108,14 @@ export const getSharingTarget = query(
 						id: project.id,
 						name: project.name,
 						canGrant: allowed("grant", "create", { projectId }),
+						canInvite: allowed("invitation", "create", { projectId }),
 					},
 					{
 						type: "timeline",
 						id: timeline.id,
 						name: timeline.name,
 						canGrant: allowed("grant", "create", { projectId, timelineId }),
+						canInvite: allowed("invitation", "create", { projectId, timelineId }),
 					},
 				] satisfies SharingLevel[],
 			};
@@ -129,6 +136,7 @@ export const getSharingTarget = query(
 					id: project.id,
 					name: project.name,
 					canGrant: allowed("grant", "create", { projectId }),
+					canInvite: allowed("invitation", "create", { projectId }),
 				},
 			] satisfies SharingLevel[],
 		};

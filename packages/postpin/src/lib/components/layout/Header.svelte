@@ -101,6 +101,17 @@
 				Settings
 			</a>
 		</li>
+		<!-- every role sees the members tab of the settings (only admins change anything there) -->
+		<li>
+			<a
+				href={resolve("/(root)/organizations/[organization]/settings/members", {
+					organization: activeOrganization.slug,
+				})}
+			>
+				<UserGroup class="size-4" />
+				Members
+			</a>
+		</li>
 	{/if}
 	<li>
 		<a href={resolve("/(root)/guides")} data-guide="postpin-guides/page">

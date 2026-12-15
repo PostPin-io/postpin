@@ -31,5 +31,5 @@ code:
 ## Notes
 
 - Popover copy is a draft.
-- Roles: read-only features, the same for every role from Reviewer up (and none of the steps
-  needs a right beyond `marker.read`).
+- Roles: read-only features, the same for every access, Viewer too (none of the steps needs a
+  right beyond `marker.read`, and none asks to add a marker).

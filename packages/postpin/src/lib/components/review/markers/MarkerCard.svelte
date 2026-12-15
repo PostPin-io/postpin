@@ -182,37 +182,40 @@
 		</UpdateMarker>
 	{/key}
 
-	{#if audience !== "team"}
-		<div class="px-4 pb-2">
-			<ReplyAudienceTabs {marker} {audience} bind:toGuests />
-		</div>
-	{/if}
-	<form
-		class="flex items-end gap-2 px-4 pb-4"
-		onsubmit={(event) => {
-			event.preventDefault();
-			void send();
-		}}
-	>
-		<textarea
-			class="textarea min-h-11 flex-1 resize-none {internal
-				? 'border-warning/50 bg-warning/10'
-				: ''}"
-			rows="1"
-			placeholder={internal ? "Write an internal note…" : "Write a response…"}
-			aria-label="Response"
-			bind:value={reply}></textarea>
-		<button
-			type="submit"
-			class="btn btn-square btn-primary"
-			aria-label="Send response"
-			disabled={sending || !reply.trim()}
+	<!-- Not for a Viewer: they read the conversation, they don't take part -->
+	{#if marker.canRespond}
+		{#if audience !== "team"}
+			<div class="px-4 pb-2">
+				<ReplyAudienceTabs {marker} {audience} bind:toGuests />
+			</div>
+		{/if}
+		<form
+			class="flex items-end gap-2 px-4 pb-4"
+			onsubmit={(event) => {
+				event.preventDefault();
+				void send();
+			}}
 		>
-			{#if sending}<span class="loading loading-sm loading-spinner"></span>{:else}<Send
-					size={20}
-				/>{/if}
-		</button>
-	</form>
+			<textarea
+				class="textarea min-h-11 flex-1 resize-none {internal
+					? 'border-warning/50 bg-warning/10'
+					: ''}"
+				rows="1"
+				placeholder={internal ? "Write an internal note…" : "Write a response…"}
+				aria-label="Response"
+				bind:value={reply}></textarea>
+			<button
+				type="submit"
+				class="btn btn-square btn-primary"
+				aria-label="Send response"
+				disabled={sending || !reply.trim()}
+			>
+				{#if sending}<span class="loading loading-sm loading-spinner"></span>{:else}<Send
+						size={20}
+					/>{/if}
+			</button>
+		</form>
+	{/if}
 
 	<section class="flex flex-col gap-3 px-4 pb-4" aria-label="Responses">
 		<h3 class="font-semibold">Responses ({responses.length})</h3>

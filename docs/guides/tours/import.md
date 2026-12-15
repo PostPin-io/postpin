@@ -4,6 +4,7 @@ type: tour
 title: Importing markers
 status: planned
 minRole: everyone
+needs: markers
 permission: marker.create
 trigger: manual
 starts: guide button in the ⋯ menu (cuts and import) of the player bar
@@ -30,8 +31,9 @@ code:
 ## Notes
 
 - Popover copy is a draft.
-- Roles: `marker-import` creates markers (`marker.create`, a Reviewer right). `timeline-data` is
-  **optional**: replacing the timeline's tracks counts as a new version and needs `export.upload` (Member and
-  up, see `importCutList`), so it is left out for a reviewer. Importing only the markers of a cut
+- Roles: `marker-import` creates markers (`marker.create`, a Reviewer right; a viewer has no
+  import menu and no guide button, `onExport` when built). `timeline-data` is
+  **optional**: replacing the timeline's tracks counts as a new version and needs `export.upload` (Editor
+  access and up, see `importCutList`), so it is left out for a reviewer. Importing only the markers of a cut
   list is `marker.create`, like `marker-import`. `subtitles` as markers is `marker.create` too; as subtitles over the video it changes the
   export for everyone and needs `export.upload` (`importSubtitleTrack`).

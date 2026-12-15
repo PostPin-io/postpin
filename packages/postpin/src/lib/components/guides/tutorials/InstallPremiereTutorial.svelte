@@ -91,8 +91,8 @@
 {#snippet done()}
 	<h2 class="text-2xl font-bold">Premiere Pro is connected</h2>
 	<p class="text-base-content/70">
-		From the PostPin panel you can now create projects and timelines, render and upload your
-		sequence, and pull your reviewers' markers back onto it.
+		The PostPin panel renders and uploads your sequence, and pulls your reviewers' markers back onto
+		it.
 	</p>
 {/snippet}
 

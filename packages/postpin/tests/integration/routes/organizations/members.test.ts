@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { GrantRole } from "@postpin-io/shared/db/enums";
 import { Persona } from "../../../helpers/persona.ts";
 import {
 	cancelInvitation,
@@ -11,6 +12,7 @@ import {
 	resendInvitation,
 	resetInviteLink,
 	setInvitationCanCreateProjects,
+	setInviteLinkCanCreateProjects,
 	setInviteLinkEnabled,
 	setMemberCanCreateProjects,
 } from "../../../../src/routes/(root)/organizations/[organization]/settings/members/members.remote.ts";
@@ -156,6 +158,35 @@ describe("getOrg", () => {
 		const others = res.invitations.find((i) => i.id === inTlA.id)!;
 		expect(own).toMatchObject({ canUpdate: true, canDelete: true, canResend: true });
 		expect(others).toMatchObject({ canUpdate: false, canDelete: false, canResend: false });
+	});
+
+	it("a timeline manager sees invitations into their timeline, not the rest of the project", async () => {
+		const tlA2 = await f.createTimeline(w.projectA);
+		const manager = await f.createMember(w.org, REVIEWER);
+		await f.grant(manager, { timelineId: w.tlA.id }, undefined, GrantRole.MANAGER);
+		const inTl = await f.createInvitation(w.org, { timelineId: w.tlA.id });
+		await f.createInvitation(w.org, { timelineId: tlA2.id });
+		await f.createInvitation(w.org, { projectId: w.projectA.id });
+
+		as(manager);
+		const res = await getOrg(w.org.slug);
+		expect(res.invitations.map((i) => i.id)).toEqual([inTl.id]);
+	});
+
+	it("a viewer of one export sees the colleagues there, not everyone in the project", async () => {
+		const tlA2 = await f.createTimeline(w.projectA);
+		const exp = await f.createExport(w.tlA);
+		const viewer = await f.createMember(w.org, REVIEWER);
+		await f.grant(viewer, { exportId: exp.id }, undefined, GrantRole.VIEWER);
+		const elsewhere = await f.createMember(w.org, REVIEWER);
+		await f.grant(elsewhere, { timelineId: tlA2.id });
+
+		as(viewer);
+		const res = await getOrg(w.org.slug);
+		// member and reviewer have project A, which holds the export
+		const ids = res.members.map((m) => m.id).sort();
+		expect(ids).toEqual([w.owner.id, w.admin.id, viewer.id, w.member.id, w.reviewer.id].sort());
+		expect(ids).not.toContain(elsewhere.id);
 	});
 
 	it("reviewer sees no invitations", async () => {
@@ -691,6 +722,8 @@ describe("getInviteLinks", () => {
 				role: MEMBER,
 				token: link.token,
 				enabled: true,
+				canCreateProjects: null,
+				canChangeCreateProjects: false,
 				createdBy: { name: w.admin.user.name, isYou: false },
 				canManage: false,
 			},
@@ -712,6 +745,8 @@ describe("getInviteLinks", () => {
 			role: MEMBER,
 			token: null,
 			enabled: false,
+			canCreateProjects: null,
+			canChangeCreateProjects: false,
 			createdBy: null,
 			canManage: true,
 		});
@@ -852,6 +887,88 @@ describe("setInviteLinkEnabled", () => {
 			404,
 		);
 		expect(await prisma.inviteLink.count()).toBe(0);
+	});
+});
+
+describe("setInviteLinkCanCreateProjects", () => {
+	it("a new member link into the organization starts with the switch on", async () => {
+		as(w.admin);
+		await setInviteLinkEnabled({ target: orgTarget(), role: MEMBER, enabled: true });
+		const res = await getInviteLinks(orgTarget());
+		expect(res.find((l) => l.role === MEMBER)).toMatchObject({
+			canCreateProjects: true,
+			canChangeCreateProjects: true,
+		});
+		// Admins always may: their link has no switch
+		expect(res.find((l) => l.role === ADMIN)).toMatchObject({ canCreateProjects: null });
+	});
+
+	it("admin switches it off and on for who joins", async () => {
+		const link = await f.createInviteLink(w.org, { role: MEMBER, createdBy: w.owner.user });
+		as(w.admin);
+		await setInviteLinkCanCreateProjects({
+			target: orgTarget(),
+			role: MEMBER,
+			canCreateProjects: false,
+		});
+		const after = await prisma.inviteLink.findUniqueOrThrow({ where: { id: link.id } });
+		expect(after).toMatchObject({ canCreateProjects: false, token: link.token, enabled: true });
+
+		await setInviteLinkCanCreateProjects({
+			target: orgTarget(),
+			role: MEMBER,
+			canCreateProjects: true,
+		});
+		expect(
+			(await prisma.inviteLink.findUniqueOrThrow({ where: { id: link.id } })).canCreateProjects,
+		).toBe(true);
+	});
+
+	it("404 without a live link", async () => {
+		as(w.admin);
+		await expectStatus(
+			setInviteLinkCanCreateProjects({
+				target: orgTarget(),
+				role: MEMBER,
+				canCreateProjects: false,
+			}),
+			404,
+		);
+	});
+
+	it("admin links have no switch", async () => {
+		await f.createInviteLink(w.org, { role: ADMIN });
+		as(w.owner);
+		await expectStatus(
+			setInviteLinkCanCreateProjects({
+				target: orgTarget(),
+				role: ADMIN,
+				canCreateProjects: false,
+			}),
+			403,
+		);
+	});
+
+	it("project links have no switch", async () => {
+		await f.createInviteLink(w.org, { role: MEMBER, projectId: w.projectA.id });
+		as(w.owner);
+		await expectStatus(
+			setInviteLinkCanCreateProjects({ target: projectA(), role: MEMBER, canCreateProjects: true }),
+			400,
+		);
+	});
+
+	it("a member cannot change org links", async () => {
+		await f.createInviteLink(w.org, { role: MEMBER });
+		as(w.member);
+		await expectStatus(
+			setInviteLinkCanCreateProjects({
+				target: orgTarget(),
+				role: MEMBER,
+				canCreateProjects: false,
+			}),
+			403,
+		);
 	});
 });
 

@@ -43,8 +43,9 @@ feature you can discover later, it's a **tour**.
 3. **Tutorials start automatically:** they are essential, so each starts on its own as soon as its
    prerequisites are met (e.g. first-upload on the dashboard of a fresh account). Only one guide
    runs at a time; tutorials go first. Where the right tutorial depends on the user, PostPin asks
-   once instead: the install tutorials start from the plugin question on the first visit to an
-   export list ([plugin-workflow](tutorials/plugin-workflow.md#the-plugin-question)); "No, thanks"
+   once instead: the install tutorials start from the plugin question on the first visit to the
+   export list of a timeline the plugins work on for the user (`getPluginUsableOn`: Editor or
+   Manager there, owners and admins) ([plugin-workflow](tutorials/plugin-workflow.md#the-plugin-question)); "No, thanks"
    (confirmed once, rule 7) skips them.
 4. **Tours start manually,** with a **guide button** at the feature they explain: a small
    `graduation-cap` button in the tour style (`accent`), right next to the element the tour's first
@@ -138,18 +139,25 @@ feature you can discover later, it's a **tour**.
 
 17. **Roles: every guide has a minimum role.** The organization roles are Member < Admin < Owner
     (permission matrix: `lib/roles.ts`), plus guests, who have no role. What a member may do in a
-    project, timeline or export is the role of their access there (Manager, Editor, Reviewer,
-    Viewer); "a reviewer" in the guide files is someone whose access is Reviewer. A guide never
-    teaches something the user can't do, never points at a button they don't have, and never
-    stops at a step they can't finish. How that is kept:
+    project, timeline or export is the role of their access there (`grantRoles`): Manager (edits
+    and gives access), Editor (uploads, the plugins, all markers), Reviewer (adds markers, changes
+    only their own), Viewer (only watches: no markers, no categories, no replies). "A reviewer" or
+    "a viewer" in the guide files is someone whose access is Reviewer or Viewer. One member can
+    have different access per project, so the same person may review one project and only watch
+    another. A guide never teaches something the user can't do, never points at a button they
+    don't have, and never stops at a step they can't finish. How that is kept:
     - **Every guide names its minimum role:** `minRole` in the frontmatter and in `GUIDES`, the
       lowest role in the active organization that can do the guide at all; higher roles inherit
       it. `everyone` (null in `GUIDES`) is every account, also one without an organization yet;
       organization settings need Admin.
     - **And what it needs beyond the role:** `needs` in `GUIDES` and the frontmatter. Starting a
       project of their own (`createProjects`: Member.canCreateProjects, owners and admins always)
-      for first-upload; the plugins (`plugins`: Editor or Manager somewhere, or the right to create
-      projects, `mayUsePluginsIn`) for the install tutorials and sync-to-nle. The server says
+      for first-upload; the plugins (`plugins`: Editor or Manager on a project or timeline of the
+      active organization, not on a single export, or the right to create projects,
+      `mayUsePluginsIn`) for the install tutorials and sync-to-nle; leaving markers
+      (`markers`: Reviewer access or more somewhere, or the right to create projects,
+      `mayLeaveMarkersIn`) for first-review and marker-ranges, so who only watches sees them
+      locked ("Needs Reviewer access to a project") instead of a Start that finds nothing. The server says
       which the user has (`getGuideAbilities`); without it the guide is locked like below its
       role, and the PostPin Guides page names what's missing.
     - **And the right it is about:** `permission`, the `area.action` of the matrix (e.g.
@@ -168,6 +176,14 @@ feature you can discover later, it's a **tour**.
       export the user may share, no project with a grant), the row stays on the PostPin Guides
       page and says what's missing (`restartHint`), and there is no guide button until there is a
       target.
+    - **The access on the export decides:** a guide that runs on an export (`onExport` in
+      `GUIDES`: first-review, marker-ranges, share-link) checks its `permission` on that export
+      (`getGuidesOnExport`). Where the user lacks it, e.g. a viewer, whose access leaves no
+      markers, the tutorial doesn't start on its own and the tour has no guide button, on this
+      export; on one they review it does. From the PostPin Guides page it starts on an export
+      where it can be done (`getGuideStart`), or the row says what's missing. Each guide that has
+      the user create something (a marker, a category, a reply) names that right in
+      `permission`, so it never asks a viewer for it.
     - **Write for the minimum role,** and make what higher roles can do on top
       **optional** steps (`optional: true`, see "How a tour behaves"), like "New project" in the
       navigation tour or the presets in categories. An optional step is left out when its element
@@ -176,12 +192,15 @@ feature you can discover later, it's a **tour**.
     - **No claims about rights that differ by role:** "You can …" is fine for what every role from the
       minimum up can do; for anything else a text says what the element does, never what "admins"
       or "members" can do. Never offer what nobody can choose (nobody is invited as Owner).
-    - **Own versus all:** a reviewer changes only their own markers and categories, a member all
-      (`onlyOwn`). A guide that has the user change something does so on a thing the user creates
+    - **Own versus all:** a reviewer changes only their own markers and categories, Editor access
+      and up all (`onlyOwn`); a viewer none. A guide that has the user change something does so on a thing the user creates
       in the guide, never on an existing one that may not be theirs.
     - **Next guide:** a tutorial or tour that suggests another guide only suggests one the user may
-      use (first-review's completion card points to the guide buttons in general, not to the
-      share links tour a reviewer doesn't have).
+      use (first-review's and navigation's completion cards point to the guide buttons in
+      general, not to the share links tour a reviewer or viewer doesn't have).
+    - **Read-only tours** (navigation, marker-filter, timeline-view, shortcuts, postpin-guides)
+      are for everyone, viewers too: they only look, open and filter. They never ask to add a
+      marker on the way, and none of them needs a tour that does as a prerequisite.
     - **Guests** (rule 13) follow the same idea with the share link's settings in place of a role:
       a panel the link hides is a skipped step.
 
@@ -198,8 +217,9 @@ type: tutorial # tutorial | tour
 title: Your first upload # as shown on the PostPin Guides page
 status: planned # planned | in-progress | implemented
 minRole: member # the lowest role that can do it at all: everyone | member | admin | owner | guest (higher roles inherit; rule 17)
-needs: createProjects # beyond the role: createProjects | plugins. Leave out if nothing (rule 17)
+needs: createProjects # beyond the role: createProjects | plugins | markers. Leave out if nothing (rule 17)
 permission: project.create # the right of roles.ts (area.action) it is about; minRole is the lowest role with it. Leave out if there is none
+onExport: true # runs on an export and `permission` is checked on that export's access (rule 17). Leave out otherwise
 trigger: automatic # automatic (tutorials, the postpin-guides tour) | manual (all other tours)
 starts: on the dashboard after sign-up # automatic: when and where; manual: where the guide button sits
 prerequisites: [] # guide ids or conditions
@@ -321,10 +341,12 @@ button next to the element of its first step.
 | [install-premiere](tutorials/install-premiere.md)         | Installing the Premiere Pro plugin  | Member ²     |
 | [install-aftereffects](tutorials/install-aftereffects.md) | Installing the After Effects plugin | Member ²     |
 | [install-desktop](tutorials/install-desktop.md)           | Installing PostPin Desktop          | Member ²     |
-| [first-review](tutorials/first-review.md)                 | Your first review                   | Everyone     |
+| [first-review](tutorials/first-review.md)                 | Your first review                   | Everyone ³   |
 | [sync-to-nle](tutorials/sync-to-nle.md)                   | Using the plugin                    | Member ²     |
 
 ¹ and may create projects (`needs: createProjects`). ² and may use the plugins (`needs: plugins`).
+³ and may leave markers (`needs: markers`: Reviewer access and up somewhere, not only Viewer),
+and runs only on an export where they may (`onExport`).
 
 ### Tours
 
@@ -332,17 +354,20 @@ button next to the element of its first step.
 | ----------------------------------------- | ----------------------- | ------------- | ------------ |
 | [navigation](tours/navigation.md)         | Finding your way        | Basics        | Everyone     |
 | [marker-filter](tours/marker-filter.md)   | Filtering markers       | Review        | Everyone     |
-| [categories](tours/categories.md)         | Categories              | Review        | Everyone     |
-| [pointer-notes](tours/pointer-notes.md)   | Drawing and pointing    | Review        | Everyone     |
-| [marker-ranges](tours/marker-ranges.md)   | Marker ranges           | Review        | Everyone     |
+| [categories](tours/categories.md)         | Categories              | Review        | Everyone ³   |
+| [pointer-notes](tours/pointer-notes.md)   | Drawing and pointing    | Review        | Everyone ³   |
+| [marker-ranges](tours/marker-ranges.md)   | Marker ranges           | Review        | Everyone ³   |
 | [shortcuts](tours/shortcuts.md)           | Keyboard shortcuts      | Review        | Everyone     |
 | [timeline-view](tours/timeline-view.md)   | Timeline view           | Review        | Everyone     |
-| [import](tours/import.md)                 | Importing markers       | Review        | Everyone     |
-| [new-version](tours/new-version.md)       | Uploading a new version | Review        | Member       |
-| [share-link](tours/share-link.md)         | Share links             | Collaboration | Member       |
+| [import](tours/import.md)                 | Importing markers       | Review        | Everyone ³   |
+| [new-version](tours/new-version.md)       | Uploading a new version | Review        | Member ⁴     |
+| [share-link](tours/share-link.md)         | Share links             | Collaboration | Member ⁴     |
 | [guest-review](tours/guest-review.md)     | Reviewing as a guest    | Collaboration | Guest        |
 | [invite-team](tours/invite-team.md)       | Inviting your team      | Collaboration | Admin        |
-| [project-access](tours/project-access.md) | Project access          | Collaboration | Member       |
-| [screening](tours/screening.md)           | Screenings              | Collaboration | Member       |
+| [project-access](tours/project-access.md) | Project access          | Collaboration | Member ⁵     |
+| [screening](tours/screening.md)           | Screenings              | Collaboration | Member ⁴     |
 | [org-settings](tours/org-settings.md)     | Organization settings   | Organization  | Admin        |
 | [postpin-guides](tours/postpin-guides.md) | PostPin Guides          | Guides        | Everyone     |
+
+³ as above. ⁴ with Editor access or more where they use it (uploading, share links). ⁵ with
+Manager access where they give access (`grant.create`).

@@ -37,7 +37,7 @@
 		mobile = false,
 		mobileHeaderAction,
 	}: Props = $props();
-	let titleInputField: HTMLInputElement | null = null;
+	let titleInputField = $state<HTMLInputElement | null>(null);
 	let titleFocusToggled = $state(false);
 
 	interface Props {
@@ -345,10 +345,14 @@
 	}
 </script>
 
+<!-- Someone else's marker that the user may not change (a reviewer, a viewer): read, not a form.
+     The card is then only as tall as what it shows, instead of an empty description field. -->
 <section
-	class="@container {mobile ? '' : 'card mx-1 h-full border border-base-300 bg-base-200 shadow-sm'}"
+	class="@container {mobile
+		? ''
+		: `card mx-1 ${marker.canUpdate ? 'h-full' : 'max-h-full'} border border-base-300 bg-base-200 shadow-sm`}"
 >
-	<div class="card-body h-full min-h-0 w-full gap-3 p-4">
+	<div class="card-body {marker.canUpdate ? 'h-full' : ''} min-h-0 w-full gap-3 p-4">
 		<!-- Title and controls wrap, the actions keep the top right corner. The controls break as one
 		group: a flex item wraps at its full (max-content) width, so they move below the title together
 		once they don't fit beside it, and only wrap among themselves when even their own line is too
@@ -509,69 +513,87 @@
 				({timecodeFormat.length(marker.duration, frameRate)})
 			</div>
 		{/if}
-		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-		<form
-			class="flex min-h-0 flex-1 flex-col gap-2"
-			onkeydown={finish}
-			onsubmit={(e) => e.preventDefault()}
-		>
-			<div class="flex items-center gap-2">
-				<input
-					bind:this={titleInputField}
-					type="text"
-					class="input w-full"
-					placeholder="Title"
-					aria-label="Marker title"
-					data-guide={marker.canUpdate && !mobile ? "first-review/title" : undefined}
-					bind:value={name}
-					onfocus={() => (fieldFocused = true)}
-					onblur={() => {
-						fieldFocused = false;
-						titleDone();
-					}}
-					onkeydown={(e) => {
-						if (e.key !== "Enter" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-						e.preventDefault();
-						titleDone();
-					}}
-					oninput={() => schedule()}
-					readonly={!marker.canUpdate}
-				/>
-				<!-- Typing right after creating a marker needs a keyboard -->
-				<button
-					type="button"
-					class="btn btn-square btn-ghost pointer-coarse:hidden"
-					tabindex="-1"
-					class:btn-active={titleFocusToggled}
-					class:text-accent={titleFocusToggled}
-					title="When creating a new marker, you can immediately start typing the title"
-					onclick={() => toggleFocusTitleInputField()}
-				>
-					<CircleArrowLeft />
-				</button>
-			</div>
-
-			<textarea
-				readonly={!marker.canUpdate}
-				class="textarea w-full resize-none {mobile ? 'min-h-40' : 'min-h-0 flex-1'}"
-				rows="2"
-				placeholder="Description"
-				aria-label="Marker description"
-				bind:value={description}
-				onfocus={() => (fieldFocused = true)}
-				onblur={() => (fieldFocused = false)}
-				oninput={() => schedule()}></textarea>
-			<div class="flex shrink-0 items-center justify-between gap-2">
-				<span class="flex items-center gap-2 text-xs text-base-content/60" aria-live="polite">
-					{#if saving}<span class="loading loading-xs loading-spinner"></span>Saving…{/if}
-				</span>
-				{#if fieldFocused}
-					<span class="text-xs text-base-content/60 pointer-coarse:hidden"
-						>⌘/Ctrl + Enter to close</span
-					>
+		{#if !marker.canUpdate}
+			<div class="flex min-h-0 flex-col gap-2 overflow-y-auto">
+				<h3 class="text-base font-semibold break-words {marker.name ? '' : 'text-base-content/50'}">
+					{marker.name || "Untitled marker"}
+				</h3>
+				{#if marker.description?.trim()}
+					<!-- As in the marker list: every line break starts a paragraph, a blank line adds a bit -->
+					<div class="flex flex-col gap-1.5 text-sm leading-relaxed text-base-content/80">
+						{#each marker.description.trim().split("\n") as line, index (index)}
+							{#if line.trim()}
+								<p class="break-words whitespace-pre-wrap">{line}</p>
+							{:else}
+								<span class="h-1" aria-hidden="true"></span>
+							{/if}
+						{/each}
+					</div>
 				{/if}
 			</div>
-		</form>
+		{:else}
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+			<form
+				class="flex min-h-0 flex-1 flex-col gap-2"
+				onkeydown={finish}
+				onsubmit={(e) => e.preventDefault()}
+			>
+				<div class="flex items-center gap-2">
+					<input
+						bind:this={titleInputField}
+						type="text"
+						class="input w-full"
+						placeholder="Title"
+						aria-label="Marker title"
+						data-guide={marker.canUpdate && !mobile ? "first-review/title" : undefined}
+						bind:value={name}
+						onfocus={() => (fieldFocused = true)}
+						onblur={() => {
+							fieldFocused = false;
+							titleDone();
+						}}
+						onkeydown={(e) => {
+							if (e.key !== "Enter" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+							e.preventDefault();
+							titleDone();
+						}}
+						oninput={() => schedule()}
+					/>
+					<!-- Typing right after creating a marker needs a keyboard -->
+					<button
+						type="button"
+						class="btn btn-square btn-ghost pointer-coarse:hidden"
+						tabindex="-1"
+						class:btn-active={titleFocusToggled}
+						class:text-accent={titleFocusToggled}
+						title="When creating a new marker, you can immediately start typing the title"
+						onclick={() => toggleFocusTitleInputField()}
+					>
+						<CircleArrowLeft />
+					</button>
+				</div>
+
+				<textarea
+					class="textarea w-full resize-none {mobile ? 'min-h-40' : 'min-h-0 flex-1'}"
+					rows="2"
+					placeholder="Description"
+					aria-label="Marker description"
+					bind:value={description}
+					onfocus={() => (fieldFocused = true)}
+					onblur={() => (fieldFocused = false)}
+					oninput={() => schedule()}></textarea>
+				<div class="flex shrink-0 items-center justify-between gap-2">
+					<span class="flex items-center gap-2 text-xs text-base-content/60" aria-live="polite">
+						{#if saving}<span class="loading loading-xs loading-spinner"></span>Saving…{/if}
+					</span>
+					{#if fieldFocused}
+						<span class="text-xs text-base-content/60 pointer-coarse:hidden"
+							>⌘/Ctrl + Enter to close</span
+						>
+					{/if}
+				</div>
+			</form>
+		{/if}
 	</div>
 </section>
 {#if !share}

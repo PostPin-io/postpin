@@ -8,12 +8,13 @@ import {
 	accessChecker,
 	accessibleExports,
 	accessibleProjects,
+	accessibleTimelines,
+	authorize,
 	getActiveMember,
 } from "#lib/server/org-access.ts";
-import { isOrgWide } from "#lib/roles.ts";
+import { can, isOrgWide, mayLeaveMarkersIn, mayUsePluginsIn } from "#lib/roles.ts";
 import { DEVICE_CLIENTS } from "#lib/device-clients.ts";
 import { GUIDE_IDS, type GuideAbilities, type GuideId } from "#lib/guides.ts";
-import { userMayUsePlugins } from "#lib/server/plugin-access.ts";
 import { programByClient, programByHost } from "#lib/plugin-programs.ts";
 import type { MarkerSetSummary } from "@postpin-io/shared/logic/marker-sets";
 
@@ -110,6 +111,40 @@ const START_RIGHTS = {
 } as const;
 
 /**
+ * Which of the guides that run on an export (`onExport` in GUIDES) the user may do on this one
+ * (rule 17): the right is decided by their access there, and a Viewer leaves no markers. The
+ * guide buttons and GuideHost ask it on the review page; guides not listed are none of its business.
+ */
+export const getGuidesOnExport = query(
+	v.string(),
+	async (exportId): Promise<Partial<Record<GuideId, boolean>>> => {
+		// the grant that lets them read the export decides what else they may do on it
+		const { member, grant } = await authorize("export", "read", { type: "export", id: exportId });
+		return Object.fromEntries(
+			Object.entries(START_RIGHTS).map(([id, [area, action]]) => [
+				id,
+				can(member.role, area, action as never, { grant }),
+			]),
+		);
+	},
+);
+
+/**
+ * Whether the plugins work on this timeline for the user (Editor or Manager there, owners and
+ * admins): the plugin question on its export list only comes where they do.
+ */
+export const getPluginUsableOn = query(v.string(), async (timelineId) => {
+	const { member, target } = await authorize(
+		"timeline",
+		"read",
+		{ type: "timeline", id: timelineId },
+		{ throughExports: true },
+	);
+	const allowed = await accessChecker(member);
+	return allowed("plugin", "use", { projectId: target.projectId, timelineId });
+});
+
+/**
  * Where the PostPin Guides page sends a guide that starts on an export, or null when the user has
  * nothing to start it on: the latest export they may use it on (see START_RIGHTS).
  */
@@ -130,19 +165,42 @@ export const getGuideStart = query(v.picklist(GUIDE_IDS), async (guideId) => {
 		});
 		return `/organizations/${org.slug}/settings/members`;
 	}
-	// a project the user may give access to; the tour opens its Access dialog there
+	// a project, timeline or export the user may give access to, the widest first; the tour opens
+	// its Access dialog there (its breadcrumb's access button)
 	if (guideId === "project-access") {
 		const member = await getActiveMember();
 		if (!member) return null;
 		const allowed = await accessChecker(member);
+		const latest = { orderBy: { createdAt: "desc" }, take: 50 } as const;
 		const projects = await prisma.project.findMany({
 			where: accessibleProjects(member),
 			select: { id: true },
-			orderBy: { createdAt: "desc" },
-			take: 50,
+			...latest,
 		});
 		const project = projects.find((p) => allowed("grant", "create", { projectId: p.id }));
-		return project ? `/projects/${project.id}` : null;
+		if (project) return `/projects/${project.id}`;
+		const timelines = await prisma.timeline.findMany({
+			where: accessibleTimelines(member),
+			select: { id: true, projectId: true },
+			...latest,
+		});
+		const timeline = timelines.find((t) =>
+			allowed("grant", "create", { projectId: t.projectId, timelineId: t.id }),
+		);
+		if (timeline) return `/projects/${timeline.projectId}/timelines/${timeline.id}/exports`;
+		const exports = await prisma.export.findMany({
+			where: accessibleExports(member),
+			select: { id: true, timeline: { select: { id: true, projectId: true } } },
+			...latest,
+		});
+		const exp = exports.find((e) =>
+			allowed("grant", "create", {
+				projectId: e.timeline.projectId,
+				timelineId: e.timeline.id,
+				exportId: e.id,
+			}),
+		);
+		return exp ? exportHref(exp.timeline.projectId, exp.timeline.id, exp.id) : null;
 	}
 	if (!(guideId in START_RIGHTS)) return null;
 	const [area, action] = START_RIGHTS[guideId as keyof typeof START_RIGHTS];
@@ -156,12 +214,15 @@ export const getGuideStart = query(v.picklist(GUIDE_IDS), async (guideId) => {
 		orderBy: { createdAt: "desc" },
 		take: 50,
 	});
+	// with the export itself: a grant on just this export counts, like on the review page
 	const exp = exports.find((e) =>
-		allowed(area, action, { projectId: e.timeline.projectId, timelineId: e.timeline.id }),
+		allowed(area, action, {
+			projectId: e.timeline.projectId,
+			timelineId: e.timeline.id,
+			exportId: e.id,
+		}),
 	);
-	return exp
-		? `/projects/${exp.timeline.projectId}/timelines/${exp.timeline.id}/exports/${exp.id}`
-		: null;
+	return exp ? exportHref(exp.timeline.projectId, exp.timeline.id, exp.id) : null;
 });
 
 /**
@@ -309,17 +370,29 @@ export const getGuideAbilities = query(
 	async (organizationId): Promise<GuideAbilities> => {
 		const user = requireUser();
 		const member = organizationId
-			? await prisma.member.findFirst({ where: { organizationId, userId: user.id } })
+			? await prisma.member.findFirst({
+					where: { organizationId, userId: user.id },
+					include: { memberGrants: { select: { role: true, exportId: true } } },
+				})
 			: null;
 		if (!member) {
-			const inAny = await prisma.member.count({ where: { userId: user.id } });
-			return { role: null, canCreateProjects: inAny === 0, usesPlugins: inAny === 0 };
+			const none = (await prisma.member.count({ where: { userId: user.id } })) === 0;
+			return { role: null, canCreateProjects: none, usesPlugins: none, leavesMarkers: none };
 		}
 		return {
 			role: member.role,
 			canCreateProjects: isOrgWide(member.role) || member.canCreateProjects,
-			// The plugins sign in for the account, not for one organization
-			usesPlugins: await userMayUsePlugins(user.id),
+			// In this organization: the plugins show nothing of one where the user only reviews, even
+			// when they may sign in for another (the sign-in itself is for the account)
+			usesPlugins: mayUsePluginsIn(
+				member,
+				member.memberGrants.filter((g) => !g.exportId).map((g) => g.role),
+			),
+			// Who only watches everywhere has no export for the guides that add markers
+			leavesMarkers: mayLeaveMarkersIn(
+				member,
+				member.memberGrants.map((g) => g.role),
+			),
 		};
 	},
 );

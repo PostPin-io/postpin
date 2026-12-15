@@ -52,4 +52,6 @@ code:
   the header. There is no dialog for the whole organization: projects and timelines have their
   access list, the organization has this page.
 - Invite links: turning one off stops it for good; turning it on again gives a new URL. `links`
-  doesn't explain that, the buttons say what they do.
+  doesn't explain that, the buttons say what they do. The Member link has its own "Can create
+  projects" switch (on when the link is turned on), for who joins through it from then on;
+  members who already joined keep theirs, a link never turns it back on.

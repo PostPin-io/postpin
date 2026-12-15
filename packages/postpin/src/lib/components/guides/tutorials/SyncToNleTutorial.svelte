@@ -272,8 +272,7 @@
 		{:else if step === "upload-to"}
 			<h2 class="text-2xl font-bold">Where exports go</h2>
 			<p class="text-base-content/70">
-				Under <strong>Upload to</strong>, choose the PostPin timeline for your exports. You can
-				create a project or timeline right there.
+				Under <strong>Upload to</strong>, choose the PostPin timeline for your exports.
 			</p>
 			{@render nav()}
 		{:else if step === "render-upload"}

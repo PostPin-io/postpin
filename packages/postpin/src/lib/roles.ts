@@ -116,6 +116,8 @@ const viewer = {
 	marker: { read: all },
 	category: { read: all },
 	categoryPreset: { read: all },
+	/** Colleagues in what they see, on the members page; like every grant role */
+	member: { read: all },
 } satisfies Permissions;
 
 /** A member's rights without handing out access: no people, invitations or invite links */
@@ -259,8 +261,10 @@ export function grantRoleAllows<A extends Area>(role: GrantRole, area: A, action
 
 /**
  * Whether a member may use the plugins in their organization: owners and admins, who may start
- * projects (they manage those), and who edits or manages a project, timeline or export there.
+ * projects (they manage those), and who edits or manages a project or timeline there.
  * Reviewers and viewers review in the browser. Each API call still checks the grant it acts in.
+ * `grantRoles`: of the grants on projects and timelines only. A grant on a single export gives no
+ * plugin right: the plugins work on whole timelines and never list it (pluginTimelines).
  */
 export const mayUsePluginsIn = (
 	member: { role: OrgRole; canCreateProjects: boolean },
@@ -270,9 +274,22 @@ export const mayUsePluginsIn = (
 	member.canCreateProjects ||
 	grantRoles.some((r) => grantRoleAllows(r, "plugin", "use"));
 
+/**
+ * Whether a member may leave markers anywhere in their organization: owners and admins, who may
+ * start projects (they manage those), and who reviews, edits or manages something there. Not who
+ * only watches (Viewer everywhere). Each marker still checks the grant it is left in.
+ */
+export const mayLeaveMarkersIn = (
+	member: { role: OrgRole; canCreateProjects: boolean },
+	grantRoles: readonly GrantRole[],
+) =>
+	isOrgWide(member.role) ||
+	member.canCreateProjects ||
+	grantRoles.some((r) => grantRoleAllows(r, "marker", "create"));
+
 /** Shown where an account without the plugin right anywhere tries to sign in a plugin */
 export const PLUGIN_SIGN_IN_DENIED =
-	"PostPin plugins need Editor or Manager access to a project, or the right to create projects. The plugins upload exports and sync everyone's markers, which reviewing doesn't include. Ask whoever manages your project, or review right here in the browser.";
+	"PostPin plugins need Editor or Manager access to a project or timeline, or the right to create projects. The plugins upload exports and sync everyone's markers, which reviewing doesn't include. Ask whoever manages your project, or review right here in the browser.";
 
 /**
  * Full check. Fails closed: if a rule needs `isOwn` or a `grant` and the

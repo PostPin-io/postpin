@@ -16,6 +16,7 @@ import {
 	grantRoleAllows,
 	hasRoleOrHigher,
 	isOrgWide,
+	mayLeaveMarkersIn,
 	mayUsePluginsIn,
 	orgRoleAllows,
 	orgRoleLabel,
@@ -453,6 +454,26 @@ describe("mayUsePluginsIn", () => {
 	it("not who only reviews or watches", () => {
 		expect(mayUsePluginsIn(member(false), [])).toBe(false);
 		expect(mayUsePluginsIn(member(false), [GrantRole.REVIEWER, GrantRole.VIEWER])).toBe(false);
+	});
+});
+
+describe("mayLeaveMarkersIn", () => {
+	const member = (canCreateProjects: boolean) => ({ role: MEMBER, canCreateProjects });
+
+	it("owners, admins and who may start projects always", () => {
+		expect(mayLeaveMarkersIn({ role: OWNER, canCreateProjects: false }, [])).toBe(true);
+		expect(mayLeaveMarkersIn({ role: ADMIN, canCreateProjects: false }, [])).toBe(true);
+		expect(mayLeaveMarkersIn(member(true), [])).toBe(true);
+	});
+
+	it("members who review, edit or manage something", () => {
+		expect(mayLeaveMarkersIn(member(false), [GrantRole.VIEWER, GrantRole.REVIEWER])).toBe(true);
+		expect(mayLeaveMarkersIn(member(false), [GrantRole.EDITOR])).toBe(true);
+	});
+
+	it("not who only watches, or has no access at all", () => {
+		expect(mayLeaveMarkersIn(member(false), [GrantRole.VIEWER])).toBe(false);
+		expect(mayLeaveMarkersIn(member(false), [])).toBe(false);
 	});
 });
 

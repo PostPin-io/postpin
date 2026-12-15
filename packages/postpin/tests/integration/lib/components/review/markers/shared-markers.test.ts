@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { userHue } from "#lib/user-color.ts";
-import { OrgRole } from "@postpin-io/shared/db/enums";
+import { GrantRole, OrgRole } from "@postpin-io/shared/db/enums";
 import { Persona } from "../../../../../helpers/persona.ts";
 import {
 	createMarker,
@@ -466,6 +466,18 @@ describe("deleteResponse", () => {
 
 	it("the team deletes their own responses, a reply to the guests too", async () => {
 		const r = await createResponse({ markerId: team, content: "Oops", visibleToGuests: true });
+		expect(await getResponses(team)).toEqual([expect.objectContaining({ canDelete: true })]);
+		await deleteResponse({ id: r.id });
+		expect(await prisma.response.count({ where: { markerId: team } })).toBe(0);
+	});
+
+	it("also after their access was lowered to Viewer: what they wrote stays theirs to take back", async () => {
+		const m = await signInAs(w.org, REVIEWER, [{ projectId: w.project.id }]);
+		const r = await createResponse({ markerId: team, content: "Wrong marker" });
+		await prisma.memberGrant.updateMany({
+			where: { memberId: m.id },
+			data: { role: GrantRole.VIEWER },
+		});
 		expect(await getResponses(team)).toEqual([expect.objectContaining({ canDelete: true })]);
 		await deleteResponse({ id: r.id });
 		expect(await prisma.response.count({ where: { markerId: team } })).toBe(0);

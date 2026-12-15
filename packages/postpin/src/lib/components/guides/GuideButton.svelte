@@ -5,7 +5,7 @@
 	import GraduationCap from "@lucide/svelte/icons/graduation-cap";
 	import { page } from "$app/state";
 	import { authClient } from "#lib/auth-client.ts";
-	import { GUIDES, GUIDE_STYLE, roleCanDo, type GuideId } from "#lib/guides.ts";
+	import { GUIDES, GUIDE_STYLE, roleCanDo, type Guide, type GuideId } from "#lib/guides.ts";
 	import { toOrgRole } from "#lib/roles.ts";
 	import { guideState, isOpen, requestGuide } from "./guide-state.svelte.ts";
 	import {
@@ -13,6 +13,7 @@
 		getGuideAvailability,
 		getGuideProgress,
 		getGuidesEnabled,
+		getGuidesOnExport,
 	} from "./guides.remote.ts";
 
 	interface Props {
@@ -21,7 +22,7 @@
 	}
 	let { guide, class: className = "" }: Props = $props();
 
-	const definition = $derived(GUIDES.find((g) => g.id === guide)!);
+	const definition = $derived<Guide>(GUIDES.find((g) => g.id === guide)!);
 	const title = $derived(definition.title);
 	// The role's minimum (rule 17): no button for a tour the user's role can't do
 	const activeMember = authClient.useActiveMember();
@@ -35,6 +36,10 @@
 	const abilities = $derived(
 		signedIn ? getGuideAbilities($activeMember.data?.organizationId ?? null).current : undefined,
 	);
+	// On an export the right depends on the access there: a Viewer leaves no markers (rule 17)
+	const exportId = $derived(signedIn && definition.onExport ? page.params.export : undefined);
+	const onExport = $derived(exportId ? getGuidesOnExport(exportId).current : undefined);
+	const allowedHere = $derived(!exportId || onExport?.[guide] === true);
 
 	const visible = $derived(
 		enabled === true &&
@@ -44,6 +49,7 @@
 			isOpen(progress, guide) &&
 			!!abilities &&
 			roleCanDo(definition, { ...abilities, role }) &&
+			allowedHere &&
 			guideState.running === null,
 	);
 </script>

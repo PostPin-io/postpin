@@ -140,6 +140,21 @@ Ersetzt in 22 die Obergrenze durch die Org-Rolle und die Einladungs-Rollen.
     Installations-Tutorials und sync-to-nle), vom Server per `getGuideAbilities`; `minRole: null`
     (in den Guide-Dateien `everyone`) statt Reviewer.
 
+## Zugriffe eines Mitglieds (Mitgliederseite)
+
+31. **„Access“ in der Mitgliederzeile** öffnet eine Übersicht aller Freigaben dieser Person als
+    Baum nach Projekt (Projekt › Timeline › Export, nach Name sortiert), nicht mehr als flache
+    Pfadliste. Ist ein ganzes Projekt oder eine ganze Timeline freigegeben, steht dort „Whole
+    project“/„Whole timeline“ mit der Rolle; sonst sind Projekt und Timeline nur blasser Weg
+    dorthin, das Projekt mit „N items“. Namen führen zum Projekt, zur Timeline oder zum Export.
+32. **Rolle ändern und Entfernen** per `GrantRoleMenu`, wo man den Grant verwalten darf (wie im
+    Access-Dialog), sonst schreibgeschützt. Kopf mit Avatar, Org-Rolle und „Can create projects“,
+    darunter „N places in M projects“ und die Rollen mit Anzahl. „Remove all access“ (mit
+    Bestätigung) nur, wenn man alle entfernen darf. Ab 8 Projekten ein Suchfeld.
+33. Wer kein Owner/Admin ist, sieht weiter nur Grants innerhalb dessen, was er selbst öffnen kann,
+    ohne Hinweis auf weitere (verriete, dass es sie gibt). Offen: Zugriff von hier aus geben,
+    dieselbe Übersicht für offene Einladungen.
+
 Offen: Ein Manager-Grant zeigt im Access-Dialog alle Mitglieder der Org als Vorschläge, auch einem
 Externen, der Manager ist.
 

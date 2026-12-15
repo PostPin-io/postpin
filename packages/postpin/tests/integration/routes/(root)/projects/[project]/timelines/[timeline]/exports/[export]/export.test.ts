@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { Persona } from "../../../../../../../../../helpers/persona.ts";
+import { GrantRole } from "@postpin-io/shared/db/enums";
+import * as f from "../../../../../../../../../helpers/factories.ts";
 import {
 	getExport,
 	getMovieBarcode,
@@ -96,9 +98,22 @@ describe("getExport", () => {
 		});
 	});
 
+	it("a viewer may add no markers: the review only shows them", async () => {
+		const viewer = await f.createMember(w.org, REVIEWER);
+		await f.grant(viewer, { timelineId: w.tl1.id }, undefined, GrantRole.VIEWER);
+		signIn(viewer.user, w.org.id);
+		expect(await getExport(ids())).toMatchObject({
+			canCreateMarkers: false,
+			canImportMarkers: false,
+			canChangeCuts: false,
+			canUpload: false,
+		});
+	});
+
 	it("a reviewer may import markers, a member also change the cuts and upload", async () => {
 		await signInAs(w.org, REVIEWER, [{ timelineId: w.tl1.id }]);
 		expect(await getExport(ids())).toMatchObject({
+			canCreateMarkers: true,
 			canImportMarkers: true,
 			canChangeCuts: false,
 			canUpload: false,
@@ -108,6 +123,18 @@ describe("getExport", () => {
 			canImportMarkers: true,
 			canChangeCuts: true,
 			canUpload: true,
+		});
+	});
+
+	it("an editor of just this export changes its cuts and subtitles, but uploads nothing new", async () => {
+		const editor = await f.createMember(w.org, REVIEWER);
+		await f.grant(editor, { exportId: w.exp1.id }, undefined, GrantRole.EDITOR);
+		signIn(editor.user, w.org.id);
+		// a new export goes into the timeline, which their grant doesn't reach
+		expect(await getExport(ids())).toMatchObject({
+			canChangeCuts: true,
+			canEditSubtitles: true,
+			canUpload: false,
 		});
 	});
 

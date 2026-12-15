@@ -214,6 +214,8 @@ export async function createInviteLink(
 		role?: Persona;
 		/** Default: a fresh user. `null` = the creator's account was deleted. */
 		createdBy?: { id: string } | null;
+		/** Default as when turned on in the app: on for links into the organization */
+		canCreateProjects?: boolean;
 	} & Partial<GrantTarget> = {},
 ) {
 	const createdBy = data.createdBy === undefined ? await createUser() : data.createdBy;
@@ -224,6 +226,7 @@ export async function createInviteLink(
 			organizationId: org.id,
 			role: asMember(persona).role,
 			grantRole: intoTarget ? defaultGrantRole(asMember(persona)) : null,
+			canCreateProjects: data.canCreateProjects ?? !intoTarget,
 			token: randomUUID(),
 			createdById: createdBy?.id ?? null,
 			projectId: "projectId" in data ? data.projectId : null,

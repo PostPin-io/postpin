@@ -7,7 +7,7 @@ export const projectAccessTour: TourDefinition = {
 		{
 			id: "open",
 			title: "Access",
-			text: `Who can open this project, and how people get in. Open its access list with ${icon("user-group")}.`,
+			text: `Who can open it, and how people get in. Open its access list with ${icon("user-group")}.`,
 			advance: "click",
 			// started from its guide button inside the dialog: it is open already
 			skipIf: () => findAnchor("project-access", "add") !== null,

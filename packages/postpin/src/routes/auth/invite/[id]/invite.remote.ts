@@ -67,6 +67,7 @@ export const acceptInvitation = command(v.string(), async (id) => {
 			userId: user.id,
 			role: inv.role,
 			canCreateProjects: inv.canCreateProjects,
+			raiseExisting: true,
 			grants: inv.grants,
 		});
 		return inv.organizationId;

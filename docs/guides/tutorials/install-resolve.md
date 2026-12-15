@@ -93,5 +93,5 @@ stored on every step, so a reload goes on where the user left off.
   and Windows only.
 - Roles: the plugins are for who edits or manages something (`plugin.use` of the Editor and
   Manager access; owners, admins and who may create projects too; signing in a plugin is refused
-  for an account that only reviews or watches everywhere), so `needs` is `plugins`. A reviewer sees
+  for an account that only reviews or watches everywhere), so `needs` is `plugins`. Who only reviews or watches sees
   the row greyed out on the PostPin Guides page and is never asked the plugin question.

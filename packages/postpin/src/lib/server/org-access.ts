@@ -4,6 +4,8 @@ import { prisma } from "#lib/server/database.ts";
 import {
 	ACTIONS,
 	can,
+	GRANT_ROLES,
+	grantRoleAllows,
 	hasRoleOrHigher,
 	higherGrantRole,
 	isOrgWide,
@@ -301,7 +303,7 @@ async function grantAt(
 
 type AccessMember = Pick<Member, "id" | "organizationId" | "role">;
 
-/** Projects with a grant on them or on one of their timelines (the plugins see these) */
+/** Projects with a grant on them or on one of their timelines (the plugins: pluginProjects) */
 export function accessibleProjects(member: AccessMember): Prisma.ProjectWhereInput {
 	const inOrg = { organizationId: member.organizationId };
 	if (isOrgWide(member.role)) return inOrg;
@@ -331,6 +333,34 @@ export function accessibleExports(member: AccessMember): Prisma.ExportWhereInput
 			{ timeline: accessibleTimelines(member) },
 			{ memberGrants: { some: { memberId: member.id } } },
 		],
+	};
+}
+
+/** Grant roles that carry the plugin right (Editor, Manager) */
+const PLUGIN_GRANT_ROLES = GRANT_ROLES.filter((r) => grantRoleAllows(r, "plugin", "use"));
+
+/**
+ * What the plugins list: projects with a grant that allows the plugins, on them or on one of their
+ * timelines. Not those someone only reviews or watches: every call there would be refused.
+ */
+export function pluginProjects(member: AccessMember): Prisma.ProjectWhereInput {
+	const inOrg = { organizationId: member.organizationId };
+	if (isOrgWide(member.role)) return inOrg;
+	const mine = { some: { memberId: member.id, role: { in: PLUGIN_GRANT_ROLES } } };
+	return {
+		...inOrg,
+		OR: [{ memberGrants: mine }, { timelines: { some: { memberGrants: mine } } }],
+	};
+}
+
+/** pluginProjects for timelines: a grant that allows the plugins on them or their project */
+export function pluginTimelines(member: AccessMember): Prisma.TimelineWhereInput {
+	const inOrg = { project: { organizationId: member.organizationId } };
+	if (isOrgWide(member.role)) return inOrg;
+	const mine = { some: { memberId: member.id, role: { in: PLUGIN_GRANT_ROLES } } };
+	return {
+		...inOrg,
+		OR: [{ memberGrants: mine }, { project: { memberGrants: mine } }],
 	};
 }
 

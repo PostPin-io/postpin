@@ -94,7 +94,7 @@ export const navigationTour: TourDefinition = {
 		{
 			id: "exports",
 			title: "Exports",
-			text: "Every render you upload is an export. Dropping a video on the page adds the next version.",
+			text: "Every render uploaded to a timeline is an export, one per version.",
 			advance: "next",
 			waitForElement: true,
 			inert: true,
@@ -133,7 +133,7 @@ export const navigationTour: TourDefinition = {
 		{
 			id: "done",
 			title: "You know your way around",
-			text: "Next: share an export with the button next to it.",
+			text: "For more, look out for {guide-button} next to features, and PostPin Guides in the account menu.",
 			advance: "done",
 		},
 	],

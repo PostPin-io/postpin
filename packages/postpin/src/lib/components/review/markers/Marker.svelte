@@ -21,6 +21,7 @@
 	import CategoryBadge from "#lib/components/categories/CategoryBadge.svelte";
 	import type { ReviewMarker } from "./types";
 	import Pencil from "@lucide/svelte/icons/pencil";
+	import Eye from "@lucide/svelte/icons/eye";
 	import MessageSquare from "@lucide/svelte/icons/message-square";
 	import { lastFrameOf } from "@postpin-io/shared/logic/ranges";
 
@@ -61,6 +62,8 @@
 		mobile?: boolean;
 		/** Phones: opens the marker modal */
 		onedit?: () => void;
+		/** No editor shows its pointers (read-only review): the open marker lists them itself */
+		showPointers?: boolean;
 	}
 
 	let {
@@ -85,9 +88,11 @@
 		onshare,
 		mobile = false,
 		onedit,
+		showPointers = false,
 	}: Props = $props();
 
 	import { useShare } from "../share-context.ts";
+	import PointerSelector from "./pointers/PointerSelector.svelte";
 	const getShare = useShare();
 	const share = $derived(getShare());
 
@@ -408,10 +413,11 @@ the title, like a to-do's. Its hit area is the row's height -->
 		<button
 			type="button"
 			class="btn btn-square btn-ghost btn-lg"
-			aria-label="Edit marker"
+			aria-label={marker.canUpdate ? "Edit marker" : "Marker details"}
+			title={marker.canUpdate ? "Edit marker" : "Marker details"}
 			onclick={() => onedit?.()}
 		>
-			<Pencil size={20} />
+			{#if marker.canUpdate}<Pencil size={20} />{:else}<Eye size={20} />{/if}
 		</button>
 	</article>
 {:else}
@@ -638,19 +644,28 @@ the title, like a to-do's. Its hit area is the row's height -->
 						{/if}
 					</div>
 					<div class="flex shrink-0 items-center gap-1">
+						{#if showPointers && marker.pointers.length > 0}
+							<PointerSelector
+								{marker}
+								scope={{ exportId: marker.exportId, shareToken: share?.token }}
+							/>
+						{/if}
 						{@render shareButton()}
-						<!-- Tinted so it reads as a button; the response window opens below the list -->
-						<button
-							type="button"
-							class="btn shrink-0 gap-1 btn-soft px-2 btn-primary btn-xs"
-							title="Reply to this marker"
-							aria-label="Reply"
-							data-guide={active ? "first-review/open-responses" : undefined}
-							onclick={() => onrespond?.()}
-						>
-							<MessageSquareReply size={13} />
-							<span class="@max-3xs:hidden">Reply</span>
-						</button>
+						<!-- Tinted so it reads as a button; the response window opens below the list.
+						Not for a Viewer: they read the conversation, they don't take part -->
+						{#if marker.canRespond}
+							<button
+								type="button"
+								class="btn shrink-0 gap-1 btn-soft px-2 btn-primary btn-xs"
+								title="Reply to this marker"
+								aria-label="Reply"
+								data-guide={active ? "first-review/open-responses" : undefined}
+								onclick={() => onrespond?.()}
+							>
+								<MessageSquareReply size={13} />
+								<span class="@max-3xs:hidden">Reply</span>
+							</button>
+						{/if}
 					</div>
 				</div>
 			</div>

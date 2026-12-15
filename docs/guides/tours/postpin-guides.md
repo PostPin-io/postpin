@@ -95,8 +95,9 @@ the explanations of tutorials, tours and the switch point at the real thing ther
 - While guides are switched off it doesn't start (rule 5); it can still be started from the
   PostPin Guides page.
 - Roles: for every role; none of its steps depends on one. On the PostPin Guides page a
-  reviewer sees some rows greyed out with the role they need (README, rule 17); the tour doesn't
-  comment on that.
+  member sees some rows greyed out with what they need, and others saying what's missing (an
+  export they may leave markers on, for a viewer; README, rule 17); the tour doesn't comment on
+  that.
 
 ## Tour engine features it uses
 

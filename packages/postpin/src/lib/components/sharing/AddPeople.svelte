@@ -9,15 +9,8 @@
 	import UserPlus from "@lucide/svelte/icons/user-plus";
 	import { tick } from "svelte";
 	import { GrantRole } from "@postpin-io/shared/db/enums";
-	import { authClient } from "#lib/auth-client.ts";
 	import Avatar from "#lib/components/user/Avatar.svelte";
-	import {
-		GRANT_ROLE_LABELS,
-		GRANT_ROLES,
-		orgRoleAllows,
-		suggestedGrantRole,
-		toOrgRole,
-	} from "#lib/roles.ts";
+	import { GRANT_ROLE_LABELS, GRANT_ROLES, suggestedGrantRole } from "#lib/roles.ts";
 	import { enterAction, inviteAddress, matchesPerson } from "./access-search.ts";
 	import type { getTargetAccess } from "./grants.remote";
 
@@ -35,6 +28,8 @@
 		peopleMatches: number;
 		/** Key of the person or "invite" whose action is running; any: all buttons wait */
 		busyKey: string | null;
+		/** May invite someone new by e-mail into what is shown (`invitation.create` there) */
+		mayInvite: boolean;
 		/** role: what they may do here */
 		onadd: (p: Person, role: GrantRole) => void;
 		/** grantRole: what they may do here. They join the organization as a member */
@@ -47,6 +42,7 @@
 		knownEmails,
 		peopleMatches,
 		busyKey,
+		mayInvite,
 		onadd,
 		oninvite,
 	}: Props = $props();
@@ -55,9 +51,6 @@
 	let root = $state<HTMLElement>();
 	let panel = $state<HTMLElement>();
 
-	const activeMember = authClient.useActiveMember();
-	const myRole = $derived(toOrgRole($activeMember.data?.role));
-	const mayInvite = $derived(myRole ? orgRoleAllows(myRole, "invitation", "create") : false);
 	let inviteRole: GrantRole = $state(GrantRole.REVIEWER);
 	/** Role picked per suggestion, by person */
 	const picked = $state<Record<string, GrantRole>>({});

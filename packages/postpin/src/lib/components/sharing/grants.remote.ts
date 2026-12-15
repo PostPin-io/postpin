@@ -5,14 +5,7 @@ import {
 	type Access,
 	type AccessPlace,
 } from "#lib/access.ts";
-import {
-	can,
-	canInviteAs,
-	GRANT_ROLE_LABELS,
-	GRANT_ROLES,
-	isOrgWide,
-	suggestedGrantRole,
-} from "#lib/roles.ts";
+import { can, canInviteAs, GRANT_ROLES, isOrgWide, suggestedGrantRole } from "#lib/roles.ts";
 import { userHue } from "#lib/user-color.ts";
 import { prisma } from "#lib/server/database.ts";
 import { createGrant, createInvitationGrant } from "#lib/server/grants.ts";
@@ -484,10 +477,56 @@ export const getTargetAccess = query(GrantTarget, async (target) => {
 	};
 });
 
+/** One grant of a member in their access overview */
+export type MemberGrant = {
+	id: string;
+	role: GrantRole;
+	/** We may change its role and take it back (same rule for both) */
+	canEdit: boolean;
+};
+
+/** An export shared with them on its own */
+export type MemberAccessExport = { id: string; name: string; grant: MemberGrant };
+
+/**
+ * A timeline in their access overview: shared as a whole (grant), or only the way to exports of
+ * it shared on their own
+ */
+export type MemberAccessTimeline = {
+	id: string;
+	name: string;
+	grant: MemberGrant | null;
+	exports: MemberAccessExport[];
+};
+
+/**
+ * A project in their access overview: shared as a whole (grant), or only the way to timelines and
+ * exports inside it shared on their own
+ */
+export type MemberAccessProject = {
+	id: string;
+	name: string;
+	grant: MemberGrant | null;
+	timelines: MemberAccessTimeline[];
+};
+
+const byName = (a: { name: string }, b: { name: string }) =>
+	a.name.localeCompare(b.name, undefined, { numeric: true });
+
+/**
+ * The access overview of a member on the members page: every project, timeline and export shared
+ * with them, as a tree by project, with the role of each grant. Who isn't an owner or admin sees
+ * only grants inside what they can open themselves.
+ */
 export const getMemberGrants = query(v.string(), async (memberId) => {
 	const grantee = await prisma.member.findUnique({
 		where: { id: memberId },
-		select: { organizationId: true, role: true },
+		select: {
+			organizationId: true,
+			role: true,
+			canCreateProjects: true,
+			user: { select: { id: true, name: true, image: true } },
+		},
 	});
 	if (!grantee) error(404, "Not found");
 
@@ -521,29 +560,57 @@ export const getMemberGrants = query(v.string(), async (memberId) => {
 				},
 			},
 		},
-		orderBy: { createdAt: "asc" },
 	});
 
-	return grants.map((g) => {
-		const timeline = g.timeline ?? g.export?.timeline;
+	const projects = new Map<string, MemberAccessProject>();
+	const projectNode = (p: { id: string; name: string }) => {
+		let node = projects.get(p.id);
+		if (!node) projects.set(p.id, (node = { ...p, grant: null, timelines: [] }));
+		return node;
+	};
+	const timelineNode = (
+		project: MemberAccessProject,
+		t: { id: string; name: string },
+	): MemberAccessTimeline => {
+		let node = project.timelines.find((x) => x.id === t.id);
+		if (!node) project.timelines.push((node = { ...t, grant: null, exports: [] }));
+		return node;
+	};
+
+	for (const g of grants) {
+		const timeline = g.timeline ?? g.export?.timeline ?? null;
 		const projectId = g.project?.id ?? timeline!.project.id;
-		const path = g.project
-			? [g.project.name]
-			: [timeline!.project.name, timeline!.name, ...(g.export ? [g.export.name] : [])];
-		return {
+		const grant: MemberGrant = {
 			id: g.id,
-			label: path.join(" › "),
-			/** What they may do there */
-			role: GRANT_ROLE_LABELS[g.role],
-			kind: g.project
-				? ("project" as const)
-				: g.timeline
-					? ("timeline" as const)
-					: ("export" as const),
-			canDelete: can(me.role, "grant", "delete", {
+			role: g.role,
+			canEdit: can(me.role, "grant", "delete", {
 				isOwn: g.createdById === user!.id,
 				grant: scope.covers(projectId, timeline?.id, g.export?.id),
 			}),
 		};
-	});
+		if (g.project) {
+			projectNode(g.project).grant = grant;
+			continue;
+		}
+		const tl = timelineNode(projectNode(timeline!.project), timeline!);
+		if (g.export) tl.exports.push({ id: g.export.id, name: g.export.name, grant });
+		else tl.grant = grant;
+	}
+
+	const tree = [...projects.values()].sort(byName);
+	for (const p of tree) {
+		p.timelines.sort(byName);
+		for (const t of p.timelines) t.exports.sort(byName);
+	}
+
+	return {
+		member: {
+			name: grantee.user.name,
+			image: grantee.user.image,
+			hue: userHue(grantee.user.id),
+			role: grantee.role,
+			canCreateProjects: grantee.canCreateProjects,
+		},
+		projects: tree,
+	};
 });

@@ -951,40 +951,59 @@ describe("access for people invited who haven't joined yet", () => {
 // ─── getMemberGrants ────────────────────────────────────────────────────────
 
 describe("getMemberGrants", () => {
-	it("admin sees every grant with a label", async () => {
+	/** Every grant in the tree, flat: [label, role, canEdit] */
+	const flat = (res: Awaited<ReturnType<typeof getMemberGrants>>) =>
+		res.projects.flatMap((p) => [
+			...(p.grant ? [{ id: p.grant.id, label: p.name, canEdit: p.grant.canEdit }] : []),
+			...p.timelines.flatMap((t) => [
+				...(t.grant
+					? [{ id: t.grant.id, label: `${p.name} › ${t.name}`, canEdit: t.grant.canEdit }]
+					: []),
+				...t.exports.map((e) => ({
+					id: e.grant.id,
+					label: `${p.name} › ${t.name} › ${e.name}`,
+					canEdit: e.grant.canEdit,
+				})),
+			]),
+		]);
+
+	it("admin sees every grant as a tree by project, sorted by name", async () => {
 		await f.grant(w.reviewer, { projectId: w.projectB.id });
 		await f.grant(w.reviewer, { timelineId: w.tl1.id });
+		await f.grant(w.reviewer, { exportId: w.exp1b.id }, w.owner.user, GrantRole.VIEWER);
+		await f.grant(w.reviewer, { exportId: w.exp1.id });
 
 		as(w.admin);
 		const res = await getMemberGrants(w.reviewer.id);
-		// same createdAt is possible, so compare without order
-		expect(res.map(({ label, kind, canDelete }) => ({ label, kind, canDelete }))).toEqual(
-			expect.arrayContaining([
-				{ label: "Beta", kind: "project", canDelete: true },
-				{ label: "Alpha › Cut 1", kind: "timeline", canDelete: true },
-			]),
-		);
-		expect(res).toHaveLength(2);
+		expect(res.member).toMatchObject({ role: w.reviewer.role, hue: userHue(w.reviewer.userId) });
+		expect(res.projects.map((p) => p.name)).toEqual(["Alpha", "Beta"]);
+		const [alpha, beta] = res.projects;
+		expect(alpha.grant).toBeNull();
+		expect(beta.grant).toMatchObject({ canEdit: true });
+		expect(alpha.timelines).toHaveLength(1);
+		expect(alpha.timelines[0].grant).not.toBeNull();
+		expect(alpha.timelines[0].exports.map((e) => e.name)).toEqual(["v1", "v2"]);
+		expect(alpha.timelines[0].exports[1].grant.role).toBe(GrantRole.VIEWER);
 	});
 
-	it("member sees only grants inside what they can access, deletable only when own", async () => {
+	it("member sees only grants inside what they can access, editable only when own", async () => {
 		const own = await f.grant(w.reviewer, { timelineId: w.tl1.id }, w.member.user);
 		const foreign = await f.grant(w.reviewer, { timelineId: w.tl2.id }, w.admin.user);
 		await f.grant(w.reviewer, { projectId: w.projectB.id }, w.admin.user);
 
 		as(w.member);
-		const res = await getMemberGrants(w.reviewer.id);
+		const res = flat(await getMemberGrants(w.reviewer.id));
 		expect(res.map((g) => g.id).sort()).toEqual([own.id, foreign.id].sort());
-		expect(res.find((g) => g.id === own.id)!.canDelete).toBe(true);
-		expect(res.find((g) => g.id === foreign.id)!.canDelete).toBe(false);
+		expect(res.find((g) => g.id === own.id)!.canEdit).toBe(true);
+		expect(res.find((g) => g.id === foreign.id)!.canEdit).toBe(false);
 	});
 
-	it("reviewer may look but not delete", async () => {
+	it("reviewer may look but not change", async () => {
 		await f.grant(w.reviewer, { projectId: w.projectA.id });
 		as(w.reviewer);
-		const res = await getMemberGrants(w.member.id);
+		const res = flat(await getMemberGrants(w.member.id));
 		expect(res).toHaveLength(1);
-		expect(res[0].canDelete).toBe(false);
+		expect(res[0]).toMatchObject({ label: "Alpha", canEdit: false });
 	});
 
 	it("404 for a member of another org", async () => {

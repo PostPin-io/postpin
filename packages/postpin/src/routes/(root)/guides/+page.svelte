@@ -297,7 +297,7 @@
 										{/if}
 									{/if}
 									{#if started === guide.id}
-										<p class={enabled ? "text-success" : "text-warning"} role="status">
+										<p class="text-warning" role="status">
 											{enabled
 												? guide.restartHint
 												: "Guides are switched off: switch them on to get its guide button."}

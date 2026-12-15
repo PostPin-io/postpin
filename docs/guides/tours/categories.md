@@ -4,6 +4,7 @@ type: tour
 title: Categories
 status: planned
 minRole: everyone
+needs: markers
 permission: category.create
 trigger: manual
 starts: guide button next to the category selector
@@ -30,8 +31,9 @@ code:
 
 - Popover copy is a draft.
 - Roles: a reviewer creates categories and changes or deletes only their own (`category.create`,
-  own `update`/`delete`); Member and up change all. So `edit` has a text that holds for both
+  own `update`/`delete`); Editor access and up change all; a viewer only sees them, so the tour
+  checks `category.create` on the export (`onExport` when built) and has no guide button there. So `edit` has a text that holds for both
   ("Change a category's name and color") and, if the tour has the user change one, it is one they
   created in the tour. `presets` is **optional**: applying and saving presets is
-  `categoryPreset.apply` / `.create` (Member and up); a reviewer has no presets button, so the
+  `categoryPreset.apply` / `.create` (Editor access and up); a reviewer has no presets button, so the
   step is left out for them.

@@ -32,13 +32,16 @@
 		style:--tw-ring-color={color}
 	/>
 {:else if color && letters}
+	<!-- The inner span trims its line box to the capitals (initials are always upper case):
+	     otherwise the font's ascent and descent center, not the letters, and they sit about a pixel
+	     low. On its own element because text-box isn't inherited into the anonymous grid item. -->
 	<span
 		class="inline-grid shrink-0 place-items-center rounded-full leading-none font-semibold text-white select-none {box} {size ===
 		'xl'
 			? 'text-[10px]'
 			: 'text-[9px]'}"
 		style:background-color={color}
-		aria-hidden="true">{letters}</span
+		aria-hidden="true"><span class="[text-box:trim-both_cap_alphabetic]">{letters}</span></span
 	>
 {:else}
 	<Icon class="shrink-0 text-base-content/60 {box}" />

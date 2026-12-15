@@ -14,7 +14,7 @@ import {
 import { HttpError, PluginRoleError } from "../HttpError.ts";
 import type { Request as HapiRequest } from "@hapi/hapi";
 import { apiAuthorize } from "../access.ts";
-import { accessibleProjects, accessibleTimelines } from "#lib/server/org-access.ts";
+import { pluginProjects, pluginTimelines } from "#lib/server/org-access.ts";
 import { isOrgWide } from "#lib/roles.ts";
 import { pluginMemberships } from "#lib/server/plugin-access.ts";
 import { GrantRole } from "@postpin-io/shared/db/enums";
@@ -66,7 +66,7 @@ export class ProjectController extends Controller {
 		const memberships = await pluginMemberships(user.id);
 		if (memberships.length === 0) throw new PluginRoleError();
 		const projects = await prisma.project.findMany({
-			where: { OR: memberships.map(accessibleProjects) },
+			where: { OR: memberships.map(pluginProjects) },
 			select: {
 				id: true,
 				name: true,
@@ -77,7 +77,7 @@ export class ProjectController extends Controller {
 			},
 		});
 		const activity = await projectActivity(projects, {
-			OR: memberships.map(accessibleTimelines),
+			OR: memberships.map(pluginTimelines),
 		});
 		return withActivity(projects, activity).sort(byActivity);
 	}
@@ -96,7 +96,7 @@ export class ProjectController extends Controller {
 				updatedAt: true,
 				nleProjectId: true,
 				timelines: {
-					where: accessibleTimelines(member),
+					where: pluginTimelines(member),
 					select: {
 						id: true,
 						name: true,
@@ -111,7 +111,7 @@ export class ProjectController extends Controller {
 			throw new HttpError(404, "Project not found");
 		}
 		const [byProject, byTimeline] = await Promise.all([
-			projectActivity([project], accessibleTimelines(member)),
+			projectActivity([project], pluginTimelines(member)),
 			timelineActivity(project.timelines),
 		]);
 		return {

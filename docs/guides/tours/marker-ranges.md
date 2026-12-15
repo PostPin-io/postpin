@@ -4,7 +4,9 @@ type: tour
 title: Marker ranges
 status: implemented
 minRole: everyone
+needs: markers
 permission: marker.create
+onExport: true
 trigger: manual
 starts: guide button in the timeline toolbar, next to the shortcut hint ("… ⌥ drag a marker for a range or its edge to resize") · from PostPin Guides: the latest export the user may leave markers on (`getGuideStart`)
 prerequisites: [an export the user may leave markers on (`permission`), a screen at least 1024px wide]
@@ -144,4 +146,7 @@ value clamped back to what it was, is no signal.
 - If the user's marker isn't in the list (filtered out), `expand` / `timecode` wait for it; the
   user can skip the tour. Rare: a new marker gets the default category.
 - Roles: everything here is `marker.create` and `marker.update` on the user's own marker, so
-  Reviewer is enough. Guests (share links) have no stored progress and get no guide button.
+  Reviewer access is enough. With Viewer access on the export there is no guide button and the
+  tour doesn't run there, also when started by hand (`onExport`, `getGuidesOnExport`): its first
+  step would wait for a marker that can't be added. Guests (share links) have no stored progress
+  and get no guide button.

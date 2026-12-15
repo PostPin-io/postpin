@@ -86,14 +86,15 @@
 	const markersText = $derived(importedMarkersText(importedMarkers));
 
 	// Two imports, shown apart so it's clear both exist: a new timeline (its markers come along)
-	// needs the upload right, markers the marker one. A file dropped on the ⋯ may be either.
+	// needs the upload right (Editor access), markers the marker one (Reviewer access). A file
+	// dropped on the ⋯ may be either.
 	const timelineUnavailable = $derived(
 		!cuts
 			? "The plugin brings the timeline"
 			: mobile
 				? "On a computer"
 				: !cuts.canChange
-					? "Needs the upload right"
+					? "Needs Editor access"
 					: !ready
 						? "Once the video is processed"
 						: undefined,
@@ -102,7 +103,7 @@
 		mobile
 			? "On a computer"
 			: !canImportMarkers
-				? "Needs the marker right"
+				? "Needs Reviewer access"
 				: cuts && !ready
 					? "Once the video is processed"
 					: undefined,
@@ -111,7 +112,7 @@
 		mobile
 			? "On a computer"
 			: !canEditSubtitles
-				? "Needs the upload right"
+				? "Needs Editor access"
 				: cuts && !ready
 					? "Once the video is processed"
 					: undefined,
@@ -127,7 +128,7 @@
 		!cuts
 			? "The plugin brings the timeline"
 			: !cuts.canChange
-				? "Needs the upload right"
+				? "Needs Editor access"
 				: !ready
 					? "Once the video is processed"
 					: undefined,

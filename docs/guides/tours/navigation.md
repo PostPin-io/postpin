@@ -55,7 +55,8 @@ next page (`waitForElement`). Everything only explained is `inert`.
 11. `open-timeline` (click): **Highlights:** the first timeline. **Title:** "Open a timeline".
     **Text:** "Click it to see its exports."
 12. `exports` (next; waits for the export list): **Highlights:** the export list. **Title:**
-    "Exports". **Text:** "Every render you upload is an export. Dropping a video on the page adds the next version."
+    "Exports". **Text:** "Every render uploaded to a timeline is an export, one per version." (Not
+    "you upload" or "drop a video here": uploading is for Editor access and up, rule 17.)
 13. `open-export` (click): **Highlights:** the first export. **Title:** "Open an export".
     **Text:** "Click it to review it."
 14. `breadcrumbs` (next; waits for the review page): **Highlights:** the breadcrumbs in the header.
@@ -63,8 +64,9 @@ next page (`waitForElement`). Everything only explained is `inert`.
     **Highlights:** the back button instead; **Text:** "This takes you one level up."
 15. `switcher` (next): **Highlights:** the arrow next to the timeline in the breadcrumbs.
     **Title:** "Jump sideways". **Text:** "Switch to another timeline without going back."
-16. `done` (done): **Completion card. Title:** "✓ You know your way around". **Text:** "Next: share
-    an export with the button next to it." **Button:** "Done".
+16. `done` (done): **Completion card. Title:** "✓ You know your way around". **Text:** "For more,
+    look out for [guide button] next to features, and PostPin Guides in the account menu."
+    **Button:** "Done". (Not the share links tour: Reviewers and Viewers have none, rule 17.)
 
 ## Success feedback
 
@@ -110,10 +112,11 @@ next page (`waitForElement`). Everything only explained is `inert`.
 - **Not part of this tour:** access and members (the button next to the organization name, the
   Access buttons in the breadcrumbs and the "Access" entry of the project/timeline menus), share
   links of exports, renaming and deleting (the actions menus of the items).
-- Roles: every role gets it (Reviewer and up). What the roles differ in is made by the **optional**
-  steps: `new-project` and `new-timeline` only show for those who may create them (`project.create`,
-  `timeline.create`), so a reviewer's tour has no create buttons. No text says "you can"
-  about something an optional step may leave out.
+- Roles: every role gets it, down to Viewer access: it only looks and opens. What the roles differ
+  in is made by the **optional** steps: `new-project` and `new-timeline` only show for those who
+  may create them (`project.create`, `timeline.create`), so a reviewer's or viewer's tour has no
+  create buttons. No text says "you can" about something an optional step may leave out, nor
+  about uploading (`exports`) or sharing (`done`), which Reviewer and Viewer access don't include.
 
 ## How it is built
 

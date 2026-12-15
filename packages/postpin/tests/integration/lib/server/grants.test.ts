@@ -221,6 +221,7 @@ describe("joinWithAccess", () => {
 		extra: Partial<{
 			role: OrgRole;
 			canCreateProjects: boolean;
+			raiseExisting: boolean;
 			projectId: string;
 			timelineId: string;
 			exportId: string;
@@ -233,6 +234,7 @@ describe("joinWithAccess", () => {
 				userId,
 				role: extra.role ?? MEMBER,
 				canCreateProjects: extra.canCreateProjects ?? false,
+				raiseExisting: extra.raiseExisting ?? true,
 				grants:
 					extra.projectId || extra.timelineId || extra.exportId
 						? [
@@ -266,6 +268,13 @@ describe("joinWithAccess", () => {
 		expect(m.canCreateProjects).toBe(false);
 		expect((await join(u.id, { canCreateProjects: true })).canCreateProjects).toBe(true);
 		expect((await join(u.id, { canCreateProjects: false })).canCreateProjects).toBe(true);
+	});
+
+	it("without raiseExisting an existing member keeps their switch", async () => {
+		const u = await f.createUser();
+		await join(u.id);
+		const m = await join(u.id, { canCreateProjects: true, raiseExisting: false });
+		expect(m.canCreateProjects).toBe(false);
 	});
 
 	it("grants the project, with createdById", async () => {

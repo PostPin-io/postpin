@@ -94,6 +94,9 @@ model InviteLink {
   /// A project or timeline link: the role of the access it gives there. Null for links into the
   /// organization itself
   grantRole      GrantRole?
+  /// A member link into the organization: Member.canCreateProjects for who joins through it.
+  /// Off for project and timeline links (they give access there only), unused for admin links
+  canCreateProjects Boolean @default(false)
   token          String       @unique
   enabled        Boolean      @default(true)
   createdBy      User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)

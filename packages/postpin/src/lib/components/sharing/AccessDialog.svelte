@@ -278,7 +278,7 @@
 									>
 										<Icon class="size-3.5 shrink-0" />
 										<span class="shrink-0 opacity-70">{TYPE_LABELS[level.type]}</span>
-										<span class="truncate font-medium">{level.name}</span>
+										<span class="max-w-56 truncate font-medium">{level.name}</span>
 									</span>
 								{:else if level.canGrant}
 									<button
@@ -288,7 +288,7 @@
 										onclick={() => show(placeOf(level.type, from))}
 									>
 										<Icon class="size-3.5 shrink-0" />
-										<span class="truncate">{level.name}</span>
+										<span class="max-w-40 truncate">{level.name}</span>
 									</button>
 								{:else}
 									<span
@@ -296,7 +296,7 @@
 										title="{TYPE_LABELS[level.type]}: {level.name}"
 									>
 										<Icon class="size-3.5 shrink-0" />
-										<span class="truncate">{level.name}</span>
+										<span class="max-w-40 truncate">{level.name}</span>
 									</span>
 								{/if}
 							{/each}
@@ -327,6 +327,7 @@
 					{knownEmails}
 					peopleMatches={search.trim() ? people.length : 0}
 					{busyKey}
+					mayInvite={!!info?.current?.path.find((l) => l.type === target.type)?.canInvite}
 					onadd={add}
 					oninvite={invite}
 				/>

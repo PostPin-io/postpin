@@ -98,8 +98,8 @@
 {#snippet done()}
 	<h2 class="text-2xl font-bold">After Effects is connected</h2>
 	<p class="text-base-content/70">
-		From the PostPin panel you can now create projects and timelines, render and upload your
-		composition, and pull your reviewers' markers back onto it.
+		The PostPin panel renders and uploads your composition, and pulls your reviewers' markers back
+		onto it.
 	</p>
 {/snippet}
 

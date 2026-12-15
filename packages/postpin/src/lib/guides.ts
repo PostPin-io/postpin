@@ -43,10 +43,11 @@ export interface Guide {
 	minRole: OrgRole | null;
 	/**
 	 * Beyond the role, what the member must be allowed: starting projects of their own
-	 * (`canCreateProjects`), or using the plugins (Editor or Manager somewhere, roles.ts
-	 * `mayUsePluginsIn`). Without it the guide is locked like below its role.
+	 * (`canCreateProjects`), or using the plugins (Editor or Manager on a project or timeline in the
+	 * active organization, roles.ts `mayUsePluginsIn`). Without it the guide is locked like below
+	 * its role.
 	 */
-	needs?: "createProjects" | "plugins";
+	needs?: "createProjects" | "plugins" | "markers";
 	/**
 	 * The right of the permission matrix it is about, when there is one: `minRole` must be the
 	 * lowest role that has it (checked by a test, so the two can't drift apart)
@@ -54,6 +55,12 @@ export interface Guide {
 	permission?: { [A in Area]: [A, Action<A>] }[Area];
 	/** Also for someone in no organization yet: first-upload creates one, as its owner */
 	withoutOrganization?: true;
+	/**
+	 * Runs on an export, and `permission` is checked there: the access on that export decides it
+	 * (a Viewer leaves no markers). No automatic start and no guide button where the user lacks
+	 * it (`getGuidesOnExport`)
+	 */
+	onExport?: true;
 }
 
 export const GUIDES = [
@@ -78,10 +85,12 @@ export const GUIDES = [
 		title: "Your first review",
 		description:
 			"Leave a marker on a frame, give it a category, jump between markers and reply to one.",
-		restartHint: "Needs an export you can open: it starts there.",
+		restartHint: "Needs an export you can leave markers on: it starts there.",
 		startFrom: "found",
 		minRole: null,
+		needs: "markers",
 		permission: ["marker", "create"],
+		onExport: true,
 	},
 	{
 		id: "install-resolve",
@@ -178,6 +187,7 @@ export const GUIDES = [
 		startFrom: "found",
 		minRole: OrgRole.MEMBER,
 		permission: ["shareLink", "create"],
+		onExport: true,
 	},
 	{
 		id: "invite-team",
@@ -196,8 +206,8 @@ export const GUIDES = [
 		type: "tour",
 		trigger: "manual",
 		title: "Project access",
-		description: "Give people access to just one project or timeline: by name, e-mail or link.",
-		restartHint: "Needs a project you may invite to: it starts there.",
+		description: "Give people access to just one project, timeline or export: by name or e-mail.",
+		restartHint: "Needs a project, timeline or export you may give access to: it starts there.",
 		startFrom: "found",
 		minRole: OrgRole.MEMBER,
 		permission: ["grant", "create"],
@@ -213,7 +223,9 @@ export const GUIDES = [
 			"Needs an export you can leave markers on: its guide button is in the timeline toolbar.",
 		startFrom: "found",
 		minRole: null,
+		needs: "markers",
 		permission: ["marker", "create"],
+		onExport: true,
 	},
 ] as const satisfies readonly Guide[];
 
@@ -227,6 +239,8 @@ export type GuideAbilities = {
 	role: OrgRole | null;
 	canCreateProjects: boolean;
 	usesPlugins: boolean;
+	/** Reviewer access or more somewhere in the organization: not only Viewer */
+	leavesMarkers: boolean;
 };
 
 /**
@@ -236,6 +250,7 @@ export type GuideAbilities = {
 export function roleCanDo(guide: Guide, abilities: GuideAbilities): boolean {
 	if (guide.needs === "createProjects" && !abilities.canCreateProjects) return false;
 	if (guide.needs === "plugins" && !abilities.usesPlugins) return false;
+	if (guide.needs === "markers" && !abilities.leavesMarkers) return false;
 	if (guide.minRole === null) return true;
 	if (abilities.role === null) return !!guide.withoutOrganization;
 	return hasRoleOrHigher(abilities.role, guide.minRole);
@@ -245,7 +260,9 @@ export function roleCanDo(guide: Guide, abilities: GuideAbilities): boolean {
 export function lockReason(guide: Guide, abilities: GuideAbilities): string {
 	if (guide.needs === "createProjects" && !abilities.canCreateProjects)
 		return "the right to create projects";
-	if (guide.needs === "plugins" && !abilities.usesPlugins) return "Editor access to a project";
+	if (guide.needs === "plugins" && !abilities.usesPlugins)
+		return "Editor access to a project or timeline";
+	if (guide.needs === "markers" && !abilities.leavesMarkers) return "Reviewer access to a project";
 	return `the ${guide.minRole ? ORG_ROLE_LABELS[guide.minRole] : ""} role`;
 }
 

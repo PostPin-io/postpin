@@ -100,7 +100,8 @@ export const getMyStorage = query(async () => {
 			select: {
 				role: true,
 				canCreateProjects: true,
-				memberGrants: { select: { role: true } },
+				// as for the plugins: grants on single exports don't upload new ones
+				memberGrants: { where: { exportId: null }, select: { role: true } },
 				organization: { select: { id: true, name: true, storageQuota: true } },
 			},
 			orderBy: { organization: { name: "asc" } },

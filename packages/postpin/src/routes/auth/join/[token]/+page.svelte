@@ -53,6 +53,7 @@
 				{/if}
 			{:else}
 				You'll join as <span class="font-medium">{orgRoleLabel(link.role)}</span>
+				{#if link.canCreateProjects}and can create projects{/if}
 				{#if link.targetName}
 					and get {link.grantRole ? `${GRANT_ROLE_LABELS[link.grantRole]} access` : "access"} to
 					<span class="font-medium">{link.targetName}</span>{/if}.

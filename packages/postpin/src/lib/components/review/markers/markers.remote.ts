@@ -250,6 +250,7 @@ export const getMarkers = query(
 					canUpdate: own,
 					canDelete: own,
 					canResolve: own,
+					canRespond: true,
 					canShare: false,
 					canRespondToGuests: false,
 					guestVisible: true,
@@ -286,6 +287,8 @@ export const getMarkers = query(
 				canUpdate: allowed("marker", "update", t),
 				canDelete: allowed("marker", "delete", t),
 				canResolve: allowed("marker", "resolve", t),
+				// Not a Viewer: they read the conversation, they don't take part
+				canRespond: allowed("marker", "respond", t),
 				canShare: allowed("marker", "share", t),
 				canRespondToGuests: allowed("marker", "respondToGuests", t),
 				/** Guests read it: its guest, or all of them while it's shared. Replies may go to them */
@@ -1379,7 +1382,9 @@ export const deleteResponse = command(v.object({ id: v.string(), shareToken }), 
 		exportId = marker.exportId;
 		guests = marker;
 	} else {
-		const { user } = await authorize("marker", "respond", {
+		// Reading the marker is enough: what someone wrote they may take back, also after their
+		// access was lowered to Viewer (getResponses' canDelete says the same)
+		const { user } = await authorize("marker", "read", {
 			type: "marker",
 			id: response.markerId,
 		});

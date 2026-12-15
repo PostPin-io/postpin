@@ -303,7 +303,10 @@
 
 	{#if org.canSeeInvitations}
 		<div class="flex items-center gap-2">
-			<h2 class="text-lg font-semibold">Invite by E-Mail</h2>
+			<!-- Managers see the invitations into their projects, without the form for the organization -->
+			<h2 class="text-lg font-semibold">
+				{org.canInviteToOrg ? "Invite by E-Mail" : "Pending invitations"}
+			</h2>
 			{#if org.canInviteToOrg}<GuideButton guide="invite-team" />{/if}
 		</div>
 		<div class="overflow-x-auto rounded-box bg-base-100 shadow">
@@ -420,7 +423,9 @@
 
 	{#if org.canManageInviteLinks}
 		<h2 class="text-lg font-semibold">Invite links</h2>
-		<p class="text-sm text-base-content/70">Anyone with a link joins with its role.</p>
+		<p class="text-sm text-base-content/70">
+			Anyone with a link joins with its role. Members who already joined keep their own settings.
+		</p>
 		<div data-guide="invite-team/links">
 			{#if inviteLinksLoaded}<InviteLinks target={orgTarget} />{/if}
 		</div>

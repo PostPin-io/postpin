@@ -43,27 +43,44 @@ export const getOrg = query(v.string(), async (slug) => {
 				select: {
 					role: true,
 					projectId: true,
+					timelineId: true,
+					exportId: true,
 					timeline: { select: { projectId: true } },
-					export: { select: { timeline: { select: { projectId: true } } } },
+					export: { select: { timelineId: true, timeline: { select: { projectId: true } } } },
 				},
 			});
-	/** Loose: every project I have a grant in (with `role`: one that allows it) */
-	const projectsOf = (grants: typeof myGrants) => [
-		...new Set(
-			grants
-				.map((g) => g.projectId ?? g.timeline?.projectId ?? g.export?.timeline.projectId)
-				.filter((id) => id != null),
-		),
-	];
-	const inProjects = (projectIds: string[]) => ({
-		OR: [
-			{ projectId: { in: projectIds } },
-			{ timeline: { projectId: { in: projectIds } } },
-			{ export: { timeline: { projectId: { in: projectIds } } } },
-		],
-	});
-	const inMyProjects = inProjects(projectsOf(myGrants));
-	// Invitations name who is invited: only where they may manage people (Manager)
+	/** Where a member or invitation grant points, as a filter both kinds of grant take */
+	type GrantPlace = {
+		projectId?: string;
+		timelineId?: string;
+		exportId?: string;
+		timeline?: { projectId: string };
+		export?: { timelineId?: string; timeline?: { projectId: string } };
+	};
+	/** Grants (of anyone) at or below one of `grants`: in the places those open */
+	const atOrBelow = (grants: typeof myGrants): GrantPlace[] =>
+		grants.flatMap<GrantPlace>((g) =>
+			g.projectId
+				? [
+						{ projectId: g.projectId },
+						{ timeline: { projectId: g.projectId } },
+						{ export: { timeline: { projectId: g.projectId } } },
+					]
+				: g.timelineId
+					? [{ timelineId: g.timelineId }, { export: { timelineId: g.timelineId } }]
+					: [{ exportId: g.exportId! }],
+		);
+	/** Grants on the project or timeline above one of `grants`: they open the same place */
+	const above = (grants: typeof myGrants): GrantPlace[] =>
+		grants.flatMap<GrantPlace>((g) =>
+			g.projectId
+				? []
+				: g.timelineId
+					? [{ projectId: g.timeline!.projectId }]
+					: [{ projectId: g.export!.timeline.projectId }, { timelineId: g.export!.timelineId }],
+		);
+	// Invitations name who is invited: only where they may manage people (Manager), and only for
+	// what lies in there, not the rest of the project
 	const managed = myGrants.filter((g) => grantRoleAllows(g.role, "invitation", "read"));
 
 	const canSeeInvitations =
@@ -80,7 +97,10 @@ export const getOrg = query(v.string(), async (slug) => {
 							OR: [
 								{ id: me.id },
 								{ role: { in: ORG_WIDE_ROLES } },
-								{ memberGrants: { some: inMyProjects } },
+								// Colleagues in something they see themselves, not the whole project
+								{
+									memberGrants: { some: { OR: [...atOrBelow(myGrants), ...above(myGrants)] } },
+								},
 							],
 						}),
 			},
@@ -91,7 +111,7 @@ export const getOrg = query(v.string(), async (slug) => {
 					where: {
 						organizationId: org.id,
 						status: "pending",
-						...(orgWide ? {} : { grants: { some: inProjects(projectsOf(managed)) } }),
+						...(orgWide ? {} : { grants: { some: { OR: atOrBelow(managed) } } }),
 					},
 					include: {
 						// What it was sent for: managing it is checked against that, like authorize()
@@ -239,20 +259,23 @@ export const getInviteLinks = query(InviteTarget, async (target) => {
 		);
 		// A disabled link is gone for good: turning it on again issues a new token
 		const live = link?.enabled ? link : undefined;
+		/** No live link → anyone allowed to create one; live → creator or Admin+ */
+		const canManage =
+			!live ||
+			can(member.role, "inviteLink", "delete", { isOwn: live.createdById === user.id, grant });
+		// Only member links into the organization have "Can create projects", for who joins
+		const hasSwitch = !!live && target.type === "organization" && role === OrgRole.MEMBER;
 		return {
 			role,
 			token: live?.token ?? null,
 			enabled: !!live,
+			canCreateProjects: hasSwitch ? live!.canCreateProjects : null,
+			/** Who manages the link and may switch it for members may switch it for who joins */
+			canChangeCreateProjects: hasSwitch && canManage && canChangeCreateProjects(member.role, role),
 			createdBy: live
 				? { name: live.createdBy?.name ?? null, isYou: live.createdById === user.id }
 				: null,
-			/** No live link → anyone allowed to create one; live → creator or Admin+ */
-			canManage:
-				!live ||
-				can(member.role, "inviteLink", "delete", {
-					isOwn: live.createdById === user.id,
-					grant,
-				}),
+			canManage,
 		};
 	});
 });
@@ -294,7 +317,14 @@ export const setInviteLinkEnabled = command(
 		} else if (enabled) {
 			try {
 				await prisma.inviteLink.create({
-					data: { ...where, enabled, token: newInviteToken(), createdById: user.id },
+					data: {
+						...where,
+						enabled,
+						token: newInviteToken(),
+						createdById: user.id,
+						// Like the e-mail invite: on by default for the team, switched off per link
+						canCreateProjects: target.type === "organization",
+					},
 				});
 			} catch (e) {
 				// two people enabling the same link at once → unique index wins
@@ -334,6 +364,35 @@ export const resetInviteLink = command(
 			where: { id: existing.id },
 			data: { token: newInviteToken() },
 		});
+		await getInviteLinks(target).refresh();
+	},
+);
+
+/** "Can create projects" of a member link into the organization: for who joins from now on */
+export const setInviteLinkCanCreateProjects = command(
+	v.object({ target: InviteTarget, role: linkRole, canCreateProjects: v.boolean() }),
+	async ({ target, role, canCreateProjects }) => {
+		if (target.type !== "organization") error(400, "Only links into the organization have this");
+		const {
+			user,
+			member,
+			target: resolved,
+			grant,
+		} = await authorize("inviteLink", "create", target);
+		if (!canChangeCreateProjects(member.role, role)) error(403, "Not allowed");
+
+		const existing = await prisma.inviteLink.findFirst({
+			where: {
+				organizationId: resolved.organizationId,
+				role,
+				grantRole: null,
+				...targetColumns(target),
+			},
+		});
+		if (!existing?.enabled) error(404, "Invite link not found");
+		assertMayManageLink(member.role, grant, existing.createdById === user.id);
+
+		await prisma.inviteLink.update({ where: { id: existing.id }, data: { canCreateProjects } });
 		await getInviteLinks(target).refresh();
 	},
 );

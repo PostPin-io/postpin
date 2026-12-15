@@ -15,7 +15,7 @@ import {
 } from "#lib/components/guides/tour.ts";
 import { signalGuide } from "#lib/components/guides/guide-signals.svelte.ts";
 import { shareLinkTour } from "#lib/components/guides/tours/share-link.ts";
-import { GUIDES, GUIDE_IDS, lowestRoleWith, roleCanDo } from "#lib/guides.ts";
+import { GUIDES, GUIDE_IDS, lockReason, lowestRoleWith, roleCanDo } from "#lib/guides.ts";
 import { OrgRole } from "@postpin-io/shared/db/enums";
 import { postpinGuidesTour } from "#lib/components/guides/tours/postpin-guides.ts";
 import { navigationTour } from "#lib/components/guides/tours/navigation.ts";
@@ -170,8 +170,20 @@ describe("guide roles (rule 17)", () => {
 	);
 
 	/** A member who only reviews: can't start projects, no plugins */
-	const reviewer = { role: OrgRole.MEMBER, canCreateProjects: false, usesPlugins: false };
-	const team = { role: OrgRole.MEMBER, canCreateProjects: true, usesPlugins: true };
+	const reviewer = {
+		role: OrgRole.MEMBER,
+		canCreateProjects: false,
+		usesPlugins: false,
+		leavesMarkers: true,
+	};
+	/** A member who only watches: Viewer access everywhere */
+	const viewer = { ...reviewer, leavesMarkers: false };
+	const team = {
+		role: OrgRole.MEMBER,
+		canCreateProjects: true,
+		usesPlugins: true,
+		leavesMarkers: true,
+	};
 
 	it("keeps the first upload from who may not start projects", () => {
 		expect(roleCanDo(byId("first-upload"), reviewer)).toBe(false);
@@ -192,8 +204,18 @@ describe("guide roles (rule 17)", () => {
 		}
 	});
 
+	it("keeps the guides that add markers from who only watches", () => {
+		for (const id of ["first-review", "marker-ranges"]) {
+			expect(roleCanDo(byId(id), viewer), id).toBe(false);
+			expect(roleCanDo(byId(id), reviewer), id).toBe(true);
+		}
+		expect(lockReason(byId("first-review"), viewer)).toBe("Reviewer access to a project");
+		// looking around is for everyone
+		expect(roleCanDo(byId("navigation"), viewer)).toBe(true);
+	});
+
 	it("without an organization: what everyone can do, and what creates the organization", () => {
-		const none = { role: null, canCreateProjects: true, usesPlugins: true };
+		const none = { role: null, canCreateProjects: true, usesPlugins: true, leavesMarkers: true };
 		expect(roleCanDo(byId("first-upload"), none)).toBe(true);
 		expect(roleCanDo(byId("postpin-guides"), none)).toBe(true);
 		expect(roleCanDo(byId("share-link"), none)).toBe(false);

@@ -4,10 +4,11 @@
 	import { page } from "$app/state";
 	import type { InviteTarget } from "#lib/invite-target.ts";
 	import { remoteErrorMessage, remoteErrorStatus } from "#lib/remote-error.ts";
-	import { ORG_ROLE_LABELS, type InviteRole } from "#lib/roles.ts";
+	import { CREATE_PROJECTS_LABEL, ORG_ROLE_LABELS, type InviteRole } from "#lib/roles.ts";
 	import {
 		getInviteLinks,
 		resetInviteLink,
+		setInviteLinkCanCreateProjects,
 		setInviteLinkEnabled,
 	} from "../../../routes/(root)/organizations/[organization]/settings/members/members.remote";
 
@@ -47,6 +48,9 @@
 	const setEnabled = (role: InviteRole, enabled: boolean) =>
 		run(role, () => setInviteLinkEnabled({ target, role, enabled }));
 
+	const setCanCreateProjects = (role: InviteRole, canCreateProjects: boolean) =>
+		run(role, () => setInviteLinkCanCreateProjects({ target, role, canCreateProjects }));
+
 	async function copy(role: InviteRole, token: string, input: HTMLInputElement | undefined) {
 		try {
 			await navigator.clipboard.writeText(linkUrl(token));
@@ -76,6 +80,19 @@
 							{ORG_ROLE_LABELS[link.role]}
 						</p>
 					</div>
+					{#if link.canCreateProjects !== null}
+						<!-- for who joins from now on; members who already joined keep their own switch -->
+						<label class="flex cursor-pointer items-center gap-2 text-sm">
+							<input
+								type="checkbox"
+								class="toggle toggle-primary toggle-sm"
+								checked={link.canCreateProjects}
+								disabled={busy || !link.canChangeCreateProjects}
+								onchange={(e) => setCanCreateProjects(link.role, e.currentTarget.checked)}
+							/>
+							{CREATE_PROJECTS_LABEL}
+						</label>
+					{/if}
 					{#if link.canManage}
 						<button
 							type="button"
