@@ -60,7 +60,9 @@ describe("getSharingTarget", () => {
 			id: w.projectA.id,
 			name: "Alpha",
 			organizationSlug: w.org.slug,
-			path: [{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true }],
+			path: [
+				{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true, canInvite: true },
+			],
 		});
 	});
 
@@ -72,8 +74,8 @@ describe("getSharingTarget", () => {
 			name: "Cut A",
 			organizationSlug: w.org.slug,
 			path: [
-				{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true },
-				{ type: "timeline", id: w.tlA.id, name: "Cut A", canGrant: true },
+				{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true, canInvite: true },
+				{ type: "timeline", id: w.tlA.id, name: "Cut A", canGrant: true, canInvite: true },
 			],
 		});
 	});
@@ -93,9 +95,9 @@ describe("getSharingTarget", () => {
 			timelineName: "Cut A",
 			organizationSlug: w.org.slug,
 			path: [
-				{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true },
-				{ type: "timeline", id: w.tlA.id, name: "Cut A", canGrant: true },
-				{ type: "export", id: w.expA.id, name: "Export A", canGrant: true },
+				{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true, canInvite: true },
+				{ type: "timeline", id: w.tlA.id, name: "Cut A", canGrant: true, canInvite: true },
+				{ type: "export", id: w.expA.id, name: "Export A", canGrant: true, canInvite: true },
 			],
 		});
 	});
