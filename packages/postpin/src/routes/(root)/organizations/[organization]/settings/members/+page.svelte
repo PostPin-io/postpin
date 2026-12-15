@@ -270,7 +270,8 @@
 								{#if member.canViewGrants}
 									<button
 										class="btn btn-ghost btn-xs"
-										onclick={() => grantsModal?.open(member.id, member.user.name)}
+										onclick={() =>
+											grantsModal?.open(member.id, member.user.name, member.id === org.myMemberId)}
 									>
 										Access
 									</button>

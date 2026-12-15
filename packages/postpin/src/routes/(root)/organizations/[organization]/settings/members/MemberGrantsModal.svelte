@@ -15,12 +15,16 @@
 	import Avatar from "#lib/components/user/Avatar.svelte";
 	import GrantRoleMenu from "#lib/components/sharing/GrantRoleMenu.svelte";
 	import LimitGrant, { type KeptPlace } from "#lib/components/sharing/LimitGrant.svelte";
+	import LowerOwnAccessDialog, {
+		type OwnAccessChange,
+	} from "#lib/components/sharing/LowerOwnAccessDialog.svelte";
 	import { itemCount } from "#lib/access.ts";
 	import { remoteErrorMessage } from "#lib/remote-error.ts";
 	import {
 		CREATE_PROJECTS_LABEL,
 		GRANT_ROLE_LABELS,
 		GRANT_ROLES,
+		isLowerGrantRole,
 		ORG_ROLE_LABELS,
 	} from "#lib/roles.ts";
 	import {
@@ -34,10 +38,12 @@
 	} from "#lib/components/sharing/grants.remote.ts";
 
 	let dialog: HTMLDialogElement | null = null;
-	let member = $state<{ id: string; name: string } | null>(null);
+	let lowerOwnAccess: LowerOwnAccessDialog | null = null;
+	/** isYou: your own access, where taking something away is asked first (LowerOwnAccessDialog) */
+	let member = $state<{ id: string; name: string; isYou: boolean } | null>(null);
 
-	export function open(id: string, name: string) {
-		member = { id, name };
+	export function open(id: string, name: string, isYou = false) {
+		member = { id, name, isYou };
 		search = "";
 		message = null;
 		confirmRemoveAll = false;
@@ -106,24 +112,48 @@
 		busyId = null;
 	}
 
-	const changeRole = (grant: MemberGrant, role: GrantRole) =>
-		run(grant.id, () => setGrantRole({ grant: { type: "member", id: grant.id }, role }));
+	/** Your own access: asks first, always, since only an admin can give it back. True to go on */
+	async function confirmOwn(change: OwnAccessChange) {
+		if (!member?.isYou) return true;
+		return (await lowerOwnAccess?.ask(change)) ?? false;
+	}
 
-	const remove = (grant: MemberGrant) => run(grant.id, () => removeGrant(grant.id));
+	async function changeRole(grant: MemberGrant, role: GrantRole, where: string) {
+		if (
+			isLowerGrantRole(role, grant.role) &&
+			!(await confirmOwn({ kind: "role", from: grant.role, to: role, where }))
+		)
+			return;
+		await run(grant.id, () => setGrantRole({ grant: { type: "member", id: grant.id }, role }));
+	}
+
+	async function remove(grant: MemberGrant, where: string) {
+		if (!(await confirmOwn({ kind: "remove", where }))) return;
+		await run(grant.id, () => removeGrant(grant.id));
+	}
 
 	/** Limits a whole project or timeline to some timelines or exports in it */
-	function limit(grant: MemberGrant, keep: KeptPlace[], total: number, child: string) {
+	async function limit(
+		grant: MemberGrant,
+		keep: KeptPlace[],
+		total: number,
+		child: "timeline" | "export",
+		where: string,
+	) {
 		const name = data?.member.name;
-		void run(grant.id, async () => {
+		const type = child === "timeline" ? "project" : "timeline";
+		if (!(await confirmOwn({ kind: "limit", where, type }))) return;
+		await run(grant.id, async () => {
 			await limitGrant({ grant: { type: "member", id: grant.id }, keep });
 			limiting = null;
 			message = { text: `${name} now sees ${keep.length} of ${total} ${child}s.`, error: false };
 		});
 	}
 
-	function removeAll() {
+	async function removeAll() {
 		const name = data?.member.name;
-		void run("all", async () => {
+		if (!(await confirmOwn({ kind: "remove", where: `all ${allGrants.length} places` }))) return;
+		await run("all", async () => {
 			await removeGrants(allGrants.map((g) => ({ type: "member" as const, id: g.id })));
 			confirmRemoveAll = false;
 			message = { text: `Removed all access of ${name}.`, error: false };
@@ -141,7 +171,12 @@
 		});
 </script>
 
-{#snippet role(grant: MemberGrant, scope: string | null, child: "timeline" | "export" | null)}
+{#snippet role(
+	grant: MemberGrant,
+	scope: string | null,
+	child: "timeline" | "export" | null,
+	where: string,
+)}
 	<div class="flex shrink-0 items-center gap-2">
 		{#if scope}
 			<span class="hidden text-xs text-base-content/50 sm:inline">{scope}</span>
@@ -152,15 +187,15 @@
 			canEdit={grant.canEdit}
 			busy={busyId === grant.id || busyId === "all"}
 			readonlyTitle="Shared by someone else: only they or an admin can change it"
-			onchange={(r) => changeRole(grant, r)}
-			onremove={() => remove(grant)}
+			onchange={(r) => changeRole(grant, r, where)}
+			onremove={() => remove(grant, where)}
 			onlimit={child ? () => (limiting = grant.id) : undefined}
 			limitLabel={child ? `Limit to some ${child}s…` : undefined}
 		/>
 	</div>
 {/snippet}
 
-{#snippet limiter(grant: MemberGrant, child: "timeline" | "export")}
+{#snippet limiter(grant: MemberGrant, child: "timeline" | "export", where: string)}
 	{#if limiting === grant.id}
 		<div class="px-3 pb-2">
 			<LimitGrant
@@ -169,7 +204,7 @@
 				busy={busyId !== null}
 				working={busyId === grant.id}
 				oncancel={() => (limiting = null)}
-				onsubmit={(keep, total) => limit(grant, keep, total, child)}
+				onsubmit={(keep, total) => limit(grant, keep, total, child, where)}
 			/>
 		</div>
 	{/if}
@@ -264,12 +299,12 @@
 						<div class="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5">
 							{@render place(FolderOpen, p.name, projectHref(p.id), false)}
 							{#if p.grant}
-								{@render role(p.grant, "Whole project", "timeline")}
+								{@render role(p.grant, "Whole project", "timeline", p.name)}
 							{:else}
 								<span class="shrink-0 text-xs text-base-content/50">{itemCount(itemsIn(p))}</span>
 							{/if}
 						</div>
-						{#if p.grant}{@render limiter(p.grant, "timeline")}{/if}
+						{#if p.grant}{@render limiter(p.grant, "timeline", p.name)}{/if}
 						{#if p.timelines.length}
 							<ul class="flex flex-col border-t border-base-300 py-1">
 								{#each p.timelines as t (t.id)}
@@ -277,10 +312,10 @@
 										<div class="flex min-h-9 items-center justify-between gap-3 py-1 pr-3 pl-8">
 											{@render place(Film, t.name, timelineHref(p.id, t.id), !t.grant)}
 											{#if t.grant}
-												{@render role(t.grant, "Whole timeline", "export")}
+												{@render role(t.grant, "Whole timeline", "export", t.name)}
 											{/if}
 										</div>
-										{#if t.grant}{@render limiter(t.grant, "export")}{/if}
+										{#if t.grant}{@render limiter(t.grant, "export", t.name)}{/if}
 										{#each t.exports as e (e.id)}
 											<div class="flex min-h-9 items-center justify-between gap-3 py-1 pr-3 pl-14">
 												{@render place(
@@ -289,7 +324,7 @@
 													exportHref(p.id, t.id, e.id),
 													false,
 												)}
-												{@render role(e.grant, null, null)}
+												{@render role(e.grant, null, null, e.name)}
 											</div>
 										{/each}
 									</li>
@@ -349,3 +384,6 @@
 	</div>
 	<form method="dialog" class="modal-backdrop"><button>close</button></form>
 </dialog>
+
+<!-- Outside the dialog above, opened on top of it -->
+<LowerOwnAccessDialog bind:this={lowerOwnAccess} />

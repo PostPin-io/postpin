@@ -228,6 +228,10 @@ export const GRANT_ROLE_DESCRIPTIONS: Record<GrantRole, string> = {
 export const higherGrantRole = (a: GrantRole | null, b: GrantRole | null) =>
 	!a ? b : !b ? a : GRANT_RANK[a] >= GRANT_RANK[b] ? a : b;
 
+/** `next` allows less than `current`: lowering a grant to it takes rights away */
+export const isLowerGrantRole = (next: GrantRole, current: GrantRole) =>
+	GRANT_RANK[next] < GRANT_RANK[current];
+
 /**
  * Preselected where someone is given access in the dialog: who may start projects is on the
  * team and edits; everyone else reviews

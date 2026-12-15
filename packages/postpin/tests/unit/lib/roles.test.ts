@@ -15,6 +15,7 @@ import {
 	GRANT_ROLES,
 	grantRoleAllows,
 	hasRoleOrHigher,
+	isLowerGrantRole,
 	isOrgWide,
 	mayLeaveMarkersIn,
 	mayUsePluginsIn,
@@ -545,5 +546,12 @@ describe("roles per grant", () => {
 	it("preselects Editor for the team, Reviewer for everyone else", () => {
 		expect(suggestedGrantRole({ canCreateProjects: true })).toBe(GrantRole.EDITOR);
 		expect(suggestedGrantRole({ canCreateProjects: false })).toBe(GrantRole.REVIEWER);
+	});
+
+	it("tells a lower grant role apart (asked first when it's your own)", () => {
+		expect(isLowerGrantRole(GrantRole.EDITOR, GrantRole.MANAGER)).toBe(true);
+		expect(isLowerGrantRole(GrantRole.VIEWER, GrantRole.REVIEWER)).toBe(true);
+		expect(isLowerGrantRole(GrantRole.MANAGER, GrantRole.MANAGER)).toBe(false);
+		expect(isLowerGrantRole(GrantRole.MANAGER, GrantRole.VIEWER)).toBe(false);
 	});
 });

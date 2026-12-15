@@ -30,7 +30,9 @@
 	import AddPeople from "./AddPeople.svelte";
 	import AccessPerson, { type Confirm } from "./AccessPerson.svelte";
 	import type { KeptPlace } from "./LimitGrant.svelte";
-	import { GRANT_ROLE_LABELS } from "#lib/roles.ts";
+	import LowerOwnAccessDialog, { type OwnAccessChange } from "./LowerOwnAccessDialog.svelte";
+	import { itemCount } from "#lib/access.ts";
+	import { GRANT_ROLE_LABELS, isLowerGrantRole } from "#lib/roles.ts";
 	import { matchesPerson } from "./access-search.ts";
 	import {
 		inviteMember,
@@ -42,6 +44,7 @@
 	type Person = AccessList["people"][number] | AccessList["candidates"][number];
 
 	let dialog: HTMLDialogElement | null = null;
+	let lowerOwnAccess: LowerOwnAccessDialog | null = null;
 	/** The way down to the list shown: where it was opened, or an item opened from a person's row */
 	let trail = $state<Place | undefined>();
 	/** Whose access list is shown: trail itself, or its project or timeline ("via …") */
@@ -123,6 +126,33 @@
 		busyKey = null;
 	}
 
+	/**
+	 * Asks first where you take something away from your own access (always, also where a
+	 * confirmation in the row came before): only an admin can give it back. True to go on.
+	 */
+	async function confirmOwn(p: Person, change: OwnAccessChange) {
+		if (!p.isYou) return true;
+		return (await lowerOwnAccess?.ask(change)) ?? false;
+	}
+
+	/**
+	 * After a change to your own access: this list is likely no longer yours to see (who lowers
+	 * their own Manager role may no longer manage people here), the page behind refreshes
+	 */
+	function closeIfOwn(p: Person) {
+		if (p.isYou && !message?.error) dialog?.close();
+	}
+
+	/** One of someone's grants here: their access to the whole place, or one of their items */
+	function grantOf(p: Person, grantId: string) {
+		const access = p.access;
+		if (access?.kind === "direct" && access.grantId === grantId)
+			return { role: access.role, where: `this ${target?.type}` };
+		const item =
+			access?.kind === "partial" ? access.items.find((i) => i.grantId === grantId) : null;
+		return item ? { role: item.role, where: item.path.join(" › ") } : null;
+	}
+
 	function add(p: Person, role: GrantRole) {
 		const where = target;
 		if (!where) return;
@@ -175,12 +205,14 @@
 	}
 
 	/** Limits access to the whole place to some timelines or exports inside: their items then */
-	function limit(p: Person, keep: KeptPlace[], total: number) {
+	async function limit(p: Person, keep: KeptPlace[], total: number) {
 		const where = target;
-		if (!where || p.access?.kind !== "direct") return;
+		if (!where || where.type === "export" || p.access?.kind !== "direct") return;
 		const grant = { type: p.ref.type, id: p.access.grantId };
 		const key = keyOf(p);
-		void run(key, async () => {
+		if (!(await confirmOwn(p, { kind: "limit", where: `this ${where.type}`, type: where.type })))
+			return;
+		await run(key, async () => {
 			await limitGrant({ grant, keep });
 			confirm = null;
 			// What they kept, right in their row
@@ -188,15 +220,22 @@
 			const child = where.type === "project" ? "timelines" : "exports";
 			message = { text: `${p.name} now sees ${keep.length} of ${total} ${child}.`, error: false };
 		});
+		closeIfOwn(p);
 	}
 
 	/** Inherited access: this place taken out of it (role null), or another role here only */
-	function except(p: Person, role: GrantRole | null) {
+	async function except(p: Person, role: GrantRole | null) {
 		const where = target;
 		const access = p.access;
 		if (!where || where.type === "project") return;
 		if (access?.kind !== "viaProject" && access?.kind !== "viaTimeline") return;
-		void run(keyOf(p), async () => {
+		const above = access.kind === "viaProject" ? "project" : "timeline";
+		// Also at the same role: what's added further up later stays closed then
+		if (
+			!(await confirmOwn(p, { kind: "except", from: access.role, role, type: where.type, above }))
+		)
+			return;
+		await run(keyOf(p), async () => {
 			await exceptFromGrant({
 				grant: { type: p.ref.type, id: access.grantId },
 				place: where,
@@ -210,20 +249,33 @@
 				error: false,
 			};
 		});
+		closeIfOwn(p);
 	}
 
-	function remove(p: Person, grantIds: string[]) {
+	async function remove(p: Person, grantIds: string[]) {
 		const key = keyOf(p);
-		void run(key, async () => {
+		const where =
+			grantIds.length > 1 ? `all ${itemCount(grantIds.length)}` : grantOf(p, grantIds[0]!)?.where;
+		if (!(await confirmOwn(p, { kind: "remove", where: where ?? `this ${target?.type}` }))) return;
+		await run(key, async () => {
 			await removeGrants(grantIds.map((id) => ({ type: p.ref.type, id })));
 			confirm = null;
 			if (grantIds.length > 1) message = { text: `Removed ${p.name}'s access.`, error: false };
 		});
+		closeIfOwn(p);
 	}
 
 	/** What they may do through one of their grants */
-	function changeRole(p: Person, grantId: string, role: GrantRole) {
-		void run(keyOf(p), () => setGrantRole({ grant: { type: p.ref.type, id: grantId }, role }));
+	async function changeRole(p: Person, grantId: string, role: GrantRole) {
+		const grant = grantOf(p, grantId);
+		const lower = !!grant && isLowerGrantRole(role, grant.role);
+		if (
+			lower &&
+			!(await confirmOwn(p, { kind: "role", from: grant.role, to: role, where: grant.where }))
+		)
+			return;
+		await run(keyOf(p), () => setGrantRole({ grant: { type: p.ref.type, id: grantId }, role }));
+		if (lower) closeIfOwn(p);
 	}
 
 	function resend(p: Person) {
@@ -455,3 +507,6 @@
 	<!-- The button is needed: tapping the backdrop submits this form, which closes the dialog -->
 	<form method="dialog" class="modal-backdrop"><button>close</button></form>
 </dialog>
+
+<!-- Outside the dialog above: its Escape handling stays out of this one -->
+<LowerOwnAccessDialog bind:this={lowerOwnAccess} />

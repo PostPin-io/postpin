@@ -65,8 +65,9 @@
 			{/if}
 			<li class="flex items-center gap-3">
 				<Undo size={18} class="shrink-0 text-base-content/60" />
-				You can't undo this yourself. Only {from === OrgRole.OWNER ? "another owner" : "an owner"} can
-				give you your role back.
+				You can't undo this yourself. Only {from === OrgRole.OWNER
+					? "another owner"
+					: "an admin or owner"} can give you your role back.
 			</li>
 		</ul>
 
