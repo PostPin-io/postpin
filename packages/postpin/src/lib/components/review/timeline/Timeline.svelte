@@ -47,6 +47,8 @@
 		mode?: TimelineMode;
 		/** In and out point for the next marker, set with I and O */
 		inOut?: InOut;
+		/** The user adds markers here; without (a Viewer) I and O set nothing */
+		canMark?: boolean;
 
 		onCollapsedHeight: (height: number) => void;
 		/** A marker on the timeline was clicked: the review selects it in the marker panel */
@@ -69,6 +71,7 @@
 		markers,
 		mode = "full",
 		inOut = $bindable({ in: null, out: null }),
+		canMark = true,
 		onCollapsedHeight,
 		onmarkerclick,
 		selectedMarkerId = null,
@@ -288,10 +291,10 @@
 	// Out is inclusive like in the NLEs: the frame under the playhead belongs to the range
 	export const marks = {
 		markIn() {
-			inOut = orderMarks({ in: playHeadPosition, out: inOut.out });
+			if (canMark) inOut = orderMarks({ in: playHeadPosition, out: inOut.out });
 		},
 		markOut() {
-			inOut = orderMarks({ in: inOut.in, out: playHeadPosition });
+			if (canMark) inOut = orderMarks({ in: inOut.in, out: playHeadPosition });
 		},
 		clearMarks() {
 			inOut = { in: null, out: null };

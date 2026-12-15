@@ -13,7 +13,7 @@ export const inviteTeamTour: TourDefinition = {
 		{
 			id: "roles",
 			title: "Their role",
-			text: "Reviewer, Member or Admin: each can do more than the one before.",
+			text: "Member or Admin. Members see only what they are given access to; the switch next to it says whether they may create projects of their own.",
 			advance: "next",
 			inert: true,
 		},

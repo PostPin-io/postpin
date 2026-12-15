@@ -17,7 +17,7 @@
 	import PasskeySettings from "./PasskeySettings.svelte";
 	import ConnectedAccounts from "./ConnectedAccounts.svelte";
 	import NewOrgModal from "../../../lib/components/organizations/NewOrgModal.svelte";
-	import { roleLabel } from "#lib/roles.ts";
+	import { orgRoleLabel } from "#lib/roles.ts";
 	import UsageBar from "#lib/components/storage/UsageBar.svelte";
 	import { formatByteSize } from "@postpin-io/shared/logic/bytes";
 
@@ -435,7 +435,7 @@
 					<div class="flex items-center gap-2 text-sm">
 						<a class="link font-medium link-hover" href={`/organizations/${org.slug}`}>{org.name}</a
 						>
-						<span class="badge badge-ghost badge-sm">{roleLabel(org.role)}</span>
+						<span class="badge badge-ghost badge-sm">{orgRoleLabel(org.role)}</span>
 					</div>
 					<button
 						type="button"

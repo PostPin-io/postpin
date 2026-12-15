@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../helpers/persona.ts";
 import { getTimelines } from "../../../../../../src/routes/(root)/projects/[project]/timeline.remote.ts";
 import { contentWorld, signInAs, type ContentWorld } from "../../../../../helpers/content-world.ts";
 import { prisma } from "../../../../../helpers/db.ts";
 import { expectStatus } from "../../../../../helpers/expect.ts";
 import { signIn, signOut } from "../../../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 
@@ -73,5 +73,29 @@ describe("getTimelines", () => {
 		const res = await getTimelines(w.projectA.id);
 		const tl1 = res.timelines.find((t) => t.id === w.tl1.id)!;
 		expect(tl1.exports.map((e) => e.id)).toEqual([w.exp1b.id]);
+	});
+});
+
+describe("getTimelines: the faces on the access button", () => {
+	it("everyone who can open each timeline, also through the project", async () => {
+		const viaProject = await signInAs(w.org, MEMBER, [{ projectId: w.projectA.id }]);
+		const onTl1 = await signInAs(w.org, REVIEWER, [{ timelineId: w.tl1.id }]);
+		signIn(viaProject.user, w.org.id);
+		const res = await getTimelines(w.projectA.id);
+		const count = (id: string) => res.timelines.find((t) => t.id === id)!.access?.count;
+		expect(count(w.tl1.id)).toBe(3); // owner, viaProject, onTl1
+		expect(count(w.tl2.id)).toBe(2);
+		const tl1 = res.timelines.find((t) => t.id === w.tl1.id)!;
+		expect(tl1.access?.people.map((p) => p.key)).toEqual([
+			`member:${viaProject.id}`,
+			`member:${onTl1.id}`,
+			`member:${w.owner.id}`,
+		]);
+	});
+
+	it("none for a reviewer", async () => {
+		await signInAs(w.org, REVIEWER, [{ projectId: w.projectA.id }]);
+		const res = await getTimelines(w.projectA.id);
+		expect(res.timelines.map((t) => t.access)).toEqual([null, null]);
 	});
 });

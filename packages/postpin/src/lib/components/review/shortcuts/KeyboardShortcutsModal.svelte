@@ -1,11 +1,18 @@
 <script lang="ts">
 	import { reviewShortcutGroups } from "./shortcut-list.ts";
 
-	let { share = false }: { share?: boolean } = $props();
+	let {
+		share = false,
+		markers = "edit",
+	}: {
+		share?: boolean;
+		/** What the user does with markers here, see reviewShortcutGroups */
+		markers?: "edit" | "read" | "none";
+	} = $props();
 
 	let dialog = $state<HTMLDialogElement>();
 
-	const groups = $derived(reviewShortcutGroups({ share }));
+	const groups = $derived(reviewShortcutGroups({ share, markers }));
 
 	export function open() {
 		dialog?.showModal();

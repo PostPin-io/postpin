@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import { auth } from "#lib/server/auth.ts";
 import {
 	acceptInvitation,
@@ -10,7 +10,7 @@ import { expectStatus } from "../../../helpers/expect.ts";
 import * as f from "../../../helpers/factories.ts";
 import { signIn, signOut } from "../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let setActive: ReturnType<typeof vi.spyOn>;
 
@@ -50,7 +50,7 @@ describe("getInvitationPreview", () => {
 		expect(await getInvitationPreview(inv.id)).toEqual({
 			valid: true,
 			email: "invitee@test.local",
-			role: REVIEWER,
+			role: MEMBER,
 			organizationName: "Acme",
 			currentUserEmail: null,
 		});
@@ -126,9 +126,15 @@ describe("acceptInvitation", () => {
 		await acceptInvitation(inv.id);
 
 		const m = await membershipOf(w.invitee.id);
-		expect(m!.role).toBe(REVIEWER);
+		// Into a project: a member who can't start projects, reviewing there
+		expect(m).toMatchObject({ role: MEMBER, canCreateProjects: false });
 		expect(m!.memberGrants).toMatchObject([
-			{ projectId: w.project.id, timelineId: null, createdById: w.owner.user.id },
+			{
+				projectId: w.project.id,
+				timelineId: null,
+				createdById: w.owner.user.id,
+				role: "REVIEWER",
+			},
 		]);
 	});
 
@@ -198,7 +204,7 @@ describe("acceptInvitation", () => {
 
 		const m = await membershipOf(w.invitee.id);
 		expect(m!.id).toBe(existing.id);
-		expect(m!.role).toBe(REVIEWER);
+		expect(m).toMatchObject({ role: MEMBER, canCreateProjects: false });
 		expect(m!.memberGrants).toMatchObject([{ projectId: w.project.id }]);
 	});
 
@@ -234,6 +240,9 @@ describe("acceptInvitation", () => {
 		signIn(w.invitee);
 		await acceptInvitation(inv.id);
 		expect((await membershipOf(w.invitee.id, w.other.id))!.role).toBe(OWNER);
-		expect((await membershipOf(w.invitee.id))!.role).toBe(REVIEWER);
+		expect(await membershipOf(w.invitee.id)).toMatchObject({
+			role: MEMBER,
+			canCreateProjects: false,
+		});
 	});
 });

@@ -278,6 +278,11 @@
 	);
 
 	const exp = $derived(await exportQuery);
+	/**
+	 * Markers can be added here: the panel is shown (share links may hide it) and the user may
+	 * (a Viewer only reads them). Unknown while loading: no add button yet
+	 */
+	const canAddMarkers = $derived(isMarkerVisible && !!exp?.canCreateMarkers);
 	const media = $derived(exp?.media);
 
 	let isMounted = $state(false);
@@ -916,7 +921,11 @@
 <svelte:window onkeydown={onGlobalKeyDown} />
 <MarkerHistoryNotice history={markerHistory} />
 
-<KeyboardShortcutsModal bind:this={shortcutsModal} share={!!share} />
+<KeyboardShortcutsModal
+	bind:this={shortcutsModal}
+	share={!!share}
+	markers={!isMarkerVisible ? "none" : canAddMarkers ? "edit" : "read"}
+/>
 
 {#if !share}<EndScreeningDialog />{/if}
 {#if !share}
@@ -961,7 +970,7 @@
 		fullscreenActive={videoFullscreen}
 		onToggleMute={() => (session ? (videoMuted = !videoMuted) : player?.toggleMute())}
 		onFullscreen={session ? undefined : toggleFullscreen}
-		onCreateMarker={isMarkerVisible ? () => void markerPanel?.createMarkerAtPlayhead() : undefined}
+		onCreateMarker={canAddMarkers ? () => void markerPanel?.createMarkerAtPlayhead() : undefined}
 		markerColor={newMarkerColor}
 		status={jobStatus}
 		menu={timelineDataMenu}
@@ -981,7 +990,8 @@
 	iconSize: number;
 	mobile: boolean;
 })}
-	{#if media && snapshot && !share}
+	<!-- Only with something to do in it: a Viewer neither changes cuts nor imports anything -->
+	{#if media && snapshot && !share && (exp?.canChangeCuts || exp?.canImportMarkers || exp?.canEditSubtitles)}
 		{@const webUpload = isWebUpload(snapshot)}
 		<TimelineDataMenu
 			{exportId}
@@ -999,7 +1009,7 @@
 					}
 				: null}
 			canImportMarkers={!!exp?.canImportMarkers}
-			canEditSubtitles={!!exp?.canUpload}
+			canEditSubtitles={!!exp?.canEditSubtitles}
 			{subtitleTracks}
 			ready={media.status === "COMPLETED"}
 			frameRate={snapshot.frameRate}
@@ -1057,10 +1067,10 @@
 						rate={follower.rate}
 						{markers}
 						{compact}
-						onCreateMarker={isMarkerVisible
+						onCreateMarker={canAddMarkers
 							? () => void markerPanel?.createMarkerAtPlayhead()
 							: undefined}
-						onQuickMarker={isMarkerVisible ? () => markerPanel?.createQuickMarker() : undefined}
+						onQuickMarker={canAddMarkers ? () => markerPanel?.createQuickMarker() : undefined}
 						markerColor={newMarkerColor}
 					/>
 				{:else if viewMode === "shot-grid" && snapshot}
@@ -1135,6 +1145,7 @@
 	{#if snapshot}
 		<Timeline
 			bind:this={timeline}
+			canMark={canAddMarkers}
 			snapshot={snapshot!}
 			{markers}
 			mode={timelineMode}
@@ -1172,6 +1183,7 @@
 		exportName={exp?.name}
 		location={exp?.location}
 		{videoSource}
+		readOnly={!!exp && !exp.canCreateMarkers}
 	/>
 {/snippet}
 
@@ -1301,8 +1313,8 @@
 					bind:paused={videoPaused}
 					thumbnails={seekThumbnails}
 					playerAvailable={!!player}
-					onCreateMarker={isMarkerVisible ? () => void markerPanel?.createQuickMarker() : undefined}
-					onCreateMarkerWithNote={isMarkerVisible
+					onCreateMarker={canAddMarkers ? () => void markerPanel?.createQuickMarker() : undefined}
+					onCreateMarkerWithNote={canAddMarkers
 						? () => void markerPanel?.createMarkerWithNote()
 						: undefined}
 					markerColor={newMarkerColor}

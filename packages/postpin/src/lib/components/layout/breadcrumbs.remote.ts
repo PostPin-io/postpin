@@ -11,9 +11,9 @@ import {
 import {
 	accessChecker,
 	accessibleExports,
-	accessibleProjects,
-	accessibleTimelines,
 	authorize,
+	visibleProjects,
+	visibleTimelines,
 } from "#lib/server/org-access.ts";
 
 type Crumb = { id: string; name: string; canShare: boolean };
@@ -21,7 +21,8 @@ type Crumb = { id: string; name: string; canShare: boolean };
 export type BreadcrumbNames = {
 	project: Crumb;
 	timeline?: Crumb;
-	export?: Crumb;
+	/** canShare: guest share links; canGrant: its access list */
+	export?: Crumb & { canGrant: boolean };
 };
 
 // Only the deepest level is authorized: reading it implies the parents may be shown
@@ -35,6 +36,7 @@ export const getBreadcrumbNames = query(
 		if (exportId && timelineId) {
 			const { member } = await authorize("export", "read", { type: "export", id: exportId });
 			const allowed = await accessChecker(member);
+			const exportScope = { projectId, timelineId, exportId };
 			const exp = await prisma.export.findFirst({
 				where: { id: exportId, timelineId, timeline: { projectId } },
 				select: {
@@ -51,12 +53,22 @@ export const getBreadcrumbNames = query(
 			return {
 				project: { ...project, canShare: allowed("grant", "create", { projectId: project.id }) },
 				timeline: { ...timeline, canShare: allowed("grant", "create", scope) },
-				export: { id: exp.id, name: exp.name, canShare: allowed("shareLink", "create", scope) },
+				export: {
+					id: exp.id,
+					name: exp.name,
+					canShare: allowed("shareLink", "create", exportScope),
+					canGrant: allowed("grant", "create", exportScope),
+				},
 			};
 		}
 
 		if (timelineId) {
-			const { member } = await authorize("timeline", "read", { type: "timeline", id: timelineId });
+			const { member } = await authorize(
+				"timeline",
+				"read",
+				{ type: "timeline", id: timelineId },
+				{ throughExports: true },
+			);
 			const allowed = await accessChecker(member);
 			const found = await prisma.timeline.findFirst({
 				where: { id: timelineId, projectId },
@@ -96,10 +108,10 @@ const nameOnly = { id: true, name: true } as const;
 export const getProjectSiblings = query(v.string(), async (projectId) => {
 	const { member } = await authorize("project", "read", { type: "project", id: projectId });
 	const projects = await prisma.project.findMany({
-		where: accessibleProjects(member),
+		where: visibleProjects(member),
 		select: { ...nameOnly, updatedAt: true },
 	});
-	const activity = await projectActivity(projects, accessibleTimelines(member));
+	const activity = await projectActivity(projects, visibleTimelines(member));
 	return withActivity(projects, activity)
 		.sort(byActivity)
 		.map(({ id, name }) => ({ id, name }));
@@ -109,7 +121,7 @@ export const getProjectSiblings = query(v.string(), async (projectId) => {
 export const getTimelineSiblings = query(v.string(), async (projectId) => {
 	const { member } = await authorize("project", "read", { type: "project", id: projectId });
 	const timelines = await prisma.timeline.findMany({
-		where: { projectId, ...accessibleTimelines(member) },
+		where: { projectId, ...visibleTimelines(member) },
 		select: { ...nameOnly, updatedAt: true },
 	});
 	const activity = await timelineActivity(timelines);
@@ -120,7 +132,12 @@ export const getTimelineSiblings = query(v.string(), async (projectId) => {
 
 /** All exports of a timeline */
 export const getExportSiblings = query(v.string(), async (timelineId) => {
-	const { member } = await authorize("timeline", "read", { type: "timeline", id: timelineId });
+	const { member } = await authorize(
+		"timeline",
+		"read",
+		{ type: "timeline", id: timelineId },
+		{ throughExports: true },
+	);
 	return prisma.export.findMany({
 		where: { timelineId, ...accessibleExports(member) },
 		select: nameOnly,

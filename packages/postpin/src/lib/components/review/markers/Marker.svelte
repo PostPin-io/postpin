@@ -7,16 +7,12 @@
 	import Locate from "@lucide/svelte/icons/locate";
 	import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
 	import MessageSquareReply from "@lucide/svelte/icons/message-square-reply";
-	import UserRound from "@lucide/svelte/icons/user-round";
 	import Globe from "@lucide/svelte/icons/globe";
 	import Lock from "@lucide/svelte/icons/lock";
 	import RangeEdgeIcon from "../timeline/RangeEdgeIcon.svelte";
-	import {
-		initials,
-		markerAuthorName,
-		markerDateFormat,
-		markerDateTimeFormat,
-	} from "./marker-list.ts";
+	import Avatar from "#lib/components/user/Avatar.svelte";
+	import UserInitials from "#lib/components/user/UserInitials.svelte";
+	import { markerAuthorName, markerDateFormat, markerDateTimeFormat } from "./marker-list.ts";
 	import { getResponses } from "./markers.remote";
 	import { responsesKey } from "./marker-scope.ts";
 	import { isInternalNote, responseAuthorName } from "./reply-audience.ts";
@@ -25,6 +21,7 @@
 	import CategoryBadge from "#lib/components/categories/CategoryBadge.svelte";
 	import type { ReviewMarker } from "./types";
 	import Pencil from "@lucide/svelte/icons/pencil";
+	import Eye from "@lucide/svelte/icons/eye";
 	import MessageSquare from "@lucide/svelte/icons/message-square";
 	import { lastFrameOf } from "@postpin-io/shared/logic/ranges";
 
@@ -65,6 +62,8 @@
 		mobile?: boolean;
 		/** Phones: opens the marker modal */
 		onedit?: () => void;
+		/** No editor shows its pointers (read-only review): the open marker lists them itself */
+		showPointers?: boolean;
 	}
 
 	let {
@@ -89,9 +88,11 @@
 		onshare,
 		mobile = false,
 		onedit,
+		showPointers = false,
 	}: Props = $props();
 
 	import { useShare } from "../share-context.ts";
+	import PointerSelector from "./pointers/PointerSelector.svelte";
 	const getShare = useShare();
 	const share = $derived(getShare());
 
@@ -130,9 +131,10 @@
 		new Date(marker.updatedAt).getTime() - new Date(marker.createdAt).getTime() > 60_000,
 	);
 
-	// Phones: the author as initials ("Laurenz Jänsch" → "LJ", "Laurenz" → "LA"), full name as tooltip
+	// The author in their color (user-color.ts): on phones as initials ("Laurenz Jänsch" → "LJ"),
+	// on the closed card as a dot with their first letter, in the open one before their name
 	const authorName = $derived(markerAuthorName(marker));
-	const authorInitials = $derived(initials(authorName));
+	const authorHue = $derived(marker.author?.hue ?? null);
 
 	const resolved = $derived(!!marker.resolvedAt);
 	const resolverName = $derived(
@@ -270,6 +272,11 @@ is next to Reply in the open one, both are about who reads along -->
 {#snippet details()}
 	{#if !expanded}{@render shareStatus()}{/if}
 	{@render ownerBadge()}
+	{#if !expanded}
+		<span class="flex" title={authorName}>
+			<Avatar name={authorName} hue={authorHue} variant={marker.author ? "member" : "guest"} />
+		</span>
+	{/if}
 	{#if marker.responses.length > 0}
 		<span
 			class="flex items-center gap-1 text-xs text-base-content/60"
@@ -395,7 +402,7 @@ the title, like a to-do's. Its hit area is the row's height -->
 					<Globe size={12} aria-label="Shared with guests" />
 				</span>
 			{/if}
-			<span title={authorName}>{authorInitials}</span>
+			<UserInitials name={authorName} hue={authorHue} />
 			{#if marker.responses.length}
 				<span class="flex items-center gap-0.5">
 					<MessageSquare size={11} />{marker.responses.length}
@@ -406,10 +413,11 @@ the title, like a to-do's. Its hit area is the row's height -->
 		<button
 			type="button"
 			class="btn btn-square btn-ghost btn-lg"
-			aria-label="Edit marker"
+			aria-label={marker.canUpdate ? "Edit marker" : "Marker details"}
+			title={marker.canUpdate ? "Edit marker" : "Marker details"}
 			onclick={() => onedit?.()}
 		>
-			<Pencil size={20} />
+			{#if marker.canUpdate}<Pencil size={20} />{:else}<Eye size={20} />{/if}
 		</button>
 	</article>
 {:else}
@@ -479,6 +487,12 @@ the title, like a to-do's. Its hit area is the row's height -->
 					class="-mt-2 flex min-h-6 items-center justify-between gap-3 text-xs text-base-content/60"
 				>
 					<p class="flex min-w-0 items-center gap-1.5">
+						<Avatar
+							image={marker.author?.image}
+							name={authorName}
+							hue={authorHue}
+							variant={marker.author ? "member" : "guest"}
+						/>
 						<span class="min-w-0 truncate">{authorName}</span>
 						<span aria-hidden="true">·</span>
 						<span
@@ -541,8 +555,14 @@ the title, like a to-do's. Its hit area is the row's height -->
 
 								<!-- No background of its own: it would show as a box on a closed marker's tinted card. The
 								line starts below the icon anyway -->
-								<span class="relative z-10 mt-2 shrink-0 self-start text-base-content/60">
-									<UserRound size={20} aria-hidden="true" />
+								<span class="relative z-10 mt-2 flex shrink-0 self-start">
+									<Avatar
+										image={response.author?.image}
+										name={response.author?.name}
+										hue={response.author?.hue}
+										variant={response.author ? "member" : "guest"}
+										size="lg"
+									/>
 								</span>
 
 								<!-- An internal note where guests read along: yellow, with a lock -->
@@ -624,19 +644,28 @@ the title, like a to-do's. Its hit area is the row's height -->
 						{/if}
 					</div>
 					<div class="flex shrink-0 items-center gap-1">
+						{#if showPointers && marker.pointers.length > 0}
+							<PointerSelector
+								{marker}
+								scope={{ exportId: marker.exportId, shareToken: share?.token }}
+							/>
+						{/if}
 						{@render shareButton()}
-						<!-- Tinted so it reads as a button; the response window opens below the list -->
-						<button
-							type="button"
-							class="btn shrink-0 gap-1 btn-soft px-2 btn-primary btn-xs"
-							title="Reply to this marker"
-							aria-label="Reply"
-							data-guide={active ? "first-review/open-responses" : undefined}
-							onclick={() => onrespond?.()}
-						>
-							<MessageSquareReply size={13} />
-							<span class="@max-3xs:hidden">Reply</span>
-						</button>
+						<!-- Tinted so it reads as a button; the response window opens below the list.
+						Not for a Viewer: they read the conversation, they don't take part -->
+						{#if marker.canRespond}
+							<button
+								type="button"
+								class="btn shrink-0 gap-1 btn-soft px-2 btn-primary btn-xs"
+								title="Reply to this marker"
+								aria-label="Reply"
+								data-guide={active ? "first-review/open-responses" : undefined}
+								onclick={() => onrespond?.()}
+							>
+								<MessageSquareReply size={13} />
+								<span class="@max-3xs:hidden">Reply</span>
+							</button>
+						{/if}
 					</div>
 				</div>
 			</div>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../helpers/persona.ts";
 import { endScreening, publishScreening } from "#lib/components/screening/screening.remote.ts";
 import {
 	createScreeningLink,
@@ -16,7 +16,7 @@ import { fakes } from "../../../../helpers/fakes.ts";
 import * as f from "../../../../helpers/factories.ts";
 import { signIn } from "../../../../helpers/request-event.ts";
 
-const { ADMIN, MEMBER, REVIEWER } = Role;
+const { ADMIN, MEMBER, REVIEWER } = Persona;
 const TZ = "Europe/Berlin";
 const playhead = { time: 12.5, paused: false, rate: 1 };
 const paused = { time: 3, paused: true, rate: 1 };

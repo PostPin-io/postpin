@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import type { HlsInfo } from "@postpin-io/shared/types/HlsIndex";
 import { GET as masterGET } from "../../../../src/routes/media/[media]/master.m3u8/+server.ts";
 import { GET as renditionGET } from "../../../../src/routes/media/[media]/[file].m3u8/+server.ts";
@@ -10,7 +10,7 @@ import { signIn, signOut } from "../../../helpers/request-event.ts";
 
 /** HLS playlists under /media/[media]/: gated by requireMediaAccess, built from the proxies' hls info */
 
-const { OWNER, MEMBER, REVIEWER } = Role;
+const { OWNER, MEMBER, REVIEWER } = Persona;
 
 const hls: HlsInfo = {
 	init: { offset: 0, length: 800 },
@@ -54,7 +54,7 @@ beforeEach(async () => {
 	await prisma.mediaFile.update({ where: { id: media.originalId }, data: { frameRate: 25 } });
 });
 
-async function as(role: Role, grantOn?: { projectId: string } | { timelineId: string }) {
+async function as(role: Persona, grantOn?: { projectId: string } | { timelineId: string }) {
 	const m = await f.createMember(org, role);
 	if (grantOn) await f.grant(m, grantOn);
 	signIn(m.user, org.id);

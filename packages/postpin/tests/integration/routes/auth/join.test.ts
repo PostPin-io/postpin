@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import { auth } from "#lib/server/auth.ts";
 import {
 	getInviteLinkInfo,
@@ -10,7 +10,7 @@ import { expectStatus } from "../../../helpers/expect.ts";
 import * as f from "../../../helpers/factories.ts";
 import { signIn, signOut } from "../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let setActive: ReturnType<typeof vi.spyOn>;
 
@@ -51,13 +51,14 @@ const membershipOf = (userId: string, organizationId = w.org.id) =>
 
 describe("getInviteLinkInfo", () => {
 	it("public: shows org and role of an enabled link", async () => {
-		const link = await f.createInviteLink(w.org, { role: REVIEWER });
+		const link = await f.createInviteLink(w.org, { role: ADMIN });
 		signOut();
 		expect(await getInviteLinkInfo(link.token)).toMatchObject({
 			valid: true,
 			organizationName: "Acme",
 			targetName: null,
-			role: REVIEWER,
+			role: ADMIN,
+			grantRole: null,
 			signedIn: false,
 			alreadyMember: false,
 		});
@@ -71,8 +72,15 @@ describe("getInviteLinkInfo", () => {
 		});
 		const pLink = await f.createInviteLink(w.org, { projectId: p.id });
 		const tLink = await f.createInviteLink(w.org, { role: REVIEWER, timelineId: t.id });
-		expect((await getInviteLinkInfo(pLink.token)).targetName).toBe("Alpha");
-		expect((await getInviteLinkInfo(tLink.token)).targetName).toBe("Alpha / Cut 1");
+		expect(await getInviteLinkInfo(pLink.token)).toMatchObject({
+			targetName: "Alpha",
+			role: MEMBER,
+			grantRole: "MANAGER",
+		});
+		expect(await getInviteLinkInfo(tLink.token)).toMatchObject({
+			targetName: "Alpha / Cut 1",
+			grantRole: "REVIEWER",
+		});
 	});
 
 	it("reveals nothing for a disabled link", async () => {
@@ -149,9 +157,10 @@ describe("joinViaLink", () => {
 		await joinViaLink(link.token);
 
 		const m = await membershipOf(w.visitor.id);
-		expect(m!.role).toBe(REVIEWER);
+		// Into a project: no projects of their own, the link's role there
+		expect(m).toMatchObject({ role: MEMBER, canCreateProjects: false });
 		expect(m!.memberGrants).toMatchObject([
-			{ projectId: w.project.id, createdById: w.owner.user.id },
+			{ projectId: w.project.id, createdById: w.owner.user.id, role: "REVIEWER" },
 		]);
 	});
 
@@ -187,12 +196,46 @@ describe("joinViaLink", () => {
 		expect(m!.memberGrants).toHaveLength(1);
 	});
 
-	it("an existing reviewer is not promoted by an admin link", async () => {
+	it("an org link joins the team: members may start projects", async () => {
+		const link = await f.createInviteLink(w.org, { role: MEMBER });
+		await signInWithMemberships(w.visitor);
+		await joinViaLink(link.token);
+		expect(await membershipOf(w.visitor.id)).toMatchObject({
+			role: MEMBER,
+			canCreateProjects: true,
+		});
+	});
+
+	it("an org link with the switch off: members may not start projects", async () => {
+		const link = await f.createInviteLink(w.org, { role: MEMBER, canCreateProjects: false });
+		await signInWithMemberships(w.visitor);
+		await joinViaLink(link.token);
+		expect(await membershipOf(w.visitor.id)).toMatchObject({
+			role: MEMBER,
+			canCreateProjects: false,
+		});
+	});
+
+	it("an existing member is not promoted by an admin link", async () => {
 		await f.createMember(w.org, REVIEWER, w.visitor);
 		const link = await f.createInviteLink(w.org, { role: ADMIN });
 		await signInWithMemberships(w.visitor);
 		await joinViaLink(link.token);
-		expect((await membershipOf(w.visitor.id))!.role).toBe(REVIEWER);
+		expect(await membershipOf(w.visitor.id)).toMatchObject({
+			role: MEMBER,
+			canCreateProjects: false,
+		});
+	});
+
+	it("an org link doesn't turn the switch back on that an admin turned off", async () => {
+		await f.createMember(w.org, REVIEWER, w.visitor);
+		const link = await f.createInviteLink(w.org, { role: MEMBER });
+		await signInWithMemberships(w.visitor);
+		await joinViaLink(link.token);
+		expect(await membershipOf(w.visitor.id)).toMatchObject({
+			role: MEMBER,
+			canCreateProjects: false,
+		});
 	});
 
 	it("an existing owner is not demoted by a reviewer link and gets no grant", async () => {

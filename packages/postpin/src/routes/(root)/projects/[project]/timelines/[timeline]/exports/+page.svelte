@@ -10,7 +10,10 @@
 	import { getUrl } from "#lib/components/review/export-view.remote.ts";
 	import RenameExportModal from "#lib/components/exports/RenameExportModal.svelte";
 	import DeleteExportModal from "#lib/components/exports/DeleteExportModal.svelte";
-	import SharingSetupModal from "#lib/components/sharing/SharingSetupModal.svelte";
+	import ShareLinksDialog from "#lib/components/sharing/ShareLinksDialog.svelte";
+	import AccessDialog from "#lib/components/sharing/AccessDialog.svelte";
+	import AccessStack from "#lib/components/sharing/AccessStack.svelte";
+	import UserGroup from "@lucide/svelte/icons/user-group";
 	import UploadHintModal from "#lib/components/exports/UploadHintModal.svelte";
 	import UploadModal from "#lib/components/exports/UploadModal.svelte";
 	import UploadDropOverlay from "#lib/components/exports/UploadDropOverlay.svelte";
@@ -46,12 +49,15 @@
 
 	let renameExportDialog: RenameExportModal | null = null;
 	let deleteExportDialog: DeleteExportModal | null = null;
-	let sharingDialog: SharingSetupModal | null = null;
+	let sharingDialog: ShareLinksDialog | null = null;
+	let accessDialog: AccessDialog | null = null;
 	let uploadHintDialog: UploadHintModal | null = $state(null);
 	let uploadDialog: UploadModal | null = $state(null);
 
 	const exportList = $derived(await getExportList(page.params.timeline || ""));
 	let exports = $derived(exportList.exports);
+	// The access column only where there's a list they may open
+	const showAccess = $derived(exports.some((e) => e.access));
 
 	// Uploads and processing change the list on their own: look again every few seconds meanwhile
 	const busy = $derived(
@@ -94,6 +100,15 @@
 	function shareExport(id: string) {
 		closeMenu(id);
 		sharingDialog?.open({
+			projectId: page.params.project!,
+			timelineId: page.params.timeline!,
+			exportId: id,
+		});
+	}
+
+	function openAccess(id: string) {
+		closeMenu(id);
+		accessDialog?.open({
 			projectId: page.params.project!,
 			timelineId: page.params.timeline!,
 			exportId: id,
@@ -182,8 +197,16 @@
 				</button>
 			</li>
 		{/if}
-		{#if singleExport.canShare}
+		{#if singleExport.canGrant}
 			<li class="mt-1 border-t border-base-300 pt-1">
+				<button type="button" onclick={() => openAccess(singleExport.id)}>
+					<UserGroup class="size-4" />
+					Access
+				</button>
+			</li>
+		{/if}
+		{#if singleExport.canShare}
+			<li class={singleExport.canGrant ? "" : "mt-1 border-t border-base-300 pt-1"}>
 				<button type="button" onclick={() => shareExport(singleExport.id)}>
 					<Link class="size-4" />
 					Share links
@@ -411,6 +434,7 @@
 									Created {@render chevronToggle("created")}
 								</button>
 							</th>
+							{#if showAccess}<th>Access</th>{/if}
 							<th><span class="sr-only">Actions</span></th>
 						</tr>
 					</thead>
@@ -463,6 +487,16 @@
 								<td class="whitespace-nowrap text-base-content/70">
 									{new Date(singleExport.createdAt).toLocaleDateString()}
 								</td>
+								{#if showAccess}
+									<td>
+										{#if singleExport.access}
+											<AccessStack
+												preview={singleExport.access}
+												onclick={() => openAccess(singleExport.id)}
+											/>
+										{/if}
+									</td>
+								{/if}
 
 								<td class="text-right whitespace-nowrap">
 									<div class="flex items-center justify-end gap-2">
@@ -473,7 +507,9 @@
 							</tr>
 						{:else}
 							<tr>
-								<td colspan="5" class="py-8 text-center text-base-content/70">{emptyMessage}</td>
+								<td colspan={showAccess ? 6 : 5} class="py-8 text-center text-base-content/70"
+									>{emptyMessage}</td
+								>
 							</tr>
 						{/each}
 					</tbody>
@@ -534,6 +570,13 @@
 							</dl>
 
 							<div class="mt-4 card-actions items-center justify-end">
+								{#if singleExport.access}
+									<AccessStack
+										class="me-auto"
+										preview={singleExport.access}
+										onclick={() => openAccess(singleExport.id)}
+									/>
+								{/if}
 								<a href={exportHref} class="btn btn-primary btn-sm">Open</a>
 							</div>
 						</div>
@@ -548,7 +591,8 @@
 
 <RenameExportModal bind:this={renameExportDialog} />
 <DeleteExportModal bind:this={deleteExportDialog} />
-<SharingSetupModal bind:this={sharingDialog} />
+<ShareLinksDialog bind:this={sharingDialog} />
+<AccessDialog bind:this={accessDialog} />
 {#if exportList.canUpload}
 	<UploadHintModal bind:this={uploadHintDialog} onmanual={() => uploadDialog?.open()} />
 	<UploadModal

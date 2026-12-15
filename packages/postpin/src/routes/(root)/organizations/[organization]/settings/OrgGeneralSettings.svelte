@@ -108,17 +108,17 @@
 				>
 			</div>
 		{/if}
-		<label class="label" for="org-name">Organization name</label>
-		<div class="join w-full">
-			<input
-				id="org-name"
-				type="text"
-				class="input join-item w-full input-sm"
-				bind:value={name}
-				onkeydown={(e) => e.key === "Enter" && organization.canRename && saveName()}
-				disabled={saving || !organization.canRename}
-			/>
-			{#if organization.canRename}
+		{#if organization.canRename}
+			<label class="label" for="org-name">Organization name</label>
+			<div class="join w-full">
+				<input
+					id="org-name"
+					type="text"
+					class="input join-item w-full input-sm"
+					bind:value={name}
+					onkeydown={(e) => e.key === "Enter" && saveName()}
+					disabled={saving}
+				/>
 				<button
 					class="btn join-item btn-primary btn-sm"
 					onclick={saveName}
@@ -127,9 +127,10 @@
 					Save
 					{#if saving}<span class="loading loading-xs loading-spinner"></span>{/if}
 				</button>
-			{/if}
-		</div>
-		{#if !organization.canRename}
+			</div>
+		{:else}
+			<!-- Read only: the name as text, not a locked field -->
+			<p class="text-sm font-medium">{organization.name}</p>
 			<p class="label">Only owners can rename the organization.</p>
 		{/if}
 	</fieldset>

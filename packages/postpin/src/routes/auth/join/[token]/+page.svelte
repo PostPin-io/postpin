@@ -4,7 +4,7 @@
 	import { page } from "$app/state";
 	import { authClient } from "#lib/auth-client.ts";
 	import { getInviteLinkInfo, joinViaLink } from "./join.remote.ts";
-	import { roleLabel } from "#lib/roles.ts";
+	import { GRANT_ROLE_LABELS, orgRoleLabel } from "#lib/roles.ts";
 
 	const token = page.params.token!;
 	const link = $derived(await getInviteLinkInfo(token));
@@ -52,9 +52,11 @@
 					You're already a member of this organization.
 				{/if}
 			{:else}
-				You'll join as <span class="font-medium">{roleLabel(link.role)}</span>
+				You'll join as <span class="font-medium">{orgRoleLabel(link.role)}</span>
+				{#if link.canCreateProjects}and can create projects{/if}
 				{#if link.targetName}
-					and get access to <span class="font-medium">{link.targetName}</span>{/if}.
+					and get {link.grantRole ? `${GRANT_ROLE_LABELS[link.grantRole]} access` : "access"} to
+					<span class="font-medium">{link.targetName}</span>{/if}.
 			{/if}
 		</p>
 	</header>

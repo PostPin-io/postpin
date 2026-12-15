@@ -5,8 +5,6 @@
 	import Info from "@lucide/svelte/icons/info";
 	import Link from "@lucide/svelte/icons/link";
 	import Plus from "@lucide/svelte/icons/plus";
-	import { authClient } from "#lib/auth-client.ts";
-	import { roleAllows, toRole } from "#lib/roles.ts";
 	import {
 		createShareLink,
 		getShareLinks,
@@ -41,12 +39,9 @@
 	}
 	let { exportId, onscreening }: Props = $props();
 
-	const activeMember = authClient.useActiveMember();
-	const role = $derived(toRole($activeMember.data?.role));
-	// Reviewers have no share-link rights at all: no requests, nothing shown
-	const mayShare = $derived(role ? roleAllows(role, "shareLink", "create") : false);
-
-	const links = $derived(mayShare ? getShareLinks(exportId) : undefined);
+	// Opened only where the export may be shared (canShare of the export, its own grant counts):
+	// the server checks the same right here, no guess from the organization role
+	const links = $derived(getShareLinks(exportId));
 	// Active first, expired after; revoked ones stay in the DB for traceability, but aren't shown
 	const ordered = $derived(orderedLinks(links?.current ?? []));
 
@@ -121,79 +116,77 @@
 	}
 </script>
 
-{#if mayShare}
-	<div class="mt-2 flex items-center gap-1.5 border-t border-base-300 pt-2.5">
-		<Link size={16} />
-		<strong>Share links</strong>
-		<span
-			class="tooltip tooltip-bottom"
-			data-tip="Anyone with the link can watch this export and leave markers, without an account."
-		>
-			<Info size={14} class="cursor-help text-base-content/60" />
-		</span>
-		<span class="flex-1"></span>
-		<button
-			type="button"
-			class="btn btn-square btn-primary btn-sm"
-			title="New link"
-			aria-label="New link"
-			data-guide="share-link/new"
-			disabled={creating}
-			onclick={startCreate}
-		>
-			<Plus size={16} />
-		</button>
-	</div>
+<div class="mt-2 flex items-center gap-1.5 border-t border-base-300 pt-2.5">
+	<Link size={16} />
+	<strong>Share links</strong>
+	<span
+		class="tooltip tooltip-bottom"
+		data-tip="Anyone with the link can watch this export without an account. Each link decides whether they leave markers."
+	>
+		<Info size={14} class="cursor-help text-base-content/60" />
+	</span>
+	<span class="flex-1"></span>
+	<button
+		type="button"
+		class="btn btn-square btn-primary btn-sm"
+		title="New link"
+		aria-label="New link"
+		data-guide="share-link/new"
+		disabled={creating}
+		onclick={startCreate}
+	>
+		<Plus size={16} />
+	</button>
+</div>
 
-	{#if problem}<p class="mt-2 text-sm text-error">{problem}</p>{/if}
+{#if problem}<p class="mt-2 text-sm text-error">{problem}</p>{/if}
 
-	{#if links?.error}
-		<p class="mt-2 text-sm text-error">Could not load share links.</p>
-	{:else if !links?.current}
-		<span class="loading mt-2 loading-spinner"></span>
-	{:else}
-		<ul class="mt-2 grid gap-2">
-			{#if creating}
+{#if links?.error}
+	<p class="mt-2 text-sm text-error">Could not load share links.</p>
+{:else if !links?.current}
+	<span class="loading mt-2 loading-spinner"></span>
+{:else}
+	<ul class="mt-2 grid gap-2">
+		{#if creating}
+			<li>
+				<ShareLinkForm
+					initial={newLinkValues()}
+					submitLabel="Create link"
+					{busy}
+					onsubmit={create}
+					oncancel={() => (creating = false)}
+				/>
+			</li>
+		{/if}
+		{#each ordered as link (link.id)}
+			{#if editingId === link.id}
 				<li>
 					<ShareLinkForm
-						initial={newLinkValues()}
-						submitLabel="Create link"
+						initial={editLinkValues(link)}
+						editing
+						currentExpiresAt={link.expiresAt}
+						submitLabel="Save"
 						{busy}
-						onsubmit={create}
-						oncancel={() => (creating = false)}
+						onsubmit={(values) => save(link.id, values)}
+						oncancel={() => (editingId = null)}
 					/>
 				</li>
+			{:else}
+				<ShareLinkRow
+					{link}
+					{busy}
+					onedit={() => startEdit(link.id)}
+					onrevoke={() => run(() => revokeShareLink({ id: link.id }))}
+					onqr={() => (qrUrl = shareLinkUrl(page.url.origin, link.token))}
+					onscreen={() => toggleScreening(link)}
+					screening={screening.session?.link.id === link.id}
+				/>
 			{/if}
-			{#each ordered as link (link.id)}
-				{#if editingId === link.id}
-					<li>
-						<ShareLinkForm
-							initial={editLinkValues(link)}
-							editing
-							currentExpiresAt={link.expiresAt}
-							submitLabel="Save"
-							{busy}
-							onsubmit={(values) => save(link.id, values)}
-							oncancel={() => (editingId = null)}
-						/>
-					</li>
-				{:else}
-					<ShareLinkRow
-						{link}
-						{busy}
-						onedit={() => startEdit(link.id)}
-						onrevoke={() => run(() => revokeShareLink({ id: link.id }))}
-						onqr={() => (qrUrl = shareLinkUrl(page.url.origin, link.token))}
-						onscreen={() => toggleScreening(link)}
-						screening={screening.session?.link.id === link.id}
-					/>
-				{/if}
-			{/each}
-		</ul>
-		{#if ordered.length === 0 && !creating}
-			<p class="mt-2 text-sm text-base-content/50">No share links yet</p>
-		{/if}
+		{/each}
+	</ul>
+	{#if ordered.length === 0 && !creating}
+		<p class="mt-2 text-sm text-base-content/50">No share links yet</p>
 	{/if}
-
-	<ShareLinkQr url={qrUrl} onclose={() => (qrUrl = null)} />
 {/if}
+
+<ShareLinkQr url={qrUrl} onclose={() => (qrUrl = null)} />

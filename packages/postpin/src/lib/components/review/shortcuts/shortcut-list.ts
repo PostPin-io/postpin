@@ -15,13 +15,20 @@ export type ShortcutGroup = { title: string; shortcuts: Shortcut[] };
 export function reviewShortcutGroups({
 	share,
 	apple,
+	markers = "edit",
 }: {
 	share: boolean;
 	apple?: boolean;
+	/**
+	 * What the user does with markers here: add and change them, only look at them (a Viewer), or
+	 * nothing (a share link without the marker panel). Only shortcuts that do something are listed
+	 */
+	markers?: "edit" | "read" | "none";
 }): ShortcutGroup[] {
 	const isApple = apple ?? isApplePlatform();
 	const cmd = commandKeyLabel(isApple).replace(/\+$/, "");
-	return [
+	const edit = markers === "edit";
+	const groups: ShortcutGroup[] = [
 		{
 			title: "Playback",
 			shortcuts: [
@@ -58,33 +65,42 @@ export function reviewShortcutGroups({
 		{
 			title: "Markers",
 			shortcuts: [
-				{ keys: [["M"]], label: "New marker" },
-				{ keys: [["E"]], label: "Show / fold away the marker editor" },
-				{ keys: [["I"], ["O"]], label: "Set in / out point for the next marker" },
-				{ keys: [["C"], ["⇧", "X"]], label: "Clear in and out" },
-				{ keys: [["⌥", "Drag"]], label: "Drag a marker into a range, or resize a range" },
-				{ keys: [["P"]], label: "Draw on the frame" },
+				...(edit
+					? [
+							{ keys: [["M"]], label: "New marker" },
+							{ keys: [["E"]], label: "Show / fold away the marker editor" },
+							{ keys: [["I"], ["O"]], label: "Set in / out point for the next marker" },
+							{ keys: [["C"], ["⇧", "X"]], label: "Clear in and out" },
+							{ keys: [["⌥", "Drag"]], label: "Drag a marker into a range, or resize a range" },
+							{ keys: [["P"]], label: "Draw on the frame" },
+						]
+					: []),
 				{ keys: [[cmd, "A"]], label: "Select all markers" },
 				{ keys: [["Esc"]], label: "Clear the selection" },
-				{ keys: [[cmd, "⌫"]], label: "Delete selected markers" },
+				...(edit ? [{ keys: [[cmd, "⌫"]], label: "Delete selected markers" }] : []),
+				// Also for who only reads: pasted on an export where they leave markers
 				{ keys: [[cmd, "C"]], label: "Copy selected markers" },
-				{ keys: [[cmd, "X"]], label: "Cut selected markers" },
-				{
-					keys: [[cmd, "V"]],
-					label: share
-						? "Paste markers at the playhead"
-						: "Paste markers at the playhead, also on another export",
-				},
-				{ keys: [[cmd, "Z"]], label: "Undo a marker change" },
-				{
-					keys: isApple
-						? [[cmd, "⇧", "Z"]]
-						: [
-								[cmd, "⇧", "Z"],
-								[cmd, "Y"],
-							],
-					label: "Redo a marker change",
-				},
+				...(edit
+					? [
+							{ keys: [[cmd, "X"]], label: "Cut selected markers" },
+							{
+								keys: [[cmd, "V"]],
+								label: share
+									? "Paste markers at the playhead"
+									: "Paste markers at the playhead, also on another export",
+							},
+							{ keys: [[cmd, "Z"]], label: "Undo a marker change" },
+							{
+								keys: isApple
+									? [[cmd, "⇧", "Z"]]
+									: [
+											[cmd, "⇧", "Z"],
+											[cmd, "Y"],
+										],
+								label: "Redo a marker change",
+							},
+						]
+					: []),
 			],
 		},
 		{
@@ -96,4 +112,12 @@ export function reviewShortcutGroups({
 			shortcuts: [{ keys: [["?"]], label: "Show this list" }],
 		},
 	];
+	if (markers !== "none") return groups;
+	// No markers on this page: neither the group nor going from marker to marker
+	return groups
+		.filter((g) => g.title !== "Markers")
+		.map((g) => ({
+			...g,
+			shortcuts: g.shortcuts.filter((sc) => sc.label !== "Previous / next marker"),
+		}));
 }

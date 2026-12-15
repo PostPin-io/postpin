@@ -11,7 +11,10 @@
 	import NewTimelineModal from "#lib/components/timelines/NewTimelineModal.svelte";
 	import RenameTimelineModal from "#lib/components/timelines/RenameTimelineModal.svelte";
 	import DeleteTimelineModal from "#lib/components/timelines/DeleteTimelineModal.svelte";
-	import SharingSetupModal from "#lib/components/sharing/SharingSetupModal.svelte";
+	import AccessDialog from "#lib/components/sharing/AccessDialog.svelte";
+	import AccessStack from "#lib/components/sharing/AccessStack.svelte";
+	import ShareLinksDialog from "#lib/components/sharing/ShareLinksDialog.svelte";
+	import UserGroup from "@lucide/svelte/icons/user-group";
 	import UploadDropOverlay from "#lib/components/exports/UploadDropOverlay.svelte";
 	import { heldUpload } from "#lib/upload/held-upload.svelte.ts";
 	import Upload from "@lucide/svelte/icons/upload";
@@ -21,7 +24,6 @@
 	import FileDown from "@lucide/svelte/icons/file-down";
 	import List from "@lucide/svelte/icons/list";
 	import Link from "@lucide/svelte/icons/link";
-	import UserGroup from "@lucide/svelte/icons/user-group";
 	import Pencil from "@lucide/svelte/icons/pencil";
 	import Trash from "@lucide/svelte/icons/trash";
 	import Plus from "@lucide/svelte/icons/plus";
@@ -46,9 +48,12 @@
 	let delTimelineDialog: DeleteTimelineModal | null = null;
 	let renameTimelineDialog: RenameTimelineModal | null = null;
 	let timelineDialog: NewTimelineModal | null = null;
-	let sharingDialog: SharingSetupModal | null = null;
+	let accessDialog: AccessDialog | null = null;
+	let shareLinksDialog: ShareLinksDialog | null = null;
 
 	let data = $derived(await getTimelines(page.params.project || ""));
+	// The access column only where there's a list they may open
+	const showAccess = $derived(data.timelines.some((t) => t.access));
 
 	function sortBy(field: typeof sortField) {
 		if (sortField == field) {
@@ -95,14 +100,14 @@
 		renameTimelineDialog?.open(timeline);
 	}
 
-	function openInvitations(timeline: (typeof data.timelines)[number]) {
+	function openAccess(timeline: (typeof data.timelines)[number]) {
 		closeMenu(timeline);
-		sharingDialog?.open({ projectId: page.params.project!, timelineId: timeline.id });
+		accessDialog?.open({ projectId: page.params.project!, timelineId: timeline.id });
 	}
 
 	function shareLatestExport(timeline: (typeof data.timelines)[number], exportId: string) {
 		closeMenu(timeline);
-		sharingDialog?.open({
+		shareLinksDialog?.open({
 			projectId: page.params.project!,
 			timelineId: timeline.id,
 			exportId,
@@ -184,9 +189,9 @@
 
 		{#if timeline.canShare}
 			<li class="mt-1 border-t border-base-300 pt-1">
-				<button type="button" onclick={() => openInvitations(timeline)}>
+				<button type="button" onclick={() => openAccess(timeline)}>
 					<UserGroup class="size-4" />
-					Invitations
+					Access
 				</button>
 			</li>
 		{/if}
@@ -398,6 +403,7 @@
 									Created {@render chevronToggle("created")}
 								</button>
 							</th>
+							{#if showAccess}<th>Access</th>{/if}
 							<th><span class="sr-only">Actions</span></th>
 						</tr>
 					</thead>
@@ -447,6 +453,13 @@
 								<td class="whitespace-nowrap text-base-content/70">
 									{new Date(timeline.createdAt).toLocaleDateString()}
 								</td>
+								{#if showAccess}
+									<td>
+										{#if timeline.access}
+											<AccessStack preview={timeline.access} onclick={() => openAccess(timeline)} />
+										{/if}
+									</td>
+								{/if}
 
 								<td class="text-right whitespace-nowrap">
 									<div class="flex items-center justify-end gap-2">
@@ -469,7 +482,9 @@
 							</tr>
 						{:else}
 							<tr>
-								<td colspan="5" class="py-8 text-center text-base-content/70">{emptyMessage}</td>
+								<td colspan={showAccess ? 6 : 5} class="py-8 text-center text-base-content/70"
+									>{emptyMessage}</td
+								>
 							</tr>
 						{/each}
 					</tbody>
@@ -537,6 +552,13 @@
 							</dl>
 
 							<div class="mt-4 card-actions items-center justify-end">
+								{#if timeline.access}
+									<AccessStack
+										class="me-auto"
+										preview={timeline.access}
+										onclick={() => openAccess(timeline)}
+									/>
+								{/if}
 								{#if uploadHere}
 									<a
 										href={exportListHref}
@@ -548,7 +570,9 @@
 									{#if exportHref}
 										<a href={exportHref} class="btn btn-ghost btn-sm">Open latest</a>
 									{:else}
-										<span class="me-auto text-sm text-base-content/70">No exports yet</span>
+										<span class="text-sm text-base-content/70" class:me-auto={!timeline.access}
+											>No exports yet</span
+										>
 									{/if}
 									<a href={exportListHref} class="btn btn-primary btn-sm">Open</a>
 								{/if}
@@ -566,7 +590,8 @@
 <NewTimelineModal bind:this={timelineDialog} projectId={page.params.project!} />
 <RenameTimelineModal bind:this={renameTimelineDialog} projectId={page.params.project!} />
 <DeleteTimelineModal bind:this={delTimelineDialog} />
-<SharingSetupModal bind:this={sharingDialog} />
+<AccessDialog bind:this={accessDialog} />
+<ShareLinksDialog bind:this={shareLinksDialog} />
 {#if canDropHere}
 	<UploadDropOverlay ondropped={(file) => heldUpload.hold(file)}>
 		Then choose the timeline it goes to.

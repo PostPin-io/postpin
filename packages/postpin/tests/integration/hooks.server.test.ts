@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RequestEvent } from "@sveltejs/kit";
 // @ts-expect-error SvelteKit ships no types for its internal server module
 import { with_request_store } from "@sveltejs/kit/internal/server";
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
+import { Persona } from "../helpers/persona.ts";
 import { handle } from "../../src/hooks.server.ts";
 import { auth } from "#lib/server/auth.ts";
 import { prisma } from "../helpers/db.ts";
@@ -141,7 +142,7 @@ describe("signed out", () => {
 describe("signed in", () => {
 	it("a bearer token signs in: locals hold the session and the user with memberships", async () => {
 		const org = await f.createOrg();
-		const m = await f.createMember(org, Role.MEMBER);
+		const m = await f.createMember(org, OrgRole.MEMBER);
 		const { session, headers } = await createSession(m.user, org.id);
 
 		const { resolve, locals } = await run("/projects/abc", { headers });
@@ -168,8 +169,8 @@ describe("signed in", () => {
 
 	it("memberships come oldest first", async () => {
 		const user = await f.createUser();
-		const a = await f.createMember(await f.createOrg(), Role.MEMBER, user);
-		const b = await f.createMember(await f.createOrg(), Role.OWNER, user);
+		const a = await f.createMember(await f.createOrg(), OrgRole.MEMBER, user);
+		const b = await f.createMember(await f.createOrg(), OrgRole.OWNER, user);
 		await prisma.member.update({
 			where: { id: a.id },
 			data: { createdAt: new Date(Date.now() + 1000) },
@@ -224,9 +225,9 @@ describe("signed in without an organization", () => {
 describe("active organization", () => {
 	it("keeps a valid active org and remembers it as the last active one", async () => {
 		const user = await f.createUser();
-		await f.createMember(await f.createOrg(), Role.OWNER, user);
+		await f.createMember(await f.createOrg(), OrgRole.OWNER, user);
 		const org = await f.createOrg();
-		await f.createMember(org, Role.MEMBER, user);
+		await f.createMember(org, OrgRole.MEMBER, user);
 		const { session, headers } = await createSession(user, org.id);
 
 		const { locals } = await run("/", { headers });
@@ -242,9 +243,9 @@ describe("active organization", () => {
 
 	it("without an active org, falls back to the last active one", async () => {
 		const user = await f.createUser();
-		await f.createMember(await f.createOrg(), Role.OWNER, user);
+		await f.createMember(await f.createOrg(), OrgRole.OWNER, user);
 		const last = await f.createOrg();
-		await f.createMember(last, Role.MEMBER, user);
+		await f.createMember(last, OrgRole.MEMBER, user);
 		await prisma.user.update({
 			where: { id: user.id },
 			data: { lastActiveOrganizationId: last.id },
@@ -261,9 +262,9 @@ describe("active organization", () => {
 	it("falls back to the oldest membership when the active and last org are no longer the user's", async () => {
 		const user = await f.createUser();
 		const first = await f.createOrg();
-		await f.createMember(first, Role.REVIEWER, user);
+		await f.createMember(first, Persona.REVIEWER, user);
 		const second = await f.createOrg();
-		await f.createMember(second, Role.OWNER, user);
+		await f.createMember(second, OrgRole.OWNER, user);
 		const left = await f.createOrg();
 		await prisma.user.update({
 			where: { id: user.id },
@@ -310,7 +311,7 @@ describe("routing", () => {
 
 	it("/api/* with a bearer token reaches the controllers as that user", async () => {
 		const org = await f.createOrg();
-		const m = await f.createMember(org, Role.MEMBER);
+		const m = await f.createMember(org, OrgRole.MEMBER);
 		const granted = await f.createProject(org);
 		await f.createProject(org);
 		await f.grant(m, { projectId: granted.id });
@@ -329,7 +330,7 @@ describe("routing", () => {
 
 	it("other pages are resolved by SvelteKit", async () => {
 		const user = await f.createUser();
-		await f.createMember(await f.createOrg(), Role.OWNER, user);
+		await f.createMember(await f.createOrg(), OrgRole.OWNER, user);
 		const { headers } = await createSession(user);
 		const { resolve } = await run("/projects/abc", { headers });
 		expect(resolve).toHaveBeenCalledOnce();

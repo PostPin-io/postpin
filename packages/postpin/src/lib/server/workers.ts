@@ -35,6 +35,7 @@ import { abortMultipartUpload, completeMultipartUpload } from "@postpin-io/share
 import { prisma } from "./database.ts";
 import { s3Client, s3PresignClient } from "./storage.ts";
 import { accessibleExports } from "./org-access.ts";
+import { pluginMemberships } from "./plugin-access.ts";
 
 /** Who calls the runner API: a key (headless, Docker) or a signed in PostPin Desktop */
 export type WorkerPrincipal =
@@ -42,8 +43,13 @@ export type WorkerPrincipal =
 
 /** Presigned URLs for remote workers: a transcode of a long film takes hours */
 const URL_TTL_S = 12 * 60 * 60;
-/** Roles that may upload, and so offer their PostPin Desktop as a worker */
-const UPLOADER_ROLES = ["OWNER", "ADMIN", "MEMBER"] as const;
+/**
+ * The organizations where the user uploads, and so may offer their PostPin Desktop as a worker:
+ * where they may use the plugins (roles.ts, `mayUsePluginsIn`), not where they only review
+ */
+async function uploaderOrganizationIds(userId: string) {
+	return (await pluginMemberships(userId)).map((m) => m.organizationId);
+}
 
 // ─── keys ───────────────────────────────────────────────────────────────────
 
@@ -100,16 +106,12 @@ const WORKER_ID = /^[A-Za-z0-9_-]{8,64}$/;
 /** The organizations a user may offer their PostPin Desktop for, of those asked */
 async function desktopOrganizations(userId: string, asked: string[]) {
 	if (asked.length === 0) return [];
-	const members = await prisma.member.findMany({
-		where: {
-			userId,
-			organizationId: { in: asked },
-			role: { in: [...UPLOADER_ROLES] },
-			organization: { allowDesktopWorkers: true },
-		},
-		select: { organizationId: true },
+	const uploads = new Set(await uploaderOrganizationIds(userId));
+	const organizations = await prisma.organization.findMany({
+		where: { id: { in: asked.filter((id) => uploads.has(id)) }, allowDesktopWorkers: true },
+		select: { id: true },
 	});
-	return members.map((m) => m.organizationId);
+	return organizations.map((o) => o.id);
 }
 
 const RUNTIMES: readonly WorkerDiagnostics["runtime"][] = ["docker", "program", "desktop"];
@@ -196,12 +198,12 @@ export async function desktopWorkerOrganizations(
 	principal: WorkerPrincipal,
 ): Promise<DesktopWorkerOrganization[]> {
 	if (principal.kind !== "user") error(403, "Only PostPin Desktop offers itself per organization");
-	const members = await prisma.member.findMany({
-		where: { userId: principal.userId, role: { in: [...UPLOADER_ROLES] } },
-		select: { organization: { select: { id: true, name: true, allowDesktopWorkers: true } } },
-		orderBy: { organization: { name: "asc" } },
+	const organizations = await prisma.organization.findMany({
+		where: { id: { in: await uploaderOrganizationIds(principal.userId) } },
+		select: { id: true, name: true, allowDesktopWorkers: true },
+		orderBy: { name: "asc" },
 	});
-	return members.map(({ organization: o }) => ({
+	return organizations.map((o) => ({
 		id: o.id,
 		name: o.name,
 		allowed: o.allowDesktopWorkers,

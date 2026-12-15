@@ -1,13 +1,14 @@
 <script lang="ts">
 	// The invite links of one organization, project or timeline: one row per role, each switched on
-	// and off in place. Used by the invitations dialog and the members settings alike.
+	// and off in place. Used by the members settings.
 	import { page } from "$app/state";
 	import type { InviteTarget } from "#lib/invite-target.ts";
 	import { remoteErrorMessage, remoteErrorStatus } from "#lib/remote-error.ts";
-	import { ROLE_LABELS, TARGET_INVITE_ROLES, type InviteRole } from "#lib/roles.ts";
+	import { CREATE_PROJECTS_LABEL, ORG_ROLE_LABELS, type InviteRole } from "#lib/roles.ts";
 	import {
 		getInviteLinks,
 		resetInviteLink,
+		setInviteLinkCanCreateProjects,
 		setInviteLinkEnabled,
 	} from "../../../routes/(root)/organizations/[organization]/settings/members/members.remote";
 
@@ -21,12 +22,7 @@
 	const problem = $derived(
 		links.error ? (remoteErrorStatus(links.error) === 403 ? "forbidden" : "failed") : null,
 	);
-	// Projects and timelines offer no Admin links, but an old one stays listed while on, so it can be turned off
-	const rows = $derived(
-		(links.current ?? []).filter(
-			(l) => target.type === "organization" || TARGET_INVITE_ROLES.includes(l.role) || l.enabled,
-		),
-	);
+	const rows = $derived(links.current ?? []);
 
 	let busyRole = $state<InviteRole | null>(null);
 	let confirmingReset = $state<InviteRole | null>(null);
@@ -51,6 +47,9 @@
 
 	const setEnabled = (role: InviteRole, enabled: boolean) =>
 		run(role, () => setInviteLinkEnabled({ target, role, enabled }));
+
+	const setCanCreateProjects = (role: InviteRole, canCreateProjects: boolean) =>
+		run(role, () => setInviteLinkCanCreateProjects({ target, role, canCreateProjects }));
 
 	async function copy(role: InviteRole, token: string, input: HTMLInputElement | undefined) {
 		try {
@@ -78,17 +77,27 @@
 				<div class="flex items-center gap-3">
 					<div class="min-w-0 flex-1">
 						<p class="text-sm font-medium">
-							{ROLE_LABELS[link.role]}
-							{#if target.type !== "organization" && !TARGET_INVITE_ROLES.includes(link.role)}
-								<span class="badge badge-ghost badge-sm">no longer offered</span>
-							{/if}
+							{ORG_ROLE_LABELS[link.role]}
 						</p>
 					</div>
+					{#if link.canCreateProjects !== null}
+						<!-- for who joins from now on; members who already joined keep their own switch -->
+						<label class="flex cursor-pointer items-center gap-2 text-sm">
+							<input
+								type="checkbox"
+								class="toggle toggle-primary toggle-sm"
+								checked={link.canCreateProjects}
+								disabled={busy || !link.canChangeCreateProjects}
+								onchange={(e) => setCanCreateProjects(link.role, e.currentTarget.checked)}
+							/>
+							{CREATE_PROJECTS_LABEL}
+						</label>
+					{/if}
 					{#if link.canManage}
 						<button
 							type="button"
 							class="btn btn-sm {link.enabled ? 'btn-ghost text-error' : 'btn-outline btn-primary'}"
-							aria-label="{link.enabled ? 'Turn off' : 'Turn on'} the {ROLE_LABELS[
+							aria-label="{link.enabled ? 'Turn off' : 'Turn on'} the {ORG_ROLE_LABELS[
 								link.role
 							]} invite link"
 							disabled={busy}
@@ -106,7 +115,7 @@
 						<input
 							type="text"
 							readonly
-							aria-label="{ROLE_LABELS[link.role]} invite link URL"
+							aria-label="{ORG_ROLE_LABELS[link.role]} invite link URL"
 							class="input min-w-0 flex-1 font-mono input-sm"
 							value={linkUrl(token)}
 							bind:this={inputs[link.role]}

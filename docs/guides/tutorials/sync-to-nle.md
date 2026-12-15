@@ -4,6 +4,7 @@ type: tutorial
 title: Using the plugin
 status: implemented
 minRole: member
+needs: plugins
 permission: plugin.use
 trigger: automatic
 starts: right after a plugin is connected (after the `done` of an install tutorial, or on the dashboard for a plugin signed in without one), once an export with markers exists · from PostPin Guides: needs an export with markers (`getGuideStart`)
@@ -96,7 +97,8 @@ program it is about. <program> is the program of the connected plugin (see Notes
 2. `program`: **Title:** "<program>". **Text:** "The plugin automatically picks the timeline
    that's open in <program>." **Done when:** "Next".
 3. `upload-to`: **Title:** "Where exports go". **Text:** "Under Upload to, choose the PostPin
-   timeline for your exports. You can create a project or timeline right there." **Done when:**
+   timeline for your exports." No word about creating a project or timeline there: that depends
+   on the role (rule 17). **Done when:**
    "Next".
 4. `render-upload`: **Title:** "Render & Upload". **Text:** "Renders your timeline and uploads it
    to PostPin for review." **Done when:** "Next". Explained, not done: an upload isn't needed for
@@ -232,12 +234,15 @@ version mismatch screen), so there is no case of syncs without sets.
   timeline of the program, also after a restart. `exchange-with` may find the export chosen
   already; the text works either way.
 - **Export it uses:** the latest export with markers in an organization where the user may use the
-  plugins (`plugin.use`; a member in one organization can be a reviewer in another), found like
+  plugins (`plugin.use`: Editor or Manager access there; someone can edit one project and only
+  review another), found like
   `getGuideStart`. Deleted markers don't count: they are deleted for real, the marker sync only
   remembers them in `DeletedMarker`. Without one, the row on the PostPin Guides page says what's missing (`restartHint`), and
   the tutorial doesn't start.
 - **Role:** the plugins are for members and up (`plugin.use`, `apiAuthorize`), so `minRole` is
-  Member.
+  Member; and only with Editor or Manager access somewhere, or the right to create projects
+  (`needs: plugins`). The export it brings markers from is one where the plugin may be used:
+  never one the user only reviews or watches.
 - **Desktop only** (`wide`, like first-review): the plugins run on a computer; on a phone it doesn't
   start on its own and waits for a wide screen. Started by hand it runs anyway.
 - **Without a program** (started by hand before any plugin was signed in): the texts say "your

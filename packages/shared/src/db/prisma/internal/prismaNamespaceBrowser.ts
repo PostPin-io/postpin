@@ -74,6 +74,7 @@ export const ModelName = {
 	Invitation: "Invitation",
 	InviteLink: "InviteLink",
 	MemberGrant: "MemberGrant",
+	InvitationGrant: "InvitationGrant",
 	WorkerKey: "WorkerKey",
 	ProcessingWorker: "ProcessingWorker",
 	ProcessingTask: "ProcessingTask",
@@ -460,6 +461,7 @@ export const MemberScalarFieldEnum = {
 	organizationId: "organizationId",
 	userId: "userId",
 	role: "role",
+	canCreateProjects: "canCreateProjects",
 } as const;
 
 export type MemberScalarFieldEnum =
@@ -470,12 +472,12 @@ export const InvitationScalarFieldEnum = {
 	organizationId: "organizationId",
 	email: "email",
 	role: "role",
+	canCreateProjects: "canCreateProjects",
 	status: "status",
 	expiresAt: "expiresAt",
 	createdAt: "createdAt",
 	inviterId: "inviterId",
-	projectId: "projectId",
-	timelineId: "timelineId",
+	toOrganization: "toOrganization",
 } as const;
 
 export type InvitationScalarFieldEnum =
@@ -485,6 +487,8 @@ export const InviteLinkScalarFieldEnum = {
 	id: "id",
 	organizationId: "organizationId",
 	role: "role",
+	grantRole: "grantRole",
+	canCreateProjects: "canCreateProjects",
 	token: "token",
 	enabled: "enabled",
 	createdById: "createdById",
@@ -500,14 +504,30 @@ export type InviteLinkScalarFieldEnum =
 export const MemberGrantScalarFieldEnum = {
 	id: "id",
 	memberId: "memberId",
+	role: "role",
 	projectId: "projectId",
 	timelineId: "timelineId",
+	exportId: "exportId",
 	createdById: "createdById",
 	createdAt: "createdAt",
 } as const;
 
 export type MemberGrantScalarFieldEnum =
 	(typeof MemberGrantScalarFieldEnum)[keyof typeof MemberGrantScalarFieldEnum];
+
+export const InvitationGrantScalarFieldEnum = {
+	id: "id",
+	invitationId: "invitationId",
+	role: "role",
+	projectId: "projectId",
+	timelineId: "timelineId",
+	exportId: "exportId",
+	createdById: "createdById",
+	createdAt: "createdAt",
+} as const;
+
+export type InvitationGrantScalarFieldEnum =
+	(typeof InvitationGrantScalarFieldEnum)[keyof typeof InvitationGrantScalarFieldEnum];
 
 export const WorkerKeyScalarFieldEnum = {
 	id: "id",

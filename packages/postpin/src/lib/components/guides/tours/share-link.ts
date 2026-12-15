@@ -13,7 +13,7 @@ export const shareLinkTour: TourDefinition = {
 		{
 			id: "new",
 			title: "Share links",
-			text: `Anyone with a link can watch and leave markers. Create one with ${icon("plus")}.`,
+			text: `Anyone with a link can watch, and leave markers where the link allows it. Create one with ${icon("plus")}.`,
 			advance: "appears",
 		},
 		{

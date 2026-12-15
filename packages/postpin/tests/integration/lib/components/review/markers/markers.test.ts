@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { userHue } from "#lib/user-color.ts";
+import { Persona } from "../../../../../helpers/persona.ts";
+import { GrantRole } from "@postpin-io/shared/db/enums";
 import { categoryPreset } from "@postpin-io/shared/logic/category-presets";
 import {
 	changeCategoryColor,
@@ -34,7 +36,7 @@ import { expectStatus } from "../../../../../helpers/expect.ts";
 import * as f from "../../../../../helpers/factories.ts";
 import { signIn, signOut } from "../../../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 
@@ -122,6 +124,28 @@ describe("getMarkers", () => {
 		await f.createMarker(w.exp1, w.catA);
 		const markers = await getMarkers(w.exp1.id);
 		expect(markers.every((m) => m.canUpdate && m.canDelete)).toBe(true);
+	});
+
+	it("a viewer reads markers and their conversation, and takes part in nothing", async () => {
+		const me = await f.createMember(w.org, REVIEWER);
+		await f.grant(me, projectGrant(), undefined, GrantRole.VIEWER);
+		signIn(me.user, w.org.id);
+		await f.createMarker(w.exp1, w.catA, { author: w.owner.user });
+		const [marker] = await getMarkers(w.exp1.id);
+		expect(marker).toMatchObject({
+			canUpdate: false,
+			canDelete: false,
+			canResolve: false,
+			canRespond: false,
+			canShare: false,
+		});
+	});
+
+	it("a reviewer may reply to every marker", async () => {
+		await signInAs(w.org, REVIEWER, [projectGrant()]);
+		await f.createMarker(w.exp1, w.catA, { author: w.owner.user });
+		const markers = await getMarkers(w.exp1.id);
+		expect(markers.every((m) => m.canRespond)).toBe(true);
 	});
 
 	it("marks the user's own markers, also for a member who may change all", async () => {
@@ -740,7 +764,12 @@ describe("responses", () => {
 
 		const res = await getResponses(m.id);
 		expect(res.map((r) => r.content)).toEqual(["first", "second"]);
-		expect(res[1]!.author).toEqual({ id: w.owner.user.id, name: w.owner.user.name, image: null });
+		expect(res[1]!.author).toEqual({
+			id: w.owner.user.id,
+			name: w.owner.user.name,
+			image: null,
+			hue: userHue(w.owner.user.id),
+		});
 	});
 
 	it("401 when signed out", async () => {

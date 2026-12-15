@@ -519,21 +519,56 @@ export type EnumClientTranscodeWithAggregatesFilter<$PrismaModel = never> = {
 	_max?: Prisma.NestedEnumClientTranscodeFilter<$PrismaModel>;
 };
 
-export type EnumRoleFilter<$PrismaModel = never> = {
-	equals?: $Enums.Role | Prisma.EnumRoleFieldRefInput<$PrismaModel>;
-	in?: $Enums.Role[] | Prisma.ListEnumRoleFieldRefInput<$PrismaModel>;
-	notIn?: $Enums.Role[] | Prisma.ListEnumRoleFieldRefInput<$PrismaModel>;
-	not?: Prisma.NestedEnumRoleFilter<$PrismaModel> | $Enums.Role;
+export type EnumOrgRoleFilter<$PrismaModel = never> = {
+	equals?: $Enums.OrgRole | Prisma.EnumOrgRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.OrgRole[] | Prisma.ListEnumOrgRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.OrgRole[] | Prisma.ListEnumOrgRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumOrgRoleFilter<$PrismaModel> | $Enums.OrgRole;
 };
 
-export type EnumRoleWithAggregatesFilter<$PrismaModel = never> = {
-	equals?: $Enums.Role | Prisma.EnumRoleFieldRefInput<$PrismaModel>;
-	in?: $Enums.Role[] | Prisma.ListEnumRoleFieldRefInput<$PrismaModel>;
-	notIn?: $Enums.Role[] | Prisma.ListEnumRoleFieldRefInput<$PrismaModel>;
-	not?: Prisma.NestedEnumRoleWithAggregatesFilter<$PrismaModel> | $Enums.Role;
+export type EnumOrgRoleWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.OrgRole | Prisma.EnumOrgRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.OrgRole[] | Prisma.ListEnumOrgRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.OrgRole[] | Prisma.ListEnumOrgRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumOrgRoleWithAggregatesFilter<$PrismaModel> | $Enums.OrgRole;
 	_count?: Prisma.NestedIntFilter<$PrismaModel>;
-	_min?: Prisma.NestedEnumRoleFilter<$PrismaModel>;
-	_max?: Prisma.NestedEnumRoleFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumOrgRoleFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumOrgRoleFilter<$PrismaModel>;
+};
+
+export type EnumGrantRoleNullableFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	not?: Prisma.NestedEnumGrantRoleNullableFilter<$PrismaModel> | $Enums.GrantRole | null;
+};
+
+export type EnumGrantRoleNullableWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	not?:
+		Prisma.NestedEnumGrantRoleNullableWithAggregatesFilter<$PrismaModel> | $Enums.GrantRole | null;
+	_count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumGrantRoleNullableFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumGrantRoleNullableFilter<$PrismaModel>;
+};
+
+export type EnumGrantRoleFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel> | $Enums.GrantRole;
+};
+
+export type EnumGrantRoleWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumGrantRoleWithAggregatesFilter<$PrismaModel> | $Enums.GrantRole;
+	_count?: Prisma.NestedIntFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
 };
 
 export type EnumProcessingTaskStatusFilter<$PrismaModel = never> = {
@@ -1033,21 +1068,56 @@ export type NestedEnumClientTranscodeWithAggregatesFilter<$PrismaModel = never> 
 	_max?: Prisma.NestedEnumClientTranscodeFilter<$PrismaModel>;
 };
 
-export type NestedEnumRoleFilter<$PrismaModel = never> = {
-	equals?: $Enums.Role | Prisma.EnumRoleFieldRefInput<$PrismaModel>;
-	in?: $Enums.Role[] | Prisma.ListEnumRoleFieldRefInput<$PrismaModel>;
-	notIn?: $Enums.Role[] | Prisma.ListEnumRoleFieldRefInput<$PrismaModel>;
-	not?: Prisma.NestedEnumRoleFilter<$PrismaModel> | $Enums.Role;
+export type NestedEnumOrgRoleFilter<$PrismaModel = never> = {
+	equals?: $Enums.OrgRole | Prisma.EnumOrgRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.OrgRole[] | Prisma.ListEnumOrgRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.OrgRole[] | Prisma.ListEnumOrgRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumOrgRoleFilter<$PrismaModel> | $Enums.OrgRole;
 };
 
-export type NestedEnumRoleWithAggregatesFilter<$PrismaModel = never> = {
-	equals?: $Enums.Role | Prisma.EnumRoleFieldRefInput<$PrismaModel>;
-	in?: $Enums.Role[] | Prisma.ListEnumRoleFieldRefInput<$PrismaModel>;
-	notIn?: $Enums.Role[] | Prisma.ListEnumRoleFieldRefInput<$PrismaModel>;
-	not?: Prisma.NestedEnumRoleWithAggregatesFilter<$PrismaModel> | $Enums.Role;
+export type NestedEnumOrgRoleWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.OrgRole | Prisma.EnumOrgRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.OrgRole[] | Prisma.ListEnumOrgRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.OrgRole[] | Prisma.ListEnumOrgRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumOrgRoleWithAggregatesFilter<$PrismaModel> | $Enums.OrgRole;
 	_count?: Prisma.NestedIntFilter<$PrismaModel>;
-	_min?: Prisma.NestedEnumRoleFilter<$PrismaModel>;
-	_max?: Prisma.NestedEnumRoleFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumOrgRoleFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumOrgRoleFilter<$PrismaModel>;
+};
+
+export type NestedEnumGrantRoleNullableFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	not?: Prisma.NestedEnumGrantRoleNullableFilter<$PrismaModel> | $Enums.GrantRole | null;
+};
+
+export type NestedEnumGrantRoleNullableWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel> | null;
+	not?:
+		Prisma.NestedEnumGrantRoleNullableWithAggregatesFilter<$PrismaModel> | $Enums.GrantRole | null;
+	_count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumGrantRoleNullableFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumGrantRoleNullableFilter<$PrismaModel>;
+};
+
+export type NestedEnumGrantRoleFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel> | $Enums.GrantRole;
+};
+
+export type NestedEnumGrantRoleWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.GrantRole | Prisma.EnumGrantRoleFieldRefInput<$PrismaModel>;
+	in?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.GrantRole[] | Prisma.ListEnumGrantRoleFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumGrantRoleWithAggregatesFilter<$PrismaModel> | $Enums.GrantRole;
+	_count?: Prisma.NestedIntFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
 };
 
 export type NestedEnumProcessingTaskStatusFilter<$PrismaModel = never> = {

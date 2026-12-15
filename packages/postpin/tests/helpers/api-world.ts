@@ -1,4 +1,5 @@
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
+import type { Persona } from "./persona.ts";
 import * as f from "./factories.ts";
 import { signInApi } from "./api.ts";
 
@@ -11,7 +12,7 @@ export async function apiWorld() {
 	const org = await f.createOrg();
 	const other = await f.createOrg();
 
-	const owner = await f.createMember(org, Role.OWNER);
+	const owner = await f.createMember(org, OrgRole.OWNER);
 	const projectA = await f.createProject(org, { creator: owner.user });
 	const projectB = await f.createProject(org);
 	const tl1 = await f.createTimeline(projectA);
@@ -23,7 +24,7 @@ export async function apiWorld() {
 	const category = await f.createCategory(projectA, { createdBy: owner.user });
 	const marker1 = await f.createMarker(exp1, category, { author: owner.user, frame: 10 });
 
-	const otherOwner = await f.createMember(other, Role.OWNER);
+	const otherOwner = await f.createMember(other, OrgRole.OWNER);
 	const otherProject = await f.createProject(other);
 	const otherTimeline = await f.createTimeline(otherProject);
 	const otherExport = await f.createExport(otherTimeline);
@@ -59,7 +60,7 @@ export type ApiWorld = Awaited<ReturnType<typeof apiWorld>>;
  */
 export async function signInAs(
 	w: ApiWorld,
-	role: Role,
+	role: Persona,
 	grantOn?: { projectId: string } | { timelineId: string },
 ) {
 	const m = await f.createMember(w.org, role);

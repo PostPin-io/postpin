@@ -28,7 +28,8 @@ export type MemberMinAggregateOutputType = {
 	createdAt: Date | null;
 	organizationId: string | null;
 	userId: string | null;
-	role: $Enums.Role | null;
+	role: $Enums.OrgRole | null;
+	canCreateProjects: boolean | null;
 };
 
 export type MemberMaxAggregateOutputType = {
@@ -36,7 +37,8 @@ export type MemberMaxAggregateOutputType = {
 	createdAt: Date | null;
 	organizationId: string | null;
 	userId: string | null;
-	role: $Enums.Role | null;
+	role: $Enums.OrgRole | null;
+	canCreateProjects: boolean | null;
 };
 
 export type MemberCountAggregateOutputType = {
@@ -45,6 +47,7 @@ export type MemberCountAggregateOutputType = {
 	organizationId: number;
 	userId: number;
 	role: number;
+	canCreateProjects: number;
 	_all: number;
 };
 
@@ -54,6 +57,7 @@ export type MemberMinAggregateInputType = {
 	organizationId?: true;
 	userId?: true;
 	role?: true;
+	canCreateProjects?: true;
 };
 
 export type MemberMaxAggregateInputType = {
@@ -62,6 +66,7 @@ export type MemberMaxAggregateInputType = {
 	organizationId?: true;
 	userId?: true;
 	role?: true;
+	canCreateProjects?: true;
 };
 
 export type MemberCountAggregateInputType = {
@@ -70,6 +75,7 @@ export type MemberCountAggregateInputType = {
 	organizationId?: true;
 	userId?: true;
 	role?: true;
+	canCreateProjects?: true;
 	_all?: true;
 };
 
@@ -151,7 +157,8 @@ export type MemberGroupByOutputType = {
 	createdAt: Date;
 	organizationId: string;
 	userId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects: boolean;
 	_count: MemberCountAggregateOutputType | null;
 	_min: MemberMinAggregateOutputType | null;
 	_max: MemberMaxAggregateOutputType | null;
@@ -177,7 +184,8 @@ export type MemberWhereInput = {
 	createdAt?: Prisma.DateTimeFilter<"Member"> | Date | string;
 	organizationId?: Prisma.StringFilter<"Member"> | string;
 	userId?: Prisma.StringFilter<"Member"> | string;
-	role?: Prisma.EnumRoleFilter<"Member"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFilter<"Member"> | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFilter<"Member"> | boolean;
 	organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>;
 	user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>;
 	memberGrants?: Prisma.MemberGrantListRelationFilter;
@@ -189,6 +197,7 @@ export type MemberOrderByWithRelationInput = {
 	organizationId?: Prisma.SortOrder;
 	userId?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	organization?: Prisma.OrganizationOrderByWithRelationInput;
 	user?: Prisma.UserOrderByWithRelationInput;
 	memberGrants?: Prisma.MemberGrantOrderByRelationAggregateInput;
@@ -204,7 +213,8 @@ export type MemberWhereUniqueInput = Prisma.AtLeast<
 		createdAt?: Prisma.DateTimeFilter<"Member"> | Date | string;
 		organizationId?: Prisma.StringFilter<"Member"> | string;
 		userId?: Prisma.StringFilter<"Member"> | string;
-		role?: Prisma.EnumRoleFilter<"Member"> | $Enums.Role;
+		role?: Prisma.EnumOrgRoleFilter<"Member"> | $Enums.OrgRole;
+		canCreateProjects?: Prisma.BoolFilter<"Member"> | boolean;
 		organization?: Prisma.XOR<
 			Prisma.OrganizationScalarRelationFilter,
 			Prisma.OrganizationWhereInput
@@ -221,6 +231,7 @@ export type MemberOrderByWithAggregationInput = {
 	organizationId?: Prisma.SortOrder;
 	userId?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	_count?: Prisma.MemberCountOrderByAggregateInput;
 	_max?: Prisma.MemberMaxOrderByAggregateInput;
 	_min?: Prisma.MemberMinOrderByAggregateInput;
@@ -234,13 +245,15 @@ export type MemberScalarWhereWithAggregatesInput = {
 	createdAt?: Prisma.DateTimeWithAggregatesFilter<"Member"> | Date | string;
 	organizationId?: Prisma.StringWithAggregatesFilter<"Member"> | string;
 	userId?: Prisma.StringWithAggregatesFilter<"Member"> | string;
-	role?: Prisma.EnumRoleWithAggregatesFilter<"Member"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleWithAggregatesFilter<"Member"> | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolWithAggregatesFilter<"Member"> | boolean;
 };
 
 export type MemberCreateInput = {
 	id?: string;
 	createdAt?: Date | string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	organization: Prisma.OrganizationCreateNestedOneWithoutMembersInput;
 	user: Prisma.UserCreateNestedOneWithoutMembershipsInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutMemberInput;
@@ -251,14 +264,16 @@ export type MemberUncheckedCreateInput = {
 	createdAt?: Date | string;
 	organizationId: string;
 	userId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutMemberInput;
 };
 
 export type MemberUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	organization?: Prisma.OrganizationUpdateOneRequiredWithoutMembersNestedInput;
 	user?: Prisma.UserUpdateOneRequiredWithoutMembershipsNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutMemberNestedInput;
@@ -269,7 +284,8 @@ export type MemberUncheckedUpdateInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	userId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutMemberNestedInput;
 };
 
@@ -278,13 +294,15 @@ export type MemberCreateManyInput = {
 	createdAt?: Date | string;
 	organizationId: string;
 	userId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 };
 
 export type MemberUpdateManyMutationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 };
 
 export type MemberUncheckedUpdateManyInput = {
@@ -292,7 +310,8 @@ export type MemberUncheckedUpdateManyInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	userId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 };
 
 export type MemberListRelationFilter = {
@@ -316,6 +335,7 @@ export type MemberCountOrderByAggregateInput = {
 	organizationId?: Prisma.SortOrder;
 	userId?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 };
 
 export type MemberMaxOrderByAggregateInput = {
@@ -324,6 +344,7 @@ export type MemberMaxOrderByAggregateInput = {
 	organizationId?: Prisma.SortOrder;
 	userId?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 };
 
 export type MemberMinOrderByAggregateInput = {
@@ -332,6 +353,7 @@ export type MemberMinOrderByAggregateInput = {
 	organizationId?: Prisma.SortOrder;
 	userId?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 };
 
 export type MemberScalarRelationFilter = {
@@ -495,8 +517,8 @@ export type MemberUncheckedUpdateManyWithoutOrganizationNestedInput = {
 	deleteMany?: Prisma.MemberScalarWhereInput | Prisma.MemberScalarWhereInput[];
 };
 
-export type EnumRoleFieldUpdateOperationsInput = {
-	set?: $Enums.Role;
+export type EnumOrgRoleFieldUpdateOperationsInput = {
+	set?: $Enums.OrgRole;
 };
 
 export type MemberCreateNestedOneWithoutMemberGrantsInput = {
@@ -528,7 +550,8 @@ export type MemberUpdateOneRequiredWithoutMemberGrantsNestedInput = {
 export type MemberCreateWithoutUserInput = {
 	id?: string;
 	createdAt?: Date | string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	organization: Prisma.OrganizationCreateNestedOneWithoutMembersInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutMemberInput;
 };
@@ -537,7 +560,8 @@ export type MemberUncheckedCreateWithoutUserInput = {
 	id?: string;
 	createdAt?: Date | string;
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutMemberInput;
 };
 
@@ -590,13 +614,15 @@ export type MemberScalarWhereInput = {
 	createdAt?: Prisma.DateTimeFilter<"Member"> | Date | string;
 	organizationId?: Prisma.StringFilter<"Member"> | string;
 	userId?: Prisma.StringFilter<"Member"> | string;
-	role?: Prisma.EnumRoleFilter<"Member"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFilter<"Member"> | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFilter<"Member"> | boolean;
 };
 
 export type MemberCreateWithoutOrganizationInput = {
 	id?: string;
 	createdAt?: Date | string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	user: Prisma.UserCreateNestedOneWithoutMembershipsInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutMemberInput;
 };
@@ -605,7 +631,8 @@ export type MemberUncheckedCreateWithoutOrganizationInput = {
 	id?: string;
 	createdAt?: Date | string;
 	userId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutMemberInput;
 };
 
@@ -653,7 +680,8 @@ export type MemberUpdateManyWithWhereWithoutOrganizationInput = {
 export type MemberCreateWithoutMemberGrantsInput = {
 	id?: string;
 	createdAt?: Date | string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	organization: Prisma.OrganizationCreateNestedOneWithoutMembersInput;
 	user: Prisma.UserCreateNestedOneWithoutMembershipsInput;
 };
@@ -663,7 +691,8 @@ export type MemberUncheckedCreateWithoutMemberGrantsInput = {
 	createdAt?: Date | string;
 	organizationId: string;
 	userId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 };
 
 export type MemberCreateOrConnectWithoutMemberGrantsInput = {
@@ -697,7 +726,8 @@ export type MemberUpdateToOneWithWhereWithoutMemberGrantsInput = {
 export type MemberUpdateWithoutMemberGrantsInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	organization?: Prisma.OrganizationUpdateOneRequiredWithoutMembersNestedInput;
 	user?: Prisma.UserUpdateOneRequiredWithoutMembershipsNestedInput;
 };
@@ -707,20 +737,23 @@ export type MemberUncheckedUpdateWithoutMemberGrantsInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	userId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 };
 
 export type MemberCreateManyUserInput = {
 	id?: string;
 	createdAt?: Date | string;
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 };
 
 export type MemberUpdateWithoutUserInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	organization?: Prisma.OrganizationUpdateOneRequiredWithoutMembersNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutMemberNestedInput;
 };
@@ -729,7 +762,8 @@ export type MemberUncheckedUpdateWithoutUserInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutMemberNestedInput;
 };
 
@@ -737,20 +771,23 @@ export type MemberUncheckedUpdateManyWithoutUserInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 };
 
 export type MemberCreateManyOrganizationInput = {
 	id?: string;
 	createdAt?: Date | string;
 	userId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 };
 
 export type MemberUpdateWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	user?: Prisma.UserUpdateOneRequiredWithoutMembershipsNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutMemberNestedInput;
 };
@@ -759,7 +796,8 @@ export type MemberUncheckedUpdateWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	userId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutMemberNestedInput;
 };
 
@@ -767,7 +805,8 @@ export type MemberUncheckedUpdateManyWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	userId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 };
 
 /**
@@ -814,6 +853,7 @@ export type MemberSelect<
 		organizationId?: boolean;
 		userId?: boolean;
 		role?: boolean;
+		canCreateProjects?: boolean;
 		organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>;
 		user?: boolean | Prisma.UserDefaultArgs<ExtArgs>;
 		memberGrants?: boolean | Prisma.Member$memberGrantsArgs<ExtArgs>;
@@ -831,6 +871,7 @@ export type MemberSelectCreateManyAndReturn<
 		organizationId?: boolean;
 		userId?: boolean;
 		role?: boolean;
+		canCreateProjects?: boolean;
 		organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>;
 		user?: boolean | Prisma.UserDefaultArgs<ExtArgs>;
 	},
@@ -846,6 +887,7 @@ export type MemberSelectUpdateManyAndReturn<
 		organizationId?: boolean;
 		userId?: boolean;
 		role?: boolean;
+		canCreateProjects?: boolean;
 		organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>;
 		user?: boolean | Prisma.UserDefaultArgs<ExtArgs>;
 	},
@@ -858,12 +900,13 @@ export type MemberSelectScalar = {
 	organizationId?: boolean;
 	userId?: boolean;
 	role?: boolean;
+	canCreateProjects?: boolean;
 };
 
 export type MemberOmit<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-	"id" | "createdAt" | "organizationId" | "userId" | "role",
+	"id" | "createdAt" | "organizationId" | "userId" | "role" | "canCreateProjects",
 	ExtArgs["result"]["member"]
 >;
 export type MemberInclude<
@@ -902,7 +945,13 @@ export type $MemberPayload<
 			createdAt: Date;
 			organizationId: string;
 			userId: string;
-			role: $Enums.Role;
+			role: $Enums.OrgRole;
+			/**
+			 * May start new projects of their own (and becomes their manager). Owners and admins always
+			 * may. On for whoever joins the organization itself, off for who is invited into a project,
+			 * timeline or export
+			 */
+			canCreateProjects: boolean;
 		},
 		ExtArgs["result"]["member"]
 	>;
@@ -1487,7 +1536,8 @@ export interface MemberFieldRefs {
 	readonly createdAt: Prisma.FieldRef<"Member", "DateTime">;
 	readonly organizationId: Prisma.FieldRef<"Member", "String">;
 	readonly userId: Prisma.FieldRef<"Member", "String">;
-	readonly role: Prisma.FieldRef<"Member", "Role">;
+	readonly role: Prisma.FieldRef<"Member", "OrgRole">;
+	readonly canCreateProjects: Prisma.FieldRef<"Member", "Boolean">;
 }
 
 // Custom InputTypes

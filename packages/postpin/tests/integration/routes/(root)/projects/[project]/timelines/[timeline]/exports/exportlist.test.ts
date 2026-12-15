@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../../../../helpers/persona.ts";
 import { getExportList } from "../../../../../../../../../src/routes/(root)/projects/[project]/timelines/[timeline]/exports/exportlist.remote.ts";
 import {
 	contentWorld,
@@ -12,7 +12,7 @@ import { signIn, signOut } from "../../../../../../../../helpers/request-event.t
 import { storedExport } from "../../../../../../../../helpers/storage.ts";
 import { fakes } from "../../../../../../../../helpers/fakes.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 
@@ -121,5 +121,23 @@ describe("getExportList", () => {
 		expect(
 			again.exports.filter((e) => e.id !== exp.id).every((e) => e.processingStep === null),
 		).toBe(true);
+	});
+});
+
+describe("getExportList: the faces on the access button", () => {
+	it("counts who sees just that export, not the other ones", async () => {
+		const onExport = await signInAs(w.org, REVIEWER, [{ exportId: w.exp1.id }]);
+		signIn(w.owner.user, w.org.id);
+		const res = await getExportList(w.tl1.id);
+		const of = (id: string) => res.exports.find((e) => e.id === id)!.access;
+		expect(of(w.exp1.id)?.count).toBe(2);
+		expect(of(w.exp1.id)?.people[0]!.key).toBe(`member:${onExport.id}`);
+		expect(of(w.exp1b.id)?.count).toBe(1);
+	});
+
+	it("none for a reviewer", async () => {
+		await signInAs(w.org, REVIEWER, [{ timelineId: w.tl1.id }]);
+		const res = await getExportList(w.tl1.id);
+		expect(res.exports.every((e) => e.access === null)).toBe(true);
 	});
 });

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
 import {
 	assertQuota,
 	getCapacity,
@@ -26,9 +26,9 @@ let tlA: Timeline, tlB: Timeline;
 beforeEach(async () => {
 	orgA = await f.createOrg();
 	orgB = await f.createOrg();
-	alice = (await f.createMember(orgA, Role.MEMBER)).user;
-	bob = (await f.createMember(orgA, Role.MEMBER)).user;
-	await f.createMember(orgB, Role.MEMBER, alice);
+	alice = (await f.createMember(orgA, OrgRole.MEMBER)).user;
+	bob = (await f.createMember(orgA, OrgRole.MEMBER)).user;
+	await f.createMember(orgB, OrgRole.MEMBER, alice);
 	tlA = await f.createTimeline(await f.createProject(orgA));
 	tlB = await f.createTimeline(await f.createProject(orgB));
 });

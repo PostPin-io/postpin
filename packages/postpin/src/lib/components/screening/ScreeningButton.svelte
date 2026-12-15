@@ -6,8 +6,7 @@
 	import Projector from "@lucide/svelte/icons/projector";
 	import QrCode from "@lucide/svelte/icons/qr-code";
 	import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
-	import { authClient } from "#lib/auth-client.ts";
-	import { roleAllows, toRole } from "#lib/roles.ts";
+	import { getBreadcrumbNames } from "#lib/components/layout/breadcrumbs.remote.ts";
 	import {
 		createScreeningLink,
 		getScreeningSetup,
@@ -34,10 +33,10 @@
 	// Starts and ends a screening of this export. In the header, so desktop only: a phone has no
 	// second screen to move the window to.
 
-	const activeMember = authClient.useActiveMember();
-	const role = $derived(toRole($activeMember.data?.role));
-	// A screening needs a share link: same rights (members and above)
-	const mayScreen = $derived(role ? roleAllows(role, "shareLink", "create") : false);
+	// A screening needs a share link: the same right as the share button (Editor access and up).
+	// The breadcrumbs' query, so cached: awaited, it changes together with the navigation
+	const names = $derived(await getBreadcrumbNames(ids).catch(() => undefined));
+	const mayScreen = $derived(!!names?.export?.canShare);
 
 	const running = $derived(screening.session?.exportId === ids.exportId);
 

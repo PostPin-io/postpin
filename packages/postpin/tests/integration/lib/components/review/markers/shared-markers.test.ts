@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { userHue } from "#lib/user-color.ts";
+import { GrantRole, OrgRole } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../helpers/persona.ts";
 import {
 	createMarker,
 	createResponse,
@@ -21,7 +23,7 @@ import { expectStatus } from "../../../../../helpers/expect.ts";
 import * as f from "../../../../../helpers/factories.ts";
 import { signIn, signOut, useCookies } from "../../../../../helpers/request-event.ts";
 
-const { MEMBER, REVIEWER } = Role;
+const { MEMBER, REVIEWER } = Persona;
 
 /**
  * The team shows markers to the guests of the export's share links, and talks with them in the
@@ -34,7 +36,7 @@ async function world() {
 	const range = { startFrameIndex: 1000, durationFrameCount: 500 };
 	const exp = await f.createExport(tl, { snapshot: range });
 	const otherExp = await f.createExport(tl, { snapshot: range });
-	const owner = await f.createMember(org, Role.OWNER);
+	const owner = await f.createMember(org, OrgRole.OWNER);
 	const category = await f.createCategory(project, { createdBy: owner.user });
 	const link = await f.createShareLink(exp, { creator: owner.user });
 	const anna = fakeCookies().cookies;
@@ -155,7 +157,8 @@ describe("guests and shared markers", () => {
 			canResolve: false,
 			canShare: false,
 			authorId: null,
-			author: { id: "", name: w.owner.user.name, image: null },
+			// Their color, not their id
+			author: { id: "", name: w.owner.user.name, image: null, hue: userHue(w.owner.user.id) },
 			guest: null,
 		});
 		expect(list.find((m) => m.id === own)).toMatchObject({ isOwn: true, canUpdate: true });
@@ -227,7 +230,8 @@ describe("team responses", () => {
 			expect.objectContaining({
 				content: "Is this better?",
 				authorId: null,
-				author: { id: "", name: w.owner.user.name, image: null },
+				// Their color, not their id
+				author: { id: "", name: w.owner.user.name, image: null, hue: userHue(w.owner.user.id) },
 			}),
 		]);
 	});
@@ -462,6 +466,18 @@ describe("deleteResponse", () => {
 
 	it("the team deletes their own responses, a reply to the guests too", async () => {
 		const r = await createResponse({ markerId: team, content: "Oops", visibleToGuests: true });
+		expect(await getResponses(team)).toEqual([expect.objectContaining({ canDelete: true })]);
+		await deleteResponse({ id: r.id });
+		expect(await prisma.response.count({ where: { markerId: team } })).toBe(0);
+	});
+
+	it("also after their access was lowered to Viewer: what they wrote stays theirs to take back", async () => {
+		const m = await signInAs(w.org, REVIEWER, [{ projectId: w.project.id }]);
+		const r = await createResponse({ markerId: team, content: "Wrong marker" });
+		await prisma.memberGrant.updateMany({
+			where: { memberId: m.id },
+			data: { role: GrantRole.VIEWER },
+		});
 		expect(await getResponses(team)).toEqual([expect.objectContaining({ canDelete: true })]);
 		await deleteResponse({ id: r.id });
 		expect(await prisma.response.count({ where: { markerId: team } })).toBe(0);

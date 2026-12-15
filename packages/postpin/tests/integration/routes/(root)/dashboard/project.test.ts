@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../helpers/persona.ts";
 import { getProjects } from "../../../../../src/routes/(root)/dashboard/project.remote.ts";
 import { contentWorld, signInAs, type ContentWorld } from "../../../../helpers/content-world.ts";
 import { prisma } from "../../../../helpers/db.ts";
 import { signIn, signOut } from "../../../../helpers/request-event.ts";
+import * as f from "../../../../helpers/factories.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 
@@ -78,5 +79,36 @@ describe("getProjects", () => {
 		const res = await getProjects();
 		const tl1 = res.projects.flatMap((p) => p.timelines).find((t) => t.id === w.tl1.id)!;
 		expect(tl1.exports.map((e) => e.id)).toEqual([w.exp1b.id]);
+	});
+});
+
+describe("getProjects: the faces on the access button", () => {
+	it("faces of who can open the whole project; partial access and invitations not counted", async () => {
+		const zoe = await f.createMember(w.org, MEMBER, await f.createUser({ name: "Zoe" }));
+		const ann = await f.createMember(w.org, REVIEWER, await f.createUser({ name: "Ann" }));
+		await f.grant(zoe, { projectId: w.projectA.id });
+		await f.grant(ann, { timelineId: w.tl1.id }); // partial: not on the button
+		await f.createInvitation(w.org, { email: "new@test.local", projectId: w.projectA.id });
+		await f.createInvitation(w.org, { email: "some@test.local", timelineId: w.tl1.id });
+		const admin = await f.createMember(w.org, ADMIN, await f.createUser({ name: "Adam" }));
+		signIn(w.owner.user, w.org.id);
+
+		const a = (await getProjects()).projects.find((p) => p.id === w.projectA.id)!;
+		// Who was given the project first, then owner and admin
+		expect(a.access?.people.map((p) => p.key)).toEqual([
+			`member:${zoe.id}`,
+			`member:${w.owner.id}`,
+			`member:${admin.id}`,
+		]);
+		expect(a.access).toMatchObject({ count: 3 });
+		expect(a.access?.people[0]!.hue).toEqual(expect.any(Number));
+
+		const b = (await getProjects()).projects.find((p) => p.id === w.projectB.id)!;
+		expect(b.access).toMatchObject({ count: 2 }); // owner and admin
+	});
+
+	it("none for who may not open the access list", async () => {
+		await signInAs(w.org, REVIEWER, [{ projectId: w.projectA.id }]);
+		expect((await getProjects()).projects.map((p) => p.access)).toEqual([null]);
 	});
 });

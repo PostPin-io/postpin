@@ -1,25 +1,29 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { GrantRole } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import {
 	cancelInvitation,
 	changeInvitationRole,
 	changeMemberRole,
 	getInviteLinks,
 	getOrg,
-	getTargetInvitations,
 	inviteMember,
 	removeMember,
 	resendInvitation,
 	resetInviteLink,
+	setInvitationCanCreateProjects,
+	setInviteLinkCanCreateProjects,
 	setInviteLinkEnabled,
+	setMemberCanCreateProjects,
 } from "../../../../src/routes/(root)/organizations/[organization]/settings/members/members.remote.ts";
+import { createProject } from "#lib/components/projects/projects.remote.ts";
 import { prisma } from "../../../helpers/db.ts";
 import { expectStatus } from "../../../helpers/expect.ts";
 import * as f from "../../../helpers/factories.ts";
 import { fakes } from "../../../helpers/fakes.ts";
 import { signIn, signOut } from "../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 /**
  * One org with an owner, an admin, a member and a reviewer. Member and reviewer
@@ -115,7 +119,7 @@ describe("getOrg", () => {
 		expect(res.invitations).toHaveLength(2);
 		expect(res.canInviteToOrg).toBe(true);
 		expect(res.canManageInviteLinks).toBe(true);
-		expect(res.inviteRoles).toEqual([ADMIN, MEMBER, REVIEWER]);
+		expect(res.inviteRoles).toEqual([ADMIN, MEMBER]);
 	});
 
 	it("member sees self, managers and colleagues in their projects only", async () => {
@@ -126,7 +130,7 @@ describe("getOrg", () => {
 		expect(ids).toEqual([w.owner.id, w.admin.id, w.member.id, w.reviewer.id].sort());
 		expect(res.canInviteToOrg).toBe(false);
 		expect(res.canManageInviteLinks).toBe(false);
-		expect(res.inviteRoles).toEqual([MEMBER, REVIEWER]);
+		expect(res.inviteRoles).toEqual([MEMBER]);
 	});
 
 	it("reviewer without grants sees only self and managers", async () => {
@@ -156,6 +160,35 @@ describe("getOrg", () => {
 		expect(others).toMatchObject({ canUpdate: false, canDelete: false, canResend: false });
 	});
 
+	it("a timeline manager sees invitations into their timeline, not the rest of the project", async () => {
+		const tlA2 = await f.createTimeline(w.projectA);
+		const manager = await f.createMember(w.org, REVIEWER);
+		await f.grant(manager, { timelineId: w.tlA.id }, undefined, GrantRole.MANAGER);
+		const inTl = await f.createInvitation(w.org, { timelineId: w.tlA.id });
+		await f.createInvitation(w.org, { timelineId: tlA2.id });
+		await f.createInvitation(w.org, { projectId: w.projectA.id });
+
+		as(manager);
+		const res = await getOrg(w.org.slug);
+		expect(res.invitations.map((i) => i.id)).toEqual([inTl.id]);
+	});
+
+	it("a viewer of one export sees the colleagues there, not everyone in the project", async () => {
+		const tlA2 = await f.createTimeline(w.projectA);
+		const exp = await f.createExport(w.tlA);
+		const viewer = await f.createMember(w.org, REVIEWER);
+		await f.grant(viewer, { exportId: exp.id }, undefined, GrantRole.VIEWER);
+		const elsewhere = await f.createMember(w.org, REVIEWER);
+		await f.grant(elsewhere, { timelineId: tlA2.id });
+
+		as(viewer);
+		const res = await getOrg(w.org.slug);
+		// member and reviewer have project A, which holds the export
+		const ids = res.members.map((m) => m.id).sort();
+		expect(ids).toEqual([w.owner.id, w.admin.id, viewer.id, w.member.id, w.reviewer.id].sort());
+		expect(ids).not.toContain(elsewhere.id);
+	});
+
 	it("reviewer sees no invitations", async () => {
 		await f.createInvitation(w.org, { projectId: w.projectA.id });
 		as(w.reviewer);
@@ -177,7 +210,9 @@ describe("getOrg", () => {
 		const res = await getOrg(w.org.slug);
 		const member = res.members.find((m) => m.id === w.member.id)!;
 		const owner = res.members.find((m) => m.id === w.owner.id)!;
-		expect(member.assignableRoles).toEqual([ADMIN, MEMBER, REVIEWER]);
+		expect(member.assignableRoles).toEqual([ADMIN, MEMBER]);
+		expect(member.canChangeCreateProjects).toBe(true);
+		expect(owner.canChangeCreateProjects).toBe(false);
 		expect(member.canRemove).toBe(true);
 		expect(owner.assignableRoles).toEqual([]);
 		expect(owner.canRemove).toBe(false);
@@ -191,11 +226,27 @@ describe("getOrg", () => {
 		for (const m of res.members) {
 			expect(m.assignableRoles).toEqual([]);
 			expect(m.canRemove).toBe(false);
+			expect(m.canChangeCreateProjects).toBe(false);
 		}
+	});
+
+	it("lists who may create projects", async () => {
+		as(w.owner);
+		const res = await getOrg(w.org.slug);
+		const byId = (id: string) => res.members.find((m) => m.id === id)!;
+		expect(byId(w.member.id).canCreateProjects).toBe(true);
+		expect(byId(w.reviewer.id).canCreateProjects).toBe(false);
 	});
 });
 
 // ─── inviteMember ───────────────────────────────────────────────────────────
+
+const grantsOfInvitation = (invitationId: string) =>
+	prisma.invitationGrant.findMany({
+		where: { invitationId },
+		select: { projectId: true, timelineId: true, exportId: true, createdById: true },
+		orderBy: { createdAt: "asc" },
+	});
 
 describe("inviteMember", () => {
 	it("401 when not signed in", async () => {
@@ -212,10 +263,10 @@ describe("inviteMember", () => {
 			organizationId: w.org.id,
 			role: ADMIN,
 			status: "pending",
-			projectId: null,
-			timelineId: null,
+			toOrganization: true,
 			inviterId: w.owner.user.id,
 		});
+		expect(await grantsOfInvitation(inv.id)).toEqual([]);
 		expect(inv.expiresAt.getTime()).toBeGreaterThan(Date.now() + 47 * 3600_000);
 
 		expect(fakes.emails).toHaveLength(1);
@@ -259,11 +310,17 @@ describe("inviteMember", () => {
 		);
 	});
 
-	it("member invites to a granted project", async () => {
+	it("member invites to a granted project: they can't start projects, and review there", async () => {
 		as(w.member);
-		await inviteMember({ email: "x@test.local", role: REVIEWER, target: projectA() });
+		await inviteMember({ email: "x@test.local", role: MEMBER, target: projectA() });
 		const inv = await prisma.invitation.findFirstOrThrow({ where: { email: "x@test.local" } });
-		expect(inv).toMatchObject({ projectId: w.projectA.id, timelineId: null, role: REVIEWER });
+		expect(inv).toMatchObject({ role: MEMBER, toOrganization: false, canCreateProjects: false });
+		expect(
+			(await prisma.invitationGrant.findFirstOrThrow({ where: { invitationId: inv.id } })).role,
+		).toBe("REVIEWER");
+		expect(await grantsOfInvitation(inv.id)).toEqual([
+			{ projectId: w.projectA.id, timelineId: null, exportId: null, createdById: w.member.user.id },
+		]);
 		expect(fakes.emails).toHaveLength(1);
 	});
 
@@ -275,7 +332,7 @@ describe("inviteMember", () => {
 			target: { type: "timeline", id: w.tlA.id },
 		});
 		const inv = await prisma.invitation.findFirstOrThrow({ where: { email: "x@test.local" } });
-		expect(inv).toMatchObject({ projectId: null, timelineId: w.tlA.id });
+		expect((await grantsOfInvitation(inv.id)).map((g) => g.timelineId)).toEqual([w.tlA.id]);
 	});
 
 	it("member cannot invite above their role", async () => {
@@ -298,9 +355,31 @@ describe("inviteMember", () => {
 	it("reviewer cannot invite at all", async () => {
 		as(w.reviewer);
 		await expectStatus(
-			inviteMember({ email: "x@test.local", role: REVIEWER, target: projectA() }),
+			inviteMember({ email: "x@test.local", role: MEMBER, target: projectA() }),
 			403,
 		);
+	});
+
+	it("into the organization: may start projects unless switched off; never into a project", async () => {
+		as(w.owner);
+		await inviteMember({ email: "a@test.local", role: MEMBER, target: orgTarget() });
+		await inviteMember({
+			email: "b@test.local",
+			role: MEMBER,
+			target: orgTarget(),
+			canCreateProjects: false,
+		});
+		await inviteMember({
+			email: "c@test.local",
+			role: MEMBER,
+			target: projectA(),
+			canCreateProjects: true,
+		});
+		const switchOf = async (email: string) =>
+			(await prisma.invitation.findFirstOrThrow({ where: { email } })).canCreateProjects;
+		expect(await switchOf("a@test.local")).toBe(true);
+		expect(await switchOf("b@test.local")).toBe(false);
+		expect(await switchOf("c@test.local")).toBe(false);
 	});
 
 	it("404 for a project of another org", async () => {
@@ -331,9 +410,10 @@ describe("inviteMember", () => {
 		expect(await prisma.invitation.count()).toBe(1);
 	});
 
-	it("inviting the same address to the same target refreshes the pending invitation", async () => {
+	it("inviting the same address again refreshes the pending invitation", async () => {
 		as(w.owner);
 		const old = await f.createInvitation(w.org, { email: "x@test.local", role: REVIEWER });
+		const inviter = old.inviterId;
 		await prisma.invitation.update({
 			where: { id: old.id },
 			data: { expiresAt: new Date(Date.now() - 1000) },
@@ -344,22 +424,37 @@ describe("inviteMember", () => {
 		expect(await prisma.invitation.count()).toBe(1);
 		const inv = await findInvitation(old.id);
 		expect(inv.role).toBe(MEMBER);
-		expect(inv.inviterId).toBe(w.owner.user.id);
+		// still theirs: whoever sent it first
+		expect(inv.inviterId).toBe(inviter);
 		expect(inv.expiresAt.getTime()).toBeGreaterThan(Date.now());
 		expect(fakes.emails).toHaveLength(1);
 	});
 
-	it("a different target creates a second invitation", async () => {
+	it("one invitation per person: another target adds its access to it", async () => {
 		as(w.owner);
 		await inviteMember({ email: "x@test.local", role: MEMBER, target: projectA() });
-		await inviteMember({ email: "x@test.local", role: MEMBER, target: projectB() });
-		expect(await prisma.invitation.count()).toBe(2);
+		await inviteMember({ email: "X@test.local", role: MEMBER, target: projectB() });
+		const invitations = await prisma.invitation.findMany();
+		expect(invitations).toHaveLength(1);
+		expect((await grantsOfInvitation(invitations[0].id)).map((g) => g.projectId).sort()).toEqual(
+			[w.projectA.id, w.projectB.id].sort(),
+		);
+		expect(fakes.emails).toHaveLength(2);
+	});
+
+	it("inviting into the organization keeps the access already given", async () => {
+		as(w.owner);
+		await inviteMember({ email: "x@test.local", role: MEMBER, target: projectA() });
+		await inviteMember({ email: "x@test.local", role: MEMBER, target: orgTarget() });
+		const inv = await prisma.invitation.findFirstOrThrow();
+		expect(inv.toOrganization).toBe(true);
+		expect(await grantsOfInvitation(inv.id)).toHaveLength(1);
 	});
 
 	it("member re-inviting cannot take over an invitation someone else sent", async () => {
 		const adminInv = await f.createInvitation(w.org, {
 			email: "x@test.local",
-			role: REVIEWER,
+			role: ADMIN,
 			inviter: w.admin.user,
 			projectId: w.projectA.id,
 		});
@@ -368,8 +463,26 @@ describe("inviteMember", () => {
 		await inviteMember({ email: "x@test.local", role: MEMBER, target: projectA() }).catch(() => {});
 
 		const after = await findInvitation(adminInv.id);
-		expect(after.role).toBe(REVIEWER);
+		expect(after.role).toBe(ADMIN);
 		expect(after.inviterId).toBe(w.admin.user.id);
+	});
+
+	it("a member re-inviting someone pending elsewhere adds their project, the role stays", async () => {
+		await f.grant(w.member, { projectId: w.projectB.id });
+		const adminInv = await f.createInvitation(w.org, {
+			email: "x@test.local",
+			role: ADMIN,
+			inviter: w.admin.user,
+			projectId: w.projectA.id,
+		});
+
+		as(w.member);
+		await inviteMember({ email: "x@test.local", role: MEMBER, target: projectB() });
+
+		expect((await findInvitation(adminInv.id)).role).toBe(ADMIN);
+		expect((await grantsOfInvitation(adminInv.id)).map((g) => g.projectId).sort()).toEqual(
+			[w.projectA.id, w.projectB.id].sort(),
+		);
 	});
 });
 
@@ -410,7 +523,7 @@ describe("changeInvitationRole", () => {
 			projectId: w.projectA.id,
 		});
 		as(w.member);
-		await expectStatus(changeInvitationRole({ invitationId: inv.id, role: REVIEWER }), 403);
+		await expectStatus(changeInvitationRole({ invitationId: inv.id, role: MEMBER }), 403);
 	});
 
 	it("member cannot lower an admin invitation they somehow own", async () => {
@@ -427,7 +540,7 @@ describe("changeInvitationRole", () => {
 	it("reviewer gets 404", async () => {
 		const inv = await f.createInvitation(w.org, { projectId: w.projectA.id });
 		as(w.reviewer);
-		await expectStatus(changeInvitationRole({ invitationId: inv.id, role: REVIEWER }), 404);
+		await expectStatus(changeInvitationRole({ invitationId: inv.id, role: MEMBER }), 404);
 	});
 
 	it("400 for owner as the new role", async () => {
@@ -578,58 +691,13 @@ describe("resendInvitation", () => {
 	});
 });
 
-// ─── getTargetInvitations ───────────────────────────────────────────────────
-
-describe("getTargetInvitations", () => {
-	it("lists pending invitations of exactly that target, with own-only flags", async () => {
-		const own = await f.createInvitation(w.org, {
-			inviter: w.member.user,
-			projectId: w.projectA.id,
-		});
-		const others = await f.createInvitation(w.org, {
-			inviter: w.admin.user,
-			projectId: w.projectA.id,
-		});
-		const done = await f.createInvitation(w.org, { projectId: w.projectA.id });
-		await prisma.invitation.update({ where: { id: done.id }, data: { status: "accepted" } });
-		await f.createInvitation(w.org, { timelineId: w.tlA.id }); // other target
-		await f.createInvitation(w.org); // org-level
-
-		as(w.member);
-		const res = await getTargetInvitations(projectA());
-
-		expect(res.map((i) => i.id).sort()).toEqual([own.id, others.id].sort());
-		expect(res.find((i) => i.id === own.id)).toMatchObject({ canDelete: true, canResend: true });
-		expect(res.find((i) => i.id === others.id)).toMatchObject({
-			canDelete: false,
-			canResend: false,
-		});
-		expect(res[0]).not.toHaveProperty("inviterId");
-	});
-
-	it("member cannot list org-level invitations", async () => {
-		as(w.member);
-		await expectStatus(getTargetInvitations(orgTarget()), 403);
-	});
-
-	it("reviewer cannot list invitations", async () => {
-		as(w.reviewer);
-		await expectStatus(getTargetInvitations(projectA()), 403);
-	});
-
-	it("404 for a target in another org", async () => {
-		as(w.owner);
-		await expectStatus(getTargetInvitations({ type: "organization", id: w.other.id }), 404);
-	});
-});
-
 // ─── invite links ───────────────────────────────────────────────────────────
 
 describe("getInviteLinks", () => {
 	it("admin sees a slot per invite role on the org", async () => {
 		as(w.admin);
 		const res = await getInviteLinks(orgTarget());
-		expect(res.map((l) => l.role)).toEqual([ADMIN, MEMBER, REVIEWER]);
+		expect(res.map((l) => l.role)).toEqual([ADMIN, MEMBER]);
 		expect(res.every((l) => l.token === null && !l.enabled && l.canManage)).toBe(true);
 	});
 
@@ -640,7 +708,7 @@ describe("getInviteLinks", () => {
 
 	it("member sees only roles up to their own, and links of others are read-only", async () => {
 		const link = await f.createInviteLink(w.org, {
-			role: REVIEWER,
+			role: MEMBER,
 			createdBy: w.admin.user,
 			projectId: w.projectA.id,
 		});
@@ -649,26 +717,22 @@ describe("getInviteLinks", () => {
 		as(w.member);
 		const res = await getInviteLinks(projectA());
 
-		expect(res.map((l) => l.role)).toEqual([MEMBER, REVIEWER]);
-		expect(res[0]).toEqual({
-			role: MEMBER,
-			token: null,
-			enabled: false,
-			createdBy: null,
-			canManage: true,
-		});
-		expect(res[1]).toEqual({
-			role: REVIEWER,
-			token: link.token,
-			enabled: true,
-			createdBy: { name: w.admin.user.name, isYou: false },
-			canManage: false,
-		});
+		expect(res).toEqual([
+			{
+				role: MEMBER,
+				token: link.token,
+				enabled: true,
+				canCreateProjects: null,
+				canChangeCreateProjects: false,
+				createdBy: { name: w.admin.user.name, isYou: false },
+				canManage: false,
+			},
+		]);
 	});
 
 	it("a disabled link hides its token and anyone allowed to invite may turn it on", async () => {
 		const link = await f.createInviteLink(w.org, {
-			role: REVIEWER,
+			role: MEMBER,
 			createdBy: w.admin.user,
 			projectId: w.projectA.id,
 		});
@@ -677,10 +741,12 @@ describe("getInviteLinks", () => {
 		as(w.member);
 		const res = await getInviteLinks(projectA());
 
-		expect(res[1]).toEqual({
-			role: REVIEWER,
+		expect(res[0]).toEqual({
+			role: MEMBER,
 			token: null,
 			enabled: false,
+			canCreateProjects: null,
+			canChangeCreateProjects: false,
 			createdBy: null,
 			canManage: true,
 		});
@@ -805,7 +871,7 @@ describe("setInviteLinkEnabled", () => {
 	it("member cannot create org-level links", async () => {
 		as(w.member);
 		await expectStatus(
-			setInviteLinkEnabled({ target: orgTarget(), role: REVIEWER, enabled: true }),
+			setInviteLinkEnabled({ target: orgTarget(), role: MEMBER, enabled: true }),
 			403,
 		);
 	});
@@ -821,6 +887,88 @@ describe("setInviteLinkEnabled", () => {
 			404,
 		);
 		expect(await prisma.inviteLink.count()).toBe(0);
+	});
+});
+
+describe("setInviteLinkCanCreateProjects", () => {
+	it("a new member link into the organization starts with the switch on", async () => {
+		as(w.admin);
+		await setInviteLinkEnabled({ target: orgTarget(), role: MEMBER, enabled: true });
+		const res = await getInviteLinks(orgTarget());
+		expect(res.find((l) => l.role === MEMBER)).toMatchObject({
+			canCreateProjects: true,
+			canChangeCreateProjects: true,
+		});
+		// Admins always may: their link has no switch
+		expect(res.find((l) => l.role === ADMIN)).toMatchObject({ canCreateProjects: null });
+	});
+
+	it("admin switches it off and on for who joins", async () => {
+		const link = await f.createInviteLink(w.org, { role: MEMBER, createdBy: w.owner.user });
+		as(w.admin);
+		await setInviteLinkCanCreateProjects({
+			target: orgTarget(),
+			role: MEMBER,
+			canCreateProjects: false,
+		});
+		const after = await prisma.inviteLink.findUniqueOrThrow({ where: { id: link.id } });
+		expect(after).toMatchObject({ canCreateProjects: false, token: link.token, enabled: true });
+
+		await setInviteLinkCanCreateProjects({
+			target: orgTarget(),
+			role: MEMBER,
+			canCreateProjects: true,
+		});
+		expect(
+			(await prisma.inviteLink.findUniqueOrThrow({ where: { id: link.id } })).canCreateProjects,
+		).toBe(true);
+	});
+
+	it("404 without a live link", async () => {
+		as(w.admin);
+		await expectStatus(
+			setInviteLinkCanCreateProjects({
+				target: orgTarget(),
+				role: MEMBER,
+				canCreateProjects: false,
+			}),
+			404,
+		);
+	});
+
+	it("admin links have no switch", async () => {
+		await f.createInviteLink(w.org, { role: ADMIN });
+		as(w.owner);
+		await expectStatus(
+			setInviteLinkCanCreateProjects({
+				target: orgTarget(),
+				role: ADMIN,
+				canCreateProjects: false,
+			}),
+			403,
+		);
+	});
+
+	it("project links have no switch", async () => {
+		await f.createInviteLink(w.org, { role: MEMBER, projectId: w.projectA.id });
+		as(w.owner);
+		await expectStatus(
+			setInviteLinkCanCreateProjects({ target: projectA(), role: MEMBER, canCreateProjects: true }),
+			400,
+		);
+	});
+
+	it("a member cannot change org links", async () => {
+		await f.createInviteLink(w.org, { role: MEMBER });
+		as(w.member);
+		await expectStatus(
+			setInviteLinkCanCreateProjects({
+				target: orgTarget(),
+				role: MEMBER,
+				canCreateProjects: false,
+			}),
+			403,
+		);
 	});
 });
 
@@ -901,9 +1049,9 @@ describe("changeMemberRole", () => {
 		const admin2 = await f.createMember(w.org, ADMIN);
 		as(w.admin);
 		await changeMemberRole({ memberId: w.member.id, role: ADMIN });
-		await changeMemberRole({ memberId: admin2.id, role: REVIEWER });
+		await changeMemberRole({ memberId: admin2.id, role: MEMBER });
 		expect(await roleOf(w.member.id)).toBe(ADMIN);
-		expect(await roleOf(admin2.id)).toBe(REVIEWER);
+		expect(await roleOf(admin2.id)).toBe(MEMBER);
 	});
 
 	it("admin cannot promote to owner", async () => {
@@ -939,13 +1087,13 @@ describe("changeMemberRole", () => {
 
 	it("member cannot change roles", async () => {
 		as(w.member);
-		await expectStatus(changeMemberRole({ memberId: w.reviewer.id, role: MEMBER }), 404);
-		expect(await roleOf(w.reviewer.id)).toBe(REVIEWER);
+		await expectStatus(changeMemberRole({ memberId: w.reviewer.id, role: ADMIN }), 404);
+		expect(await roleOf(w.reviewer.id)).toBe(MEMBER);
 	});
 
 	it("reviewer cannot change their own role", async () => {
 		as(w.reviewer);
-		await expectStatus(changeMemberRole({ memberId: w.reviewer.id, role: MEMBER }), 404);
+		await expectStatus(changeMemberRole({ memberId: w.reviewer.id, role: ADMIN }), 404);
 	});
 
 	it("404 for a member of another org", async () => {
@@ -1045,5 +1193,83 @@ describe("removeMember", () => {
 	it("401 when not signed in", async () => {
 		signOut();
 		await expectStatus(removeMember(w.member.id), 401);
+	});
+});
+
+// ─── Can create projects ────────────────────────────────────────────────────
+
+describe("setMemberCanCreateProjects", () => {
+	const switchOf = async (id: string) =>
+		(await prisma.member.findUniqueOrThrow({ where: { id } })).canCreateProjects;
+
+	it("admin switches it for a member, both ways", async () => {
+		as(w.admin);
+		await setMemberCanCreateProjects({ memberId: w.reviewer.id, canCreateProjects: true });
+		expect(await switchOf(w.reviewer.id)).toBe(true);
+		await setMemberCanCreateProjects({ memberId: w.reviewer.id, canCreateProjects: false });
+		expect(await switchOf(w.reviewer.id)).toBe(false);
+	});
+
+	it("owners and admins have no switch", async () => {
+		as(w.owner);
+		await expectStatus(
+			setMemberCanCreateProjects({ memberId: w.admin.id, canCreateProjects: false }),
+			403,
+		);
+	});
+
+	it("a member may not switch it, also not for themselves", async () => {
+		as(w.reviewer);
+		await expectStatus(
+			setMemberCanCreateProjects({ memberId: w.reviewer.id, canCreateProjects: true }),
+			404,
+		);
+		expect(await switchOf(w.reviewer.id)).toBe(false);
+	});
+
+	it("decides whether a member may start a project", async () => {
+		as(w.reviewer);
+		await expectStatus(createProject({ name: "Mine" }), 403);
+		as(w.admin);
+		await setMemberCanCreateProjects({ memberId: w.reviewer.id, canCreateProjects: true });
+		as(w.reviewer);
+		await createProject({ name: "Mine" });
+		const project = await prisma.project.findFirstOrThrow({ where: { name: "Mine" } });
+		// who starts a project manages it
+		expect(
+			await prisma.memberGrant.findFirstOrThrow({
+				where: { memberId: w.reviewer.id, projectId: project.id },
+			}),
+		).toMatchObject({ role: "MANAGER" });
+	});
+});
+
+describe("setInvitationCanCreateProjects", () => {
+	it("admin switches it on a pending member invitation", async () => {
+		const inv = await f.createInvitation(w.org);
+		as(w.admin);
+		await setInvitationCanCreateProjects({ invitationId: inv.id, canCreateProjects: false });
+		expect((await findInvitation(inv.id)).canCreateProjects).toBe(false);
+	});
+
+	it("not on an admin invitation", async () => {
+		const inv = await f.createInvitation(w.org, { role: ADMIN });
+		as(w.owner);
+		await expectStatus(
+			setInvitationCanCreateProjects({ invitationId: inv.id, canCreateProjects: false }),
+			403,
+		);
+	});
+
+	it("a member may not switch it on their own project invitation", async () => {
+		const inv = await f.createInvitation(w.org, {
+			inviter: w.member.user,
+			projectId: w.projectA.id,
+		});
+		as(w.member);
+		await expectStatus(
+			setInvitationCanCreateProjects({ invitationId: inv.id, canCreateProjects: true }),
+			403,
+		);
 	});
 });

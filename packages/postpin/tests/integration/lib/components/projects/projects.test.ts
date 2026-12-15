@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { isHttpError } from "@sveltejs/kit";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../helpers/persona.ts";
 import { DEFAULT_CATEGORIES } from "@postpin-io/shared/logic/category-presets";
 import {
 	createProject,
@@ -15,7 +15,7 @@ import * as f from "../../../../helpers/factories.ts";
 import { fakes } from "../../../../helpers/fakes.ts";
 import { signIn, signOut } from "../../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 

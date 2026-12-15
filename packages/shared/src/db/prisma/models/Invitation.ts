@@ -27,26 +27,26 @@ export type InvitationMinAggregateOutputType = {
 	id: string | null;
 	organizationId: string | null;
 	email: string | null;
-	role: $Enums.Role | null;
+	role: $Enums.OrgRole | null;
+	canCreateProjects: boolean | null;
 	status: string | null;
 	expiresAt: Date | null;
 	createdAt: Date | null;
 	inviterId: string | null;
-	projectId: string | null;
-	timelineId: string | null;
+	toOrganization: boolean | null;
 };
 
 export type InvitationMaxAggregateOutputType = {
 	id: string | null;
 	organizationId: string | null;
 	email: string | null;
-	role: $Enums.Role | null;
+	role: $Enums.OrgRole | null;
+	canCreateProjects: boolean | null;
 	status: string | null;
 	expiresAt: Date | null;
 	createdAt: Date | null;
 	inviterId: string | null;
-	projectId: string | null;
-	timelineId: string | null;
+	toOrganization: boolean | null;
 };
 
 export type InvitationCountAggregateOutputType = {
@@ -54,12 +54,12 @@ export type InvitationCountAggregateOutputType = {
 	organizationId: number;
 	email: number;
 	role: number;
+	canCreateProjects: number;
 	status: number;
 	expiresAt: number;
 	createdAt: number;
 	inviterId: number;
-	projectId: number;
-	timelineId: number;
+	toOrganization: number;
 	_all: number;
 };
 
@@ -68,12 +68,12 @@ export type InvitationMinAggregateInputType = {
 	organizationId?: true;
 	email?: true;
 	role?: true;
+	canCreateProjects?: true;
 	status?: true;
 	expiresAt?: true;
 	createdAt?: true;
 	inviterId?: true;
-	projectId?: true;
-	timelineId?: true;
+	toOrganization?: true;
 };
 
 export type InvitationMaxAggregateInputType = {
@@ -81,12 +81,12 @@ export type InvitationMaxAggregateInputType = {
 	organizationId?: true;
 	email?: true;
 	role?: true;
+	canCreateProjects?: true;
 	status?: true;
 	expiresAt?: true;
 	createdAt?: true;
 	inviterId?: true;
-	projectId?: true;
-	timelineId?: true;
+	toOrganization?: true;
 };
 
 export type InvitationCountAggregateInputType = {
@@ -94,12 +94,12 @@ export type InvitationCountAggregateInputType = {
 	organizationId?: true;
 	email?: true;
 	role?: true;
+	canCreateProjects?: true;
 	status?: true;
 	expiresAt?: true;
 	createdAt?: true;
 	inviterId?: true;
-	projectId?: true;
-	timelineId?: true;
+	toOrganization?: true;
 	_all?: true;
 };
 
@@ -181,13 +181,13 @@ export type InvitationGroupByOutputType = {
 	id: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects: boolean;
 	status: string;
 	expiresAt: Date;
 	createdAt: Date;
 	inviterId: string | null;
-	projectId: string | null;
-	timelineId: string | null;
+	toOrganization: boolean;
 	_count: InvitationCountAggregateOutputType | null;
 	_min: InvitationMinAggregateOutputType | null;
 	_max: InvitationMaxAggregateOutputType | null;
@@ -212,20 +212,16 @@ export type InvitationWhereInput = {
 	id?: Prisma.StringFilter<"Invitation"> | string;
 	organizationId?: Prisma.StringFilter<"Invitation"> | string;
 	email?: Prisma.StringFilter<"Invitation"> | string;
-	role?: Prisma.EnumRoleFilter<"Invitation"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFilter<"Invitation"> | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFilter<"Invitation"> | boolean;
 	status?: Prisma.StringFilter<"Invitation"> | string;
 	expiresAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
 	createdAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
 	inviterId?: Prisma.StringNullableFilter<"Invitation"> | string | null;
-	projectId?: Prisma.StringNullableFilter<"Invitation"> | string | null;
-	timelineId?: Prisma.StringNullableFilter<"Invitation"> | string | null;
+	toOrganization?: Prisma.BoolFilter<"Invitation"> | boolean;
 	organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>;
 	inviter?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null;
-	project?: Prisma.XOR<Prisma.ProjectNullableScalarRelationFilter, Prisma.ProjectWhereInput> | null;
-	timeline?: Prisma.XOR<
-		Prisma.TimelineNullableScalarRelationFilter,
-		Prisma.TimelineWhereInput
-	> | null;
+	grants?: Prisma.InvitationGrantListRelationFilter;
 };
 
 export type InvitationOrderByWithRelationInput = {
@@ -233,16 +229,15 @@ export type InvitationOrderByWithRelationInput = {
 	organizationId?: Prisma.SortOrder;
 	email?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	status?: Prisma.SortOrder;
 	expiresAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	inviterId?: Prisma.SortOrderInput | Prisma.SortOrder;
-	projectId?: Prisma.SortOrderInput | Prisma.SortOrder;
-	timelineId?: Prisma.SortOrderInput | Prisma.SortOrder;
+	toOrganization?: Prisma.SortOrder;
 	organization?: Prisma.OrganizationOrderByWithRelationInput;
 	inviter?: Prisma.UserOrderByWithRelationInput;
-	project?: Prisma.ProjectOrderByWithRelationInput;
-	timeline?: Prisma.TimelineOrderByWithRelationInput;
+	grants?: Prisma.InvitationGrantOrderByRelationAggregateInput;
 };
 
 export type InvitationWhereUniqueInput = Prisma.AtLeast<
@@ -253,26 +248,19 @@ export type InvitationWhereUniqueInput = Prisma.AtLeast<
 		NOT?: Prisma.InvitationWhereInput | Prisma.InvitationWhereInput[];
 		organizationId?: Prisma.StringFilter<"Invitation"> | string;
 		email?: Prisma.StringFilter<"Invitation"> | string;
-		role?: Prisma.EnumRoleFilter<"Invitation"> | $Enums.Role;
+		role?: Prisma.EnumOrgRoleFilter<"Invitation"> | $Enums.OrgRole;
+		canCreateProjects?: Prisma.BoolFilter<"Invitation"> | boolean;
 		status?: Prisma.StringFilter<"Invitation"> | string;
 		expiresAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
 		createdAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
 		inviterId?: Prisma.StringNullableFilter<"Invitation"> | string | null;
-		projectId?: Prisma.StringNullableFilter<"Invitation"> | string | null;
-		timelineId?: Prisma.StringNullableFilter<"Invitation"> | string | null;
+		toOrganization?: Prisma.BoolFilter<"Invitation"> | boolean;
 		organization?: Prisma.XOR<
 			Prisma.OrganizationScalarRelationFilter,
 			Prisma.OrganizationWhereInput
 		>;
 		inviter?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null;
-		project?: Prisma.XOR<
-			Prisma.ProjectNullableScalarRelationFilter,
-			Prisma.ProjectWhereInput
-		> | null;
-		timeline?: Prisma.XOR<
-			Prisma.TimelineNullableScalarRelationFilter,
-			Prisma.TimelineWhereInput
-		> | null;
+		grants?: Prisma.InvitationGrantListRelationFilter;
 	},
 	"id"
 >;
@@ -282,12 +270,12 @@ export type InvitationOrderByWithAggregationInput = {
 	organizationId?: Prisma.SortOrder;
 	email?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	status?: Prisma.SortOrder;
 	expiresAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	inviterId?: Prisma.SortOrderInput | Prisma.SortOrder;
-	projectId?: Prisma.SortOrderInput | Prisma.SortOrder;
-	timelineId?: Prisma.SortOrderInput | Prisma.SortOrder;
+	toOrganization?: Prisma.SortOrder;
 	_count?: Prisma.InvitationCountOrderByAggregateInput;
 	_max?: Prisma.InvitationMaxOrderByAggregateInput;
 	_min?: Prisma.InvitationMinOrderByAggregateInput;
@@ -304,100 +292,106 @@ export type InvitationScalarWhereWithAggregatesInput = {
 	id?: Prisma.StringWithAggregatesFilter<"Invitation"> | string;
 	organizationId?: Prisma.StringWithAggregatesFilter<"Invitation"> | string;
 	email?: Prisma.StringWithAggregatesFilter<"Invitation"> | string;
-	role?: Prisma.EnumRoleWithAggregatesFilter<"Invitation"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleWithAggregatesFilter<"Invitation"> | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolWithAggregatesFilter<"Invitation"> | boolean;
 	status?: Prisma.StringWithAggregatesFilter<"Invitation"> | string;
 	expiresAt?: Prisma.DateTimeWithAggregatesFilter<"Invitation"> | Date | string;
 	createdAt?: Prisma.DateTimeWithAggregatesFilter<"Invitation"> | Date | string;
 	inviterId?: Prisma.StringNullableWithAggregatesFilter<"Invitation"> | string | null;
-	projectId?: Prisma.StringNullableWithAggregatesFilter<"Invitation"> | string | null;
-	timelineId?: Prisma.StringNullableWithAggregatesFilter<"Invitation"> | string | null;
+	toOrganization?: Prisma.BoolWithAggregatesFilter<"Invitation"> | boolean;
 };
 
 export type InvitationCreateInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
+	toOrganization?: boolean;
 	organization: Prisma.OrganizationCreateNestedOneWithoutInvitationsInput;
 	inviter?: Prisma.UserCreateNestedOneWithoutInvitationsInput;
-	project?: Prisma.ProjectCreateNestedOneWithoutInvitationsInput;
-	timeline?: Prisma.TimelineCreateNestedOneWithoutInvitationsInput;
+	grants?: Prisma.InvitationGrantCreateNestedManyWithoutInvitationInput;
 };
 
 export type InvitationUncheckedCreateInput = {
 	id?: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
 	inviterId?: string | null;
-	projectId?: string | null;
-	timelineId?: string | null;
+	toOrganization?: boolean;
+	grants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutInvitationInput;
 };
 
 export type InvitationUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	organization?: Prisma.OrganizationUpdateOneRequiredWithoutInvitationsNestedInput;
 	inviter?: Prisma.UserUpdateOneWithoutInvitationsNestedInput;
-	project?: Prisma.ProjectUpdateOneWithoutInvitationsNestedInput;
-	timeline?: Prisma.TimelineUpdateOneWithoutInvitationsNestedInput;
+	grants?: Prisma.InvitationGrantUpdateManyWithoutInvitationNestedInput;
 };
 
 export type InvitationUncheckedUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	inviterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	grants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutInvitationNestedInput;
 };
 
 export type InvitationCreateManyInput = {
 	id?: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
 	inviterId?: string | null;
-	projectId?: string | null;
-	timelineId?: string | null;
+	toOrganization?: boolean;
 };
 
 export type InvitationUpdateManyMutationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 };
 
 export type InvitationUncheckedUpdateManyInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	inviterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 };
 
 export type InvitationListRelationFilter = {
@@ -415,12 +409,12 @@ export type InvitationCountOrderByAggregateInput = {
 	organizationId?: Prisma.SortOrder;
 	email?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	status?: Prisma.SortOrder;
 	expiresAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	inviterId?: Prisma.SortOrder;
-	projectId?: Prisma.SortOrder;
-	timelineId?: Prisma.SortOrder;
+	toOrganization?: Prisma.SortOrder;
 };
 
 export type InvitationMaxOrderByAggregateInput = {
@@ -428,12 +422,12 @@ export type InvitationMaxOrderByAggregateInput = {
 	organizationId?: Prisma.SortOrder;
 	email?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	status?: Prisma.SortOrder;
 	expiresAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	inviterId?: Prisma.SortOrder;
-	projectId?: Prisma.SortOrder;
-	timelineId?: Prisma.SortOrder;
+	toOrganization?: Prisma.SortOrder;
 };
 
 export type InvitationMinOrderByAggregateInput = {
@@ -441,12 +435,17 @@ export type InvitationMinOrderByAggregateInput = {
 	organizationId?: Prisma.SortOrder;
 	email?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	status?: Prisma.SortOrder;
 	expiresAt?: Prisma.SortOrder;
 	createdAt?: Prisma.SortOrder;
 	inviterId?: Prisma.SortOrder;
-	projectId?: Prisma.SortOrder;
-	timelineId?: Prisma.SortOrder;
+	toOrganization?: Prisma.SortOrder;
+};
+
+export type InvitationScalarRelationFilter = {
+	is?: Prisma.InvitationWhereInput;
+	isNot?: Prisma.InvitationWhereInput;
 };
 
 export type InvitationCreateNestedManyWithoutInviterInput = {
@@ -621,200 +620,56 @@ export type InvitationUncheckedUpdateManyWithoutOrganizationNestedInput = {
 	deleteMany?: Prisma.InvitationScalarWhereInput | Prisma.InvitationScalarWhereInput[];
 };
 
-export type InvitationCreateNestedManyWithoutProjectInput = {
-	create?:
-		| Prisma.XOR<
-				Prisma.InvitationCreateWithoutProjectInput,
-				Prisma.InvitationUncheckedCreateWithoutProjectInput
-		  >
-		| Prisma.InvitationCreateWithoutProjectInput[]
-		| Prisma.InvitationUncheckedCreateWithoutProjectInput[];
-	connectOrCreate?:
-		| Prisma.InvitationCreateOrConnectWithoutProjectInput
-		| Prisma.InvitationCreateOrConnectWithoutProjectInput[];
-	createMany?: Prisma.InvitationCreateManyProjectInputEnvelope;
-	connect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
+export type InvitationCreateNestedOneWithoutGrantsInput = {
+	create?: Prisma.XOR<
+		Prisma.InvitationCreateWithoutGrantsInput,
+		Prisma.InvitationUncheckedCreateWithoutGrantsInput
+	>;
+	connectOrCreate?: Prisma.InvitationCreateOrConnectWithoutGrantsInput;
+	connect?: Prisma.InvitationWhereUniqueInput;
 };
 
-export type InvitationUncheckedCreateNestedManyWithoutProjectInput = {
-	create?:
-		| Prisma.XOR<
-				Prisma.InvitationCreateWithoutProjectInput,
-				Prisma.InvitationUncheckedCreateWithoutProjectInput
-		  >
-		| Prisma.InvitationCreateWithoutProjectInput[]
-		| Prisma.InvitationUncheckedCreateWithoutProjectInput[];
-	connectOrCreate?:
-		| Prisma.InvitationCreateOrConnectWithoutProjectInput
-		| Prisma.InvitationCreateOrConnectWithoutProjectInput[];
-	createMany?: Prisma.InvitationCreateManyProjectInputEnvelope;
-	connect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-};
-
-export type InvitationUpdateManyWithoutProjectNestedInput = {
-	create?:
-		| Prisma.XOR<
-				Prisma.InvitationCreateWithoutProjectInput,
-				Prisma.InvitationUncheckedCreateWithoutProjectInput
-		  >
-		| Prisma.InvitationCreateWithoutProjectInput[]
-		| Prisma.InvitationUncheckedCreateWithoutProjectInput[];
-	connectOrCreate?:
-		| Prisma.InvitationCreateOrConnectWithoutProjectInput
-		| Prisma.InvitationCreateOrConnectWithoutProjectInput[];
-	upsert?:
-		| Prisma.InvitationUpsertWithWhereUniqueWithoutProjectInput
-		| Prisma.InvitationUpsertWithWhereUniqueWithoutProjectInput[];
-	createMany?: Prisma.InvitationCreateManyProjectInputEnvelope;
-	set?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	disconnect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	delete?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	connect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	update?:
-		| Prisma.InvitationUpdateWithWhereUniqueWithoutProjectInput
-		| Prisma.InvitationUpdateWithWhereUniqueWithoutProjectInput[];
-	updateMany?:
-		| Prisma.InvitationUpdateManyWithWhereWithoutProjectInput
-		| Prisma.InvitationUpdateManyWithWhereWithoutProjectInput[];
-	deleteMany?: Prisma.InvitationScalarWhereInput | Prisma.InvitationScalarWhereInput[];
-};
-
-export type InvitationUncheckedUpdateManyWithoutProjectNestedInput = {
-	create?:
-		| Prisma.XOR<
-				Prisma.InvitationCreateWithoutProjectInput,
-				Prisma.InvitationUncheckedCreateWithoutProjectInput
-		  >
-		| Prisma.InvitationCreateWithoutProjectInput[]
-		| Prisma.InvitationUncheckedCreateWithoutProjectInput[];
-	connectOrCreate?:
-		| Prisma.InvitationCreateOrConnectWithoutProjectInput
-		| Prisma.InvitationCreateOrConnectWithoutProjectInput[];
-	upsert?:
-		| Prisma.InvitationUpsertWithWhereUniqueWithoutProjectInput
-		| Prisma.InvitationUpsertWithWhereUniqueWithoutProjectInput[];
-	createMany?: Prisma.InvitationCreateManyProjectInputEnvelope;
-	set?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	disconnect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	delete?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	connect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	update?:
-		| Prisma.InvitationUpdateWithWhereUniqueWithoutProjectInput
-		| Prisma.InvitationUpdateWithWhereUniqueWithoutProjectInput[];
-	updateMany?:
-		| Prisma.InvitationUpdateManyWithWhereWithoutProjectInput
-		| Prisma.InvitationUpdateManyWithWhereWithoutProjectInput[];
-	deleteMany?: Prisma.InvitationScalarWhereInput | Prisma.InvitationScalarWhereInput[];
-};
-
-export type InvitationCreateNestedManyWithoutTimelineInput = {
-	create?:
-		| Prisma.XOR<
-				Prisma.InvitationCreateWithoutTimelineInput,
-				Prisma.InvitationUncheckedCreateWithoutTimelineInput
-		  >
-		| Prisma.InvitationCreateWithoutTimelineInput[]
-		| Prisma.InvitationUncheckedCreateWithoutTimelineInput[];
-	connectOrCreate?:
-		| Prisma.InvitationCreateOrConnectWithoutTimelineInput
-		| Prisma.InvitationCreateOrConnectWithoutTimelineInput[];
-	createMany?: Prisma.InvitationCreateManyTimelineInputEnvelope;
-	connect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-};
-
-export type InvitationUncheckedCreateNestedManyWithoutTimelineInput = {
-	create?:
-		| Prisma.XOR<
-				Prisma.InvitationCreateWithoutTimelineInput,
-				Prisma.InvitationUncheckedCreateWithoutTimelineInput
-		  >
-		| Prisma.InvitationCreateWithoutTimelineInput[]
-		| Prisma.InvitationUncheckedCreateWithoutTimelineInput[];
-	connectOrCreate?:
-		| Prisma.InvitationCreateOrConnectWithoutTimelineInput
-		| Prisma.InvitationCreateOrConnectWithoutTimelineInput[];
-	createMany?: Prisma.InvitationCreateManyTimelineInputEnvelope;
-	connect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-};
-
-export type InvitationUpdateManyWithoutTimelineNestedInput = {
-	create?:
-		| Prisma.XOR<
-				Prisma.InvitationCreateWithoutTimelineInput,
-				Prisma.InvitationUncheckedCreateWithoutTimelineInput
-		  >
-		| Prisma.InvitationCreateWithoutTimelineInput[]
-		| Prisma.InvitationUncheckedCreateWithoutTimelineInput[];
-	connectOrCreate?:
-		| Prisma.InvitationCreateOrConnectWithoutTimelineInput
-		| Prisma.InvitationCreateOrConnectWithoutTimelineInput[];
-	upsert?:
-		| Prisma.InvitationUpsertWithWhereUniqueWithoutTimelineInput
-		| Prisma.InvitationUpsertWithWhereUniqueWithoutTimelineInput[];
-	createMany?: Prisma.InvitationCreateManyTimelineInputEnvelope;
-	set?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	disconnect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	delete?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	connect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	update?:
-		| Prisma.InvitationUpdateWithWhereUniqueWithoutTimelineInput
-		| Prisma.InvitationUpdateWithWhereUniqueWithoutTimelineInput[];
-	updateMany?:
-		| Prisma.InvitationUpdateManyWithWhereWithoutTimelineInput
-		| Prisma.InvitationUpdateManyWithWhereWithoutTimelineInput[];
-	deleteMany?: Prisma.InvitationScalarWhereInput | Prisma.InvitationScalarWhereInput[];
-};
-
-export type InvitationUncheckedUpdateManyWithoutTimelineNestedInput = {
-	create?:
-		| Prisma.XOR<
-				Prisma.InvitationCreateWithoutTimelineInput,
-				Prisma.InvitationUncheckedCreateWithoutTimelineInput
-		  >
-		| Prisma.InvitationCreateWithoutTimelineInput[]
-		| Prisma.InvitationUncheckedCreateWithoutTimelineInput[];
-	connectOrCreate?:
-		| Prisma.InvitationCreateOrConnectWithoutTimelineInput
-		| Prisma.InvitationCreateOrConnectWithoutTimelineInput[];
-	upsert?:
-		| Prisma.InvitationUpsertWithWhereUniqueWithoutTimelineInput
-		| Prisma.InvitationUpsertWithWhereUniqueWithoutTimelineInput[];
-	createMany?: Prisma.InvitationCreateManyTimelineInputEnvelope;
-	set?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	disconnect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	delete?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	connect?: Prisma.InvitationWhereUniqueInput | Prisma.InvitationWhereUniqueInput[];
-	update?:
-		| Prisma.InvitationUpdateWithWhereUniqueWithoutTimelineInput
-		| Prisma.InvitationUpdateWithWhereUniqueWithoutTimelineInput[];
-	updateMany?:
-		| Prisma.InvitationUpdateManyWithWhereWithoutTimelineInput
-		| Prisma.InvitationUpdateManyWithWhereWithoutTimelineInput[];
-	deleteMany?: Prisma.InvitationScalarWhereInput | Prisma.InvitationScalarWhereInput[];
+export type InvitationUpdateOneRequiredWithoutGrantsNestedInput = {
+	create?: Prisma.XOR<
+		Prisma.InvitationCreateWithoutGrantsInput,
+		Prisma.InvitationUncheckedCreateWithoutGrantsInput
+	>;
+	connectOrCreate?: Prisma.InvitationCreateOrConnectWithoutGrantsInput;
+	upsert?: Prisma.InvitationUpsertWithoutGrantsInput;
+	connect?: Prisma.InvitationWhereUniqueInput;
+	update?: Prisma.XOR<
+		Prisma.XOR<
+			Prisma.InvitationUpdateToOneWithWhereWithoutGrantsInput,
+			Prisma.InvitationUpdateWithoutGrantsInput
+		>,
+		Prisma.InvitationUncheckedUpdateWithoutGrantsInput
+	>;
 };
 
 export type InvitationCreateWithoutInviterInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
+	toOrganization?: boolean;
 	organization: Prisma.OrganizationCreateNestedOneWithoutInvitationsInput;
-	project?: Prisma.ProjectCreateNestedOneWithoutInvitationsInput;
-	timeline?: Prisma.TimelineCreateNestedOneWithoutInvitationsInput;
+	grants?: Prisma.InvitationGrantCreateNestedManyWithoutInvitationInput;
 };
 
 export type InvitationUncheckedCreateWithoutInviterInput = {
 	id?: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
-	projectId?: string | null;
-	timelineId?: string | null;
+	toOrganization?: boolean;
+	grants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutInvitationInput;
 };
 
 export type InvitationCreateOrConnectWithoutInviterInput = {
@@ -865,37 +720,39 @@ export type InvitationScalarWhereInput = {
 	id?: Prisma.StringFilter<"Invitation"> | string;
 	organizationId?: Prisma.StringFilter<"Invitation"> | string;
 	email?: Prisma.StringFilter<"Invitation"> | string;
-	role?: Prisma.EnumRoleFilter<"Invitation"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFilter<"Invitation"> | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFilter<"Invitation"> | boolean;
 	status?: Prisma.StringFilter<"Invitation"> | string;
 	expiresAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
 	createdAt?: Prisma.DateTimeFilter<"Invitation"> | Date | string;
 	inviterId?: Prisma.StringNullableFilter<"Invitation"> | string | null;
-	projectId?: Prisma.StringNullableFilter<"Invitation"> | string | null;
-	timelineId?: Prisma.StringNullableFilter<"Invitation"> | string | null;
+	toOrganization?: Prisma.BoolFilter<"Invitation"> | boolean;
 };
 
 export type InvitationCreateWithoutOrganizationInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
+	toOrganization?: boolean;
 	inviter?: Prisma.UserCreateNestedOneWithoutInvitationsInput;
-	project?: Prisma.ProjectCreateNestedOneWithoutInvitationsInput;
-	timeline?: Prisma.TimelineCreateNestedOneWithoutInvitationsInput;
+	grants?: Prisma.InvitationGrantCreateNestedManyWithoutInvitationInput;
 };
 
 export type InvitationUncheckedCreateWithoutOrganizationInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
 	inviterId?: string | null;
-	projectId?: string | null;
-	timelineId?: string | null;
+	toOrganization?: boolean;
+	grants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutInvitationInput;
 };
 
 export type InvitationCreateOrConnectWithoutOrganizationInput = {
@@ -940,326 +797,219 @@ export type InvitationUpdateManyWithWhereWithoutOrganizationInput = {
 	>;
 };
 
-export type InvitationCreateWithoutProjectInput = {
+export type InvitationCreateWithoutGrantsInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
+	toOrganization?: boolean;
 	organization: Prisma.OrganizationCreateNestedOneWithoutInvitationsInput;
 	inviter?: Prisma.UserCreateNestedOneWithoutInvitationsInput;
-	timeline?: Prisma.TimelineCreateNestedOneWithoutInvitationsInput;
 };
 
-export type InvitationUncheckedCreateWithoutProjectInput = {
+export type InvitationUncheckedCreateWithoutGrantsInput = {
 	id?: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
 	inviterId?: string | null;
-	timelineId?: string | null;
+	toOrganization?: boolean;
 };
 
-export type InvitationCreateOrConnectWithoutProjectInput = {
+export type InvitationCreateOrConnectWithoutGrantsInput = {
 	where: Prisma.InvitationWhereUniqueInput;
 	create: Prisma.XOR<
-		Prisma.InvitationCreateWithoutProjectInput,
-		Prisma.InvitationUncheckedCreateWithoutProjectInput
+		Prisma.InvitationCreateWithoutGrantsInput,
+		Prisma.InvitationUncheckedCreateWithoutGrantsInput
 	>;
 };
 
-export type InvitationCreateManyProjectInputEnvelope = {
-	data: Prisma.InvitationCreateManyProjectInput | Prisma.InvitationCreateManyProjectInput[];
-	skipDuplicates?: boolean;
-};
-
-export type InvitationUpsertWithWhereUniqueWithoutProjectInput = {
-	where: Prisma.InvitationWhereUniqueInput;
+export type InvitationUpsertWithoutGrantsInput = {
 	update: Prisma.XOR<
-		Prisma.InvitationUpdateWithoutProjectInput,
-		Prisma.InvitationUncheckedUpdateWithoutProjectInput
+		Prisma.InvitationUpdateWithoutGrantsInput,
+		Prisma.InvitationUncheckedUpdateWithoutGrantsInput
 	>;
 	create: Prisma.XOR<
-		Prisma.InvitationCreateWithoutProjectInput,
-		Prisma.InvitationUncheckedCreateWithoutProjectInput
+		Prisma.InvitationCreateWithoutGrantsInput,
+		Prisma.InvitationUncheckedCreateWithoutGrantsInput
 	>;
+	where?: Prisma.InvitationWhereInput;
 };
 
-export type InvitationUpdateWithWhereUniqueWithoutProjectInput = {
-	where: Prisma.InvitationWhereUniqueInput;
+export type InvitationUpdateToOneWithWhereWithoutGrantsInput = {
+	where?: Prisma.InvitationWhereInput;
 	data: Prisma.XOR<
-		Prisma.InvitationUpdateWithoutProjectInput,
-		Prisma.InvitationUncheckedUpdateWithoutProjectInput
+		Prisma.InvitationUpdateWithoutGrantsInput,
+		Prisma.InvitationUncheckedUpdateWithoutGrantsInput
 	>;
 };
 
-export type InvitationUpdateManyWithWhereWithoutProjectInput = {
-	where: Prisma.InvitationScalarWhereInput;
-	data: Prisma.XOR<
-		Prisma.InvitationUpdateManyMutationInput,
-		Prisma.InvitationUncheckedUpdateManyWithoutProjectInput
-	>;
+export type InvitationUpdateWithoutGrantsInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	email?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	status?: Prisma.StringFieldUpdateOperationsInput | string;
+	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	organization?: Prisma.OrganizationUpdateOneRequiredWithoutInvitationsNestedInput;
+	inviter?: Prisma.UserUpdateOneWithoutInvitationsNestedInput;
 };
 
-export type InvitationCreateWithoutTimelineInput = {
-	id?: string;
-	email: string;
-	role: $Enums.Role;
-	status?: string;
-	expiresAt: Date | string;
-	createdAt?: Date | string;
-	organization: Prisma.OrganizationCreateNestedOneWithoutInvitationsInput;
-	inviter?: Prisma.UserCreateNestedOneWithoutInvitationsInput;
-	project?: Prisma.ProjectCreateNestedOneWithoutInvitationsInput;
-};
-
-export type InvitationUncheckedCreateWithoutTimelineInput = {
-	id?: string;
-	organizationId: string;
-	email: string;
-	role: $Enums.Role;
-	status?: string;
-	expiresAt: Date | string;
-	createdAt?: Date | string;
-	inviterId?: string | null;
-	projectId?: string | null;
-};
-
-export type InvitationCreateOrConnectWithoutTimelineInput = {
-	where: Prisma.InvitationWhereUniqueInput;
-	create: Prisma.XOR<
-		Prisma.InvitationCreateWithoutTimelineInput,
-		Prisma.InvitationUncheckedCreateWithoutTimelineInput
-	>;
-};
-
-export type InvitationCreateManyTimelineInputEnvelope = {
-	data: Prisma.InvitationCreateManyTimelineInput | Prisma.InvitationCreateManyTimelineInput[];
-	skipDuplicates?: boolean;
-};
-
-export type InvitationUpsertWithWhereUniqueWithoutTimelineInput = {
-	where: Prisma.InvitationWhereUniqueInput;
-	update: Prisma.XOR<
-		Prisma.InvitationUpdateWithoutTimelineInput,
-		Prisma.InvitationUncheckedUpdateWithoutTimelineInput
-	>;
-	create: Prisma.XOR<
-		Prisma.InvitationCreateWithoutTimelineInput,
-		Prisma.InvitationUncheckedCreateWithoutTimelineInput
-	>;
-};
-
-export type InvitationUpdateWithWhereUniqueWithoutTimelineInput = {
-	where: Prisma.InvitationWhereUniqueInput;
-	data: Prisma.XOR<
-		Prisma.InvitationUpdateWithoutTimelineInput,
-		Prisma.InvitationUncheckedUpdateWithoutTimelineInput
-	>;
-};
-
-export type InvitationUpdateManyWithWhereWithoutTimelineInput = {
-	where: Prisma.InvitationScalarWhereInput;
-	data: Prisma.XOR<
-		Prisma.InvitationUpdateManyMutationInput,
-		Prisma.InvitationUncheckedUpdateManyWithoutTimelineInput
-	>;
+export type InvitationUncheckedUpdateWithoutGrantsInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	email?: Prisma.StringFieldUpdateOperationsInput | string;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	status?: Prisma.StringFieldUpdateOperationsInput | string;
+	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	inviterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 };
 
 export type InvitationCreateManyInviterInput = {
 	id?: string;
 	organizationId: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
-	projectId?: string | null;
-	timelineId?: string | null;
+	toOrganization?: boolean;
 };
 
 export type InvitationUpdateWithoutInviterInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	organization?: Prisma.OrganizationUpdateOneRequiredWithoutInvitationsNestedInput;
-	project?: Prisma.ProjectUpdateOneWithoutInvitationsNestedInput;
-	timeline?: Prisma.TimelineUpdateOneWithoutInvitationsNestedInput;
+	grants?: Prisma.InvitationGrantUpdateManyWithoutInvitationNestedInput;
 };
 
 export type InvitationUncheckedUpdateWithoutInviterInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	grants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutInvitationNestedInput;
 };
 
 export type InvitationUncheckedUpdateManyWithoutInviterInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 };
 
 export type InvitationCreateManyOrganizationInput = {
 	id?: string;
 	email: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	canCreateProjects?: boolean;
 	status?: string;
 	expiresAt: Date | string;
 	createdAt?: Date | string;
 	inviterId?: string | null;
-	projectId?: string | null;
-	timelineId?: string | null;
+	toOrganization?: boolean;
 };
 
 export type InvitationUpdateWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	inviter?: Prisma.UserUpdateOneWithoutInvitationsNestedInput;
-	project?: Prisma.ProjectUpdateOneWithoutInvitationsNestedInput;
-	timeline?: Prisma.TimelineUpdateOneWithoutInvitationsNestedInput;
+	grants?: Prisma.InvitationGrantUpdateManyWithoutInvitationNestedInput;
 };
 
 export type InvitationUncheckedUpdateWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	inviterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	grants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutInvitationNestedInput;
 };
 
 export type InvitationUncheckedUpdateManyWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	status?: Prisma.StringFieldUpdateOperationsInput | string;
 	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	inviterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	toOrganization?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 };
 
-export type InvitationCreateManyProjectInput = {
-	id?: string;
-	organizationId: string;
-	email: string;
-	role: $Enums.Role;
-	status?: string;
-	expiresAt: Date | string;
-	createdAt?: Date | string;
-	inviterId?: string | null;
-	timelineId?: string | null;
+/**
+ * Count Type InvitationCountOutputType
+ */
+
+export type InvitationCountOutputType = {
+	grants: number;
 };
 
-export type InvitationUpdateWithoutProjectInput = {
-	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
-	status?: Prisma.StringFieldUpdateOperationsInput | string;
-	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	organization?: Prisma.OrganizationUpdateOneRequiredWithoutInvitationsNestedInput;
-	inviter?: Prisma.UserUpdateOneWithoutInvitationsNestedInput;
-	timeline?: Prisma.TimelineUpdateOneWithoutInvitationsNestedInput;
+export type InvitationCountOutputTypeSelect<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	grants?: boolean | InvitationCountOutputTypeCountGrantsArgs;
 };
 
-export type InvitationUncheckedUpdateWithoutProjectInput = {
-	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
-	status?: Prisma.StringFieldUpdateOperationsInput | string;
-	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	inviterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+/**
+ * InvitationCountOutputType without action
+ */
+export type InvitationCountOutputTypeDefaultArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	/**
+	 * Select specific fields to fetch from the InvitationCountOutputType
+	 */
+	select?: Prisma.InvitationCountOutputTypeSelect<ExtArgs> | null;
 };
 
-export type InvitationUncheckedUpdateManyWithoutProjectInput = {
-	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
-	status?: Prisma.StringFieldUpdateOperationsInput | string;
-	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	inviterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	timelineId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-};
-
-export type InvitationCreateManyTimelineInput = {
-	id?: string;
-	organizationId: string;
-	email: string;
-	role: $Enums.Role;
-	status?: string;
-	expiresAt: Date | string;
-	createdAt?: Date | string;
-	inviterId?: string | null;
-	projectId?: string | null;
-};
-
-export type InvitationUpdateWithoutTimelineInput = {
-	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
-	status?: Prisma.StringFieldUpdateOperationsInput | string;
-	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	organization?: Prisma.OrganizationUpdateOneRequiredWithoutInvitationsNestedInput;
-	inviter?: Prisma.UserUpdateOneWithoutInvitationsNestedInput;
-	project?: Prisma.ProjectUpdateOneWithoutInvitationsNestedInput;
-};
-
-export type InvitationUncheckedUpdateWithoutTimelineInput = {
-	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
-	status?: Prisma.StringFieldUpdateOperationsInput | string;
-	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	inviterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-};
-
-export type InvitationUncheckedUpdateManyWithoutTimelineInput = {
-	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	email?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
-	status?: Prisma.StringFieldUpdateOperationsInput | string;
-	expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	inviterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	projectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+/**
+ * InvitationCountOutputType without action
+ */
+export type InvitationCountOutputTypeCountGrantsArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	where?: Prisma.InvitationGrantWhereInput;
 };
 
 export type InvitationSelect<
@@ -1270,16 +1020,16 @@ export type InvitationSelect<
 		organizationId?: boolean;
 		email?: boolean;
 		role?: boolean;
+		canCreateProjects?: boolean;
 		status?: boolean;
 		expiresAt?: boolean;
 		createdAt?: boolean;
 		inviterId?: boolean;
-		projectId?: boolean;
-		timelineId?: boolean;
+		toOrganization?: boolean;
 		organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>;
 		inviter?: boolean | Prisma.Invitation$inviterArgs<ExtArgs>;
-		project?: boolean | Prisma.Invitation$projectArgs<ExtArgs>;
-		timeline?: boolean | Prisma.Invitation$timelineArgs<ExtArgs>;
+		grants?: boolean | Prisma.Invitation$grantsArgs<ExtArgs>;
+		_count?: boolean | Prisma.InvitationCountOutputTypeDefaultArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["invitation"]
 >;
@@ -1292,16 +1042,14 @@ export type InvitationSelectCreateManyAndReturn<
 		organizationId?: boolean;
 		email?: boolean;
 		role?: boolean;
+		canCreateProjects?: boolean;
 		status?: boolean;
 		expiresAt?: boolean;
 		createdAt?: boolean;
 		inviterId?: boolean;
-		projectId?: boolean;
-		timelineId?: boolean;
+		toOrganization?: boolean;
 		organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>;
 		inviter?: boolean | Prisma.Invitation$inviterArgs<ExtArgs>;
-		project?: boolean | Prisma.Invitation$projectArgs<ExtArgs>;
-		timeline?: boolean | Prisma.Invitation$timelineArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["invitation"]
 >;
@@ -1314,16 +1062,14 @@ export type InvitationSelectUpdateManyAndReturn<
 		organizationId?: boolean;
 		email?: boolean;
 		role?: boolean;
+		canCreateProjects?: boolean;
 		status?: boolean;
 		expiresAt?: boolean;
 		createdAt?: boolean;
 		inviterId?: boolean;
-		projectId?: boolean;
-		timelineId?: boolean;
+		toOrganization?: boolean;
 		organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>;
 		inviter?: boolean | Prisma.Invitation$inviterArgs<ExtArgs>;
-		project?: boolean | Prisma.Invitation$projectArgs<ExtArgs>;
-		timeline?: boolean | Prisma.Invitation$timelineArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["invitation"]
 >;
@@ -1333,12 +1079,12 @@ export type InvitationSelectScalar = {
 	organizationId?: boolean;
 	email?: boolean;
 	role?: boolean;
+	canCreateProjects?: boolean;
 	status?: boolean;
 	expiresAt?: boolean;
 	createdAt?: boolean;
 	inviterId?: boolean;
-	projectId?: boolean;
-	timelineId?: boolean;
+	toOrganization?: boolean;
 };
 
 export type InvitationOmit<
@@ -1348,12 +1094,12 @@ export type InvitationOmit<
 	| "organizationId"
 	| "email"
 	| "role"
+	| "canCreateProjects"
 	| "status"
 	| "expiresAt"
 	| "createdAt"
 	| "inviterId"
-	| "projectId"
-	| "timelineId",
+	| "toOrganization",
 	ExtArgs["result"]["invitation"]
 >;
 export type InvitationInclude<
@@ -1361,24 +1107,20 @@ export type InvitationInclude<
 > = {
 	organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>;
 	inviter?: boolean | Prisma.Invitation$inviterArgs<ExtArgs>;
-	project?: boolean | Prisma.Invitation$projectArgs<ExtArgs>;
-	timeline?: boolean | Prisma.Invitation$timelineArgs<ExtArgs>;
+	grants?: boolean | Prisma.Invitation$grantsArgs<ExtArgs>;
+	_count?: boolean | Prisma.InvitationCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type InvitationIncludeCreateManyAndReturn<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
 	organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>;
 	inviter?: boolean | Prisma.Invitation$inviterArgs<ExtArgs>;
-	project?: boolean | Prisma.Invitation$projectArgs<ExtArgs>;
-	timeline?: boolean | Prisma.Invitation$timelineArgs<ExtArgs>;
 };
 export type InvitationIncludeUpdateManyAndReturn<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
 	organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>;
 	inviter?: boolean | Prisma.Invitation$inviterArgs<ExtArgs>;
-	project?: boolean | Prisma.Invitation$projectArgs<ExtArgs>;
-	timeline?: boolean | Prisma.Invitation$timelineArgs<ExtArgs>;
 };
 
 export type $InvitationPayload<
@@ -1388,21 +1130,33 @@ export type $InvitationPayload<
 	objects: {
 		organization: Prisma.$OrganizationPayload<ExtArgs>;
 		inviter: Prisma.$UserPayload<ExtArgs> | null;
-		project: Prisma.$ProjectPayload<ExtArgs> | null;
-		timeline: Prisma.$TimelinePayload<ExtArgs> | null;
+		/**
+		 * The projects, timelines and exports waiting for them: given while the invitation is pending,
+		 * member grants once it is accepted. One pending invitation per e-mail address and organization
+		 * (a partial unique index in the migration)
+		 */
+		grants: Prisma.$InvitationGrantPayload<ExtArgs>[];
 	};
 	scalars: runtime.Types.Extensions.GetPayloadResult<
 		{
 			id: string;
 			organizationId: string;
 			email: string;
-			role: $Enums.Role;
+			role: $Enums.OrgRole;
+			/**
+			 * Member.canCreateProjects once they join
+			 */
+			canCreateProjects: boolean;
 			status: string;
 			expiresAt: Date;
 			createdAt: Date;
 			inviterId: string | null;
-			projectId: string | null;
-			timelineId: string | null;
+			/**
+			 * Sent into the organization itself (members settings), so it stays valid without any access.
+			 * Otherwise a trigger cancels it once its last grant is gone (removed, or its project, timeline
+			 * or export deleted): see the invitation_grants migration
+			 */
+			toOrganization: boolean;
 		},
 		ExtArgs["result"]["invitation"]
 	>;
@@ -1968,31 +1722,16 @@ export interface Prisma__InvitationClient<
 		ExtArgs,
 		GlobalOmitOptions
 	>;
-	project<T extends Prisma.Invitation$projectArgs<ExtArgs> = {}>(
-		args?: Prisma.Subset<T, Prisma.Invitation$projectArgs<ExtArgs>>,
-	): Prisma.Prisma__ProjectClient<
-		runtime.Types.Result.GetResult<
-			Prisma.$ProjectPayload<ExtArgs>,
-			T,
-			"findUniqueOrThrow",
-			GlobalOmitOptions
-		> | null,
-		null,
-		ExtArgs,
-		GlobalOmitOptions
-	>;
-	timeline<T extends Prisma.Invitation$timelineArgs<ExtArgs> = {}>(
-		args?: Prisma.Subset<T, Prisma.Invitation$timelineArgs<ExtArgs>>,
-	): Prisma.Prisma__TimelineClient<
-		runtime.Types.Result.GetResult<
-			Prisma.$TimelinePayload<ExtArgs>,
-			T,
-			"findUniqueOrThrow",
-			GlobalOmitOptions
-		> | null,
-		null,
-		ExtArgs,
-		GlobalOmitOptions
+	grants<T extends Prisma.Invitation$grantsArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.Invitation$grantsArgs<ExtArgs>>,
+	): Prisma.PrismaPromise<
+		| runtime.Types.Result.GetResult<
+				Prisma.$InvitationGrantPayload<ExtArgs>,
+				T,
+				"findMany",
+				GlobalOmitOptions
+		  >
+		| Null
 	>;
 	/**
 	 * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -2028,13 +1767,13 @@ export interface InvitationFieldRefs {
 	readonly id: Prisma.FieldRef<"Invitation", "String">;
 	readonly organizationId: Prisma.FieldRef<"Invitation", "String">;
 	readonly email: Prisma.FieldRef<"Invitation", "String">;
-	readonly role: Prisma.FieldRef<"Invitation", "Role">;
+	readonly role: Prisma.FieldRef<"Invitation", "OrgRole">;
+	readonly canCreateProjects: Prisma.FieldRef<"Invitation", "Boolean">;
 	readonly status: Prisma.FieldRef<"Invitation", "String">;
 	readonly expiresAt: Prisma.FieldRef<"Invitation", "DateTime">;
 	readonly createdAt: Prisma.FieldRef<"Invitation", "DateTime">;
 	readonly inviterId: Prisma.FieldRef<"Invitation", "String">;
-	readonly projectId: Prisma.FieldRef<"Invitation", "String">;
-	readonly timelineId: Prisma.FieldRef<"Invitation", "String">;
+	readonly toOrganization: Prisma.FieldRef<"Invitation", "Boolean">;
 }
 
 // Custom InputTypes
@@ -2490,45 +2229,31 @@ export type Invitation$inviterArgs<
 };
 
 /**
- * Invitation.project
+ * Invitation.grants
  */
-export type Invitation$projectArgs<
+export type Invitation$grantsArgs<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
 	/**
-	 * Select specific fields to fetch from the Project
+	 * Select specific fields to fetch from the InvitationGrant
 	 */
-	select?: Prisma.ProjectSelect<ExtArgs> | null;
+	select?: Prisma.InvitationGrantSelect<ExtArgs> | null;
 	/**
-	 * Omit specific fields from the Project
+	 * Omit specific fields from the InvitationGrant
 	 */
-	omit?: Prisma.ProjectOmit<ExtArgs> | null;
-	/**
-	 * Choose, which related nodes to fetch as well
-	 */
-	include?: Prisma.ProjectInclude<ExtArgs> | null;
-	where?: Prisma.ProjectWhereInput;
-};
-
-/**
- * Invitation.timeline
- */
-export type Invitation$timelineArgs<
-	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
-> = {
-	/**
-	 * Select specific fields to fetch from the Timeline
-	 */
-	select?: Prisma.TimelineSelect<ExtArgs> | null;
-	/**
-	 * Omit specific fields from the Timeline
-	 */
-	omit?: Prisma.TimelineOmit<ExtArgs> | null;
+	omit?: Prisma.InvitationGrantOmit<ExtArgs> | null;
 	/**
 	 * Choose, which related nodes to fetch as well
 	 */
-	include?: Prisma.TimelineInclude<ExtArgs> | null;
-	where?: Prisma.TimelineWhereInput;
+	include?: Prisma.InvitationGrantInclude<ExtArgs> | null;
+	where?: Prisma.InvitationGrantWhereInput;
+	orderBy?:
+		| Prisma.InvitationGrantOrderByWithRelationInput
+		| Prisma.InvitationGrantOrderByWithRelationInput[];
+	cursor?: Prisma.InvitationGrantWhereUniqueInput;
+	take?: number;
+	skip?: number;
+	distinct?: Prisma.InvitationGrantScalarFieldEnum | Prisma.InvitationGrantScalarFieldEnum[];
 };
 
 /**

@@ -3,10 +3,12 @@ id: first-review
 type: tutorial
 title: Your first review
 status: implemented
-minRole: reviewer
+minRole: everyone
+needs: markers
 permission: marker.create
+onExport: true
 trigger: automatic
-starts: automatically on the review page once its video can be played, on desktop (for an uploader that is their own export right after first-upload, for a reviewer the first export they open) · from PostPin Guides: the latest export the user may leave markers on (`getGuideStart`)
+starts: automatically on the review page once its video can be played, on desktop, on an export the user may leave markers on (for an uploader that is their own export right after first-upload, for a reviewer the first export they open; never where their access is Viewer) · from PostPin Guides: the latest export the user may leave markers on (`getGuideStart`)
 prerequisites: [an export the user can open and may leave markers on (`permission`), a screen at least 1024px wide]
 code:
   - packages/postpin/src/lib/components/guides/tutorials/first-review.ts
@@ -109,8 +111,12 @@ a second; someone else's marker on the frame doesn't stop the user from adding t
 - The completion card points to the guide buttons in general instead of to one tour, so it holds
   for every role: a reviewer has no share links tour, and [sync-to-nle](sync-to-nle.md) starts on
   its own once a plugin is connected.
-- Roles: it is written for the lowest role, so every step is something a reviewer can do: create
-  markers, assign a category, jump, reply, close their own marker. Nothing here needs more than
+- Roles: it is written for the lowest access that can do it, so every step is something a
+  reviewer can do: create markers, assign a category, jump, reply, close their own marker.
+  A viewer can do none of it: where their access is Viewer it doesn't start (`onExport`,
+  `getGuidesOnExport`), and it waits for the first export they may review. Someone who only
+  watches everywhere never gets it on their own; on the PostPin Guides page the row is locked:
+  "Needs Reviewer access to a project" (`needs: markers`). Nothing here needs more than
   `marker.create`, `marker.respond` and `marker.resolve` (own markers). A reviewer may edit and delete only their own markers, so the tutorial has
   them work on the marker they create in `add-marker`.
 - Existing accounts: not marked completed by a migration. Whoever has reviewed before gets it once

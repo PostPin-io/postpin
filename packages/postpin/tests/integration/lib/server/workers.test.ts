@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import {
 	eligibleWorkersWhere,
 	ORG_PREFERENCE_MS,
@@ -45,7 +45,7 @@ let owner: Awaited<ReturnType<typeof f.createMember>>;
 beforeEach(async () => {
 	org = await f.createOrg();
 	other = await f.createOrg();
-	owner = await f.createMember(org, Role.OWNER);
+	owner = await f.createMember(org, Persona.OWNER);
 });
 
 /** A key worker that said hello */
@@ -180,9 +180,9 @@ describe("hello", () => {
 
 	it("a Desktop is only offered for organizations that allow it and where its user uploads", async () => {
 		const reviewerOrg = await f.createOrg();
-		await f.createMember(reviewerOrg, Role.REVIEWER, owner.user);
+		await f.createMember(reviewerOrg, Persona.REVIEWER, owner.user);
 		const blocking = await f.createOrg();
-		await f.createMember(blocking, Role.MEMBER, owner.user);
+		await f.createMember(blocking, Persona.MEMBER, owner.user);
 		await prisma.organization.update({
 			where: { id: blocking.id },
 			data: { allowDesktopWorkers: false },
@@ -205,13 +205,13 @@ describe("hello", () => {
 describe("desktopWorkerOrganizations", () => {
 	it("lists where the user uploads, with whether the organization takes Desktops", async () => {
 		const blocking = await f.createOrg({ name: "Blocking" });
-		await f.createMember(blocking, Role.MEMBER, owner.user);
+		await f.createMember(blocking, Persona.MEMBER, owner.user);
 		await prisma.organization.update({
 			where: { id: blocking.id },
 			data: { allowDesktopWorkers: false },
 		});
 		const reviewing = await f.createOrg();
-		await f.createMember(reviewing, Role.REVIEWER, owner.user);
+		await f.createMember(reviewing, Persona.REVIEWER, owner.user);
 
 		const list = await desktopWorkerOrganizations({ kind: "user", userId: owner.user.id });
 		expect(list.map((o) => [o.id, o.allowed]).sort()).toEqual(
@@ -275,7 +275,7 @@ describe("poll", () => {
 	});
 
 	it("a Desktop only claims media its user may see", async () => {
-		const member = await f.createMember(org, Role.MEMBER);
+		const member = await f.createMember(org, Persona.MEMBER);
 		const visible = await pendingTask(org);
 		const hidden = await pendingTask(org);
 		await f.grant(member, { timelineId: visible.timeline.id });

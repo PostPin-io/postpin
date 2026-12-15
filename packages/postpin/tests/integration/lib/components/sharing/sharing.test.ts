@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../helpers/persona.ts";
 import { getSharingTarget } from "#lib/components/sharing/sharing.remote.ts";
 import { expectStatus } from "../../../../helpers/expect.ts";
 import * as f from "../../../../helpers/factories.ts";
 import { signIn, signOut } from "../../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, MEMBER, REVIEWER } = Persona;
 
 async function world() {
 	const org = await f.createOrg();
@@ -60,27 +60,10 @@ describe("getSharingTarget", () => {
 			id: w.projectA.id,
 			name: "Alpha",
 			organizationSlug: w.org.slug,
+			path: [
+				{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true, canInvite: true },
+			],
 		});
-	});
-
-	it("organization, for an admin", async () => {
-		as(await f.createMember(w.org, ADMIN));
-		expect(await getSharingTarget({ organizationId: w.org.id })).toEqual({
-			type: "organization",
-			id: w.org.id,
-			name: w.org.name,
-			organizationSlug: w.org.slug,
-		});
-	});
-
-	it("organization: 403 for a member, who can't invite into the whole organization", async () => {
-		as(await f.createMember(w.org, MEMBER));
-		await expectStatus(getSharingTarget({ organizationId: w.org.id }), 403);
-	});
-
-	it("organization: 404 for another organization", async () => {
-		as(w.owner);
-		await expectStatus(getSharingTarget({ organizationId: w.other.id }), 404);
 	});
 
 	it("timeline wins over project", async () => {
@@ -90,6 +73,10 @@ describe("getSharingTarget", () => {
 			id: w.tlA.id,
 			name: "Cut A",
 			organizationSlug: w.org.slug,
+			path: [
+				{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true, canInvite: true },
+				{ type: "timeline", id: w.tlA.id, name: "Cut A", canGrant: true, canInvite: true },
+			],
 		});
 	});
 
@@ -101,7 +88,18 @@ describe("getSharingTarget", () => {
 				timelineId: w.tlA.id,
 				exportId: w.expA.id,
 			}),
-		).toEqual({ type: "export", id: w.expA.id, name: "Export A", timelineName: "Cut A" });
+		).toEqual({
+			type: "export",
+			id: w.expA.id,
+			name: "Export A",
+			timelineName: "Cut A",
+			organizationSlug: w.org.slug,
+			path: [
+				{ type: "project", id: w.projectA.id, name: "Alpha", canGrant: true, canInvite: true },
+				{ type: "timeline", id: w.tlA.id, name: "Cut A", canGrant: true, canInvite: true },
+				{ type: "export", id: w.expA.id, name: "Export A", canGrant: true, canInvite: true },
+			],
+		});
 	});
 
 	it("404 when the ids don't belong together", async () => {

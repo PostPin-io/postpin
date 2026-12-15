@@ -31,7 +31,12 @@ model Member {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   userId         String
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role           Role
+  role           OrgRole
+
+  /// May start new projects of their own (and becomes their manager). Owners and admins always
+  /// may. On for whoever joins the organization itself, off for who is invited into a project,
+  /// timeline or export
+  canCreateProjects Boolean @default(false)
 
   memberGrants MemberGrant[]
 
@@ -50,11 +55,20 @@ enum ClientTranscode {
   REQUIRED
 }
 
-enum Role {
+/// What someone is in the organization (roles.ts): owners and admins see and manage all of it,
+/// members only what their grants give them access to
+enum OrgRole {
   OWNER
   ADMIN
   MEMBER
+}
+
+/// What someone may do where a grant gives them access (roles.ts)
+enum GrantRole {
+  MANAGER
+  EDITOR
   REVIEWER
+  VIEWER
 }
 
 model Invitation {
@@ -62,21 +76,27 @@ model Invitation {
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   email          String
-  role           Role
+  role           OrgRole
+  /// Member.canCreateProjects once they join
+  canCreateProjects Boolean @default(false)
   status         String       @default("pending")
   expiresAt      DateTime
   createdAt      DateTime     @default(now())
   inviter        User?        @relation(fields: [inviterId], references: [id], onDelete: SetNull)
   inviterId      String?
-  project        Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  projectId      String?
-  timeline       Timeline?    @relation(fields: [timelineId], references: [id], onDelete: Cascade)
-  timelineId     String?
+
+  /// Sent into the organization itself (members settings), so it stays valid without any access.
+  /// Otherwise a trigger cancels it once its last grant is gone (removed, or its project, timeline
+  /// or export deleted): see the invitation_grants migration
+  toOrganization Boolean @default(false)
+
+  /// The projects, timelines and exports waiting for them: given while the invitation is pending,
+  /// member grants once it is accepted. One pending invitation per e-mail address and organization
+  /// (a partial unique index in the migration)
+  grants InvitationGrant[]
 
   @@index([organizationId])
   @@index([email])
-  @@index([projectId])
-  @@index([timelineId])
   @@map("invitation")
 }
 
@@ -84,7 +104,13 @@ model InviteLink {
   id             String       @id @default(cuid())
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  role           Role
+  role           OrgRole
+  /// A project or timeline link: the role of the access it gives there. Null for links into the
+  /// organization itself
+  grantRole      GrantRole?
+  /// A member link into the organization: Member.canCreateProjects for who joins through it.
+  /// Off for project and timeline links (they give access there only), unused for admin links
+  canCreateProjects Boolean @default(false)
   token          String       @unique
   enabled        Boolean      @default(true)
   createdBy      User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
@@ -96,7 +122,7 @@ model InviteLink {
   timeline       Timeline?    @relation(fields: [timelineId], references: [id], onDelete: Cascade)
   timelineId     String?
 
-  @@unique([organizationId, role, projectId, timelineId])
+  @@unique([organizationId, role, grantRole, projectId, timelineId])
   @@map("invite_link")
 }
 
@@ -106,11 +132,18 @@ model MemberGrant {
   member   Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
   memberId String
 
+  /// What they may do there and in everything inside
+  role GrantRole
+
   project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
   projectId String?
 
   timeline   Timeline? @relation(fields: [timelineId], references: [id], onDelete: Cascade)
   timelineId String?
+
+  /// Just this export (one version of a timeline), not later ones
+  export   Export? @relation(fields: [exportId], references: [id], onDelete: Cascade)
+  exportId String?
 
   createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdById String?
@@ -119,7 +152,45 @@ model MemberGrant {
 
   @@unique([memberId, projectId])
   @@unique([memberId, timelineId])
+  @@unique([memberId, exportId])
   @@index([projectId])
   @@index([timelineId])
+  @@index([exportId])
   @@map("member_grant")
+}
+
+/// Access given to someone invited by e-mail who hasn't joined yet. Same rules as MemberGrant:
+/// a whole project, one timeline or one export. Becomes a MemberGrant when the invitation is
+/// accepted. The invitation's first one (oldest) is what it was sent for: authorize() checks
+/// managing the invitation against it.
+model InvitationGrant {
+  id String @id @default(cuid())
+
+  invitation   Invitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  invitationId String
+
+  /// What they may do there and in everything inside
+  role GrantRole
+
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String?
+
+  timeline   Timeline? @relation(fields: [timelineId], references: [id], onDelete: Cascade)
+  timelineId String?
+
+  export   Export? @relation(fields: [exportId], references: [id], onDelete: Cascade)
+  exportId String?
+
+  createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdById String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([invitationId, projectId])
+  @@unique([invitationId, timelineId])
+  @@unique([invitationId, exportId])
+  @@index([projectId])
+  @@index([timelineId])
+  @@index([exportId])
+  @@map("invitation_grant")
 }

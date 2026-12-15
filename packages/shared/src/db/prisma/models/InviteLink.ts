@@ -26,7 +26,9 @@ export type AggregateInviteLink = {
 export type InviteLinkMinAggregateOutputType = {
 	id: string | null;
 	organizationId: string | null;
-	role: $Enums.Role | null;
+	role: $Enums.OrgRole | null;
+	grantRole: $Enums.GrantRole | null;
+	canCreateProjects: boolean | null;
 	token: string | null;
 	enabled: boolean | null;
 	createdById: string | null;
@@ -39,7 +41,9 @@ export type InviteLinkMinAggregateOutputType = {
 export type InviteLinkMaxAggregateOutputType = {
 	id: string | null;
 	organizationId: string | null;
-	role: $Enums.Role | null;
+	role: $Enums.OrgRole | null;
+	grantRole: $Enums.GrantRole | null;
+	canCreateProjects: boolean | null;
 	token: string | null;
 	enabled: boolean | null;
 	createdById: string | null;
@@ -53,6 +57,8 @@ export type InviteLinkCountAggregateOutputType = {
 	id: number;
 	organizationId: number;
 	role: number;
+	grantRole: number;
+	canCreateProjects: number;
 	token: number;
 	enabled: number;
 	createdById: number;
@@ -67,6 +73,8 @@ export type InviteLinkMinAggregateInputType = {
 	id?: true;
 	organizationId?: true;
 	role?: true;
+	grantRole?: true;
+	canCreateProjects?: true;
 	token?: true;
 	enabled?: true;
 	createdById?: true;
@@ -80,6 +88,8 @@ export type InviteLinkMaxAggregateInputType = {
 	id?: true;
 	organizationId?: true;
 	role?: true;
+	grantRole?: true;
+	canCreateProjects?: true;
 	token?: true;
 	enabled?: true;
 	createdById?: true;
@@ -93,6 +103,8 @@ export type InviteLinkCountAggregateInputType = {
 	id?: true;
 	organizationId?: true;
 	role?: true;
+	grantRole?: true;
+	canCreateProjects?: true;
 	token?: true;
 	enabled?: true;
 	createdById?: true;
@@ -180,7 +192,9 @@ export type InviteLinkGroupByArgs<
 export type InviteLinkGroupByOutputType = {
 	id: string;
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole: $Enums.GrantRole | null;
+	canCreateProjects: boolean;
 	token: string;
 	enabled: boolean;
 	createdById: string | null;
@@ -211,7 +225,9 @@ export type InviteLinkWhereInput = {
 	NOT?: Prisma.InviteLinkWhereInput | Prisma.InviteLinkWhereInput[];
 	id?: Prisma.StringFilter<"InviteLink"> | string;
 	organizationId?: Prisma.StringFilter<"InviteLink"> | string;
-	role?: Prisma.EnumRoleFilter<"InviteLink"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFilter<"InviteLink"> | $Enums.OrgRole;
+	grantRole?: Prisma.EnumGrantRoleNullableFilter<"InviteLink"> | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFilter<"InviteLink"> | boolean;
 	token?: Prisma.StringFilter<"InviteLink"> | string;
 	enabled?: Prisma.BoolFilter<"InviteLink"> | boolean;
 	createdById?: Prisma.StringNullableFilter<"InviteLink"> | string | null;
@@ -232,6 +248,8 @@ export type InviteLinkOrderByWithRelationInput = {
 	id?: Prisma.SortOrder;
 	organizationId?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	grantRole?: Prisma.SortOrderInput | Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	token?: Prisma.SortOrder;
 	enabled?: Prisma.SortOrder;
 	createdById?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -249,12 +267,14 @@ export type InviteLinkWhereUniqueInput = Prisma.AtLeast<
 	{
 		id?: string;
 		token?: string;
-		organizationId_role_projectId_timelineId?: Prisma.InviteLinkOrganizationIdRoleProjectIdTimelineIdCompoundUniqueInput;
+		organizationId_role_grantRole_projectId_timelineId?: Prisma.InviteLinkOrganizationIdRoleGrantRoleProjectIdTimelineIdCompoundUniqueInput;
 		AND?: Prisma.InviteLinkWhereInput | Prisma.InviteLinkWhereInput[];
 		OR?: Prisma.InviteLinkWhereInput[];
 		NOT?: Prisma.InviteLinkWhereInput | Prisma.InviteLinkWhereInput[];
 		organizationId?: Prisma.StringFilter<"InviteLink"> | string;
-		role?: Prisma.EnumRoleFilter<"InviteLink"> | $Enums.Role;
+		role?: Prisma.EnumOrgRoleFilter<"InviteLink"> | $Enums.OrgRole;
+		grantRole?: Prisma.EnumGrantRoleNullableFilter<"InviteLink"> | $Enums.GrantRole | null;
+		canCreateProjects?: Prisma.BoolFilter<"InviteLink"> | boolean;
 		enabled?: Prisma.BoolFilter<"InviteLink"> | boolean;
 		createdById?: Prisma.StringNullableFilter<"InviteLink"> | string | null;
 		createdAt?: Prisma.DateTimeFilter<"InviteLink"> | Date | string;
@@ -275,13 +295,15 @@ export type InviteLinkWhereUniqueInput = Prisma.AtLeast<
 			Prisma.TimelineWhereInput
 		> | null;
 	},
-	"id" | "token" | "organizationId_role_projectId_timelineId"
+	"id" | "token" | "organizationId_role_grantRole_projectId_timelineId"
 >;
 
 export type InviteLinkOrderByWithAggregationInput = {
 	id?: Prisma.SortOrder;
 	organizationId?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	grantRole?: Prisma.SortOrderInput | Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	token?: Prisma.SortOrder;
 	enabled?: Prisma.SortOrder;
 	createdById?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -304,7 +326,10 @@ export type InviteLinkScalarWhereWithAggregatesInput = {
 		| Prisma.InviteLinkScalarWhereWithAggregatesInput[];
 	id?: Prisma.StringWithAggregatesFilter<"InviteLink"> | string;
 	organizationId?: Prisma.StringWithAggregatesFilter<"InviteLink"> | string;
-	role?: Prisma.EnumRoleWithAggregatesFilter<"InviteLink"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleWithAggregatesFilter<"InviteLink"> | $Enums.OrgRole;
+	grantRole?:
+		Prisma.EnumGrantRoleNullableWithAggregatesFilter<"InviteLink"> | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolWithAggregatesFilter<"InviteLink"> | boolean;
 	token?: Prisma.StringWithAggregatesFilter<"InviteLink"> | string;
 	enabled?: Prisma.BoolWithAggregatesFilter<"InviteLink"> | boolean;
 	createdById?: Prisma.StringNullableWithAggregatesFilter<"InviteLink"> | string | null;
@@ -316,7 +341,9 @@ export type InviteLinkScalarWhereWithAggregatesInput = {
 
 export type InviteLinkCreateInput = {
 	id?: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdAt?: Date | string;
@@ -330,7 +357,9 @@ export type InviteLinkCreateInput = {
 export type InviteLinkUncheckedCreateInput = {
 	id?: string;
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdById?: string | null;
@@ -342,7 +371,9 @@ export type InviteLinkUncheckedCreateInput = {
 
 export type InviteLinkUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -356,7 +387,9 @@ export type InviteLinkUpdateInput = {
 export type InviteLinkUncheckedUpdateInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -369,7 +402,9 @@ export type InviteLinkUncheckedUpdateInput = {
 export type InviteLinkCreateManyInput = {
 	id?: string;
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdById?: string | null;
@@ -381,7 +416,9 @@ export type InviteLinkCreateManyInput = {
 
 export type InviteLinkUpdateManyMutationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -391,7 +428,9 @@ export type InviteLinkUpdateManyMutationInput = {
 export type InviteLinkUncheckedUpdateManyInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -411,9 +450,10 @@ export type InviteLinkOrderByRelationAggregateInput = {
 	_count?: Prisma.SortOrder;
 };
 
-export type InviteLinkOrganizationIdRoleProjectIdTimelineIdCompoundUniqueInput = {
+export type InviteLinkOrganizationIdRoleGrantRoleProjectIdTimelineIdCompoundUniqueInput = {
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole: $Enums.GrantRole;
 	projectId: string;
 	timelineId: string;
 };
@@ -422,6 +462,8 @@ export type InviteLinkCountOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	organizationId?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	grantRole?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	token?: Prisma.SortOrder;
 	enabled?: Prisma.SortOrder;
 	createdById?: Prisma.SortOrder;
@@ -435,6 +477,8 @@ export type InviteLinkMaxOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	organizationId?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	grantRole?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	token?: Prisma.SortOrder;
 	enabled?: Prisma.SortOrder;
 	createdById?: Prisma.SortOrder;
@@ -448,6 +492,8 @@ export type InviteLinkMinOrderByAggregateInput = {
 	id?: Prisma.SortOrder;
 	organizationId?: Prisma.SortOrder;
 	role?: Prisma.SortOrder;
+	grantRole?: Prisma.SortOrder;
+	canCreateProjects?: Prisma.SortOrder;
 	token?: Prisma.SortOrder;
 	enabled?: Prisma.SortOrder;
 	createdById?: Prisma.SortOrder;
@@ -629,6 +675,10 @@ export type InviteLinkUncheckedUpdateManyWithoutOrganizationNestedInput = {
 	deleteMany?: Prisma.InviteLinkScalarWhereInput | Prisma.InviteLinkScalarWhereInput[];
 };
 
+export type NullableEnumGrantRoleFieldUpdateOperationsInput = {
+	set?: $Enums.GrantRole | null;
+};
+
 export type InviteLinkCreateNestedManyWithoutProjectInput = {
 	create?:
 		| Prisma.XOR<
@@ -803,7 +853,9 @@ export type InviteLinkUncheckedUpdateManyWithoutTimelineNestedInput = {
 
 export type InviteLinkCreateWithoutCreatedByInput = {
 	id?: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdAt?: Date | string;
@@ -816,7 +868,9 @@ export type InviteLinkCreateWithoutCreatedByInput = {
 export type InviteLinkUncheckedCreateWithoutCreatedByInput = {
 	id?: string;
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdAt?: Date | string;
@@ -872,7 +926,9 @@ export type InviteLinkScalarWhereInput = {
 	NOT?: Prisma.InviteLinkScalarWhereInput | Prisma.InviteLinkScalarWhereInput[];
 	id?: Prisma.StringFilter<"InviteLink"> | string;
 	organizationId?: Prisma.StringFilter<"InviteLink"> | string;
-	role?: Prisma.EnumRoleFilter<"InviteLink"> | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFilter<"InviteLink"> | $Enums.OrgRole;
+	grantRole?: Prisma.EnumGrantRoleNullableFilter<"InviteLink"> | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFilter<"InviteLink"> | boolean;
 	token?: Prisma.StringFilter<"InviteLink"> | string;
 	enabled?: Prisma.BoolFilter<"InviteLink"> | boolean;
 	createdById?: Prisma.StringNullableFilter<"InviteLink"> | string | null;
@@ -884,7 +940,9 @@ export type InviteLinkScalarWhereInput = {
 
 export type InviteLinkCreateWithoutOrganizationInput = {
 	id?: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdAt?: Date | string;
@@ -896,7 +954,9 @@ export type InviteLinkCreateWithoutOrganizationInput = {
 
 export type InviteLinkUncheckedCreateWithoutOrganizationInput = {
 	id?: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdById?: string | null;
@@ -950,7 +1010,9 @@ export type InviteLinkUpdateManyWithWhereWithoutOrganizationInput = {
 
 export type InviteLinkCreateWithoutProjectInput = {
 	id?: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdAt?: Date | string;
@@ -963,7 +1025,9 @@ export type InviteLinkCreateWithoutProjectInput = {
 export type InviteLinkUncheckedCreateWithoutProjectInput = {
 	id?: string;
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdById?: string | null;
@@ -1015,7 +1079,9 @@ export type InviteLinkUpdateManyWithWhereWithoutProjectInput = {
 
 export type InviteLinkCreateWithoutTimelineInput = {
 	id?: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdAt?: Date | string;
@@ -1028,7 +1094,9 @@ export type InviteLinkCreateWithoutTimelineInput = {
 export type InviteLinkUncheckedCreateWithoutTimelineInput = {
 	id?: string;
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdById?: string | null;
@@ -1081,7 +1149,9 @@ export type InviteLinkUpdateManyWithWhereWithoutTimelineInput = {
 export type InviteLinkCreateManyCreatedByInput = {
 	id?: string;
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdAt?: Date | string;
@@ -1092,7 +1162,9 @@ export type InviteLinkCreateManyCreatedByInput = {
 
 export type InviteLinkUpdateWithoutCreatedByInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1105,7 +1177,9 @@ export type InviteLinkUpdateWithoutCreatedByInput = {
 export type InviteLinkUncheckedUpdateWithoutCreatedByInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1117,7 +1191,9 @@ export type InviteLinkUncheckedUpdateWithoutCreatedByInput = {
 export type InviteLinkUncheckedUpdateManyWithoutCreatedByInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1128,7 +1204,9 @@ export type InviteLinkUncheckedUpdateManyWithoutCreatedByInput = {
 
 export type InviteLinkCreateManyOrganizationInput = {
 	id?: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdById?: string | null;
@@ -1140,7 +1218,9 @@ export type InviteLinkCreateManyOrganizationInput = {
 
 export type InviteLinkUpdateWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1152,7 +1232,9 @@ export type InviteLinkUpdateWithoutOrganizationInput = {
 
 export type InviteLinkUncheckedUpdateWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1164,7 +1246,9 @@ export type InviteLinkUncheckedUpdateWithoutOrganizationInput = {
 
 export type InviteLinkUncheckedUpdateManyWithoutOrganizationInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1177,7 +1261,9 @@ export type InviteLinkUncheckedUpdateManyWithoutOrganizationInput = {
 export type InviteLinkCreateManyProjectInput = {
 	id?: string;
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdById?: string | null;
@@ -1188,7 +1274,9 @@ export type InviteLinkCreateManyProjectInput = {
 
 export type InviteLinkUpdateWithoutProjectInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1201,7 +1289,9 @@ export type InviteLinkUpdateWithoutProjectInput = {
 export type InviteLinkUncheckedUpdateWithoutProjectInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1213,7 +1303,9 @@ export type InviteLinkUncheckedUpdateWithoutProjectInput = {
 export type InviteLinkUncheckedUpdateManyWithoutProjectInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1225,7 +1317,9 @@ export type InviteLinkUncheckedUpdateManyWithoutProjectInput = {
 export type InviteLinkCreateManyTimelineInput = {
 	id?: string;
 	organizationId: string;
-	role: $Enums.Role;
+	role: $Enums.OrgRole;
+	grantRole?: $Enums.GrantRole | null;
+	canCreateProjects?: boolean;
 	token: string;
 	enabled?: boolean;
 	createdById?: string | null;
@@ -1236,7 +1330,9 @@ export type InviteLinkCreateManyTimelineInput = {
 
 export type InviteLinkUpdateWithoutTimelineInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
@@ -1249,7 +1345,9 @@ export type InviteLinkUpdateWithoutTimelineInput = {
 export type InviteLinkUncheckedUpdateWithoutTimelineInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1261,7 +1359,9 @@ export type InviteLinkUncheckedUpdateWithoutTimelineInput = {
 export type InviteLinkUncheckedUpdateManyWithoutTimelineInput = {
 	id?: Prisma.StringFieldUpdateOperationsInput | string;
 	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role;
+	role?: Prisma.EnumOrgRoleFieldUpdateOperationsInput | $Enums.OrgRole;
+	grantRole?: Prisma.NullableEnumGrantRoleFieldUpdateOperationsInput | $Enums.GrantRole | null;
+	canCreateProjects?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	token?: Prisma.StringFieldUpdateOperationsInput | string;
 	enabled?: Prisma.BoolFieldUpdateOperationsInput | boolean;
 	createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1277,6 +1377,8 @@ export type InviteLinkSelect<
 		id?: boolean;
 		organizationId?: boolean;
 		role?: boolean;
+		grantRole?: boolean;
+		canCreateProjects?: boolean;
 		token?: boolean;
 		enabled?: boolean;
 		createdById?: boolean;
@@ -1299,6 +1401,8 @@ export type InviteLinkSelectCreateManyAndReturn<
 		id?: boolean;
 		organizationId?: boolean;
 		role?: boolean;
+		grantRole?: boolean;
+		canCreateProjects?: boolean;
 		token?: boolean;
 		enabled?: boolean;
 		createdById?: boolean;
@@ -1321,6 +1425,8 @@ export type InviteLinkSelectUpdateManyAndReturn<
 		id?: boolean;
 		organizationId?: boolean;
 		role?: boolean;
+		grantRole?: boolean;
+		canCreateProjects?: boolean;
 		token?: boolean;
 		enabled?: boolean;
 		createdById?: boolean;
@@ -1340,6 +1446,8 @@ export type InviteLinkSelectScalar = {
 	id?: boolean;
 	organizationId?: boolean;
 	role?: boolean;
+	grantRole?: boolean;
+	canCreateProjects?: boolean;
 	token?: boolean;
 	enabled?: boolean;
 	createdById?: boolean;
@@ -1355,6 +1463,8 @@ export type InviteLinkOmit<
 	| "id"
 	| "organizationId"
 	| "role"
+	| "grantRole"
+	| "canCreateProjects"
 	| "token"
 	| "enabled"
 	| "createdById"
@@ -1403,7 +1513,17 @@ export type $InviteLinkPayload<
 		{
 			id: string;
 			organizationId: string;
-			role: $Enums.Role;
+			role: $Enums.OrgRole;
+			/**
+			 * A project or timeline link: the role of the access it gives there. Null for links into the
+			 * organization itself
+			 */
+			grantRole: $Enums.GrantRole | null;
+			/**
+			 * A member link into the organization: Member.canCreateProjects for who joins through it.
+			 * Off for project and timeline links (they give access there only), unused for admin links
+			 */
+			canCreateProjects: boolean;
 			token: string;
 			enabled: boolean;
 			createdById: string | null;
@@ -2035,7 +2155,9 @@ export interface Prisma__InviteLinkClient<
 export interface InviteLinkFieldRefs {
 	readonly id: Prisma.FieldRef<"InviteLink", "String">;
 	readonly organizationId: Prisma.FieldRef<"InviteLink", "String">;
-	readonly role: Prisma.FieldRef<"InviteLink", "Role">;
+	readonly role: Prisma.FieldRef<"InviteLink", "OrgRole">;
+	readonly grantRole: Prisma.FieldRef<"InviteLink", "GrantRole">;
+	readonly canCreateProjects: Prisma.FieldRef<"InviteLink", "Boolean">;
 	readonly token: Prisma.FieldRef<"InviteLink", "String">;
 	readonly enabled: Prisma.FieldRef<"InviteLink", "Boolean">;
 	readonly createdById: Prisma.FieldRef<"InviteLink", "String">;

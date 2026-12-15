@@ -1,13 +1,15 @@
 import { prisma } from "#lib/server/database.ts";
 import {
 	accessChecker,
-	accessibleProjects,
-	accessibleTimelines,
+	accessibleExports,
 	getActiveMember,
+	visibleProjects,
+	visibleTimelines,
 } from "#lib/server/org-access.ts";
 import { query } from "$app/server";
 import { latestExportsWithAspect, PICTURE_SIZE } from "#lib/server/export-aspect.ts";
 import { projectActivity, withActivity } from "#lib/server/activity.ts";
+import { accessPreviews } from "#lib/server/access-preview.ts";
 
 export const getProjects = query(async () => {
 	const member = await getActiveMember();
@@ -16,12 +18,14 @@ export const getProjects = query(async () => {
 	const allowed = await accessChecker(member);
 
 	const projects = await prisma.project.findMany({
-		where: accessibleProjects(member),
+		where: visibleProjects(member),
 		include: {
 			timelines: {
-				where: accessibleTimelines(member),
+				where: visibleTimelines(member),
 				include: {
+					// The picture: the latest one they can open (with one export granted, that one)
 					exports: {
+						where: accessibleExports(member),
 						include: {
 							media: {
 								include: {
@@ -40,7 +44,11 @@ export const getProjects = query(async () => {
 		},
 	});
 
-	const activity = await projectActivity(projects, accessibleTimelines(member));
+	const activity = await projectActivity(projects, visibleTimelines(member));
+	const canShare = (projectId: string) => allowed("grant", "create", { projectId });
+	// Only who may open the access list sees who's in it
+	const shared = projects.filter((p) => canShare(p.id)).map((p) => p.id);
+	const preview = shared.length ? await accessPreviews(member.organizationId, shared) : null;
 
 	return {
 		canCreate: allowed("project", "create", { projectId: null }),
@@ -49,9 +57,13 @@ export const getProjects = query(async () => {
 			timelines: p.timelines.map(latestExportsWithAspect),
 			canRename: allowed("project", "rename", { projectId: p.id }),
 			canDelete: allowed("project", "delete", { projectId: p.id }),
-			canShare: allowed("grant", "create", { projectId: p.id }),
-			// in any of its timelines: where a dropped video may go
-			canUpload: allowed("export", "upload", { projectId: p.id, loose: true }),
+			canShare: canShare(p.id),
+			/** The faces on its access button, when they may open the list */
+			access: preview && canShare(p.id) ? preview({ type: "project", projectId: p.id }) : null,
+			// in any of its timelines: where a dropped video may go. Not with just an export granted
+			canUpload:
+				allowed("export", "upload", { projectId: p.id }) ||
+				p.timelines.some((t) => allowed("export", "upload", { projectId: p.id, timelineId: t.id })),
 		})),
 	};
 });

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../helpers/persona.ts";
 import {
 	createTimeline,
 	deleteTimeline,
@@ -13,7 +13,7 @@ import * as f from "../../../../helpers/factories.ts";
 import { fakes } from "../../../../helpers/fakes.ts";
 import { signIn, signOut } from "../../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 

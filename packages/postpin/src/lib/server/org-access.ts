@@ -1,15 +1,25 @@
 import { error } from "@sveltejs/kit";
 import { getRequestEvent } from "$app/server";
 import { prisma } from "#lib/server/database.ts";
-import { ACTIONS, can, hasRoleOrHigher, isOrgWide, type Action, type Area } from "#lib/roles.ts";
+import {
+	ACTIONS,
+	can,
+	GRANT_ROLES,
+	grantRoleAllows,
+	hasRoleOrHigher,
+	higherGrantRole,
+	isOrgWide,
+	type Action,
+	type Area,
+} from "#lib/roles.ts";
 import type { Member, Prisma } from "@postpin-io/shared/db";
-import type { Role } from "@postpin-io/shared/db/enums";
+import type { GrantRole, OrgRole } from "@postpin-io/shared/db/enums";
 
 /**
  * The object an action is performed on. For `create`, this is the parent:
  * new timeline → project, new marker → export, new project → organization.
  */
-// The plugin right has no target: it is checked on the role (roleAllows), not on a resource
+// The plugin right has no target: it is checked on the role (orgRoleAllows), not on a resource
 export type Target = { type: Exclude<Area, "plugin">; id: string };
 
 /** What `can()` needs to know about a target, loaded from the DB */
@@ -19,10 +29,12 @@ export type ResolvedTarget = {
 	projectId: string | null;
 	/** Timeline the target lives in (null for project- and org-level targets) */
 	timelineId: string | null;
+	/** Export the target lives in (null above exports) */
+	exportId: string | null;
 	/** User who created the target, null if unknown or deleted */
 	ownerId: string | null;
 	/**
-	 * A grant on any timeline inside the project counts as access.
+	 * A grant on any timeline or export inside the project counts as access.
 	 * Needed for project-level things a timeline-only member must still use (categories).
 	 */
 	anyGrantInProject?: true;
@@ -31,11 +43,13 @@ export type ResolvedTarget = {
 // ─── Resolving targets ──────────────────────────────────────────────────────
 
 const exportPath = {
+	id: true,
 	timelineId: true,
 	timeline: { select: { projectId: true, project: { select: { organizationId: true } } } },
 } as const;
 
 function fromExport(exp: {
+	id: string;
 	timelineId: string;
 	timeline: { projectId: string; project: { organizationId: string } };
 }) {
@@ -43,6 +57,30 @@ function fromExport(exp: {
 		organizationId: exp.timeline.project.organizationId,
 		projectId: exp.timeline.projectId,
 		timelineId: exp.timelineId,
+		exportId: exp.id,
+	};
+}
+
+/** Member and invitation grants: the project, timeline or export they point at */
+const targetPath = {
+	projectId: true,
+	timelineId: true,
+	exportId: true,
+	timeline: { select: { projectId: true } },
+	export: { select: { timelineId: true, timeline: { select: { projectId: true } } } },
+} as const;
+
+function fromTargetColumns(t: {
+	projectId: string | null;
+	timelineId: string | null;
+	exportId: string | null;
+	timeline: { projectId: string } | null;
+	export: { timelineId: string; timeline: { projectId: string } } | null;
+}) {
+	return {
+		projectId: t.projectId ?? t.timeline?.projectId ?? t.export?.timeline.projectId ?? null,
+		timelineId: t.timelineId ?? t.export?.timelineId ?? null,
+		exportId: t.exportId,
 	};
 }
 
@@ -51,7 +89,15 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 	switch (type) {
 		case "organization": {
 			const org = await prisma.organization.findUnique({ where: { id }, select: { id: true } });
-			return org && { organizationId: org.id, projectId: null, timelineId: null, ownerId: null };
+			return (
+				org && {
+					organizationId: org.id,
+					projectId: null,
+					timelineId: null,
+					exportId: null,
+					ownerId: null,
+				}
+			);
 		}
 		case "project": {
 			const p = await prisma.project.findUnique({
@@ -63,6 +109,7 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 					organizationId: p.organizationId,
 					projectId: id,
 					timelineId: null,
+					exportId: null,
 					ownerId: p.creatorId,
 				}
 			);
@@ -77,6 +124,7 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 					organizationId: t.project.organizationId,
 					projectId: t.projectId,
 					timelineId: id,
+					exportId: null,
 					ownerId: null,
 				}
 			);
@@ -113,6 +161,7 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 					organizationId: c.project.organizationId,
 					projectId: c.projectId,
 					timelineId: null,
+					exportId: null,
 					ownerId: c.createdById,
 					anyGrantInProject: true,
 				}
@@ -130,26 +179,29 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 					organizationId: p.organizationId,
 					projectId: null,
 					timelineId: null,
+					exportId: null,
 					ownerId: p.createdById,
 				}
 			);
 		}
+		// Managing an invitation is checked against what it was sent for: its first grant. Without
+		// one it is into the organization itself (only org-wide roles pass a grant check there)
 		case "invitation": {
 			const i = await prisma.invitation.findUnique({
 				where: { id },
 				select: {
 					organizationId: true,
 					inviterId: true,
-					projectId: true,
-					timelineId: true,
-					timeline: { select: { projectId: true } },
+					grants: { select: targetPath, orderBy: { createdAt: "asc" }, take: 1 },
 				},
 			});
+			const first = i?.grants[0];
 			return (
 				i && {
 					organizationId: i.organizationId,
-					projectId: i.projectId ?? i.timeline?.projectId ?? null,
-					timelineId: i.timelineId,
+					...(first
+						? fromTargetColumns(first)
+						: { projectId: null, timelineId: null, exportId: null }),
 					ownerId: i.inviterId,
 				}
 			);
@@ -170,6 +222,7 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 					organizationId: l.organizationId,
 					projectId: l.projectId ?? l.timeline?.projectId ?? null,
 					timelineId: l.timelineId,
+					exportId: null,
 					ownerId: l.createdById,
 				}
 			);
@@ -177,19 +230,12 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 		case "grant": {
 			const g = await prisma.memberGrant.findUnique({
 				where: { id },
-				select: {
-					createdById: true,
-					projectId: true,
-					timelineId: true,
-					timeline: { select: { projectId: true } },
-					member: { select: { organizationId: true } },
-				},
+				select: { createdById: true, member: { select: { organizationId: true } }, ...targetPath },
 			});
 			return (
 				g && {
 					organizationId: g.member.organizationId,
-					projectId: g.projectId ?? g.timeline?.projectId ?? null,
-					timelineId: g.timelineId,
+					...fromTargetColumns(g),
 					ownerId: g.createdById,
 				}
 			);
@@ -199,7 +245,13 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 			// via a filtered list query, not via authorize().
 			const m = await prisma.member.findUnique({ where: { id }, select: { organizationId: true } });
 			return (
-				m && { organizationId: m.organizationId, projectId: null, timelineId: null, ownerId: null }
+				m && {
+					organizationId: m.organizationId,
+					projectId: null,
+					timelineId: null,
+					exportId: null,
+					ownerId: null,
+				}
 			);
 		}
 	}
@@ -208,86 +260,192 @@ async function resolveTarget({ type, id }: Target): Promise<ResolvedTarget | nul
 // ─── Grants ─────────────────────────────────────────────────────────────────
 
 /**
- * Does the member have a grant at or above the target?
- * A project grant covers everything in the project, also timelines created later.
+ * The member's grant at or above the target, by its role; null without one.
+ * A project grant covers everything in the project, also timelines created later; a timeline
+ * grant its exports, also later ones. An export grant only that one export. Grants don't nest, so
+ * at most one covers a target strictly.
+ *
+ * Loose: a grant anywhere below counts too. On a project: any timeline or export grant in it.
+ * On a timeline (only with `throughExports`, see authorize()): any export grant in it. Of several,
+ * the highest role counts.
  */
-async function hasGrant(memberId: string, target: ResolvedTarget, loose: boolean) {
-	if (!target.projectId) return false; // org-level targets are never covered by a grant
+async function grantAt(
+	memberId: string,
+	target: ResolvedTarget,
+	loose: boolean,
+): Promise<GrantRole | null> {
+	if (!target.projectId) return null; // org-level targets are never covered by a grant
 
-	const or: object[] = [{ projectId: target.projectId }];
+	const or: Prisma.MemberGrantWhereInput[] = [{ projectId: target.projectId }];
 	if (target.timelineId) or.push({ timelineId: target.timelineId });
-	else if (loose) or.push({ timeline: { projectId: target.projectId } });
+	if (target.exportId) or.push({ exportId: target.exportId });
+	if (loose && !target.timelineId) {
+		or.push(
+			{ timeline: { projectId: target.projectId } },
+			{ export: { timeline: { projectId: target.projectId } } },
+		);
+	} else if (loose && !target.exportId) {
+		or.push({ export: { timelineId: target.timelineId! } });
+	}
 
-	const count = await prisma.memberGrant.count({ where: { memberId, OR: or } });
-	return count > 0;
+	const grants = await prisma.memberGrant.findMany({
+		where: { memberId, OR: or },
+		select: { role: true },
+	});
+	return grants.reduce<GrantRole | null>((top, g) => higherGrantRole(top, g.role), null);
 }
 
 // ─── Accessible resources (list queries) ────────────────────────────────────
-// Same grant rules as `hasGrant`, as a Prisma `where` for list queries:
+// Same grant rules as `grantAt`, as a Prisma `where` for list queries:
 // org-wide roles see everything in the org; everyone else only what lies at or
 // below one of their grants. A project also counts as accessible when only one
-// of its timelines is granted (the `loose` case in `hasGrant`).
+// of its timelines is granted (the `loose` case in `grantAt`). Every grant role may read.
 
 type AccessMember = Pick<Member, "id" | "organizationId" | "role">;
 
+/** Projects with a grant on them or on one of their timelines (the plugins: pluginProjects) */
 export function accessibleProjects(member: AccessMember): Prisma.ProjectWhereInput {
 	const inOrg = { organizationId: member.organizationId };
 	if (isOrgWide(member.role)) return inOrg;
+	const mine = { some: { memberId: member.id } };
 	return {
 		...inOrg,
-		OR: [
-			{ memberGrants: { some: { memberId: member.id } } },
-			{ timelines: { some: { memberGrants: { some: { memberId: member.id } } } } },
-		],
+		OR: [{ memberGrants: mine }, { timelines: { some: { memberGrants: mine } } }],
 	};
 }
 
+/** Timelines with a grant on them or their project: all of their exports are open */
 export function accessibleTimelines(member: AccessMember): Prisma.TimelineWhereInput {
 	const inOrg = { project: { organizationId: member.organizationId } };
 	if (isOrgWide(member.role)) return inOrg;
+	const mine = { some: { memberId: member.id } };
 	return {
 		...inOrg,
+		OR: [{ memberGrants: mine }, { project: { memberGrants: mine } }],
+	};
+}
+
+/** Exports in an accessible timeline, or granted on their own */
+export function accessibleExports(member: AccessMember): Prisma.ExportWhereInput {
+	if (isOrgWide(member.role)) return { timeline: accessibleTimelines(member) };
+	return {
 		OR: [
+			{ timeline: accessibleTimelines(member) },
 			{ memberGrants: { some: { memberId: member.id } } },
-			{ project: { memberGrants: { some: { memberId: member.id } } } },
 		],
 	};
 }
 
-export function accessibleExports(member: AccessMember): Prisma.ExportWhereInput {
-	return { timeline: accessibleTimelines(member) };
+/** Grant roles that carry the plugin right (Editor, Manager) */
+const PLUGIN_GRANT_ROLES = GRANT_ROLES.filter((r) => grantRoleAllows(r, "plugin", "use"));
+
+/**
+ * What the plugins list: projects with a grant that allows the plugins, on them or on one of their
+ * timelines. Not those someone only reviews or watches: every call there would be refused.
+ */
+export function pluginProjects(member: AccessMember): Prisma.ProjectWhereInput {
+	const inOrg = { organizationId: member.organizationId };
+	if (isOrgWide(member.role)) return inOrg;
+	const mine = { some: { memberId: member.id, role: { in: PLUGIN_GRANT_ROLES } } };
+	return {
+		...inOrg,
+		OR: [{ memberGrants: mine }, { timelines: { some: { memberGrants: mine } } }],
+	};
+}
+
+/** pluginProjects for timelines: a grant that allows the plugins on them or their project */
+export function pluginTimelines(member: AccessMember): Prisma.TimelineWhereInput {
+	const inOrg = { project: { organizationId: member.organizationId } };
+	if (isOrgWide(member.role)) return inOrg;
+	const mine = { some: { memberId: member.id, role: { in: PLUGIN_GRANT_ROLES } } };
+	return {
+		...inOrg,
+		OR: [{ memberGrants: mine }, { project: { memberGrants: mine } }],
+	};
 }
 
 /**
- * In-memory version of `hasGrant` (strict) for checking many targets at once.
- * Org-wide roles cover everything.
+ * For the app's navigation: accessible projects, plus those someone reaches only through an
+ * export grant (they see the way to it, nothing else in there). Not for the plugins.
+ */
+export function visibleProjects(member: AccessMember): Prisma.ProjectWhereInput {
+	if (isOrgWide(member.role)) return accessibleProjects(member);
+	return {
+		organizationId: member.organizationId,
+		OR: [
+			accessibleProjects(member),
+			{
+				timelines: {
+					some: { exports: { some: { memberGrants: { some: { memberId: member.id } } } } },
+				},
+			},
+		],
+	};
+}
+
+/** visibleProjects for timelines: accessible ones, plus those with a granted export */
+export function visibleTimelines(member: AccessMember): Prisma.TimelineWhereInput {
+	if (isOrgWide(member.role)) return accessibleTimelines(member);
+	return {
+		project: { organizationId: member.organizationId },
+		OR: [
+			accessibleTimelines(member),
+			{ exports: { some: { memberGrants: { some: { memberId: member.id } } } } },
+		],
+	};
+}
+
+/**
+ * In-memory version of `grantAt` for checking many targets at once: the role of the grant that
+ * covers a target, null without one. Org-wide roles cover everything (as managers; can() doesn't
+ * ask them about grants anyway).
  */
 export async function grantScope(member: AccessMember) {
 	if (isOrgWide(member.role))
 		return {
 			// eslint-disable-next-line @typescript-eslint/no-unused-vars
-			covers: (_projectId: string, _timelineId?: string | null) => true,
+			covers: (_projectId: string, _timelineId?: string | null, _exportId?: string | null) =>
+				"MANAGER" as GrantRole | null,
 			// eslint-disable-next-line @typescript-eslint/no-unused-vars
-			coversAny: (_projectId: string) => true,
+			coversAny: (_projectId: string) => "MANAGER" as GrantRole | null,
 		};
 	const mine = await prisma.memberGrant.findMany({
 		where: { memberId: member.id },
-		select: { projectId: true, timelineId: true, timeline: { select: { projectId: true } } },
+		select: {
+			role: true,
+			projectId: true,
+			timelineId: true,
+			exportId: true,
+			timeline: { select: { projectId: true } },
+			export: { select: { timeline: { select: { projectId: true } } } },
+		},
 	});
 
-	const projects = new Set(mine.flatMap((g) => (g.projectId ? [g.projectId] : [])));
-	const timelines = new Set(mine.flatMap((g) => (g.timelineId ? [g.timelineId] : [])));
-	const anyInProject = new Set(mine.map((g) => g.projectId ?? g.timeline!.projectId));
+	const byId = (key: "projectId" | "timelineId" | "exportId") =>
+		new Map(mine.flatMap((g) => (g[key] ? [[g[key], g.role] as const] : [])));
+	const projects = byId("projectId");
+	const timelines = byId("timelineId");
+	const exports = byId("exportId");
+	const anyInProject = new Map<string, GrantRole>();
+	for (const g of mine) {
+		const projectId = g.projectId ?? g.timeline?.projectId ?? g.export!.timeline.projectId;
+		anyInProject.set(projectId, higherGrantRole(anyInProject.get(projectId) ?? null, g.role)!);
+	}
 
 	return {
-		covers: (projectId: string, timelineId?: string | null) =>
-			projects.has(projectId) || (!!timelineId && timelines.has(timelineId)),
-		coversAny: (projectId: string) => anyInProject.has(projectId),
+		covers: (projectId: string, timelineId?: string | null, exportId?: string | null) =>
+			projects.get(projectId) ??
+			(timelineId ? timelines.get(timelineId) : undefined) ??
+			(exportId ? exports.get(exportId) : undefined) ??
+			null,
+		coversAny: (projectId: string) => anyInProject.get(projectId) ?? null,
 	};
 }
 
 /** Same rules as authorize(), for many targets at once and without throwing. For UI flags. */
-export async function accessChecker(member: AccessMember & { userId: string }) {
+export async function accessChecker(
+	member: AccessMember & { userId: string; canCreateProjects: boolean },
+) {
 	const scope = await grantScope(member);
 	return <A extends Area>(
 		area: A,
@@ -295,17 +453,19 @@ export async function accessChecker(member: AccessMember & { userId: string }) {
 		t: {
 			projectId: string | null;
 			timelineId?: string | null;
+			exportId?: string | null;
 			ownerId?: string | null;
 			loose?: boolean;
 		},
 	) =>
 		can(member.role, area, action, {
 			isOwn: t.ownerId != null && t.ownerId === member.userId,
-			hasGrant: !t.projectId
-				? false
+			grant: !t.projectId
+				? null
 				: t.loose
 					? scope.coversAny(t.projectId)
-					: scope.covers(t.projectId, t.timelineId),
+					: scope.covers(t.projectId, t.timelineId, t.exportId),
+			canCreateProjects: member.canCreateProjects,
 		});
 }
 
@@ -333,23 +493,36 @@ async function requireMember(organizationId: string, userId: string) {
 }
 
 /**
- * The signed-in user's role in the organization the target belongs to, or null when the target
- * doesn't exist or the user isn't in its organization. For checks that depend on the role alone
- * (the plugin right); prefer authorize().
+ * Whether the signed-in user may use the plugins on the target: owners and admins, and members
+ * whose grant there allows it (Editor, Manager). Where nothing is granted (the organization
+ * itself, e.g. creating a project) who may start projects. null when the target doesn't exist or
+ * the user isn't in its organization. For the plugin API's own error; prefer authorize().
  */
-export async function roleAt(target: Target) {
+export async function pluginAllowedAt(target: Target) {
 	const user = requireUser();
 	const resolved = await resolveTarget(target);
 	if (!resolved) return null;
 	const member = await prisma.member.findFirst({
 		where: { organizationId: resolved.organizationId, userId: user.id },
-		select: { role: true },
 	});
-	return member?.role ?? null;
+	if (!member) return null;
+	const grant = isOrgWide(member.role) ? null : await grantAt(member.id, resolved, true);
+	return pluginAllowed(member, grant);
 }
 
+/**
+ * The plugin right for a member acting with `grant` (null: none there): owners and admins always,
+ * members as their grant allows, and without one only who may start projects.
+ */
+export const pluginAllowed = (
+	member: { role: OrgRole; canCreateProjects: boolean },
+	grant: GrantRole | null,
+) =>
+	isOrgWide(member.role) ||
+	(grant ? can(member.role, "plugin", "use", { grant }) : member.canCreateProjects);
+
 /** For checks about who someone is, e.g. "admins and above". Prefer authorize(). */
-export async function requireOrgRole(organizationId: string, minRole: Role) {
+export async function requireOrgRole(organizationId: string, minRole: OrgRole) {
 	const user = requireUser();
 	const member = await requireMember(organizationId, user.id);
 	if (!hasRoleOrHigher(member.role, minRole)) error(403, "Not allowed");
@@ -361,14 +534,30 @@ export async function requireOrgRole(organizationId: string, minRole: Role) {
  * - reading a project (navigating into it with a timeline grant)
  * - anything about categories (they live on the project)
  */
-function isLoose(resolved: ResolvedTarget, target: Target, area: Area, action: string) {
+function isLoose(
+	resolved: ResolvedTarget,
+	target: Target,
+	area: Area,
+	action: string,
+	throughExports = false,
+) {
 	return (
 		resolved.anyGrantInProject === true ||
-		(target.type === "project" && (action === "read" || area === "category"))
+		(target.type === "project" && (action === "read" || area === "category")) ||
+		(throughExports && target.type === "timeline" && action === "read")
 	);
 }
 
 // ─── authorize ──────────────────────────────────────────────────────────────
+
+type AuthorizeOptions = {
+	/**
+	 * Reading a timeline also passes with just one of its exports granted: the app's way to that
+	 * export (breadcrumbs, the export list, which then lists only that export). Never for the
+	 * plugins, they work on whole timelines.
+	 */
+	throughExports?: boolean;
+};
 
 /**
  * Loads the target and the current user's membership, then asks `can()`.
@@ -377,7 +566,12 @@ function isLoose(resolved: ResolvedTarget, target: Target, area: Area, action: s
  * The org always comes from the target, never from the request:
  * otherwise an admin of org A could act on a target in org B.
  */
-export async function authorize<A extends Area>(area: A, action: Action<A>, target: Target) {
+export async function authorize<A extends Area>(
+	area: A,
+	action: Action<A>,
+	target: Target,
+	options: AuthorizeOptions = {},
+) {
 	const user = requireUser();
 
 	const resolved = await resolveTarget(target);
@@ -385,20 +579,22 @@ export async function authorize<A extends Area>(area: A, action: Action<A>, targ
 
 	const member = await requireMember(resolved.organizationId, user.id);
 
-	const loose = isLoose(resolved, target, area, action);
+	const loose = isLoose(resolved, target, area, action, options.throughExports);
 
 	const ctx = {
 		isOwn: resolved.ownerId !== null && resolved.ownerId === user.id,
-		hasGrant: isOrgWide(member.role) ? true : await hasGrant(member.id, resolved, loose),
+		grant: isOrgWide(member.role) ? null : await grantAt(member.id, resolved, loose),
+		canCreateProjects: member.canCreateProjects,
 	};
 
 	if (!can(member.role, area, action, ctx)) {
 		// 403 only if the user may see the target at all, otherwise pretend it doesn't exist
-		const visible = await canSee(member, target, resolved, ctx);
+		const visible = await canSee(member, target, resolved, ctx, options.throughExports);
 		error(visible ? 403 : 404, visible ? "Not allowed" : "Not found");
 	}
 
-	return { user, member, target: resolved };
+	/** grant: the role of the user's grant there, for further checks on the same target */
+	return { user, member, target: resolved, grant: ctx.grant };
 }
 const MAX_BULK_IDS = 500;
 
@@ -411,7 +607,7 @@ export async function authorizeMarkers(
 	if (unique.length === 0) error(400, "No markers given");
 	if (unique.length > MAX_BULK_IDS) error(400, "Too many markers, 500 is the limit");
 
-	const { user, member, target } = await authorize("export", "read", {
+	const { user, member, target, grant } = await authorize("export", "read", {
 		type: "export",
 		id: exportId,
 	});
@@ -424,22 +620,23 @@ export async function authorizeMarkers(
 
 	if (markers.length !== unique.length) error(404, "Not found");
 
-	const allowedForAll = can(member.role, "marker", action, { hasGrant: true, isOwn: false });
+	const allowedForAll = can(member.role, "marker", action, { grant, isOwn: false });
 	if (!allowedForAll) {
 		// Own markers only, where the role has the action at all (a reviewer can't share any)
-		const allowedForOwn = can(member.role, "marker", action, { hasGrant: true, isOwn: true });
+		const allowedForOwn = can(member.role, "marker", action, { grant, isOwn: true });
 		const allOwn = markers.every((m) => m.authorId !== null && m.authorId === user.id);
 		if (!allowedForOwn || !allOwn) error(403, "Not allowed");
 	}
 
-	return { user, member, target, markers };
+	return { user, member, target, grant, markers };
 }
 
 async function canSee(
-	member: { id: string; role: Role },
+	member: { id: string; role: OrgRole },
 	target: Target,
 	resolved: ResolvedTarget,
-	ctx: { isOwn: boolean; hasGrant: boolean },
+	ctx: { isOwn: boolean; grant: GrantRole | null },
+	throughExports = false,
 ) {
 	const actions: readonly string[] = ACTIONS[target.type];
 	// Areas without a read action (organization, grant): being a member is enough
@@ -447,14 +644,14 @@ async function canSee(
 
 	// "Could they read it?" must use the grant rule of a real read,
 	// which can be looser than the one of the denied action.
-	let hasGrantForRead = ctx.hasGrant;
-	if (!hasGrantForRead && isLoose(resolved, target, target.type, "read")) {
-		hasGrantForRead = await hasGrant(member.id, resolved, true);
+	let grantForRead = ctx.grant;
+	if (!grantForRead && isLoose(resolved, target, target.type, "read", throughExports)) {
+		grantForRead = await grantAt(member.id, resolved, true);
 	}
 
 	return can(member.role, target.type, "read" as Action<typeof target.type>, {
 		...ctx,
-		hasGrant: hasGrantForRead,
+		grant: grantForRead,
 	});
 }
 

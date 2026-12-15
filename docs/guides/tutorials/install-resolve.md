@@ -4,6 +4,7 @@ type: tutorial
 title: Installing the Resolve plugin
 status: implemented
 minRole: member
+needs: plugins
 permission: plugin.use
 trigger: automatic
 starts: on the first visit to the export list of a timeline, when the user answers the plugin question with DaVinci Resolve (see [plugin-workflow](plugin-workflow.md#the-plugin-question)) · from the PostPin Guides page; one in progress goes on on the dashboard
@@ -90,6 +91,7 @@ stored on every step, so a reload goes on where the user left off.
 - Once the Windows installer is signed, drop `os-security` for Windows too (keep the step id).
 - Linux (Resolve Studio runs there too): no installer yet, not covered; the OS switch offers macOS
   and Windows only.
-- Roles: the plugins are for members and up (`plugin.use`; signing in a plugin is refused for
-  an account that is a reviewer in all its organizations), so `minRole` is Member. A reviewer sees
+- Roles: the plugins are for who edits or manages something (`plugin.use` of the Editor and
+  Manager access; owners, admins and who may create projects too; signing in a plugin is refused
+  for an account that only reviews or watches everywhere), so `needs` is `plugins`. Who only reviews or watches sees
   the row greyed out on the PostPin Guides page and is never asked the plugin question.

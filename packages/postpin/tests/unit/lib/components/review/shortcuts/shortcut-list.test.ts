@@ -31,4 +31,21 @@ describe("reviewShortcutGroups", () => {
 		expect(selectAll(true)).toEqual([["⌘", "A"]]);
 		expect(selectAll(false)).toEqual([["Ctrl", "A"]]);
 	});
+
+	it("lists only what the user does with markers: a viewer reads, a link without markers has none", () => {
+		const of = (markers: "edit" | "read" | "none") =>
+			reviewShortcutGroups({ share: false, apple: true, markers }).flatMap((group) =>
+				group.shortcuts.map((s) => s.label),
+			);
+		expect(of("edit")).toContain("New marker");
+		expect(of("read")).not.toContain("New marker");
+		expect(of("read")).not.toContain("Set in / out point for the next marker");
+		expect(of("read")).not.toContain("Delete selected markers");
+		expect(of("read")).not.toContain("Paste markers at the playhead, also on another export");
+		expect(of("read")).toContain("Copy selected markers");
+		expect(of("read")).toContain("Previous / next marker");
+		expect(of("none")).not.toContain("Copy selected markers");
+		expect(of("none")).not.toContain("Previous / next marker");
+		expect(of("none")).toContain("Play / pause");
+	});
 });

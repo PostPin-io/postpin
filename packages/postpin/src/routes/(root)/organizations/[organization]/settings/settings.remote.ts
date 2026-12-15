@@ -2,7 +2,7 @@ import { prisma } from "#lib/server/database.ts";
 import { error } from "@sveltejs/kit";
 import { command, getRequestEvent, query } from "$app/server";
 import * as v from "valibot";
-import { roleAllows } from "#lib/roles.ts";
+import { orgRoleAllows } from "#lib/roles.ts";
 import { authorize } from "#lib/server/org-access.ts";
 import { deleteMediaFolders, purgeExports } from "#lib/server/media.ts";
 import { Prisma } from "@postpin-io/shared/db";
@@ -26,7 +26,7 @@ export const getOrganizationSettings = query(v.string(), async (slug) => {
 
 	const role = organization?.members[0]?.role;
 	if (!organization || !role) error(404, "Organization not found");
-	if (!roleAllows(role, "organization", "updateSettings")) {
+	if (!orgRoleAllows(role, "organization", "updateSettings")) {
 		error(403, "Only owners and admins can change organization settings");
 	}
 
@@ -34,8 +34,8 @@ export const getOrganizationSettings = query(v.string(), async (slug) => {
 	const { members: _, ...rest } = organization;
 	return {
 		...rest,
-		canRename: roleAllows(role, "organization", "rename"),
-		canDelete: roleAllows(role, "organization", "delete"),
+		canRename: orgRoleAllows(role, "organization", "rename"),
+		canDelete: orgRoleAllows(role, "organization", "delete"),
 	};
 });
 

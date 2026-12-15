@@ -1,6 +1,7 @@
 import { auth } from "#lib/server/auth.ts";
 import { prisma } from "#lib/server/database.ts";
 import { joinWithAccess } from "#lib/server/grants.ts";
+import { GrantRole, OrgRole } from "@postpin-io/shared/db/enums";
 import { command, getRequestEvent, query } from "$app/server";
 import { error } from "@sveltejs/kit";
 import * as v from "valibot";
@@ -30,6 +31,16 @@ export const getInviteLinkInfo = query(v.string(), async (token) => {
 		organizationName: link?.organization.name ?? null,
 		targetName: link ? targetName(link) : null,
 		role: link?.role ?? null,
+		/** What they may do in the project or timeline of the link */
+		grantRole:
+			link && (link.projectId || link.timelineId) ? (link.grantRole ?? GrantRole.MANAGER) : null,
+		/** A member link into the organization that lets who joins start projects */
+		canCreateProjects:
+			!!link &&
+			!link.projectId &&
+			!link.timelineId &&
+			link.role === OrgRole.MEMBER &&
+			link.canCreateProjects,
 		signedIn: !!user,
 		alreadyMember:
 			!!link && !!user?.memberships.some((m) => m.organizationId === link.organizationId),
@@ -44,15 +55,29 @@ export const joinViaLink = command(v.string(), async (token) => {
 	const link = await findEnabledLink(token);
 	if (!link) error(404, "This invite link is no longer valid");
 
-	// Existing members keep their role, but a project/timeline link still grants access
+	// Existing members keep their role and their "Can create projects", but a project/timeline link
+	// still grants access. Whether a new member may start projects is set per link (only links into
+	// the organization itself can have it on)
+	const intoTarget = !!(link.projectId || link.timelineId);
 	await prisma.$transaction((tx) =>
 		joinWithAccess(tx, {
 			organizationId: link.organizationId,
 			userId: signedInUser.id,
 			role: link.role,
-			projectId: link.projectId,
-			timelineId: link.timelineId,
-			createdById: link.createdById,
+			canCreateProjects: !intoTarget && link.canCreateProjects,
+			raiseExisting: false,
+			grants: intoTarget
+				? [
+						{
+							// The link's role there: a reviewer link reviews
+							role: link.grantRole ?? GrantRole.MANAGER,
+							projectId: link.projectId,
+							timelineId: link.timelineId,
+							exportId: null,
+							createdById: link.createdById,
+						},
+					]
+				: [],
 		}),
 	);
 

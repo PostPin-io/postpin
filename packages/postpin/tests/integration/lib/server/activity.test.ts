@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
 import { exportActivity, projectActivity, timelineActivity } from "#lib/server/activity.ts";
 import { accessibleTimelines } from "#lib/server/org-access.ts";
 import {
@@ -71,7 +71,7 @@ describe("activity", () => {
 	});
 
 	it("project: its categories and the timelines the member may see", async () => {
-		const member = await signInAs(w.org, Role.MEMBER, [{ timelineId: w.tl1.id }]);
+		const member = await signInAs(w.org, OrgRole.MEMBER, [{ timelineId: w.tl1.id }]);
 		const visible = accessibleTimelines({ ...member, organizationId: w.org.id });
 		await prisma.export.update({ where: { id: w.exp2.id }, data: { updatedAt: LATER } });
 

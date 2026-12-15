@@ -11,7 +11,7 @@ import { bearer, deviceAuthorization } from "better-auth/plugins";
 import { DEVICE_CLIENTS } from "#lib/device-clients.ts";
 import { APIError, createAuthMiddleware, getIP } from "better-auth/api";
 import { prepareAccountDeletion } from "#lib/server/account-deletion.ts";
-import { Role } from "@postpin-io/shared/db";
+import { OrgRole } from "@postpin-io/shared/db";
 import { ac, betterAuthRoles } from "#lib/better-auth-roles.ts";
 import { getSessionFromCtx } from "better-auth/api";
 import { PLUGIN_SIGN_IN_DENIED } from "#lib/roles.ts";
@@ -55,7 +55,7 @@ export const auth = betterAuth({
 	}),
 	plugins: [
 		organization({
-			creatorRole: Role.OWNER,
+			creatorRole: OrgRole.OWNER,
 			ac,
 			roles: betterAuthRoles,
 		}),
@@ -76,7 +76,7 @@ export const auth = betterAuth({
 	},
 	hooks: {
 		before: createAuthMiddleware(async (ctx) => {
-			// Every device client is a plugin: a reviewer-only account may not sign one in (roles.ts)
+			// Every device client is a plugin: an account that only reviews may not sign one in (roles.ts)
 			if (ctx.path === "/device/approve") {
 				const session = await getSessionFromCtx(ctx);
 				if (session && !(await userMayUsePlugins(session.user.id))) {

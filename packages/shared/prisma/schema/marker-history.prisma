@@ -24,9 +24,9 @@ model MarkerUndoStep {
   guest   ShareGuest? @relation(fields: [guestId], references: [id], onDelete: Cascade)
   guestId String?
 
-  action MarkerUndoAction
+  action      MarkerUndoAction
   /// "Delete 12 markers", for the toast after an undo
-  label  String
+  label       String
   /// Steps with the same key that follow each other are merged, e.g. typing a marker's title
   coalesceKey String?
 

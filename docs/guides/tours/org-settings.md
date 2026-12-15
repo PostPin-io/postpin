@@ -33,4 +33,4 @@ code:
   deleting the organization is the owner's alone (`organization.rename`/`delete`), so `general`
   doesn't mention the name; an owner-only step about it would be **optional**. In `members` an
   admin changes roles and removes people (`member.updateRole`/`remove`), never above their own
-  role. Members and reviewers can open the settings but have no guide button here.
+  role. Members can open the settings but have no guide button here.

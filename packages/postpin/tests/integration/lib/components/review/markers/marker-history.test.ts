@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../helpers/persona.ts";
 import {
 	clearMarkerClipboard,
 	createMarker,
@@ -20,7 +20,7 @@ import { expectStatus } from "../../../../../helpers/expect.ts";
 import * as f from "../../../../../helpers/factories.ts";
 import { signIn, useCookies } from "../../../../../helpers/request-event.ts";
 
-const { MEMBER, REVIEWER } = Role;
+const { MEMBER, REVIEWER } = Persona;
 
 let w: ContentWorld;
 
@@ -203,7 +203,8 @@ describe("access", () => {
 		const me = await signInAs(w.org, MEMBER, [tl1Grant()]);
 		const theirs = await f.createMarker(w.exp1, w.catA, { author: w.owner.user });
 		await deleteMarkers({ exportId: w.exp1.id, ids: [theirs.id] });
-		await prisma.member.update({ where: { id: me.id }, data: { role: REVIEWER } });
+		// Their access there is now Reviewer: no deleting other people's markers
+		await prisma.memberGrant.updateMany({ where: { memberId: me.id }, data: { role: "REVIEWER" } });
 
 		expect(await undo()).toMatchObject({ status: "expired" });
 		expect(await prisma.marker.count()).toBe(0);

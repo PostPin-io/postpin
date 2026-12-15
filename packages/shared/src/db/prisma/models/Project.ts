@@ -200,7 +200,7 @@ export type ProjectWhereInput = {
 	categories?: Prisma.CategoryListRelationFilter;
 	memberGrants?: Prisma.MemberGrantListRelationFilter;
 	inviteLinks?: Prisma.InviteLinkListRelationFilter;
-	invitations?: Prisma.InvitationListRelationFilter;
+	invitationGrants?: Prisma.InvitationGrantListRelationFilter;
 };
 
 export type ProjectOrderByWithRelationInput = {
@@ -217,7 +217,7 @@ export type ProjectOrderByWithRelationInput = {
 	categories?: Prisma.CategoryOrderByRelationAggregateInput;
 	memberGrants?: Prisma.MemberGrantOrderByRelationAggregateInput;
 	inviteLinks?: Prisma.InviteLinkOrderByRelationAggregateInput;
-	invitations?: Prisma.InvitationOrderByRelationAggregateInput;
+	invitationGrants?: Prisma.InvitationGrantOrderByRelationAggregateInput;
 };
 
 export type ProjectWhereUniqueInput = Prisma.AtLeast<
@@ -242,7 +242,7 @@ export type ProjectWhereUniqueInput = Prisma.AtLeast<
 		categories?: Prisma.CategoryListRelationFilter;
 		memberGrants?: Prisma.MemberGrantListRelationFilter;
 		inviteLinks?: Prisma.InviteLinkListRelationFilter;
-		invitations?: Prisma.InvitationListRelationFilter;
+		invitationGrants?: Prisma.InvitationGrantListRelationFilter;
 	},
 	"id" | "organizationId_nleProjectId"
 >;
@@ -287,7 +287,7 @@ export type ProjectCreateInput = {
 	categories?: Prisma.CategoryCreateNestedManyWithoutProjectInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectUncheckedCreateInput = {
@@ -302,7 +302,7 @@ export type ProjectUncheckedCreateInput = {
 	categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutProjectInput;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectUpdateInput = {
@@ -317,7 +317,7 @@ export type ProjectUpdateInput = {
 	categories?: Prisma.CategoryUpdateManyWithoutProjectNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectUncheckedUpdateInput = {
@@ -332,7 +332,7 @@ export type ProjectUncheckedUpdateInput = {
 	categories?: Prisma.CategoryUncheckedUpdateManyWithoutProjectNestedInput;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectCreateManyInput = {
@@ -616,34 +616,6 @@ export type ProjectUncheckedUpdateManyWithoutOrganizationNestedInput = {
 	deleteMany?: Prisma.ProjectScalarWhereInput | Prisma.ProjectScalarWhereInput[];
 };
 
-export type ProjectCreateNestedOneWithoutInvitationsInput = {
-	create?: Prisma.XOR<
-		Prisma.ProjectCreateWithoutInvitationsInput,
-		Prisma.ProjectUncheckedCreateWithoutInvitationsInput
-	>;
-	connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutInvitationsInput;
-	connect?: Prisma.ProjectWhereUniqueInput;
-};
-
-export type ProjectUpdateOneWithoutInvitationsNestedInput = {
-	create?: Prisma.XOR<
-		Prisma.ProjectCreateWithoutInvitationsInput,
-		Prisma.ProjectUncheckedCreateWithoutInvitationsInput
-	>;
-	connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutInvitationsInput;
-	upsert?: Prisma.ProjectUpsertWithoutInvitationsInput;
-	disconnect?: Prisma.ProjectWhereInput | boolean;
-	delete?: Prisma.ProjectWhereInput | boolean;
-	connect?: Prisma.ProjectWhereUniqueInput;
-	update?: Prisma.XOR<
-		Prisma.XOR<
-			Prisma.ProjectUpdateToOneWithWhereWithoutInvitationsInput,
-			Prisma.ProjectUpdateWithoutInvitationsInput
-		>,
-		Prisma.ProjectUncheckedUpdateWithoutInvitationsInput
-	>;
-};
-
 export type ProjectCreateNestedOneWithoutInviteLinksInput = {
 	create?: Prisma.XOR<
 		Prisma.ProjectCreateWithoutInviteLinksInput,
@@ -700,6 +672,34 @@ export type ProjectUpdateOneWithoutMemberGrantsNestedInput = {
 	>;
 };
 
+export type ProjectCreateNestedOneWithoutInvitationGrantsInput = {
+	create?: Prisma.XOR<
+		Prisma.ProjectCreateWithoutInvitationGrantsInput,
+		Prisma.ProjectUncheckedCreateWithoutInvitationGrantsInput
+	>;
+	connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutInvitationGrantsInput;
+	connect?: Prisma.ProjectWhereUniqueInput;
+};
+
+export type ProjectUpdateOneWithoutInvitationGrantsNestedInput = {
+	create?: Prisma.XOR<
+		Prisma.ProjectCreateWithoutInvitationGrantsInput,
+		Prisma.ProjectUncheckedCreateWithoutInvitationGrantsInput
+	>;
+	connectOrCreate?: Prisma.ProjectCreateOrConnectWithoutInvitationGrantsInput;
+	upsert?: Prisma.ProjectUpsertWithoutInvitationGrantsInput;
+	disconnect?: Prisma.ProjectWhereInput | boolean;
+	delete?: Prisma.ProjectWhereInput | boolean;
+	connect?: Prisma.ProjectWhereUniqueInput;
+	update?: Prisma.XOR<
+		Prisma.XOR<
+			Prisma.ProjectUpdateToOneWithWhereWithoutInvitationGrantsInput,
+			Prisma.ProjectUpdateWithoutInvitationGrantsInput
+		>,
+		Prisma.ProjectUncheckedUpdateWithoutInvitationGrantsInput
+	>;
+};
+
 export type ProjectCreateNestedOneWithoutTimelinesInput = {
 	create?: Prisma.XOR<
 		Prisma.ProjectCreateWithoutTimelinesInput,
@@ -737,7 +737,7 @@ export type ProjectCreateWithoutCreatorInput = {
 	categories?: Prisma.CategoryCreateNestedManyWithoutProjectInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectUncheckedCreateWithoutCreatorInput = {
@@ -751,7 +751,7 @@ export type ProjectUncheckedCreateWithoutCreatorInput = {
 	categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutProjectInput;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectCreateOrConnectWithoutCreatorInput = {
@@ -819,7 +819,7 @@ export type ProjectCreateWithoutCategoriesInput = {
 	organization: Prisma.OrganizationCreateNestedOneWithoutProjectsInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectUncheckedCreateWithoutCategoriesInput = {
@@ -833,7 +833,7 @@ export type ProjectUncheckedCreateWithoutCategoriesInput = {
 	timelines?: Prisma.TimelineUncheckedCreateNestedManyWithoutProjectInput;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectCreateOrConnectWithoutCategoriesInput = {
@@ -875,7 +875,7 @@ export type ProjectUpdateWithoutCategoriesInput = {
 	organization?: Prisma.OrganizationUpdateOneRequiredWithoutProjectsNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectUncheckedUpdateWithoutCategoriesInput = {
@@ -889,7 +889,7 @@ export type ProjectUncheckedUpdateWithoutCategoriesInput = {
 	timelines?: Prisma.TimelineUncheckedUpdateManyWithoutProjectNestedInput;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectCreateWithoutOrganizationInput = {
@@ -903,7 +903,7 @@ export type ProjectCreateWithoutOrganizationInput = {
 	categories?: Prisma.CategoryCreateNestedManyWithoutProjectInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectUncheckedCreateWithoutOrganizationInput = {
@@ -917,7 +917,7 @@ export type ProjectUncheckedCreateWithoutOrganizationInput = {
 	categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutProjectInput;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectCreateOrConnectWithoutOrganizationInput = {
@@ -961,90 +961,6 @@ export type ProjectUpdateManyWithWhereWithoutOrganizationInput = {
 	>;
 };
 
-export type ProjectCreateWithoutInvitationsInput = {
-	id?: string;
-	name: string;
-	createdAt?: Date | string;
-	updatedAt?: Date | string;
-	nleProjectId?: string | null;
-	creator?: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput;
-	timelines?: Prisma.TimelineCreateNestedManyWithoutProjectInput;
-	organization: Prisma.OrganizationCreateNestedOneWithoutProjectsInput;
-	categories?: Prisma.CategoryCreateNestedManyWithoutProjectInput;
-	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutProjectInput;
-	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutProjectInput;
-};
-
-export type ProjectUncheckedCreateWithoutInvitationsInput = {
-	id?: string;
-	name: string;
-	createdAt?: Date | string;
-	updatedAt?: Date | string;
-	creatorId?: string | null;
-	organizationId: string;
-	nleProjectId?: string | null;
-	timelines?: Prisma.TimelineUncheckedCreateNestedManyWithoutProjectInput;
-	categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutProjectInput;
-	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutProjectInput;
-	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutProjectInput;
-};
-
-export type ProjectCreateOrConnectWithoutInvitationsInput = {
-	where: Prisma.ProjectWhereUniqueInput;
-	create: Prisma.XOR<
-		Prisma.ProjectCreateWithoutInvitationsInput,
-		Prisma.ProjectUncheckedCreateWithoutInvitationsInput
-	>;
-};
-
-export type ProjectUpsertWithoutInvitationsInput = {
-	update: Prisma.XOR<
-		Prisma.ProjectUpdateWithoutInvitationsInput,
-		Prisma.ProjectUncheckedUpdateWithoutInvitationsInput
-	>;
-	create: Prisma.XOR<
-		Prisma.ProjectCreateWithoutInvitationsInput,
-		Prisma.ProjectUncheckedCreateWithoutInvitationsInput
-	>;
-	where?: Prisma.ProjectWhereInput;
-};
-
-export type ProjectUpdateToOneWithWhereWithoutInvitationsInput = {
-	where?: Prisma.ProjectWhereInput;
-	data: Prisma.XOR<
-		Prisma.ProjectUpdateWithoutInvitationsInput,
-		Prisma.ProjectUncheckedUpdateWithoutInvitationsInput
-	>;
-};
-
-export type ProjectUpdateWithoutInvitationsInput = {
-	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	name?: Prisma.StringFieldUpdateOperationsInput | string;
-	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	nleProjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	creator?: Prisma.UserUpdateOneWithoutCreatedProjectsNestedInput;
-	timelines?: Prisma.TimelineUpdateManyWithoutProjectNestedInput;
-	organization?: Prisma.OrganizationUpdateOneRequiredWithoutProjectsNestedInput;
-	categories?: Prisma.CategoryUpdateManyWithoutProjectNestedInput;
-	memberGrants?: Prisma.MemberGrantUpdateManyWithoutProjectNestedInput;
-	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutProjectNestedInput;
-};
-
-export type ProjectUncheckedUpdateWithoutInvitationsInput = {
-	id?: Prisma.StringFieldUpdateOperationsInput | string;
-	name?: Prisma.StringFieldUpdateOperationsInput | string;
-	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
-	creatorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
-	nleProjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
-	timelines?: Prisma.TimelineUncheckedUpdateManyWithoutProjectNestedInput;
-	categories?: Prisma.CategoryUncheckedUpdateManyWithoutProjectNestedInput;
-	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutProjectNestedInput;
-	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutProjectNestedInput;
-};
-
 export type ProjectCreateWithoutInviteLinksInput = {
 	id?: string;
 	name: string;
@@ -1056,7 +972,7 @@ export type ProjectCreateWithoutInviteLinksInput = {
 	organization: Prisma.OrganizationCreateNestedOneWithoutProjectsInput;
 	categories?: Prisma.CategoryCreateNestedManyWithoutProjectInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectUncheckedCreateWithoutInviteLinksInput = {
@@ -1070,7 +986,7 @@ export type ProjectUncheckedCreateWithoutInviteLinksInput = {
 	timelines?: Prisma.TimelineUncheckedCreateNestedManyWithoutProjectInput;
 	categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutProjectInput;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectCreateOrConnectWithoutInviteLinksInput = {
@@ -1112,7 +1028,7 @@ export type ProjectUpdateWithoutInviteLinksInput = {
 	organization?: Prisma.OrganizationUpdateOneRequiredWithoutProjectsNestedInput;
 	categories?: Prisma.CategoryUpdateManyWithoutProjectNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectUncheckedUpdateWithoutInviteLinksInput = {
@@ -1126,7 +1042,7 @@ export type ProjectUncheckedUpdateWithoutInviteLinksInput = {
 	timelines?: Prisma.TimelineUncheckedUpdateManyWithoutProjectNestedInput;
 	categories?: Prisma.CategoryUncheckedUpdateManyWithoutProjectNestedInput;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectCreateWithoutMemberGrantsInput = {
@@ -1140,7 +1056,7 @@ export type ProjectCreateWithoutMemberGrantsInput = {
 	organization: Prisma.OrganizationCreateNestedOneWithoutProjectsInput;
 	categories?: Prisma.CategoryCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectUncheckedCreateWithoutMemberGrantsInput = {
@@ -1154,7 +1070,7 @@ export type ProjectUncheckedCreateWithoutMemberGrantsInput = {
 	timelines?: Prisma.TimelineUncheckedCreateNestedManyWithoutProjectInput;
 	categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectCreateOrConnectWithoutMemberGrantsInput = {
@@ -1196,7 +1112,7 @@ export type ProjectUpdateWithoutMemberGrantsInput = {
 	organization?: Prisma.OrganizationUpdateOneRequiredWithoutProjectsNestedInput;
 	categories?: Prisma.CategoryUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectUncheckedUpdateWithoutMemberGrantsInput = {
@@ -1210,7 +1126,91 @@ export type ProjectUncheckedUpdateWithoutMemberGrantsInput = {
 	timelines?: Prisma.TimelineUncheckedUpdateManyWithoutProjectNestedInput;
 	categories?: Prisma.CategoryUncheckedUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutProjectNestedInput;
+};
+
+export type ProjectCreateWithoutInvitationGrantsInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	nleProjectId?: string | null;
+	creator?: Prisma.UserCreateNestedOneWithoutCreatedProjectsInput;
+	timelines?: Prisma.TimelineCreateNestedManyWithoutProjectInput;
+	organization: Prisma.OrganizationCreateNestedOneWithoutProjectsInput;
+	categories?: Prisma.CategoryCreateNestedManyWithoutProjectInput;
+	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutProjectInput;
+	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutProjectInput;
+};
+
+export type ProjectUncheckedCreateWithoutInvitationGrantsInput = {
+	id?: string;
+	name: string;
+	createdAt?: Date | string;
+	updatedAt?: Date | string;
+	creatorId?: string | null;
+	organizationId: string;
+	nleProjectId?: string | null;
+	timelines?: Prisma.TimelineUncheckedCreateNestedManyWithoutProjectInput;
+	categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutProjectInput;
+	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutProjectInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutProjectInput;
+};
+
+export type ProjectCreateOrConnectWithoutInvitationGrantsInput = {
+	where: Prisma.ProjectWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.ProjectCreateWithoutInvitationGrantsInput,
+		Prisma.ProjectUncheckedCreateWithoutInvitationGrantsInput
+	>;
+};
+
+export type ProjectUpsertWithoutInvitationGrantsInput = {
+	update: Prisma.XOR<
+		Prisma.ProjectUpdateWithoutInvitationGrantsInput,
+		Prisma.ProjectUncheckedUpdateWithoutInvitationGrantsInput
+	>;
+	create: Prisma.XOR<
+		Prisma.ProjectCreateWithoutInvitationGrantsInput,
+		Prisma.ProjectUncheckedCreateWithoutInvitationGrantsInput
+	>;
+	where?: Prisma.ProjectWhereInput;
+};
+
+export type ProjectUpdateToOneWithWhereWithoutInvitationGrantsInput = {
+	where?: Prisma.ProjectWhereInput;
+	data: Prisma.XOR<
+		Prisma.ProjectUpdateWithoutInvitationGrantsInput,
+		Prisma.ProjectUncheckedUpdateWithoutInvitationGrantsInput
+	>;
+};
+
+export type ProjectUpdateWithoutInvitationGrantsInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	nleProjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	creator?: Prisma.UserUpdateOneWithoutCreatedProjectsNestedInput;
+	timelines?: Prisma.TimelineUpdateManyWithoutProjectNestedInput;
+	organization?: Prisma.OrganizationUpdateOneRequiredWithoutProjectsNestedInput;
+	categories?: Prisma.CategoryUpdateManyWithoutProjectNestedInput;
+	memberGrants?: Prisma.MemberGrantUpdateManyWithoutProjectNestedInput;
+	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutProjectNestedInput;
+};
+
+export type ProjectUncheckedUpdateWithoutInvitationGrantsInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	creatorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	organizationId?: Prisma.StringFieldUpdateOperationsInput | string;
+	nleProjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	timelines?: Prisma.TimelineUncheckedUpdateManyWithoutProjectNestedInput;
+	categories?: Prisma.CategoryUncheckedUpdateManyWithoutProjectNestedInput;
+	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutProjectNestedInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectCreateWithoutTimelinesInput = {
@@ -1224,7 +1224,7 @@ export type ProjectCreateWithoutTimelinesInput = {
 	categories?: Prisma.CategoryCreateNestedManyWithoutProjectInput;
 	memberGrants?: Prisma.MemberGrantCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectUncheckedCreateWithoutTimelinesInput = {
@@ -1238,7 +1238,7 @@ export type ProjectUncheckedCreateWithoutTimelinesInput = {
 	categories?: Prisma.CategoryUncheckedCreateNestedManyWithoutProjectInput;
 	memberGrants?: Prisma.MemberGrantUncheckedCreateNestedManyWithoutProjectInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutProjectInput;
-	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutProjectInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedCreateNestedManyWithoutProjectInput;
 };
 
 export type ProjectCreateOrConnectWithoutTimelinesInput = {
@@ -1280,7 +1280,7 @@ export type ProjectUpdateWithoutTimelinesInput = {
 	categories?: Prisma.CategoryUpdateManyWithoutProjectNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectUncheckedUpdateWithoutTimelinesInput = {
@@ -1294,7 +1294,7 @@ export type ProjectUncheckedUpdateWithoutTimelinesInput = {
 	categories?: Prisma.CategoryUncheckedUpdateManyWithoutProjectNestedInput;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectCreateManyCreatorInput = {
@@ -1317,7 +1317,7 @@ export type ProjectUpdateWithoutCreatorInput = {
 	categories?: Prisma.CategoryUpdateManyWithoutProjectNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectUncheckedUpdateWithoutCreatorInput = {
@@ -1331,7 +1331,7 @@ export type ProjectUncheckedUpdateWithoutCreatorInput = {
 	categories?: Prisma.CategoryUncheckedUpdateManyWithoutProjectNestedInput;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectUncheckedUpdateManyWithoutCreatorInput = {
@@ -1363,7 +1363,7 @@ export type ProjectUpdateWithoutOrganizationInput = {
 	categories?: Prisma.CategoryUpdateManyWithoutProjectNestedInput;
 	memberGrants?: Prisma.MemberGrantUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectUncheckedUpdateWithoutOrganizationInput = {
@@ -1377,7 +1377,7 @@ export type ProjectUncheckedUpdateWithoutOrganizationInput = {
 	categories?: Prisma.CategoryUncheckedUpdateManyWithoutProjectNestedInput;
 	memberGrants?: Prisma.MemberGrantUncheckedUpdateManyWithoutProjectNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutProjectNestedInput;
-	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutProjectNestedInput;
+	invitationGrants?: Prisma.InvitationGrantUncheckedUpdateManyWithoutProjectNestedInput;
 };
 
 export type ProjectUncheckedUpdateManyWithoutOrganizationInput = {
@@ -1398,7 +1398,7 @@ export type ProjectCountOutputType = {
 	categories: number;
 	memberGrants: number;
 	inviteLinks: number;
-	invitations: number;
+	invitationGrants: number;
 };
 
 export type ProjectCountOutputTypeSelect<
@@ -1408,7 +1408,7 @@ export type ProjectCountOutputTypeSelect<
 	categories?: boolean | ProjectCountOutputTypeCountCategoriesArgs;
 	memberGrants?: boolean | ProjectCountOutputTypeCountMemberGrantsArgs;
 	inviteLinks?: boolean | ProjectCountOutputTypeCountInviteLinksArgs;
-	invitations?: boolean | ProjectCountOutputTypeCountInvitationsArgs;
+	invitationGrants?: boolean | ProjectCountOutputTypeCountInvitationGrantsArgs;
 };
 
 /**
@@ -1462,10 +1462,10 @@ export type ProjectCountOutputTypeCountInviteLinksArgs<
 /**
  * ProjectCountOutputType without action
  */
-export type ProjectCountOutputTypeCountInvitationsArgs<
+export type ProjectCountOutputTypeCountInvitationGrantsArgs<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
-	where?: Prisma.InvitationWhereInput;
+	where?: Prisma.InvitationGrantWhereInput;
 };
 
 export type ProjectSelect<
@@ -1485,7 +1485,7 @@ export type ProjectSelect<
 		categories?: boolean | Prisma.Project$categoriesArgs<ExtArgs>;
 		memberGrants?: boolean | Prisma.Project$memberGrantsArgs<ExtArgs>;
 		inviteLinks?: boolean | Prisma.Project$inviteLinksArgs<ExtArgs>;
-		invitations?: boolean | Prisma.Project$invitationsArgs<ExtArgs>;
+		invitationGrants?: boolean | Prisma.Project$invitationGrantsArgs<ExtArgs>;
 		_count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>;
 	},
 	ExtArgs["result"]["project"]
@@ -1550,7 +1550,7 @@ export type ProjectInclude<
 	categories?: boolean | Prisma.Project$categoriesArgs<ExtArgs>;
 	memberGrants?: boolean | Prisma.Project$memberGrantsArgs<ExtArgs>;
 	inviteLinks?: boolean | Prisma.Project$inviteLinksArgs<ExtArgs>;
-	invitations?: boolean | Prisma.Project$invitationsArgs<ExtArgs>;
+	invitationGrants?: boolean | Prisma.Project$invitationGrantsArgs<ExtArgs>;
 	_count?: boolean | Prisma.ProjectCountOutputTypeDefaultArgs<ExtArgs>;
 };
 export type ProjectIncludeCreateManyAndReturn<
@@ -1577,7 +1577,7 @@ export type $ProjectPayload<
 		categories: Prisma.$CategoryPayload<ExtArgs>[];
 		memberGrants: Prisma.$MemberGrantPayload<ExtArgs>[];
 		inviteLinks: Prisma.$InviteLinkPayload<ExtArgs>[];
-		invitations: Prisma.$InvitationPayload<ExtArgs>[];
+		invitationGrants: Prisma.$InvitationGrantPayload<ExtArgs>[];
 	};
 	scalars: runtime.Types.Extensions.GetPayloadResult<
 		{
@@ -2178,11 +2178,11 @@ export interface Prisma__ProjectClient<
 		  >
 		| Null
 	>;
-	invitations<T extends Prisma.Project$invitationsArgs<ExtArgs> = {}>(
-		args?: Prisma.Subset<T, Prisma.Project$invitationsArgs<ExtArgs>>,
+	invitationGrants<T extends Prisma.Project$invitationGrantsArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.Project$invitationGrantsArgs<ExtArgs>>,
 	): Prisma.PrismaPromise<
 		| runtime.Types.Result.GetResult<
-				Prisma.$InvitationPayload<ExtArgs>,
+				Prisma.$InvitationGrantPayload<ExtArgs>,
 				T,
 				"findMany",
 				GlobalOmitOptions
@@ -2781,29 +2781,31 @@ export type Project$inviteLinksArgs<
 };
 
 /**
- * Project.invitations
+ * Project.invitationGrants
  */
-export type Project$invitationsArgs<
+export type Project$invitationGrantsArgs<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
 	/**
-	 * Select specific fields to fetch from the Invitation
+	 * Select specific fields to fetch from the InvitationGrant
 	 */
-	select?: Prisma.InvitationSelect<ExtArgs> | null;
+	select?: Prisma.InvitationGrantSelect<ExtArgs> | null;
 	/**
-	 * Omit specific fields from the Invitation
+	 * Omit specific fields from the InvitationGrant
 	 */
-	omit?: Prisma.InvitationOmit<ExtArgs> | null;
+	omit?: Prisma.InvitationGrantOmit<ExtArgs> | null;
 	/**
 	 * Choose, which related nodes to fetch as well
 	 */
-	include?: Prisma.InvitationInclude<ExtArgs> | null;
-	where?: Prisma.InvitationWhereInput;
-	orderBy?: Prisma.InvitationOrderByWithRelationInput | Prisma.InvitationOrderByWithRelationInput[];
-	cursor?: Prisma.InvitationWhereUniqueInput;
+	include?: Prisma.InvitationGrantInclude<ExtArgs> | null;
+	where?: Prisma.InvitationGrantWhereInput;
+	orderBy?:
+		| Prisma.InvitationGrantOrderByWithRelationInput
+		| Prisma.InvitationGrantOrderByWithRelationInput[];
+	cursor?: Prisma.InvitationGrantWhereUniqueInput;
 	take?: number;
 	skip?: number;
-	distinct?: Prisma.InvitationScalarFieldEnum | Prisma.InvitationScalarFieldEnum[];
+	distinct?: Prisma.InvitationGrantScalarFieldEnum | Prisma.InvitationGrantScalarFieldEnum[];
 };
 
 /**

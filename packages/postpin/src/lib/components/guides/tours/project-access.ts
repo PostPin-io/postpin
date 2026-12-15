@@ -6,8 +6,8 @@ export const projectAccessTour: TourDefinition = {
 	steps: [
 		{
 			id: "open",
-			title: "Invitations",
-			text: `Who can open this project, and who joins. Open the invitations with ${icon("user-group")}.`,
+			title: "Access",
+			text: `Who can open it, and how people get in. Open its access list with ${icon("user-group")}.`,
 			advance: "click",
 			// started from its guide button inside the dialog: it is open already
 			skipIf: () => findAnchor("project-access", "add") !== null,
@@ -15,34 +15,16 @@ export const projectAccessTour: TourDefinition = {
 		{
 			id: "add",
 			title: "Add people",
-			text: "Type a name from your organization, or an e-mail address to invite someone new.",
+			text: "Click into the field to see everyone you can add. Type to filter, or enter an e-mail address to invite someone new.",
 			advance: "next",
 			waitForElement: true,
 		},
 		{
-			id: "access-tab",
-			title: "Who has access",
-			text: "See who can open it.",
-			advance: "click",
-		},
-		{
-			id: "grants",
-			title: "People with access",
-			text: "They get access to just this project or timeline.",
+			id: "people",
+			title: "People",
+			text: "Everyone with access to all of it first, then who sees only some items inside, then invitations. Behind “items” are the places they see, and the way to give them all of it.",
 			advance: "next",
 			inert: true,
-		},
-		{
-			id: "links-tab",
-			title: "Invite links",
-			text: "Or invite with a link.",
-			advance: "click",
-		},
-		{
-			id: "invite-link",
-			title: "One link per role",
-			text: "Turn it on, copy it and send it. Anyone with the link joins with its role.",
-			advance: "next",
 		},
 		{
 			id: "done",

@@ -9,16 +9,39 @@
 		inviteMember as inviteMemberCommand,
 		removeMember,
 		resendInvitation,
+		setInvitationCanCreateProjects,
+		setMemberCanCreateProjects,
 	} from "./members.remote";
 
 	import { page } from "$app/state";
-	import { ROLE_LABELS, type InviteRole } from "#lib/roles.ts";
+	import {
+		CREATE_PROJECTS_DESCRIPTION,
+		CREATE_PROJECTS_LABEL,
+		hasRoleOrHigher,
+		type InviteRole,
+	} from "#lib/roles.ts";
 
-	import { Role } from "@postpin-io/shared/db/enums";
+	import { OrgRole } from "@postpin-io/shared/db/enums";
 	import MemberGrantsModal from "./MemberGrantsModal.svelte";
+	import LowerOwnRoleDialog from "./LowerOwnRoleDialog.svelte";
+	import CreateProjectsToggle from "./CreateProjectsToggle.svelte";
 	import InviteLinks from "#lib/components/sharing/InviteLinks.svelte";
 	import GuideButton from "#lib/components/guides/GuideButton.svelte";
+	import Avatar from "#lib/components/user/Avatar.svelte";
+	import OrgRoleMenu from "#lib/components/user/OrgRoleMenu.svelte";
+	import { userHue } from "#lib/user-color.ts";
+	import ChevronDown from "@lucide/svelte/icons/chevron-down";
+	import ChevronUp from "@lucide/svelte/icons/chevron-up";
+	import Search from "@lucide/svelte/icons/search";
+	import {
+		DEFAULT_MEMBER_SORT,
+		matchesMember,
+		nextSort,
+		sortMembers,
+		type MemberSortKey,
+	} from "./member-sort.ts";
 	let grantsModal: MemberGrantsModal | null = null;
+	let lowerOwnRoleDialog: LowerOwnRoleDialog | null = null;
 
 	const org = $derived(await getOrg(page.params.organization!));
 	const orgTarget = $derived({ type: "organization" as const, id: org.id }); // bzw. organizationId
@@ -33,8 +56,23 @@
 			: false,
 	);
 
+	/** Click a column heading to sort by it, again to turn the order around */
+	let sort = $state(DEFAULT_MEMBER_SORT);
+	let query = $state("");
+	const members = $derived(
+		sortMembers(
+			org.members.filter((m) => matchesMember(m, query)),
+			sort,
+		),
+	);
+
 	let changingRoleOf = $state<string | null>(null);
-	async function changeRole(memberId: string, newRole: Role) {
+	async function changeRole(memberId: string, newRole: OrgRole) {
+		// Lowering your own role can't be undone by yourself: ask first
+		if (memberId === org.myMemberId && !hasRoleOrHigher(newRole, org.myRole)) {
+			lowerOwnRoleDialog?.open(org.myRole, newRole);
+			return;
+		}
 		changingRoleOf = memberId;
 		try {
 			await changeMemberRole({ memberId, role: newRole });
@@ -43,14 +81,26 @@
 			changingRoleOf = null;
 			return;
 		}
+		await getOrg(page.params.organization!).refresh();
+		changingRoleOf = null;
+	}
+	/** Confirmed in LowerOwnRoleDialog, which shows the error if it fails */
+	async function lowerOwnRole(role: OrgRole) {
+		await changeMemberRole({ memberId: org.myMemberId, role });
 		// Header, menus and useActiveMember still hold the old role
-		if (memberId === org.myMemberId) {
-			location.reload();
-			return;
+		location.reload();
+	}
+	async function setCreateProjects(memberId: string, canCreateProjects: boolean) {
+		changingRoleOf = memberId;
+		try {
+			await setMemberCanCreateProjects({ memberId, canCreateProjects });
+		} catch (e) {
+			alert(`Could not change it: ${(e as Error).message}`);
 		}
 		await getOrg(page.params.organization!).refresh();
 		changingRoleOf = null;
 	}
+
 	let removingMemberId = $state<string | null>(null);
 
 	async function remove(member: (typeof org.members)[number]) {
@@ -69,7 +119,9 @@
 
 	let inviting = $state(false);
 	let inviteEmail = $state("");
-	let inviteRole: InviteRole = $state(Role.REVIEWER);
+	let inviteRole: InviteRole = $state(OrgRole.MEMBER);
+	/** Who is invited into the organization is on the team: on by default */
+	let inviteCreatesProjects = $state(true);
 
 	async function inviteMember() {
 		inviting = true;
@@ -77,6 +129,7 @@
 			await inviteMemberCommand({
 				email: inviteEmail,
 				role: inviteRole,
+				canCreateProjects: inviteCreatesProjects,
 				target: { type: "organization", id: org.id },
 			});
 			inviteEmail = "";
@@ -95,6 +148,17 @@
 			await changeInvitationRole({ invitationId, role });
 		} catch (e) {
 			alert(`Could not change invite role: ${(e as Error).message}`);
+		}
+		await getOrg(page.params.organization!).refresh();
+		changingInviteRoleOf = null;
+	}
+
+	async function setInviteCreatesProjects(invitationId: string, canCreateProjects: boolean) {
+		changingInviteRoleOf = invitationId;
+		try {
+			await setInvitationCanCreateProjects({ invitationId, canCreateProjects });
+		} catch (e) {
+			alert(`Could not change it: ${(e as Error).message}`);
 		}
 		await getOrg(page.params.organization!).refresh();
 		changingInviteRoleOf = null;
@@ -127,58 +191,87 @@
 	description="Manage the members and invitations of {org.name}."
 />
 
-{#snippet roleSelect(
-	value: Role,
-	roles: readonly Role[],
-	onchange: (value: Role) => void,
-	disabled: boolean,
-)}
-	<!-- The current value is always listed, so a select without other options still shows it -->
-	{@const options = roles.includes(value) ? roles : [value, ...roles]}
-	<select
-		{value}
-		class="select capitalize"
-		onchange={(e) => onchange(e.currentTarget.value as Role)}
-		disabled={disabled || options.length < 2}
-	>
-		{#each options as role (role)}
-			<option value={role}>{ROLE_LABELS[role]}</option>
-		{/each}
-	</select>
+{#snippet sortHeader(key: MemberSortKey, label: string, title?: string)}
+	{@const active = sort.key === key}
+	<!-- Like the project and timeline tables: the chevron only on the column it is sorted by -->
+	<th aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"} {title}>
+		<button
+			type="button"
+			class="flex cursor-pointer items-center gap-1 select-none hover:text-base-content"
+			onclick={() => (sort = nextSort(sort, key))}
+		>
+			{label}
+			{#if active}
+				{#if sort.direction === "asc"}
+					<ChevronUp size={15} />
+				{:else}
+					<ChevronDown size={15} />
+				{/if}
+			{/if}
+		</button>
+	</th>
 {/snippet}
 
 <div class="flex flex-col gap-4 p-6">
 	<h2 class="text-base font-semibold">All Members</h2>
+	<label class="input w-full sm:w-72">
+		<Search class="size-4 opacity-60" aria-hidden="true" />
+		<input
+			class="min-w-0 grow border-0 bg-transparent p-0 shadow-none focus:ring-0"
+			type="search"
+			placeholder="Search members"
+			aria-label="Search members by name or e-mail"
+			bind:value={query}
+		/>
+	</label>
 
 	<div class="overflow-x-auto rounded-box bg-base-100 shadow">
 		<table class="table w-full">
 			<thead>
 				<tr>
-					<th>Name</th>
-					<th>Email</th>
-					<th>Role</th>
+					{@render sortHeader("name", "Name")}
+					{@render sortHeader("email", "Email")}
+					{@render sortHeader("role", "Role")}
+					{@render sortHeader("createProjects", CREATE_PROJECTS_LABEL, CREATE_PROJECTS_DESCRIPTION)}
 					<th></th>
 				</tr>
 			</thead>
 			<tbody>
-				{#each org.members as member (member.id)}
+				{#each members as member (member.id)}
 					<tr>
-						<td>{member.user.name}</td>
+						<td>
+							<span class="flex items-center gap-2">
+								<Avatar name={member.user.name} hue={userHue(member.user.id)} size="lg" />
+								{member.user.name}
+							</span>
+						</td>
 						<td>{member.user.email}</td>
 						<td>
-							{@render roleSelect(
-								member.role,
-								member.assignableRoles,
-								(role) => changeRole(member.id, role),
-								changingRoleOf === member.id,
-							)}
+							<OrgRoleMenu
+								role={member.role}
+								options={member.assignableRoles}
+								name={member.user.name}
+								busy={changingRoleOf === member.id}
+								onrole={(role) => changeRole(member.id, role)}
+							/>
+						</td>
+						<td>
+							<CreateProjectsToggle
+								role={member.role}
+								checked={member.canCreateProjects}
+								canChange={member.canChangeCreateProjects}
+								name={member.user.name}
+								busy={changingRoleOf === member.id}
+								onchange={(value) => setCreateProjects(member.id, value)}
+							/>
 						</td>
 						<td>
 							<div class="flex justify-end gap-1">
 								{#if member.canViewGrants}
 									<button
 										class="btn btn-ghost btn-xs"
-										onclick={() => grantsModal?.open(member.id, member.user.name)}
+										onclick={() =>
+											grantsModal?.open(member.id, member.user.name, member.id === org.myMemberId)}
 									>
 										Access
 									</button>
@@ -198,6 +291,12 @@
 							</div>
 						</td>
 					</tr>
+				{:else}
+					<tr>
+						<td colspan="5" class="text-center text-base-content/70">
+							No members match “{query.trim()}”
+						</td>
+					</tr>
 				{/each}
 			</tbody>
 		</table>
@@ -205,7 +304,10 @@
 
 	{#if org.canSeeInvitations}
 		<div class="flex items-center gap-2">
-			<h2 class="text-base font-semibold">Invite by E-Mail</h2>
+			<!-- Managers see the invitations into their projects, without the form for the organization -->
+			<h2 class="text-base font-semibold">
+				{org.canInviteToOrg ? "Invite by E-Mail" : "Pending invitations"}
+			</h2>
 			{#if org.canInviteToOrg}<GuideButton guide="invite-team" />{/if}
 		</div>
 		<div class="overflow-x-auto rounded-box bg-base-100 shadow">
@@ -217,15 +319,28 @@
 						class="input-bordered input w-full"
 						bind:value={inviteEmail}
 					/>
-					<div data-guide="invite-team/roles">
-						{@render roleSelect(
-							inviteRole,
-							org.inviteRoles,
-							(role) => {
-								inviteRole = role as InviteRole;
-							},
-							inviting,
-						)}
+					<div data-guide="invite-team/roles" class="flex shrink-0 items-center gap-4 self-center">
+						<OrgRoleMenu
+							role={inviteRole}
+							options={org.inviteRoles}
+							name="the invited person"
+							busy={inviting}
+							onrole={(role) => (inviteRole = role as InviteRole)}
+						/>
+						{#if inviteRole === OrgRole.MEMBER}
+							<label
+								class="flex cursor-pointer items-center gap-2 text-sm whitespace-nowrap"
+								title={CREATE_PROJECTS_DESCRIPTION}
+							>
+								<input
+									type="checkbox"
+									class="toggle toggle-primary toggle-sm"
+									bind:checked={inviteCreatesProjects}
+									disabled={inviting}
+								/>
+								{CREATE_PROJECTS_LABEL}
+							</label>
+						{/if}
 					</div>
 					<button class="btn btn-primary" onclick={inviteMember} disabled={inviting}>
 						Invite
@@ -240,6 +355,7 @@
 					<tr>
 						<th>Pending invite</th>
 						<th>Role</th>
+						<th title={CREATE_PROJECTS_DESCRIPTION}>{CREATE_PROJECTS_LABEL}</th>
 						<th>Sent</th>
 						<th></th>
 					</tr>
@@ -249,12 +365,23 @@
 						<tr>
 							<td>{invite.email}</td>
 							<td>
-								{@render roleSelect(
-									invite.role,
-									invite.canUpdate ? org.inviteRoles : [],
-									(role) => changeInviteRole(invite.id, role as InviteRole),
-									!invite.canUpdate || changingInviteRoleOf === invite.id,
-								)}
+								<OrgRoleMenu
+									role={invite.role}
+									options={invite.canUpdate ? org.inviteRoles : []}
+									name={invite.email}
+									busy={changingInviteRoleOf === invite.id}
+									onrole={(role) => changeInviteRole(invite.id, role as InviteRole)}
+								/>
+							</td>
+							<td>
+								<CreateProjectsToggle
+									role={invite.role}
+									checked={invite.canCreateProjects}
+									canChange={invite.canChangeCreateProjects}
+									name={invite.email}
+									busy={changingInviteRoleOf === invite.id}
+									onchange={(value) => setInviteCreatesProjects(invite.id, value)}
+								/>
 							</td>
 							<td>{new Date(invite.createdAt).toLocaleString()}</td>
 							<td>
@@ -287,7 +414,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="4" class="text-center text-base-content/70"> No pending invites </td>
+							<td colspan="5" class="text-center text-base-content/70"> No pending invites </td>
 						</tr>
 					{/each}
 				</tbody>
@@ -297,7 +424,9 @@
 
 	{#if org.canManageInviteLinks}
 		<h2 class="text-base font-semibold">Invite links</h2>
-		<p class="text-sm text-base-content/70">Anyone with a link joins with its role.</p>
+		<p class="text-sm text-base-content/70">
+			Anyone with a link joins with its role. Members who already joined keep their own settings.
+		</p>
 		<div data-guide="invite-team/links">
 			{#if inviteLinksLoaded}<InviteLinks target={orgTarget} />{/if}
 		</div>
@@ -305,3 +434,4 @@
 </div>
 
 <MemberGrantsModal bind:this={grantsModal} />
+<LowerOwnRoleDialog bind:this={lowerOwnRoleDialog} onconfirm={lowerOwnRole} />

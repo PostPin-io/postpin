@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../helpers/persona.ts";
 import {
 	getMemberships,
 	getMyStorage,
@@ -16,7 +16,7 @@ import * as f from "../../../../helpers/factories.ts";
 import { signIn, signOut } from "../../../../helpers/request-event.ts";
 import { storedExport } from "../../../../helpers/storage.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 type User = Awaited<ReturnType<typeof f.createUser>>;
 let me: User;
@@ -147,7 +147,7 @@ describe("getMemberships", () => {
 
 		expect(await getMemberships()).toEqual([
 			{ role: OWNER, id: a.id, name: "Alpha", slug: a.slug },
-			{ role: REVIEWER, id: b.id, name: "Beta", slug: b.slug },
+			{ role: MEMBER, id: b.id, name: "Beta", slug: b.slug },
 		]);
 	});
 });

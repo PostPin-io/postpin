@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { Role } from "@postpin-io/shared/db/enums";
+import { GrantRole, OrgRole } from "@postpin-io/shared/db/enums";
 import { prisma } from "./db.ts";
+import { asMember, defaultGrantRole, Persona } from "./persona.ts";
 
 /**
  * Builders for test data. Each one creates exactly one row (plus required
@@ -29,10 +30,11 @@ export async function createOrg(data: { name?: string } = {}) {
 	});
 }
 
-export async function createMember(org: { id: string }, role: Role, user?: { id: string }) {
+/** A member; `Persona.REVIEWER` is a member who only reviews (persona.ts) */
+export async function createMember(org: { id: string }, persona: Persona, user?: { id: string }) {
 	const u = user ?? (await createUser());
 	const member = await prisma.member.create({
-		data: { organizationId: org.id, userId: u.id, role },
+		data: { organizationId: org.id, userId: u.id, ...asMember(persona) },
 	});
 	const fullUser = await prisma.user.findUniqueOrThrow({ where: { id: u.id } });
 	return { ...member, user: fullUser };
@@ -139,37 +141,68 @@ export async function createShareGuest(link: { id: string }, data: { name?: stri
 	});
 }
 
-type GrantTarget = { projectId: string } | { timelineId: string };
+type GrantTarget = { projectId: string } | { timelineId: string } | { exportId: string };
 
+/** A grant; its role by default Manager, Reviewer for who only reviews (persona.ts) */
 export async function grant(
-	member: { id: string },
+	member: { id: string; canCreateProjects?: boolean },
 	target: GrantTarget,
 	createdBy?: { id: string },
+	role?: GrantRole,
 ) {
+	const canCreateProjects =
+		member.canCreateProjects ??
+		(
+			await prisma.member.findUniqueOrThrow({
+				where: { id: member.id },
+				select: { canCreateProjects: true },
+			})
+		).canCreateProjects;
 	return prisma.memberGrant.create({
-		data: { memberId: member.id, ...target, createdById: createdBy?.id ?? null },
+		data: {
+			memberId: member.id,
+			...target,
+			createdById: createdBy?.id ?? null,
+			role: role ?? defaultGrantRole({ canCreateProjects }),
+		},
 	});
 }
 
 export async function createInvitation(
 	org: { id: string },
 	data: {
-		role?: Role;
+		role?: Persona;
 		/** Default: a fresh user. `null` = the inviter's account was deleted. */
 		inviter?: { id: string } | null;
 		email?: string;
 	} & Partial<GrantTarget> = {},
 ) {
 	const inviter = data.inviter === undefined ? await createUser() : data.inviter;
+	const joinsAs = asMember(data.role ?? OrgRole.MEMBER);
+	const intoTarget = "projectId" in data || "timelineId" in data || "exportId" in data;
 	return prisma.invitation.create({
 		data: {
 			organizationId: org.id,
 			email: data.email ?? `invitee${next()}@test.local`,
-			role: data.role ?? Role.MEMBER,
+			role: joinsAs.role,
+			// As in the app: only who is invited into the organization itself may start projects
+			canCreateProjects: joinsAs.canCreateProjects && !intoTarget,
 			expiresAt: new Date(Date.now() + 86_400_000),
 			inviterId: inviter?.id ?? null,
-			projectId: "projectId" in data ? data.projectId : null,
-			timelineId: "timelineId" in data ? data.timelineId : null,
+			// Sent for a project, timeline or export: that's its first grant, from its inviter
+			...(intoTarget
+				? {
+						grants: {
+							create: {
+								projectId: "projectId" in data ? data.projectId : null,
+								timelineId: "timelineId" in data ? data.timelineId : null,
+								exportId: "exportId" in data ? data.exportId : null,
+								createdById: inviter?.id ?? null,
+								role: defaultGrantRole(joinsAs),
+							},
+						},
+					}
+				: { toOrganization: true }),
 		},
 	});
 }
@@ -177,16 +210,23 @@ export async function createInvitation(
 export async function createInviteLink(
 	org: { id: string },
 	data: {
-		role?: Role;
+		/** REVIEWER: a project or timeline link that gives Reviewer access there */
+		role?: Persona;
 		/** Default: a fresh user. `null` = the creator's account was deleted. */
 		createdBy?: { id: string } | null;
+		/** Default as when turned on in the app: on for links into the organization */
+		canCreateProjects?: boolean;
 	} & Partial<GrantTarget> = {},
 ) {
 	const createdBy = data.createdBy === undefined ? await createUser() : data.createdBy;
+	const persona = data.role ?? OrgRole.MEMBER;
+	const intoTarget = "projectId" in data || "timelineId" in data;
 	return prisma.inviteLink.create({
 		data: {
 			organizationId: org.id,
-			role: data.role ?? Role.MEMBER,
+			role: asMember(persona).role,
+			grantRole: intoTarget ? defaultGrantRole(asMember(persona)) : null,
+			canCreateProjects: data.canCreateProjects ?? !intoTarget,
 			token: randomUUID(),
 			createdById: createdBy?.id ?? null,
 			projectId: "projectId" in data ? data.projectId : null,

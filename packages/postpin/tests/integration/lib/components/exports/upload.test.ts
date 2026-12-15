@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../helpers/persona.ts";
 import type { CutList } from "@postpin-io/shared/logic/cut-list";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import {
@@ -23,7 +23,7 @@ import { signIn, signOut } from "../../../../helpers/request-event.ts";
 import { storedExport } from "../../../../helpers/storage.ts";
 import { setUploadMaxFileSize } from "../../../../helpers/upload-limits.ts";
 
-const { OWNER, MEMBER, REVIEWER } = Role;
+const { OWNER, MEMBER, REVIEWER } = Persona;
 const MiB = 1024 * 1024;
 
 let w: ContentWorld;

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { GrantRole } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import { ProjectController } from "../../../../src/api/controllers/ProjectController.ts";
 import { prisma } from "../../../helpers/db.ts";
 import * as f from "../../../helpers/factories.ts";
@@ -12,7 +13,7 @@ import {
 import { apiWorld, signInAs, type ApiWorld } from "../../../helpers/api-world.ts";
 import { signOut } from "../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 let w: ApiWorld;
 const controller = new ProjectController();
@@ -72,6 +73,14 @@ describe("getProjects", () => {
 		expect(ids(await controller.getProjects(hapiRequest()))).toEqual([w.projectA.id]);
 	});
 
+	it("leaves out projects where the member only reviews or watches: the plugins can't work there", async () => {
+		const m = await f.createMember(w.org, REVIEWER);
+		await f.grant(m, { projectId: w.projectA.id }, undefined, GrantRole.EDITOR);
+		await f.grant(m, { projectId: w.projectB.id }, undefined, GrantRole.VIEWER);
+		await signInApi(m.user, w.org.id);
+		expect(ids(await controller.getProjects(hapiRequest()))).toEqual([w.projectA.id]);
+	});
+
 	it("lists projects of all the user's orgs, not just the active one", async () => {
 		const m = await f.createMember(w.other, ADMIN, w.owner.user);
 		await signInApi(m.user, w.org.id);
@@ -102,6 +111,15 @@ describe("getProject", () => {
 
 	it("a timeline grant shows only the granted timeline", async () => {
 		await signInAs(w, MEMBER, { timelineId: w.tl1.id });
+		const project = await controller.getProject(w.projectA.id);
+		expect(ids(project.timelines)).toEqual([w.tl1.id]);
+	});
+
+	it("leaves out timelines where the member only reviews or watches", async () => {
+		const m = await f.createMember(w.org, REVIEWER);
+		await f.grant(m, { timelineId: w.tl1.id }, undefined, GrantRole.EDITOR);
+		await f.grant(m, { timelineId: w.tl2.id }, undefined, GrantRole.VIEWER);
+		await signInApi(m.user, w.org.id);
 		const project = await controller.getProject(w.projectA.id);
 		expect(ids(project.timelines)).toEqual([w.tl1.id]);
 	});

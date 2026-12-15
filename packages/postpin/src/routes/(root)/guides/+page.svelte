@@ -21,6 +21,7 @@
 	import { GuideStatus } from "@postpin-io/shared/db/enums";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import {
+		getGuideAbilities,
 		getGuideProgress,
 		getGuidesEnabled,
 		getGuideStart,
@@ -28,9 +29,16 @@
 		setGuidesEnabled,
 	} from "#lib/components/guides/guides.remote.ts";
 	import { guideState, requestGuide, statusOf } from "#lib/components/guides/guide-state.svelte.ts";
-	import { GUIDES, GUIDE_STYLE, roleCanDo, type GuideId, type GuideType } from "#lib/guides.ts";
+	import {
+		GUIDES,
+		GUIDE_STYLE,
+		lockReason,
+		roleCanDo,
+		type GuideId,
+		type GuideType,
+	} from "#lib/guides.ts";
 	import { authClient } from "#lib/auth-client.ts";
-	import { ROLE_LABELS, toRole } from "#lib/roles.ts";
+	import { ORG_ROLE_LABELS, toOrgRole } from "#lib/roles.ts";
 	import type { Component } from "svelte";
 	import { matchesGuide } from "./filter.ts";
 
@@ -40,9 +48,13 @@
 
 	// Every guide has a lowest role (rule 17): below it the row is greyed out and says which
 	const activeMember = authClient.useActiveMember();
-	const role = $derived(toRole($activeMember.data?.role));
+	const role = $derived(toOrgRole($activeMember.data?.role));
 	const roleLoading = $derived($activeMember.isPending);
-	const locked = (guide: (typeof GUIDES)[number]) => !roleLoading && !roleCanDo(guide, role);
+	const abilities = $derived({
+		...(await getGuideAbilities($activeMember.data?.organizationId ?? null)),
+		role,
+	});
+	const locked = (guide: (typeof GUIDES)[number]) => !roleLoading && !roleCanDo(guide, abilities);
 
 	async function toggleGuides(on: boolean) {
 		guideState.enabled = on;
@@ -222,7 +234,7 @@
 										class="flex items-center gap-1 text-xs font-semibold tracking-wide text-base-content uppercase"
 									>
 										<Lock class="size-3.5" />
-										Needs the {ROLE_LABELS[guide.minRole]} role
+										Needs {lockReason(guide, abilities)}
 									</div>
 								{:else}
 									<div
@@ -257,7 +269,7 @@
 									: style.button}"
 								disabled={busy || isLocked}
 								title={isLocked
-									? `Your role in this organization is ${role ? ROLE_LABELS[role] : "none"}: ask an admin for the ${ROLE_LABELS[guide.minRole]} role.`
+									? `Needs ${lockReason(guide, abilities)}: ask an admin or whoever manages your project.`
 									: undefined}
 								data-guide={column.type === "tour" && i === 0 ? "postpin-guides/start" : undefined}
 								onclick={() => start(guide)}
@@ -278,13 +290,14 @@
 										</p>
 										{#if isLocked}
 											<p class="text-base-content/70">
-												It needs the {ROLE_LABELS[guide.minRole]} role or higher in the organization;
-												yours is {role ? ROLE_LABELS[role] : "none yet"}.
+												It needs {lockReason(guide, abilities)} in the organization; your role is {role
+													? ORG_ROLE_LABELS[role]
+													: "none yet"}.
 											</p>
 										{/if}
 									{/if}
 									{#if started === guide.id}
-										<p class={enabled ? "text-success" : "text-warning"} role="status">
+										<p class="text-warning" role="status">
 											{enabled
 												? guide.restartHint
 												: "Guides are switched off: switch them on to get its guide button."}

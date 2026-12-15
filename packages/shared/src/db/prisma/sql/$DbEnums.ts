@@ -19,7 +19,8 @@ export interface $DbEnums {
 	MarkerSetAction: "PUSH" | "PULL" | "CLEAR" | "RESTORE";
 	MediaStatus: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
 	ClientTranscode: "ALLOWED" | "DISABLED" | "REQUIRED";
-	Role: "OWNER" | "ADMIN" | "MEMBER" | "REVIEWER";
+	OrgRole: "OWNER" | "ADMIN" | "MEMBER";
+	GrantRole: "MANAGER" | "EDITOR" | "REVIEWER" | "VIEWER";
 	ProcessingTaskStatus: "PENDING" | "CLAIMED" | "LOCAL" | "RELEASED";
 	ProcessingStepStatus: "PENDING" | "RUNNING" | "COMPLETED" | "FAILED";
 	ShareLinkKind: "STANDARD" | "SCREENING";

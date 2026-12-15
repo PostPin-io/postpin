@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
 import {
 	getStorageOverview,
 	listOrganizations,
@@ -43,7 +43,7 @@ describe("lists", () => {
 	it("shows every organization and user with their usage", async () => {
 		const org = await f.createOrg({ name: "Acme" });
 		const empty = await f.createOrg({ name: "Empty" });
-		const member = await f.createMember(org, Role.MEMBER);
+		const member = await f.createMember(org, OrgRole.MEMBER);
 		const timeline = await f.createTimeline(await f.createProject(org));
 		await storedExport(timeline, { original: 100, proxies: [20], uploadedBy: member.user });
 		await prisma.organization.update({ where: { id: org.id }, data: { storageQuota: 500n } });
@@ -177,8 +177,8 @@ describe("unusable user quota", () => {
 	it("flags the part of a user's quota that their organizations can never hold", async () => {
 		const small = await f.createOrg();
 		const large = await f.createOrg();
-		const member = await f.createMember(small, Role.MEMBER);
-		await f.createMember(large, Role.MEMBER, member.user);
+		const member = await f.createMember(small, OrgRole.MEMBER);
+		await f.createMember(large, OrgRole.MEMBER, member.user);
 		await prisma.organization.update({ where: { id: small.id }, data: { storageQuota: 10n } });
 		await prisma.organization.update({ where: { id: large.id }, data: { storageQuota: 20n } });
 		await prisma.user.update({ where: { id: member.user.id }, data: { storageQuota: 50n } });

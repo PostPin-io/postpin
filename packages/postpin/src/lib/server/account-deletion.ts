@@ -1,17 +1,17 @@
 import { APIError } from "better-auth/api";
 import { prisma } from "#lib/server/database.ts";
-import { Prisma, Role } from "@postpin-io/shared/db";
+import { Prisma, OrgRole } from "@postpin-io/shared/db";
 import { revokeInvitesOf } from "#lib/server/invite-links.ts";
 
 /** Organizations in which this user is the only owner. Deleting the account would orphan them. */
 export async function soleOwnerOrgs(userId: string, tx: Prisma.TransactionClient = prisma) {
 	const owned = await tx.member.findMany({
-		where: { userId, role: Role.OWNER },
+		where: { userId, role: OrgRole.OWNER },
 		select: { organizationId: true, organization: { select: { name: true } } },
 	});
 	const counts = await Promise.all(
 		owned.map((m) =>
-			tx.member.count({ where: { organizationId: m.organizationId, role: Role.OWNER } }),
+			tx.member.count({ where: { organizationId: m.organizationId, role: OrgRole.OWNER } }),
 		),
 	);
 	return owned.filter((_, i) => counts[i] === 1).map((m) => m.organization);

@@ -1,190 +1,244 @@
 <script lang="ts">
-	import { matchesSearch } from "#lib/search.ts";
-	// One field for both ways of adding someone: a name or address of an org member gives them access
-	// right away, an unknown e-mail address sends an invitation. On the organization itself only the
-	// invitation is left: everyone in it is in already.
-	import { authClient } from "#lib/auth-client.ts";
-	import type { InviteTarget } from "#lib/invite-target.ts";
-	import { remoteErrorMessage, remoteErrorStatus } from "#lib/remote-error.ts";
-	import {
-		canInviteAs,
-		INVITE_ROLES,
-		ROLE_LABELS,
-		roleAllows,
-		TARGET_INVITE_ROLES,
-		toRole,
-		type InviteRole,
-	} from "#lib/roles.ts";
-	import { Role } from "@postpin-io/shared/db/enums";
-	import { addGrant, getTargetAccess } from "./grants.remote";
-	import {
-		getTargetInvitations,
-		inviteMember,
-	} from "../../../routes/(root)/organizations/[organization]/settings/members/members.remote";
+	// The search field of the access list. Clicking into it, or its arrow, opens everyone who can
+	// be added here, each with a role and "Add": members without access, and people invited for
+	// other places. Typing filters them and the "People" list of the dialog; a new e-mail address
+	// offers an invitation instead. Who sees some items in here already is never among them: their
+	// access is widened in their own row only. docs/plans/access-list.md
+	import ChevronDown from "@lucide/svelte/icons/chevron-down";
+	import Mail from "@lucide/svelte/icons/mail";
+	import UserPlus from "@lucide/svelte/icons/user-plus";
+	import { tick } from "svelte";
+	import { GrantRole } from "@postpin-io/shared/db/enums";
+	import Avatar from "#lib/components/user/Avatar.svelte";
+	import { GRANT_ROLE_LABELS, GRANT_ROLES, suggestedGrantRole } from "#lib/roles.ts";
+	import { enterAction, inviteAddress, matchesPerson } from "./access-search.ts";
+	import type { getTargetAccess } from "./grants.remote";
+
+	type Person = Awaited<ReturnType<typeof getTargetAccess>>["candidates"][number];
 
 	interface Props {
-		target: InviteTarget;
+		search: string;
+		/** The suggestions are open */
+		open: boolean;
+		/** Who can be added here */
+		candidates: Person[];
+		/** E-mail addresses of everyone in the organization: those are added, not invited */
+		knownEmails: string[];
+		/** How many in "People" match the search: then Enter adds nobody */
+		peopleMatches: number;
+		/** Key of the person or "invite" whose action is running; any: all buttons wait */
+		busyKey: string | null;
+		/** May invite someone new by e-mail into what is shown (`invitation.create` there) */
+		mayInvite: boolean;
+		/** role: what they may do here */
+		onadd: (p: Person, role: GrantRole) => void;
+		/** grantRole: what they may do here. They join the organization as a member */
+		oninvite: (email: string, grantRole: GrantRole) => void;
 	}
-	let { target }: Props = $props();
+	let {
+		search = $bindable(),
+		open = $bindable(),
+		candidates,
+		knownEmails,
+		peopleMatches,
+		busyKey,
+		mayInvite,
+		onadd,
+		oninvite,
+	}: Props = $props();
 
-	const activeMember = authClient.useActiveMember();
-	const role = $derived(toRole($activeMember.data?.role));
-	const isOrg = $derived(target.type === "organization");
-	const mayGrant = $derived(role && !isOrg ? roleAllows(role, "grant", "create") : false);
-	const mayInvite = $derived(role ? roleAllows(role, "invitation", "create") : false);
-	const inviteRoles = $derived(
-		role ? (isOrg ? INVITE_ROLES : TARGET_INVITE_ROLES).filter((r) => canInviteAs(role, r)) : [],
-	);
-	// Reviewers never get a request; members without a matching grant land in access.error
-	const access = $derived(
-		mayGrant && target.type !== "organization" ? getTargetAccess(target) : undefined,
-	);
+	const uid = $props.id();
+	let root = $state<HTMLElement>();
+	let panel = $state<HTMLElement>();
 
-	let search = $state("");
-	let inviteRole: InviteRole = $state(Role.REVIEWER);
-	let busy = $state(false);
-	let message = $state<{ text: string; error: boolean } | null>(null);
+	let inviteRole: GrantRole = $state(GrantRole.REVIEWER);
+	/** Role picked per suggestion, by person */
+	const picked = $state<Record<string, GrantRole>>({});
+	const keyOf = (p: Person) => `${p.ref.type}:${p.ref.id}`;
+	const roleOf = (p: Person) => picked[keyOf(p)] ?? suggestedGrantRole(p);
 
-	const query = $derived(search.trim().toLowerCase());
-	const isEmail = $derived(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(query));
-	const allCandidates = $derived(access?.current?.candidates ?? []);
-	const candidates = $derived(
-		query
-			? allCandidates.filter(
-					(m) => matchesSearch(m.user.name, query) || matchesSearch(m.user.email, query),
-				)
-			: allCandidates,
-	);
-	// An address of someone already in the org is added, not invited
-	const offerInvite = $derived(
-		mayInvite && isEmail && !allCandidates.some((m) => m.user.email.toLowerCase() === query),
-	);
+	const suggestions = $derived(candidates.filter((p) => matchesPerson(p, search)));
+	const invite = $derived(inviteAddress(search, knownEmails, mayInvite));
+	const busy = $derived(busyKey !== null);
 
-	async function add(member: { id: string; user: { name: string } }) {
-		if (target.type === "organization") return; // no candidates there
-		const grantTarget = target;
-		busy = true;
-		message = null;
-		try {
-			await addGrant({ memberId: member.id, target: grantTarget });
-			await access?.refresh();
-			message = { text: `${member.user.name} now has access.`, error: false };
-			search = "";
-		} catch (e) {
-			message = {
-				text: `Could not add ${member.user.name}: ${remoteErrorMessage(e)}`,
-				error: true,
-			};
+	function sendInvite(email: string) {
+		oninvite(email, inviteRole);
+	}
+
+	async function onkeydown(event: KeyboardEvent) {
+		if (event.key === "Enter") {
+			event.preventDefault();
+			if (busy) return;
+			const action = enterAction({ search, suggestions, peopleMatches, invite });
+			if (action?.type === "invite") sendInvite(action.email);
+			else if (action?.type === "add") onadd(action.person, roleOf(action.person));
+		} else if (event.key === "Escape" && open) {
+			// The suggestions close first, the dialog only on the next Escape
+			event.preventDefault();
+			open = false;
+		} else if (event.key === "ArrowDown") {
+			event.preventDefault();
+			open = true;
+			await tick();
+			panel?.querySelector<HTMLElement>("button, select")?.focus();
 		}
-		busy = false;
-	}
-
-	async function invite() {
-		const email = search.trim();
-		busy = true;
-		message = null;
-		try {
-			await inviteMember({ email, role: inviteRole, target });
-			await getTargetInvitations(target).refresh();
-			message = { text: `Invited ${email}.`, error: false };
-			search = "";
-		} catch (e) {
-			const status = remoteErrorStatus(e);
-			// 409: already in the org. Not among the candidates, so they can open it already (or are an admin)
-			const text =
-				status === 409
-					? isOrg
-						? `${email} is already a member.`
-						: `${email} already has access.`
-					: status === 400
-						? "This doesn't look like a valid e-mail address."
-						: `Could not invite: ${remoteErrorMessage(e)}`;
-			message = { text, error: true };
-		}
-		busy = false;
-	}
-
-	function submit(event: SubmitEvent) {
-		event.preventDefault();
-		if (busy) return;
-		if (offerInvite) invite();
-		else if (candidates.length === 1) add(candidates[0]);
 	}
 </script>
 
-{#if !mayGrant && !mayInvite}
-	<p class="text-sm text-base-content/60">You can't add people to this {target.type}.</p>
-{:else if access?.error && !mayInvite}
-	<p class="text-sm text-base-content/60">
-		You can't add people from your organization to this {target.type}.
-	</p>
-{:else if mayGrant && !access?.current && !access?.error}
-	<span class="loading loading-sm loading-spinner"></span>
-{:else}
-	<form class="flex flex-col gap-2" onsubmit={submit}>
+<!-- Clicks elsewhere close the suggestions -->
+<svelte:document
+	onpointerdown={(e) => {
+		if (open && root && !root.contains(e.target as Node)) open = false;
+	}}
+/>
+
+<div
+	bind:this={root}
+	class="flex flex-col gap-1"
+	onfocusout={(e) => {
+		// Tabbing out of field and suggestions; a click lands with no focus target (Safari)
+		const next = e.relatedTarget as Node | null;
+		if (next && !root?.contains(next)) open = false;
+	}}
+>
+	<div class="input w-full pr-1" data-guide="project-access/add">
+		<UserPlus class="size-4 shrink-0 opacity-60" aria-hidden="true" />
 		<input
-			type="search"
-			placeholder={isOrg ? "E-mail" : mayInvite ? "Name or e-mail" : "Search by name or e-mail"}
-			aria-label="Name or e-mail address"
+			type="text"
+			class="min-w-0 grow border-0 bg-transparent p-0 shadow-none focus:ring-0"
+			placeholder={mayInvite ? "Search people or invite by email" : "Search people"}
+			aria-label={mayInvite ? "Search people or invite by email" : "Search people"}
+			aria-describedby={open ? undefined : "add-people-hint-{uid}"}
 			autocomplete="off"
-			data-guide={isOrg ? undefined : "project-access/add"}
-			class="input w-full"
+			spellcheck="false"
 			bind:value={search}
-			oninput={() => (message = null)}
+			onfocus={() => (open = true)}
+			onclick={() => (open = true)}
+			oninput={() => (open = true)}
+			{onkeydown}
 		/>
+		<button
+			type="button"
+			class="btn btn-square btn-ghost btn-xs"
+			aria-label={open ? "Hide people to add" : "Show people to add"}
+			aria-expanded={open}
+			aria-controls="add-people-{uid}"
+			onclick={() => (open = !open)}
+		>
+			<ChevronDown
+				class="size-4 opacity-60 transition-transform {open ? 'rotate-180' : ''}"
+				aria-hidden="true"
+			/>
+		</button>
+	</div>
 
-		{#if offerInvite}
-			<div class="flex flex-wrap items-center gap-2 rounded-box bg-base-200 p-2">
-				<p class="min-w-0 flex-1 text-sm">
-					Invite <span class="font-medium break-all">{search.trim()}</span> as
-				</p>
-				<div class="flex items-center gap-2">
-					<select
-						class="select w-auto select-sm"
-						aria-label="Role"
-						bind:value={inviteRole}
-						disabled={busy}
-					>
-						{#each inviteRoles as r (r)}
-							<option value={r}>{ROLE_LABELS[r]}</option>
-						{/each}
-					</select>
-					<button class="btn btn-primary btn-sm" disabled={busy}>Send</button>
-				</div>
-			</div>
-		{/if}
-	</form>
-
-	{#if access?.current}
-		{#if allCandidates.length === 0}
-			<p class="text-sm text-base-content/60">Everyone in your organization already has access.</p>
-		{:else if candidates.length > 0}
-			<ul class="flex max-h-48 flex-col overflow-y-auto">
-				{#each candidates as m (m.id)}
-					<li class="flex items-center gap-2 rounded-box px-1 py-1.5 hover:bg-base-200">
-						<div class="min-w-0 flex-1">
-							<p class="truncate text-sm">{m.user.name}</p>
-							<p class="truncate text-xs text-base-content/60">{m.user.email}</p>
-						</div>
-						<span class="text-xs text-base-content/60">{ROLE_LABELS[m.role]}</span>
+	<span id="add-people-hint-{uid}" class="sr-only">Opens a list of everyone you can add</span>
+	{#if open}
+		<div
+			bind:this={panel}
+			id="add-people-{uid}"
+			class="overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-lg"
+		>
+			{#if invite}
+				<div class="flex flex-col gap-1 border-b border-base-300 p-2">
+					<div class="flex flex-wrap items-center gap-2">
+						<Mail class="size-4 shrink-0 text-base-content/60" aria-hidden="true" />
+						<p class="min-w-0 flex-1 text-sm">
+							Invite <span class="font-medium break-all">{invite}</span> as
+						</p>
+						<select
+							class="select w-auto select-sm"
+							aria-label="Role"
+							bind:value={inviteRole}
+							disabled={busy}
+						>
+							{#each GRANT_ROLES as r (r)}
+								<option value={r}>{GRANT_ROLE_LABELS[r]}</option>
+							{/each}
+						</select>
 						<button
 							type="button"
-							class="btn btn-outline btn-primary btn-xs"
+							class="btn btn-primary btn-sm"
 							disabled={busy}
-							onclick={() => add(m)}>Add</button
+							onclick={() => sendInvite(invite)}
 						>
-					</li>
-				{/each}
-			</ul>
-		{:else if !offerInvite}
-			<p class="text-sm text-base-content/60">
-				No matches.{#if mayInvite}
-					Enter an e-mail to invite.{/if}
-			</p>
-		{/if}
-	{/if}
+							{#if busyKey === "invite"}<span class="loading loading-xs loading-spinner"
+								></span>{/if}
+							Send invite
+						</button>
+					</div>
+					<p class="text-xs text-base-content/60">
+						They join your organization as a member and get access here once they accept. They can't
+						create projects of their own.
+					</p>
+				</div>
+			{/if}
 
-	{#if message}
-		<p class="text-sm {message.error ? 'text-error' : 'text-success'}">{message.text}</p>
+			{#if suggestions.length || !invite}
+				<ul
+					class="flex max-h-[min(18rem,40dvh)] flex-col overflow-y-auto p-1"
+					aria-label="People to add"
+				>
+					{#each suggestions as p (keyOf(p))}
+						{@const key = keyOf(p)}
+						<li class="flex items-center gap-2 rounded-field px-2 py-1.5 hover:bg-base-200">
+							<span class="flex">
+								{#if p.pending}
+									<Avatar name={p.email} variant="invitation" size="lg" />
+								{:else}
+									<Avatar image={p.image} name={p.name} hue={p.hue} size="lg" />
+								{/if}
+							</span>
+							<div class="min-w-0 flex-1">
+								<p class="truncate text-sm">{p.name}</p>
+								<p class="flex min-w-0 items-center gap-1 text-xs text-base-content/60">
+									{#if p.pending}
+										<Mail class="size-3 shrink-0" aria-hidden="true" />
+										<span class={p.pending.expired ? "text-warning" : ""}
+											>{p.pending.expired ? "Invitation expired" : "Invited"}</span
+										>
+									{:else}
+										<span class="truncate">{p.email}</span>
+									{/if}
+								</p>
+							</div>
+							<select
+								class="select w-auto shrink-0 select-xs"
+								aria-label="Role for {p.name}"
+								value={roleOf(p)}
+								onchange={(e) => (picked[key] = e.currentTarget.value as GrantRole)}
+								disabled={busy}
+							>
+								{#each GRANT_ROLES as r (r)}
+									<option value={r}>{GRANT_ROLE_LABELS[r]}</option>
+								{/each}
+							</select>
+							<button
+								type="button"
+								class="btn shrink-0 btn-outline btn-primary btn-xs"
+								title={p.pending ? "They get it when they accept the invitation" : undefined}
+								disabled={busy}
+								onclick={() => onadd(p, roleOf(p))}
+							>
+								{#if busyKey === key}<span class="loading loading-xs loading-spinner"></span>{/if}
+								Add
+							</button>
+						</li>
+					{:else}
+						<li class="px-2 py-1.5 text-sm text-base-content/60">
+							{#if !search.trim()}
+								Everyone in your organization has access already.
+							{:else if peopleMatches > 0}
+								Already listed under People.
+							{:else}
+								Nobody else matches.{mayInvite
+									? " Type an e-mail address to invite someone new."
+									: ""}
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
 	{/if}
-{/if}
+</div>

@@ -48,6 +48,7 @@ export const getShareLinks = query(v.string(), async (exportId: string) => {
 		const t = {
 			projectId: target.projectId,
 			timelineId: target.timelineId,
+			exportId: target.exportId,
 			ownerId: link.creatorId,
 		};
 		const status = shareLinkStatus(link);

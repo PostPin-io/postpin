@@ -25,14 +25,14 @@ function categoriesOf(json: unknown): PresetCategory[] {
  * Asked by project, since that is where they are used; a grant in the project is enough.
  */
 export const getCategoryPresets = query(v.string(), async (projectId: string) => {
-	const { user, member, target } = await authorize("project", "read", {
+	const { user, member, target, grant } = await authorize("project", "read", {
 		type: "project",
 		id: projectId,
 	});
 	// Reached through a project the user has a grant in
 	const allowed = (action: "read" | "apply" | "create" | "delete", ownerId?: string | null) =>
 		can(member.role, "categoryPreset", action, {
-			hasGrant: true,
+			grant,
 			isOwn: ownerId != null && ownerId === user.id,
 		});
 	if (!allowed("read")) error(403, "Not allowed");
@@ -74,12 +74,12 @@ export const applyCategoryPreset = command(
 		preset: v.string(),
 	}),
 	async (data) => {
-		const { user, member, target } = await authorize("category", "create", {
+		const { user, member, target, grant } = await authorize("category", "create", {
 			type: "project",
 			id: data.projectId,
 		});
 		// Creating single categories isn't enough: a preset sets up the whole project's list
-		if (!can(member.role, "categoryPreset", "apply", { hasGrant: true })) {
+		if (!can(member.role, "categoryPreset", "apply", { grant })) {
 			error(403, "Not allowed");
 		}
 
@@ -117,11 +117,11 @@ export const saveCategoryPreset = command(
 		categoryIds: v.pipe(v.array(v.string()), v.minLength(1), v.maxLength(MAX_PRESET_CATEGORIES)),
 	}),
 	async (data) => {
-		const { user, member, target } = await authorize("project", "read", {
+		const { user, member, target, grant } = await authorize("project", "read", {
 			type: "project",
 			id: data.projectId,
 		});
-		if (!can(member.role, "categoryPreset", "create", { hasGrant: true })) {
+		if (!can(member.role, "categoryPreset", "create", { grant })) {
 			error(403, "Not allowed");
 		}
 		if (CATEGORY_PRESETS.some((p) => p.name.toLowerCase() === data.name.toLowerCase())) {
@@ -161,7 +161,7 @@ export const saveCategoryPreset = command(
 export const deleteCategoryPreset = command(
 	v.object({ projectId: v.string(), id: v.string() }),
 	async (data) => {
-		const { user, member, target } = await authorize("project", "read", {
+		const { user, member, target, grant } = await authorize("project", "read", {
 			type: "project",
 			id: data.projectId,
 		});
@@ -171,7 +171,7 @@ export const deleteCategoryPreset = command(
 		});
 		if (!preset) error(404, "Preset not found");
 		const isOwn = preset.createdById !== null && preset.createdById === user.id;
-		if (!can(member.role, "categoryPreset", "delete", { hasGrant: true, isOwn })) {
+		if (!can(member.role, "categoryPreset", "delete", { grant, isOwn })) {
 			error(403, "Not allowed");
 		}
 

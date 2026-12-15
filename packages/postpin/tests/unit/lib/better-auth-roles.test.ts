@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
 import { betterAuthRoles } from "#lib/better-auth-roles.ts";
 import { DEVICE_CLIENTS } from "#lib/device-clients.ts";
 
 describe("betterAuthRoles", () => {
-	it("defines every Role, so better-auth accepts all our role values", () => {
-		expect(Object.keys(betterAuthRoles).sort()).toEqual(Object.values(Role).sort());
-	});
-
-	it("reviewers get no more than members in better-auth's own access control", () => {
-		expect(betterAuthRoles[Role.REVIEWER]).toBe(betterAuthRoles[Role.MEMBER]);
+	it("defines every OrgRole, so better-auth accepts all our role values", () => {
+		expect(Object.keys(betterAuthRoles).sort()).toEqual(Object.values(OrgRole).sort());
 	});
 });
 

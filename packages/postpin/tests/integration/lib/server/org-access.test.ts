@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../helpers/persona.ts";
 import {
 	accessChecker,
 	accessibleExports,
@@ -10,13 +10,15 @@ import {
 	getActiveMember,
 	requireMediaAccess,
 	requireOrgRole,
+	visibleProjects,
+	visibleTimelines,
 } from "#lib/server/org-access.ts";
 import { prisma } from "../../../helpers/db.ts";
 import { expectStatus } from "../../../helpers/expect.ts";
 import * as f from "../../../helpers/factories.ts";
 import { signIn, signOut } from "../../../helpers/request-event.ts";
 
-const { OWNER, ADMIN, MEMBER, REVIEWER } = Role;
+const { OWNER, ADMIN, MEMBER, REVIEWER } = Persona;
 
 /**
  * One org with two projects; project A has two timelines, each with an export,
@@ -68,7 +70,7 @@ beforeEach(async () => {
 });
 
 /** New member of the world's org, signed in */
-async function as(role: Role) {
+async function as(role: Persona) {
 	const m = await f.createMember(w.org, role);
 	signIn(m.user, w.org.id);
 	return m;
@@ -111,6 +113,7 @@ describe("authorize", () => {
 			organizationId: w.org.id,
 			projectId: w.projectA.id,
 			timelineId: w.tl1.id,
+			exportId: w.exp1.id,
 			ownerId: w.owner.user.id,
 		});
 	});
@@ -139,6 +142,7 @@ describe("authorize resolves", () => {
 			organizationId: w.org.id,
 			projectId: null,
 			timelineId: null,
+			exportId: null,
 			ownerId: null,
 		});
 	});
@@ -212,6 +216,27 @@ describe("authorize resolves", () => {
 		});
 	});
 
+	it("grant on an export", async () => {
+		const m = await f.createMember(w.org, MEMBER);
+		const g = await f.grant(m, { exportId: w.exp2.id }, w.owner.user);
+		const { target } = await authorize("grant", "delete", { type: "grant", id: g.id });
+		expect(target).toMatchObject({
+			projectId: w.projectA.id,
+			timelineId: w.tl2.id,
+			exportId: w.exp2.id,
+		});
+	});
+
+	it("invitation to an export", async () => {
+		const inv = await f.createInvitation(w.org, { exportId: w.exp2.id });
+		const { target } = await authorize("invitation", "delete", { type: "invitation", id: inv.id });
+		expect(target).toMatchObject({
+			projectId: w.projectA.id,
+			timelineId: w.tl2.id,
+			exportId: w.exp2.id,
+		});
+	});
+
 	it("member", async () => {
 		const m = await f.createMember(w.org, MEMBER);
 		const { target } = await authorize("member", "remove", { type: "member", id: m.id });
@@ -219,6 +244,7 @@ describe("authorize resolves", () => {
 			organizationId: w.org.id,
 			projectId: null,
 			timelineId: null,
+			exportId: null,
 			ownerId: null,
 		});
 	});
@@ -498,25 +524,120 @@ describe("getActiveMember", () => {
 describe("requireOrgRole", () => {
 	it("401 when signed out", async () => {
 		signOut();
-		await expectStatus(requireOrgRole(w.org.id, REVIEWER), 401);
+		await expectStatus(requireOrgRole(w.org.id, MEMBER), 401);
 	});
 
 	it("404 for non-members", async () => {
 		signIn(w.otherOwner.user, w.org.id);
-		await expectStatus(requireOrgRole(w.org.id, REVIEWER), 404);
+		await expectStatus(requireOrgRole(w.org.id, MEMBER), 404);
 	});
 
 	it("403 below the required role, member at or above", async () => {
 		const m = await as(MEMBER);
 		await expectStatus(requireOrgRole(w.org.id, ADMIN), 403);
 		expect((await requireOrgRole(w.org.id, MEMBER)).id).toBe(m.id);
-		expect((await requireOrgRole(w.org.id, REVIEWER)).id).toBe(m.id);
 	});
 });
 
 // ─── List filters ───────────────────────────────────────────────────────────
 
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id).sort();
+
+describe("authorize with an export grant", () => {
+	it("covers that export and its markers, not its sibling versions", async () => {
+		const m = await as(REVIEWER);
+		await f.grant(m, { exportId: w.exp1.id });
+		const sibling = await f.createExport(w.tl1);
+		await authorize("export", "read", { type: "export", id: w.exp1.id });
+		await authorize("marker", "create", { type: "export", id: w.exp1.id });
+		await authorize("marker", "read", { type: "marker", id: w.marker1.id });
+		await expectStatus(authorize("export", "read", { type: "export", id: sibling.id }), 404);
+		await expectStatus(authorize("export", "read", { type: "export", id: w.exp2.id }), 404);
+	});
+
+	it("a member's role applies on the export: rename, share links, adding others", async () => {
+		const m = await as(MEMBER);
+		await f.grant(m, { exportId: w.exp1.id });
+		await authorize("export", "rename", { type: "export", id: w.exp1.id });
+		await authorize("shareLink", "create", { type: "export", id: w.exp1.id });
+		await authorize("grant", "create", { type: "export", id: w.exp1.id });
+		await authorize("invitation", "create", { type: "export", id: w.exp1.id });
+	});
+
+	it("nothing on the timeline itself: no upload, no grants, no strict read", async () => {
+		const m = await as(MEMBER);
+		await f.grant(m, { exportId: w.exp1.id });
+		await expectStatus(authorize("export", "upload", { type: "timeline", id: w.tl1.id }), 404);
+		await expectStatus(authorize("grant", "create", { type: "timeline", id: w.tl1.id }), 404);
+		// the plugins read timelines like this: an export grant doesn't open the whole timeline
+		await expectStatus(authorize("timeline", "read", { type: "timeline", id: w.tl1.id }), 404);
+	});
+
+	it("opens the way there: the timeline through its exports, the project", async () => {
+		const m = await as(REVIEWER);
+		await f.grant(m, { exportId: w.exp1.id });
+		const through = { throughExports: true };
+		await authorize("timeline", "read", { type: "timeline", id: w.tl1.id }, through);
+		await authorize("project", "read", { type: "project", id: w.projectA.id });
+		await expectStatus(
+			authorize("timeline", "read", { type: "timeline", id: w.tl2.id }, through),
+			404,
+		);
+		// the timeline is visible now, so beyond read it's 403
+		await expectStatus(
+			authorize("timeline", "rename", { type: "timeline", id: w.tl1.id }, through),
+			403,
+		);
+	});
+
+	it("is enough for the project's categories", async () => {
+		const m = await as(REVIEWER);
+		await f.grant(m, { exportId: w.exp1.id });
+		await authorize("category", "read", { type: "category", id: w.category.id });
+		await authorize("category", "create", { type: "project", id: w.projectA.id });
+	});
+
+	it("follows media access", async () => {
+		const m = await as(REVIEWER);
+		await f.grant(m, { exportId: w.exp1.id });
+		const exp = await prisma.export.findUniqueOrThrow({ where: { id: w.exp1.id } });
+		await requireMediaAccess(exp.mediaId!);
+	});
+});
+
+describe("visible* list filters (the app's navigation)", () => {
+	it("an export grant shows the way: its project and timeline, only that export", async () => {
+		const m = await f.createMember(w.org, REVIEWER);
+		await f.grant(m, { exportId: w.exp1.id });
+		expect(ids(await prisma.project.findMany({ where: visibleProjects(m) }))).toEqual(
+			ids([w.projectA]),
+		);
+		expect(ids(await prisma.timeline.findMany({ where: visibleTimelines(m) }))).toEqual(
+			ids([w.tl1]),
+		);
+		expect(ids(await prisma.export.findMany({ where: accessibleExports(m) }))).toEqual(
+			ids([w.exp1]),
+		);
+		// the plugins' lists stay without it
+		expect(await prisma.project.findMany({ where: accessibleProjects(m) })).toEqual([]);
+		expect(await prisma.timeline.findMany({ where: accessibleTimelines(m) })).toEqual([]);
+	});
+
+	it("are the accessible ones for everything else", async () => {
+		const m = await f.createMember(w.org, MEMBER);
+		await f.grant(m, { timelineId: w.tl2.id });
+		expect(ids(await prisma.project.findMany({ where: visibleProjects(m) }))).toEqual(
+			ids([w.projectA]),
+		);
+		expect(ids(await prisma.timeline.findMany({ where: visibleTimelines(m) }))).toEqual(
+			ids([w.tl2]),
+		);
+		const admin = await f.createMember(w.org, ADMIN);
+		expect(ids(await prisma.timeline.findMany({ where: visibleTimelines(admin) }))).toEqual(
+			ids([w.tl1, w.tl2, w.tlB]),
+		);
+	});
+});
 
 describe("accessible* list filters", () => {
 	it.each([OWNER, ADMIN])("%s sees everything in the org and nothing outside", async (role) => {
@@ -649,6 +770,35 @@ describe("accessChecker", () => {
 			"updateSettings",
 			{ type: "organization", id: w.org.id },
 			{ projectId: null },
+			m,
+		);
+	});
+
+	it.each([MEMBER, REVIEWER])("matches authorize for %s with an export grant", async (role) => {
+		const m = await as(role);
+		await f.grant(m, { exportId: w.exp1.id });
+		const e1 = { projectId: w.projectA.id, timelineId: w.tl1.id, exportId: w.exp1.id };
+		const e2 = { projectId: w.projectA.id, timelineId: w.tl2.id, exportId: w.exp2.id };
+		const t1 = { projectId: w.projectA.id, timelineId: w.tl1.id };
+
+		await agrees("export", "rename", { type: "export", id: w.exp1.id }, e1, m);
+		await agrees("export", "rename", { type: "export", id: w.exp2.id }, e2, m);
+		await agrees("shareLink", "create", { type: "export", id: w.exp1.id }, e1, m);
+		await agrees("grant", "create", { type: "export", id: w.exp1.id }, e1, m);
+		await agrees("grant", "create", { type: "timeline", id: w.tl1.id }, t1, m);
+		await agrees("timeline", "rename", { type: "timeline", id: w.tl1.id }, t1, m);
+		await agrees(
+			"marker",
+			"update",
+			{ type: "marker", id: w.marker1.id },
+			{ ...e1, ownerId: w.owner.userId },
+			m,
+		);
+		await agrees(
+			"category",
+			"create",
+			{ type: "project", id: w.projectA.id },
+			{ projectId: w.projectA.id, loose: true },
 			m,
 		);
 	});

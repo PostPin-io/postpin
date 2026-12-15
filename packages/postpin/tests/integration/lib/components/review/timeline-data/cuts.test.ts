@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { Prisma } from "@postpin-io/shared/db";
-import { Role } from "@postpin-io/shared/db/enums";
+import { Persona } from "../../../../../helpers/persona.ts";
 import { webUploadSnapshot } from "@postpin-io/shared/logic/web-upload";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import type { CutList } from "@postpin-io/shared/logic/cut-list";
@@ -16,7 +16,7 @@ import { expectStatus } from "../../../../../helpers/expect.ts";
 import { fakes } from "../../../../../helpers/fakes.ts";
 import { signIn } from "../../../../../helpers/request-event.ts";
 
-const { MEMBER, REVIEWER } = Role;
+const { MEMBER, REVIEWER } = Persona;
 const FPS_24 = { fpsNumerator: 24, fpsDenominator: 1, dropFrame: false };
 
 let w: ContentWorld;

@@ -28,6 +28,7 @@ code:
 ## Notes
 
 - Popover copy is a draft.
-- Roles: uploading is `export.upload` (Member and up), on the timeline's project or timeline grant.
-  A reviewer has neither the upload button nor this guide's button. `versions` (the export list)
-  is the same for everyone, but without a guide button a reviewer never sees this tour.
+- Roles: uploading is `export.upload` (Member and up, with Editor or Manager access on the
+  timeline's project or timeline). A reviewer or viewer has neither the upload button nor this
+  guide's button. `versions` (the export list)
+  is the same for everyone, but without a guide button a reviewer or viewer never sees this tour.

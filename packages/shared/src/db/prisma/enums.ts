@@ -64,14 +64,22 @@ export const ClientTranscode = {
 
 export type ClientTranscode = (typeof ClientTranscode)[keyof typeof ClientTranscode];
 
-export const Role = {
+export const OrgRole = {
 	OWNER: "OWNER",
 	ADMIN: "ADMIN",
 	MEMBER: "MEMBER",
-	REVIEWER: "REVIEWER",
 } as const;
 
-export type Role = (typeof Role)[keyof typeof Role];
+export type OrgRole = (typeof OrgRole)[keyof typeof OrgRole];
+
+export const GrantRole = {
+	MANAGER: "MANAGER",
+	EDITOR: "EDITOR",
+	REVIEWER: "REVIEWER",
+	VIEWER: "VIEWER",
+} as const;
+
+export type GrantRole = (typeof GrantRole)[keyof typeof GrantRole];
 
 export const ProcessingTaskStatus = {
 	PENDING: "PENDING",

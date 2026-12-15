@@ -1,4 +1,5 @@
-import { Role } from "@postpin-io/shared/db/enums";
+import { OrgRole } from "@postpin-io/shared/db/enums";
+import type { Persona } from "./persona.ts";
 import * as f from "./factories.ts";
 import { signIn } from "./request-event.ts";
 
@@ -20,7 +21,7 @@ export async function contentWorld() {
 	const org = await f.createOrg();
 	const other = await f.createOrg();
 
-	const owner = await f.createMember(org, Role.OWNER);
+	const owner = await f.createMember(org, OrgRole.OWNER);
 	const projectA = await f.createProject(org, { creator: owner.user });
 	const projectB = await f.createProject(org, { creator: owner.user });
 	const tl1 = await f.createTimeline(projectA);
@@ -33,7 +34,7 @@ export async function contentWorld() {
 	const catA = await f.createCategory(projectA, { createdBy: owner.user });
 	const catB = await f.createCategory(projectB, { createdBy: owner.user });
 
-	const otherOwner = await f.createMember(other, Role.OWNER);
+	const otherOwner = await f.createMember(other, OrgRole.OWNER);
 	const otherProject = await f.createProject(other, { creator: otherOwner.user });
 	const otherTl = await f.createTimeline(otherProject);
 	const otherExp = await f.createExport(otherTl, { media: true });
@@ -64,10 +65,10 @@ export async function contentWorld() {
 
 export type ContentWorld = Awaited<ReturnType<typeof contentWorld>>;
 
-type GrantTarget = { projectId: string } | { timelineId: string };
+type GrantTarget = { projectId: string } | { timelineId: string } | { exportId: string };
 
 /** New member of `org` with `role` and the given grants, signed in with `org` active. */
-export async function signInAs(org: { id: string }, role: Role, grants: GrantTarget[] = []) {
+export async function signInAs(org: { id: string }, role: Persona, grants: GrantTarget[] = []) {
 	const m = await f.createMember(org, role);
 	for (const g of grants) await f.grant(m, g);
 	signIn(m.user, org.id);

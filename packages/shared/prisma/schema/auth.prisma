@@ -29,6 +29,7 @@ model User {
   markerClipboard          MarkerClipboard?
   responses                Response[]
   createdGrants            MemberGrant[]
+  createdInvitationGrants  InvitationGrant[]
   createdShareLinks        ShareLink[]
   sentShareLinkMails       ShareLinkMail[]
   createdCategories        Category[]

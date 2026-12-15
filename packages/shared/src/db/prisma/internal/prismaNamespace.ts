@@ -416,6 +416,7 @@ export const ModelName = {
 	Invitation: "Invitation",
 	InviteLink: "InviteLink",
 	MemberGrant: "MemberGrant",
+	InvitationGrant: "InvitationGrant",
 	WorkerKey: "WorkerKey",
 	ProcessingWorker: "ProcessingWorker",
 	ProcessingTask: "ProcessingTask",
@@ -473,6 +474,7 @@ export type TypeMap<
 			| "invitation"
 			| "inviteLink"
 			| "memberGrant"
+			| "invitationGrant"
 			| "workerKey"
 			| "processingWorker"
 			| "processingTask"
@@ -2420,6 +2422,81 @@ export type TypeMap<
 				};
 			};
 		};
+		InvitationGrant: {
+			payload: Prisma.$InvitationGrantPayload<ExtArgs>;
+			fields: Prisma.InvitationGrantFieldRefs;
+			operations: {
+				findUnique: {
+					args: Prisma.InvitationGrantFindUniqueArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$InvitationGrantPayload> | null;
+				};
+				findUniqueOrThrow: {
+					args: Prisma.InvitationGrantFindUniqueOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$InvitationGrantPayload>;
+				};
+				findFirst: {
+					args: Prisma.InvitationGrantFindFirstArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$InvitationGrantPayload> | null;
+				};
+				findFirstOrThrow: {
+					args: Prisma.InvitationGrantFindFirstOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$InvitationGrantPayload>;
+				};
+				findMany: {
+					args: Prisma.InvitationGrantFindManyArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$InvitationGrantPayload>[];
+				};
+				create: {
+					args: Prisma.InvitationGrantCreateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$InvitationGrantPayload>;
+				};
+				createMany: {
+					args: Prisma.InvitationGrantCreateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				createManyAndReturn: {
+					args: Prisma.InvitationGrantCreateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$InvitationGrantPayload>[];
+				};
+				delete: {
+					args: Prisma.InvitationGrantDeleteArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$InvitationGrantPayload>;
+				};
+				update: {
+					args: Prisma.InvitationGrantUpdateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$InvitationGrantPayload>;
+				};
+				deleteMany: {
+					args: Prisma.InvitationGrantDeleteManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateMany: {
+					args: Prisma.InvitationGrantUpdateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateManyAndReturn: {
+					args: Prisma.InvitationGrantUpdateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$InvitationGrantPayload>[];
+				};
+				upsert: {
+					args: Prisma.InvitationGrantUpsertArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$InvitationGrantPayload>;
+				};
+				aggregate: {
+					args: Prisma.InvitationGrantAggregateArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.AggregateInvitationGrant>;
+				};
+				groupBy: {
+					args: Prisma.InvitationGrantGroupByArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.InvitationGrantGroupByOutputType>[];
+				};
+				count: {
+					args: Prisma.InvitationGrantCountArgs<ExtArgs>;
+					result:
+						runtime.Types.Utils.Optional<Prisma.InvitationGrantCountAggregateOutputType> | number;
+				};
+			};
+		};
 		WorkerKey: {
 			payload: Prisma.$WorkerKeyPayload<ExtArgs>;
 			fields: Prisma.WorkerKeyFieldRefs;
@@ -3639,6 +3716,7 @@ export const MemberScalarFieldEnum = {
 	organizationId: "organizationId",
 	userId: "userId",
 	role: "role",
+	canCreateProjects: "canCreateProjects",
 } as const;
 
 export type MemberScalarFieldEnum =
@@ -3649,12 +3727,12 @@ export const InvitationScalarFieldEnum = {
 	organizationId: "organizationId",
 	email: "email",
 	role: "role",
+	canCreateProjects: "canCreateProjects",
 	status: "status",
 	expiresAt: "expiresAt",
 	createdAt: "createdAt",
 	inviterId: "inviterId",
-	projectId: "projectId",
-	timelineId: "timelineId",
+	toOrganization: "toOrganization",
 } as const;
 
 export type InvitationScalarFieldEnum =
@@ -3664,6 +3742,8 @@ export const InviteLinkScalarFieldEnum = {
 	id: "id",
 	organizationId: "organizationId",
 	role: "role",
+	grantRole: "grantRole",
+	canCreateProjects: "canCreateProjects",
 	token: "token",
 	enabled: "enabled",
 	createdById: "createdById",
@@ -3679,14 +3759,30 @@ export type InviteLinkScalarFieldEnum =
 export const MemberGrantScalarFieldEnum = {
 	id: "id",
 	memberId: "memberId",
+	role: "role",
 	projectId: "projectId",
 	timelineId: "timelineId",
+	exportId: "exportId",
 	createdById: "createdById",
 	createdAt: "createdAt",
 } as const;
 
 export type MemberGrantScalarFieldEnum =
 	(typeof MemberGrantScalarFieldEnum)[keyof typeof MemberGrantScalarFieldEnum];
+
+export const InvitationGrantScalarFieldEnum = {
+	id: "id",
+	invitationId: "invitationId",
+	role: "role",
+	projectId: "projectId",
+	timelineId: "timelineId",
+	exportId: "exportId",
+	createdById: "createdById",
+	createdAt: "createdAt",
+} as const;
+
+export type InvitationGrantScalarFieldEnum =
+	(typeof InvitationGrantScalarFieldEnum)[keyof typeof InvitationGrantScalarFieldEnum];
 
 export const WorkerKeyScalarFieldEnum = {
 	id: "id",
@@ -4064,14 +4160,30 @@ export type ListEnumClientTranscodeFieldRefInput<$PrismaModel> = FieldRefInputTy
 >;
 
 /**
- * Reference to a field of type 'Role'
+ * Reference to a field of type 'OrgRole'
  */
-export type EnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, "Role">;
+export type EnumOrgRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, "OrgRole">;
 
 /**
- * Reference to a field of type 'Role[]'
+ * Reference to a field of type 'OrgRole[]'
  */
-export type ListEnumRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, "Role[]">;
+export type ListEnumOrgRoleFieldRefInput<$PrismaModel> = FieldRefInputType<
+	$PrismaModel,
+	"OrgRole[]"
+>;
+
+/**
+ * Reference to a field of type 'GrantRole'
+ */
+export type EnumGrantRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, "GrantRole">;
+
+/**
+ * Reference to a field of type 'GrantRole[]'
+ */
+export type ListEnumGrantRoleFieldRefInput<$PrismaModel> = FieldRefInputType<
+	$PrismaModel,
+	"GrantRole[]"
+>;
 
 /**
  * Reference to a field of type 'ProcessingTaskStatus'
@@ -4304,6 +4416,7 @@ export type GlobalOmitConfig = {
 	invitation?: Prisma.InvitationOmit;
 	inviteLink?: Prisma.InviteLinkOmit;
 	memberGrant?: Prisma.MemberGrantOmit;
+	invitationGrant?: Prisma.InvitationGrantOmit;
 	workerKey?: Prisma.WorkerKeyOmit;
 	processingWorker?: Prisma.ProcessingWorkerOmit;
 	processingTask?: Prisma.ProcessingTaskOmit;

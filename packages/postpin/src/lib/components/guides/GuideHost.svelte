@@ -8,8 +8,8 @@
 	import { MediaQuery } from "svelte/reactivity";
 	import { GuideStatus } from "@postpin-io/shared/db/enums";
 	import { authClient } from "#lib/auth-client.ts";
-	import { GUIDES, roleCanDo, type GuideId } from "#lib/guides.ts";
-	import { toRole } from "#lib/roles.ts";
+	import { GUIDES, roleCanDo, type Guide, type GuideAbilities, type GuideId } from "#lib/guides.ts";
+	import { toOrgRole } from "#lib/roles.ts";
 	import GuideFeedback from "./GuideFeedback.svelte";
 	import Tour from "./Tour.svelte";
 	import {
@@ -21,11 +21,14 @@
 		syncEnded,
 	} from "./guide-state.svelte.ts";
 	import {
+		getGuideAbilities,
 		getGuideAvailability,
 		getGuideProgress,
 		getGuidesEnabled,
+		getGuidesOnExport,
 		getPluginConnected,
 		getPluginTutorial,
+		getPluginUsableOn,
 		saveGuideProgress,
 	} from "./guides.remote.ts";
 	import type { TourDefinition } from "./tour.ts";
@@ -63,15 +66,24 @@
 	});
 
 	const activeMember = authClient.useActiveMember();
-	const role = $derived(toRole($activeMember.data?.role));
+	const role = $derived(toOrgRole($activeMember.data?.role));
 	const organizations = authClient.useListOrganizations();
 	/** A fresh account: the tutorial starts with creating the organization */
 	const noOrganization = $derived($organizations.data?.length === 0);
-	/** Only what the user's role can do at all runs, also when started by hand (rule 17) */
+	// What they may do beyond their role: start projects, use the plugins. Until known, nothing
+	// that needs it (a fresh account may do both: its first organization will be its own)
+	const abilitiesQuery = $derived(getGuideAbilities($activeMember.data?.organizationId ?? null));
+	const abilities = $derived<GuideAbilities>({
+		role,
+		canCreateProjects: abilitiesQuery.current?.canCreateProjects ?? noOrganization,
+		usesPlugins: abilitiesQuery.current?.usesPlugins ?? noOrganization,
+		leavesMarkers: abilitiesQuery.current?.leavesMarkers ?? noOrganization,
+	});
+	/** Only what the user can do at all runs, also when started by hand (rule 17) */
 	const roleAllowsGuide = (id: GuideId) =>
 		roleCanDo(
 			GUIDES.find((g) => g.id === id)!,
-			role,
+			abilities,
 		);
 	const requested = $derived(
 		guideState.requested && roleAllowsGuide(guideState.requested) ? guideState.requested : null,
@@ -142,9 +154,16 @@
 	const exportList = $derived(
 		page.route.id === "/(root)/projects/[project]/timelines/[timeline]/exports",
 	);
+	// Only on a timeline the plugins work on: not where the user reviews or watches, also when they
+	// edit elsewhere. Awaited: it changes together with the navigation. Unknown (failed): no question
+	const timelineId = $derived(exportList ? page.params.timeline : undefined);
+	const pluginHere = $derived(
+		timelineId ? await getPluginUsableOn(timelineId).catch(() => false) : false,
+	);
 	const installQuestionCandidate = $derived(
 		enabled &&
 			exportList &&
+			pluginHere &&
 			!guideState.requested &&
 			wide.current &&
 			!firstUploadDue &&
@@ -208,8 +227,21 @@
 	const reviewPage = $derived(
 		page.route.id === "/(root)/projects/[project]/timelines/[timeline]/exports/[export]",
 	);
+	// What the access on this export allows (rule 17): a Viewer leaves no markers, so neither the
+	// review tutorial nor a tour that has them add one runs here. Awaited: it changes together
+	// with the navigation. Unknown (failed): nothing that needs it.
+	const exportId = $derived(reviewPage ? page.params.export : undefined);
+	const onExport = $derived(
+		exportId
+			? await getGuidesOnExport(exportId).catch(() => ({}) as Partial<Record<GuideId, boolean>>)
+			: {},
+	);
+	const allowedOnExport = (id: GuideId) =>
+		!(GUIDES.find((g) => g.id === id) as Guide).onExport || !exportId || onExport[id] === true;
+
 	const firstReview = $derived.by(() => {
 		if (firstUpload || install || syncToNle || !reviewPage || !wide.current) return false;
+		if (!allowedOnExport("first-review")) return false;
 		if (requested === "first-review") return true;
 		return (
 			enabled &&
@@ -222,7 +254,7 @@
 
 	const tour = $derived.by((): GuideId | null => {
 		if (firstUpload || install || installQuestion || syncToNle || firstReview) return null;
-		if (requested && TOURS[requested]) {
+		if (requested && TOURS[requested] && allowedOnExport(requested)) {
 			return TOURS[requested].desktopOnly && !wide.current ? null : requested;
 		}
 		return postpinGuidesDue ? "postpin-guides" : null;
