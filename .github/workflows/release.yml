@@ -97,6 +97,7 @@ jobs:
         resolve-win,
         premiere,
         aftereffects,
+        worker-binary,
         notes,
       ]
     runs-on: ubuntu-latest
@@ -470,6 +471,64 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # postpin-worker: the headless remote worker as a Node single executable, with our ffmpeg next to
+  # it. Built natively per platform (a single executable is the runner's own node). The binary
+  # updates itself from these assets, checked against postpin-worker-SHA256SUMS.txt.
+  worker-binary:
+    needs: ci
+    name: worker binary (${{ matrix.runner }})
+    strategy:
+      matrix:
+        runner: [macos-latest, macos-15-intel, windows-latest, ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    environment: release
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - if: runner.os == 'macOS'
+        uses: ./.github/actions/signing-keychain
+        with:
+          p12-base64: ${{ secrets.MAC_CERTS_P12_BASE64 }}
+          password: ${{ secrets.MAC_CERTS_PASSWORD }}
+      - name: Build
+        run: |
+          export POSTPIN_VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            export MAC_SIGN_IDENTITY=$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application/{print $2; exit}')
+          fi
+          pnpm --filter @postpin-io/worker build:binary
+      # bare binaries can't be stapled: notarized, Gatekeeper finds the ticket online
+      - name: Notarize
+        if: runner.os == 'macOS'
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"; printf '%s' "$APPLE_API_KEY_P8" > "$key"
+          dir=$(ls -d packages/worker/release/postpin-worker-macos-*/)
+          ditto -c -k "$dir" "$RUNNER_TEMP/worker-notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/worker-notarize.zip" --key "$key" \
+            --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" --wait
+      - name: The binary runs its ffmpeg
+        run: |
+          dir=$(ls -d packages/worker/release/postpin-worker-*/)
+          node tools/ffmpeg/test/run.mjs "$dir" $([[ "$RUNNER_OS" == macOS ]] && echo --universal)
+          "$dir"/postpin-worker* --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: worker-binary-${{ matrix.runner }}
+          path: |
+            packages/worker/release/*.tar.gz
+            packages/worker/release/*.zip
+          if-no-files-found: error
+          retention-days: 1
+
   # Release notes from the changelogs, before any image is tagged: a stable tag whose version has
   # no notes (pnpm changeset version not run) stops the release here.
   notes:
@@ -505,6 +564,7 @@ jobs:
         resolve-win,
         premiere,
         aftereffects,
+        worker-binary,
         notes,
       ]
     runs-on: ubuntu-latest
@@ -534,6 +594,11 @@ jobs:
           merge-multiple: true
       - uses: actions/download-artifact@v8
         with:
+          path: ${{ runner.temp }}/worker
+          pattern: worker-binary-*
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
           name: release-notes
           path: ${{ runner.temp }}/notes
       - name: Create GitHub Release
@@ -543,6 +608,8 @@ jobs:
         # GitHub renames assets whose name starts with a dot, so .env.example ships as env.example
         run: |
           cp deploy/.env.example "$RUNNER_TEMP/env.example"
+          # what the worker binary checks its updates against
+          (cd "$RUNNER_TEMP/worker" && sha256sum postpin-worker-* > postpin-worker-SHA256SUMS.txt)
           # the API version this release speaks, so PostPin Desktop checks it before auto-updating
           api_version=$(sed -nE 's/^export const POSTPIN_API_VERSION = ([0-9]+);$/\1/p' packages/shared/src/api-version.ts)
           if [[ -z "$api_version" ]]; then echo "POSTPIN_API_VERSION not found" >&2; exit 1; fi
@@ -552,5 +619,5 @@ jobs:
           # the notes job's notes from the changelogs; GitHub's generated notes (PRs, full changelog
           # link) follow below them
           notes="$RUNNER_TEMP/notes/release-notes.md"
-          gh release create "$TAG" deploy/compose.yml deploy/install.sh "$RUNNER_TEMP/env.example" "$RUNNER_TEMP/api-version.json" "$RUNNER_TEMP"/desktop/* \
+          gh release create "$TAG" deploy/compose.yml deploy/install.sh "$RUNNER_TEMP/env.example" "$RUNNER_TEMP/api-version.json" "$RUNNER_TEMP"/desktop/* "$RUNNER_TEMP"/worker/* \
             --title "$TAG" --notes-file "$notes" --generate-notes --verify-tag "${prerelease[@]}"

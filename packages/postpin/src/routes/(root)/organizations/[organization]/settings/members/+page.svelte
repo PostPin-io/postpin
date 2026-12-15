@@ -213,7 +213,7 @@
 {/snippet}
 
 <div class="flex flex-col gap-4 p-6">
-	<h2 class="text-lg font-semibold">All Members</h2>
+	<h2 class="text-base font-semibold">All Members</h2>
 	<label class="input w-full sm:w-72">
 		<Search class="size-4 opacity-60" aria-hidden="true" />
 		<input
@@ -305,7 +305,7 @@
 	{#if org.canSeeInvitations}
 		<div class="flex items-center gap-2">
 			<!-- Managers see the invitations into their projects, without the form for the organization -->
-			<h2 class="text-lg font-semibold">
+			<h2 class="text-base font-semibold">
 				{org.canInviteToOrg ? "Invite by E-Mail" : "Pending invitations"}
 			</h2>
 			{#if org.canInviteToOrg}<GuideButton guide="invite-team" />{/if}
@@ -423,7 +423,7 @@
 	{/if}
 
 	{#if org.canManageInviteLinks}
-		<h2 class="text-lg font-semibold">Invite links</h2>
+		<h2 class="text-base font-semibold">Invite links</h2>
 		<p class="text-sm text-base-content/70">
 			Anyone with a link joins with its role. Members who already joined keep their own settings.
 		</p>

@@ -53,12 +53,28 @@ export const redisEnvVars = {
 	REDIS_USE_SSL: { schema: envBoolean },
 };
 
+export const processingEnvVars = {
+	/**
+	 * Seconds a media waits for a remote worker (PostPin Desktop, the headless worker) to claim it
+	 * while one is online; then the server's worker processes it. 0 turns remote workers off.
+	 */
+	REMOTE_WORKER_TIMEOUT: {
+		schema: v.pipe(
+			v.optional(v.string()),
+			v.transform((value) => value?.trim() || "120"),
+			v.toNumber(),
+			v.minValue(0),
+		),
+	},
+};
+
 export type EnvVars = Record<string, { schema: v.GenericSchema<string | undefined, unknown> }>;
 export type ParsedEnv<T extends EnvVars> = { [K in keyof T]: v.InferOutput<T[K]["schema"]> };
 
 export type S3Env = ParsedEnv<typeof s3EnvVars>;
 export type RedisEnv = ParsedEnv<typeof redisEnvVars>;
 export type DatabaseEnv = ParsedEnv<typeof databaseEnvVars>;
+export type ProcessingEnv = ParsedEnv<typeof processingEnvVars>;
 
 /** Parses `vars` from `source` (e.g. `process.env`). For SvelteKit, spread the vars into `defineEnvVars` instead. */
 export function parseEnv<T extends EnvVars>(

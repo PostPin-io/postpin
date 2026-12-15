@@ -6,6 +6,11 @@ import type {
 	AbortUploadData,
 	AbortUploadErrors,
 	AbortUploadResponses,
+	CompleteProxiesData,
+	CompleteProxiesErrors,
+	CompleteProxiesResponses,
+	CompleteStepData,
+	CompleteStepResponses,
 	CompleteUploadData,
 	CompleteUploadErrors,
 	CompleteUploadResponses,
@@ -24,6 +29,8 @@ import type {
 	CreateTimelineData,
 	CreateTimelineErrors,
 	CreateTimelineResponses,
+	FailStepData,
+	FailStepResponses,
 	GetCategoriesData,
 	GetCategoriesResponses,
 	GetConfigData,
@@ -63,12 +70,35 @@ import type {
 	RestoreMarkerSetData,
 	RestoreMarkerSetErrors,
 	RestoreMarkerSetResponses,
+	ResumeUploadData,
+	ResumeUploadErrors,
+	ResumeUploadResponses,
+	StartStepData,
+	StartStepResponses,
+	StepMultipartAbortData,
+	StepMultipartAbortResponses,
+	StepMultipartCompleteData,
+	StepMultipartCompleteResponses,
+	StepMultipartPartsData,
+	StepMultipartPartsResponses,
+	StepMultipartStartData,
+	StepMultipartStartResponses,
+	StepSourceData,
+	StepSourceResponses,
+	StepUploadData,
+	StepUploadResponses,
 	SyncMarkersData,
 	SyncMarkersErrors,
 	SyncMarkersResponses,
 	UploadMarkersData,
 	UploadMarkersErrors,
 	UploadMarkersResponses,
+	WorkerHelloData,
+	WorkerHelloResponses,
+	WorkerOrganizationsData,
+	WorkerOrganizationsResponses,
+	WorkerPollData,
+	WorkerPollResponses,
 } from "./types.gen";
 
 export type Options<
@@ -89,11 +119,264 @@ export type Options<
 	meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
 
+/**
+ * Registers the worker, or updates what it can
+ */
+export const workerHello = <ThrowOnError extends boolean = false>(
+	options: Options<WorkerHelloData, ThrowOnError>,
+): RequestResult<WorkerHelloResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<WorkerHelloResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/hello",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * PostPin Desktop: the organizations its user may offer it for
+ */
+export const workerOrganizations = <ThrowOnError extends boolean = false>(
+	options?: Options<WorkerOrganizationsData, ThrowOnError>,
+): RequestResult<WorkerOrganizationsResponses, unknown, ThrowOnError> =>
+	(options?.client ?? client).get<WorkerOrganizationsResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/organizations",
+		...options,
+	});
+
+/**
+ * Heartbeat: renews the leases, claims up to `capacity` media, lists their waiting steps
+ */
+export const workerPoll = <ThrowOnError extends boolean = false>(
+	options: Options<WorkerPollData, ThrowOnError>,
+): RequestResult<WorkerPollResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<WorkerPollResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/poll",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+export const startStep = <ThrowOnError extends boolean = false>(
+	options: Options<StartStepData, ThrowOnError>,
+): RequestResult<StartStepResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<StartStepResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/steps/{stepId}/start",
+		...options,
+	});
+
+/**
+ * A presigned URL for the step's source, the one its input names
+ */
+export const stepSource = <ThrowOnError extends boolean = false>(
+	options: Options<StepSourceData, ThrowOnError>,
+): RequestResult<StepSourceResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<StepSourceResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/steps/{stepId}/source",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * A presigned PUT for one of the step's (small) output files
+ */
+export const stepUpload = <ThrowOnError extends boolean = false>(
+	options: Options<StepUploadData, ThrowOnError>,
+): RequestResult<StepUploadResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<StepUploadResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/steps/{stepId}/upload",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * Starts a multipart upload for a large output file of unknown size
+ */
+export const stepMultipartStart = <ThrowOnError extends boolean = false>(
+	options: Options<StepMultipartStartData, ThrowOnError>,
+): RequestResult<StepMultipartStartResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<StepMultipartStartResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/steps/{stepId}/multipart",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * Presigned PUTs for parts, at most 100 at a time
+ */
+export const stepMultipartParts = <ThrowOnError extends boolean = false>(
+	options: Options<StepMultipartPartsData, ThrowOnError>,
+): RequestResult<StepMultipartPartsResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<StepMultipartPartsResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/steps/{stepId}/multipart/parts",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+export const stepMultipartComplete = <ThrowOnError extends boolean = false>(
+	options: Options<StepMultipartCompleteData, ThrowOnError>,
+): RequestResult<StepMultipartCompleteResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<StepMultipartCompleteResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/steps/{stepId}/multipart/complete",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+export const stepMultipartAbort = <ThrowOnError extends boolean = false>(
+	options: Options<StepMultipartAbortData, ThrowOnError>,
+): RequestResult<StepMultipartAbortResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<StepMultipartAbortResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/steps/{stepId}/multipart/abort",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * The step's result; the server checks and stores it
+ */
+export const completeStep = <ThrowOnError extends boolean = false>(
+	options: Options<CompleteStepData, ThrowOnError>,
+): RequestResult<CompleteStepResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<CompleteStepResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/steps/{stepId}/complete",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * The step failed here; the server runs it instead
+ */
+export const failStep = <ThrowOnError extends boolean = false>(
+	options: Options<FailStepData, ThrowOnError>,
+): RequestResult<FailStepResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<FailStepResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "worker",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/worker/steps/{stepId}/fail",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
 export const createTimeline = <ThrowOnError extends boolean = false>(
 	options: Options<CreateTimelineData, ThrowOnError>,
 ): RequestResult<CreateTimelineResponses, CreateTimelineErrors, ThrowOnError> =>
 	(options.client ?? client).post<CreateTimelineResponses, CreateTimelineErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines",
 		...options,
 		headers: {
@@ -122,7 +405,13 @@ export const getProjects = <ThrowOnError extends boolean = false>(
 	options?: Options<GetProjectsData, ThrowOnError>,
 ): RequestResult<GetProjectsResponses, GetProjectsErrors, ThrowOnError> =>
 	(options?.client ?? client).get<GetProjectsResponses, GetProjectsErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects",
 		...options,
 	});
@@ -134,7 +423,13 @@ export const createProject = <ThrowOnError extends boolean = false>(
 	options: Options<CreateProjectData, ThrowOnError>,
 ): RequestResult<CreateProjectResponses, CreateProjectErrors, ThrowOnError> =>
 	(options.client ?? client).post<CreateProjectResponses, CreateProjectErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects",
 		...options,
 		headers: {
@@ -147,7 +442,13 @@ export const getProject = <ThrowOnError extends boolean = false>(
 	options: Options<GetProjectData, ThrowOnError>,
 ): RequestResult<GetProjectResponses, GetProjectErrors, ThrowOnError> =>
 	(options.client ?? client).get<GetProjectResponses, GetProjectErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}",
 		...options,
 	});
@@ -159,7 +460,13 @@ export const getMarkerSets = <ThrowOnError extends boolean = false>(
 	options: Options<GetMarkerSetsData, ThrowOnError>,
 ): RequestResult<GetMarkerSetsResponses, unknown, ThrowOnError> =>
 	(options.client ?? client).get<GetMarkerSetsResponses, unknown, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/marker-sets",
 		...options,
 	});
@@ -173,7 +480,13 @@ export const createMarkerSet = <ThrowOnError extends boolean = false>(
 	options: Options<CreateMarkerSetData, ThrowOnError>,
 ): RequestResult<CreateMarkerSetResponses, CreateMarkerSetErrors, ThrowOnError> =>
 	(options.client ?? client).post<CreateMarkerSetResponses, CreateMarkerSetErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/marker-sets",
 		...options,
 		headers: {
@@ -186,7 +499,13 @@ export const getMarkerSet = <ThrowOnError extends boolean = false>(
 	options: Options<GetMarkerSetData, ThrowOnError>,
 ): RequestResult<GetMarkerSetResponses, GetMarkerSetErrors, ThrowOnError> =>
 	(options.client ?? client).get<GetMarkerSetResponses, GetMarkerSetErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/marker-sets/{markerSetId}",
 		...options,
 	});
@@ -199,7 +518,13 @@ export const restoreMarkerSet = <ThrowOnError extends boolean = false>(
 	options: Options<RestoreMarkerSetData, ThrowOnError>,
 ): RequestResult<RestoreMarkerSetResponses, RestoreMarkerSetErrors, ThrowOnError> =>
 	(options.client ?? client).post<RestoreMarkerSetResponses, RestoreMarkerSetErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/marker-sets/{markerSetId}/restore",
 		...options,
 		headers: {
@@ -212,7 +537,13 @@ export const getMarkers = <ThrowOnError extends boolean = false>(
 	options: Options<GetMarkersData, ThrowOnError>,
 ): RequestResult<GetMarkersResponses, unknown, ThrowOnError> =>
 	(options.client ?? client).get<GetMarkersResponses, unknown, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/markers",
 		...options,
 	});
@@ -221,7 +552,13 @@ export const uploadMarkers = <ThrowOnError extends boolean = false>(
 	options: Options<UploadMarkersData, ThrowOnError>,
 ): RequestResult<UploadMarkersResponses, UploadMarkersErrors, ThrowOnError> =>
 	(options.client ?? client).put<UploadMarkersResponses, UploadMarkersErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/markers",
 		...options,
 		headers: {
@@ -238,7 +575,13 @@ export const getMarkerOrigin = <ThrowOnError extends boolean = false>(
 	options: Options<GetMarkerOriginData, ThrowOnError>,
 ): RequestResult<GetMarkerOriginResponses, unknown, ThrowOnError> =>
 	(options.client ?? client).get<GetMarkerOriginResponses, unknown, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/markers/origin",
 		...options,
 	});
@@ -250,7 +593,13 @@ export const getDeletedMarkers = <ThrowOnError extends boolean = false>(
 	options: Options<GetDeletedMarkersData, ThrowOnError>,
 ): RequestResult<GetDeletedMarkersResponses, unknown, ThrowOnError> =>
 	(options.client ?? client).get<GetDeletedMarkersResponses, unknown, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/markers/deleted",
 		...options,
 	});
@@ -265,7 +614,13 @@ export const syncMarkers = <ThrowOnError extends boolean = false>(
 	options: Options<SyncMarkersData, ThrowOnError>,
 ): RequestResult<SyncMarkersResponses, SyncMarkersErrors, ThrowOnError> =>
 	(options.client ?? client).post<SyncMarkersResponses, SyncMarkersErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/markers/sync",
 		...options,
 		headers: {
@@ -282,7 +637,13 @@ export const linkMarkers = <ThrowOnError extends boolean = false>(
 	options: Options<LinkMarkersData, ThrowOnError>,
 ): RequestResult<LinkMarkersResponses, LinkMarkersErrors, ThrowOnError> =>
 	(options.client ?? client).post<LinkMarkersResponses, LinkMarkersErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/markers/links",
 		...options,
 		headers: {
@@ -295,7 +656,13 @@ export const getExports = <ThrowOnError extends boolean = false>(
 	options: Options<GetExportsData, ThrowOnError>,
 ): RequestResult<GetExportsResponses, unknown, ThrowOnError> =>
 	(options.client ?? client).get<GetExportsResponses, unknown, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports",
 		...options,
 	});
@@ -304,7 +671,13 @@ export const createExport = <ThrowOnError extends boolean = false>(
 	options: Options<CreateExportData, ThrowOnError>,
 ): RequestResult<CreateExportResponses, CreateExportErrors, ThrowOnError> =>
 	(options.client ?? client).post<CreateExportResponses, CreateExportErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports",
 		...options,
 		headers: {
@@ -321,7 +694,13 @@ export const initUpload = <ThrowOnError extends boolean = false>(
 	options: Options<InitUploadData, ThrowOnError>,
 ): RequestResult<InitUploadResponses, InitUploadErrors, ThrowOnError> =>
 	(options.client ?? client).post<InitUploadResponses, InitUploadErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/init-upload",
 		...options,
 		headers: {
@@ -339,7 +718,13 @@ export const initProxyUploads = <ThrowOnError extends boolean = false>(
 	options: Options<InitProxyUploadsData, ThrowOnError>,
 ): RequestResult<InitProxyUploadsResponses, InitProxyUploadsErrors, ThrowOnError> =>
 	(options.client ?? client).post<InitProxyUploadsResponses, InitProxyUploadsErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/init-proxy-uploads",
 		...options,
 		headers: {
@@ -351,14 +736,71 @@ export const initProxyUploads = <ThrowOnError extends boolean = false>(
 /**
  * Call after all parts were PUT: assembles the original (and the proxies) in storage, stores the
  * timeline snapshot and queues probing, thumbnailing and, without usable proxies, transcoding.
- * Proxies that don't check out are dropped and the server encodes instead.
+ * Proxies that don't check out are dropped and the server encodes instead. A web upload's
+ * snapshot (a file without a timeline, from PostPin Desktop) is an estimate the worker improves
+ * by probing, and finds the cuts in, as for an upload on the website.
  */
 export const completeUpload = <ThrowOnError extends boolean = false>(
 	options: Options<CompleteUploadData, ThrowOnError>,
 ): RequestResult<CompleteUploadResponses, CompleteUploadErrors, ThrowOnError> =>
 	(options.client ?? client).post<CompleteUploadResponses, CompleteUploadErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/complete-upload",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * Proxies first, for a file without an editing program's timeline (PostPin Desktop): completes
+ * the proxies init-upload returned and starts the processing on them, so the export can be
+ * reviewed while the original still uploads; complete-upload adds it afterwards. The snapshot
+ * is a web upload's, timed by what the client probed. 422: the proxies didn't check out and
+ * were dropped, complete the upload without them and the server encodes.
+ */
+export const completeProxies = <ThrowOnError extends boolean = false>(
+	options: Options<CompleteProxiesData, ThrowOnError>,
+): RequestResult<CompleteProxiesResponses, CompleteProxiesErrors, ThrowOnError> =>
+	(options.client ?? client).post<CompleteProxiesResponses, CompleteProxiesErrors, ThrowOnError>({
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/complete-proxies",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * Picks an interrupted upload up again: the parts S3 has and fresh URLs for the rest. With
+ * `proxyId`, the upload of that proxy instead of the original's.
+ */
+export const resumeUpload = <ThrowOnError extends boolean = false>(
+	options: Options<ResumeUploadData, ThrowOnError>,
+): RequestResult<ResumeUploadResponses, ResumeUploadErrors, ThrowOnError> =>
+	(options.client ?? client).post<ResumeUploadResponses, ResumeUploadErrors, ThrowOnError>({
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/resume-upload",
 		...options,
 		headers: {
 			"Content-Type": "application/json",
@@ -373,7 +815,13 @@ export const abortUpload = <ThrowOnError extends boolean = false>(
 	options: Options<AbortUploadData, ThrowOnError>,
 ): RequestResult<AbortUploadResponses, AbortUploadErrors, ThrowOnError> =>
 	(options.client ?? client).post<AbortUploadResponses, AbortUploadErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/abort-upload",
 		...options,
 		headers: {
@@ -383,13 +831,19 @@ export const abortUpload = <ThrowOnError extends boolean = false>(
 	});
 
 /**
- * What a plugin needs to know before rendering and uploading
+ * What a plugin needs to know before rendering and uploading.
  */
 export const getConfig = <ThrowOnError extends boolean = false>(
 	options?: Options<GetConfigData, ThrowOnError>,
 ): RequestResult<GetConfigResponses, unknown, ThrowOnError> =>
 	(options?.client ?? client).get<GetConfigResponses, unknown, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/config",
 		...options,
 	});
@@ -398,7 +852,13 @@ export const getCategories = <ThrowOnError extends boolean = false>(
 	options: Options<GetCategoriesData, ThrowOnError>,
 ): RequestResult<GetCategoriesResponses, unknown, ThrowOnError> =>
 	(options.client ?? client).get<GetCategoriesResponses, unknown, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/categories",
 		...options,
 	});
@@ -407,7 +867,13 @@ export const createCategory = <ThrowOnError extends boolean = false>(
 	options: Options<CreateCategoryData, ThrowOnError>,
 ): RequestResult<CreateCategoryResponses, CreateCategoryErrors, ThrowOnError> =>
 	(options.client ?? client).put<CreateCategoryResponses, CreateCategoryErrors, ThrowOnError>({
-		security: [{ scheme: "bearer", type: "http" }],
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
 		url: "/v1/projects/{projectId}/categories",
 		...options,
 		headers: {

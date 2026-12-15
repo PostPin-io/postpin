@@ -172,6 +172,23 @@ export async function renderShotThumbnails(mediaId: string, generation: string) 
 	);
 }
 
+/**
+ * Probes an original that arrived after its proxies (completeProxyUploads): the processing ran
+ * on the proxies and what the client measured, so only the original's own facts are missing.
+ */
+export async function probeLateOriginal(mediaId: string) {
+	await lightQueue!.add(
+		"probe",
+		{ mediaId, late: true },
+		{
+			...mediaJobRetries,
+			jobId: `probe-${mediaId}-${Date.now()}`,
+			removeOnComplete: 100,
+			removeOnFail: 100,
+		},
+	);
+}
+
 export async function getMediaJobs(mediaId: string) {
 	const flow = await flowProducer.getFlow({ id: mediaId, queueName: Queues.light });
 	function flatten(nodes: typeof flow.children = []): NonOptional<typeof flow.children>[number][] {

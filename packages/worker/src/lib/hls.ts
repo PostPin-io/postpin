@@ -9,9 +9,10 @@ import {
 	hlsArgs,
 	parseHlsPlaylist,
 	proxyCodecs,
+	type H264Encoder,
 	type Rendition,
 } from "@postpin-io/shared/media/hls";
-import { ffmpeg } from "./ffmpeg.ts";
+import { ffmpeg, vaapiDevice } from "./ffmpeg.ts";
 
 export interface HlsResult {
 	hls: HlsInfo;
@@ -27,6 +28,7 @@ export interface EncodeHlsOptions {
 	renditions: readonly Rendition[];
 	hasAudio: boolean;
 	audioBitRate?: number;
+	encoder?: H264Encoder;
 }
 
 /**
@@ -35,7 +37,7 @@ export interface EncodeHlsOptions {
  * Results come back in the order of `renditions`.
  */
 export async function encodeHls(
-	{ input, renditions, hasAudio, audioBitRate }: EncodeHlsOptions,
+	{ input, renditions, hasAudio, audioBitRate, encoder }: EncodeHlsOptions,
 	sink: (index: number, body: Readable) => Promise<unknown>,
 	onProgress?: (fraction: number) => void,
 ): Promise<HlsResult[]> {
@@ -47,6 +49,8 @@ export async function encodeHls(
 			renditions,
 			hasAudio,
 			audioBitRate,
+			encoder,
+			vaapiDevice: encoder === "h264_vaapi" ? vaapiDevice() : undefined,
 			// fd 3, 4, ...: ffmpeg() opens one extra pipe per output
 			outputs: renditions.map((_, i) => ({ media: `pipe:${3 + i}`, playlist: playlistPath(i) })),
 		});

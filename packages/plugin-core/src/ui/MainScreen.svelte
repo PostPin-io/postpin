@@ -13,12 +13,13 @@
 	import { onMount, type Snippet } from "svelte";
 	import type {
 		Capabilities,
+		FileSource,
 		RenderProgress,
 		Settings,
 		TimelineInfo,
 		UploadProgress,
 	} from "../bridge";
-	import { errorMessage } from "../errors";
+	import { apiResponseError, errorMessage } from "../errors";
 	import { loadProjectsWithTimelines } from "../projects";
 	import { renderAndUpload as runRenderAndUpload } from "../renderAndUpload";
 	import { prepareCompatibleUpdate } from "../autoUpdate";
@@ -45,6 +46,7 @@
 	import { getBridges } from "./context";
 	import Destination from "./Destination.svelte";
 	import DisabledHint from "./DisabledHint.svelte";
+	import FileUploads from "./FileUploads.svelte";
 	import FlowArrow from "./FlowArrow.svelte";
 	import HostNode from "./HostNode.svelte";
 	import MarkerHeads from "./MarkerHeads.svelte";
@@ -59,13 +61,17 @@
 
 	interface Props {
 		header?: Snippet;
+		// in the title bar, before the web and logout buttons; its buttons need app-region no-drag
+		toolbar?: Snippet;
 		// room for the window buttons of a hidden title bar (Electron), not needed in a host panel
 		titleBarInset?: boolean;
 		// fetch for the API client, for hosts whose UI can't reach the server directly
 		fetch?: typeof globalThis.fetch;
+		// uploading video files without an editing program (PostPin Desktop)
+		files?: FileSource;
 	}
 
-	let { header, titleBarInset = true, fetch }: Props = $props();
+	let { header, toolbar, titleBarInset = true, fetch, files }: Props = $props();
 
 	// The traffic lights sit left on macOS; Windows and Linux put their buttons right, see the header
 	const isMac = navigator.userAgent.includes("Macintosh");
@@ -112,6 +118,7 @@
 		}
 		return response;
 	});
+	client.interceptors.error.use(apiResponseError);
 	// handle server not reachable
 	client.interceptors.error.use((error, response) => {
 		if (response || !(error instanceof TypeError)) return error;
@@ -719,6 +726,7 @@
 					<RefreshCw size={14} /> Update {readyUpdate.version}
 				</button>
 			{/if}
+			{@render toolbar?.()}
 			<button
 				type="button"
 				class="btn btn-link btn-sm [-webkit-app-region:no-drag] [app-region:no-drag]"
@@ -945,6 +953,22 @@
 					/>
 				</div>
 			</div>
+
+			{#if files}
+				<FileUploads
+					{client}
+					{serverUrl}
+					source={files}
+					projects={projectsWithTimelines}
+					onBeforeChoose={refreshProjects}
+					onCreateProject={createNewProject}
+					onCreateTimeline={createNewTimeline}
+					onExportsChanged={(projectId, timelineId) => {
+						const location = findLocation(projectId, timelineId);
+						if (location) refreshExports(location).catch(() => {});
+					}}
+				/>
+			{/if}
 
 			{#if warning}
 				<div role="alert" class="mx-4 mb-4 alert alert-warning">

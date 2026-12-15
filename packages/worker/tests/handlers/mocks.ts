@@ -30,6 +30,14 @@ export const prisma = {
 	verification: { deleteMany: vi.fn() },
 	invitation: { deleteMany: vi.fn() },
 	markerUndoStep: { deleteMany: vi.fn() },
+	processingTask: {
+		deleteMany: vi.fn(),
+		findUnique: vi.fn(),
+		create: vi.fn(),
+		updateMany: vi.fn(),
+	},
+	processingStep: { upsert: vi.fn(), update: vi.fn() },
+	processingWorker: { count: vi.fn() },
 };
 
 export const s3Client = { putObject: vi.fn() };

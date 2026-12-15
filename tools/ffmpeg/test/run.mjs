@@ -4,7 +4,7 @@
 // --universal: the macOS binaries must contain arm64 and x86_64. --signed: they must pass codesign.
 // Runs on the target OS (Node 26 runs the shared TypeScript directly). Exits non-zero on any failure.
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -80,14 +80,10 @@ const probe = (file) =>
 
 // ─── the build itself ───────────────────────────────────────────────────────
 
-check("buildconf: GPL with x264, no network", () => {
+// the protocols are checked below ("https and tls protocols")
+check("buildconf: GPL with x264", () => {
 	const conf = run(FFMPEG, ["-hide_banner", "-buildconf"]).stdout;
-	for (const flag of [
-		"--enable-gpl",
-		"--enable-libx264",
-		"--disable-network",
-		"--disable-everything",
-	]) {
+	for (const flag of ["--enable-gpl", "--enable-libx264", "--disable-everything"]) {
 		assert(conf.includes(flag), `${flag} missing`);
 	}
 });
@@ -124,11 +120,32 @@ if (process.platform === "darwin") {
 }
 
 if (process.platform === "linux") {
+	// glibc's own libraries only, everything else is linked in (see build.sh)
+	const GLIBC =
+		/^(libc\.so\.6|libm\.so\.6|libdl\.so\.2|libpthread\.so\.0|librt\.so\.1|ld-linux.*)$/;
+	// manylinux_2_28: the binary must not need a newer glibc than 2.28
+	const MAX_GLIBC = [2, 28];
 	for (const bin of [FFMPEG, FFPROBE]) {
-		// static: a shared glibc would tie the binary to the build machine's version
-		check(`${path.basename(bin)}: statically linked`, () => {
-			const dynamic = run("readelf", ["-d", bin]).stdout;
-			assert(!dynamic.includes("(NEEDED)"), `needs ${dynamic.match(/\[.*?\]/g)?.join(", ")}`);
+		check(`${path.basename(bin)}: links only glibc`, () => {
+			const needed = [...run("readelf", ["-d", bin]).stdout.matchAll(/\(NEEDED\).*\[(.*?)\]/g)].map(
+				(m) => m[1],
+			);
+			const foreign = needed.filter((lib) => !GLIBC.test(lib));
+			assert(foreign.length === 0, `needs ${foreign.join(", ")}`);
+		});
+		check(`${path.basename(bin)}: runs with glibc 2.28`, () => {
+			const versions = [
+				...run("readelf", ["--dyn-syms", "-W", bin]).stdout.matchAll(/@GLIBC_(\d+)\.(\d+)/g),
+			].map((m) => [Number(m[1]), Number(m[2])]);
+			const newest = versions.reduce(
+				(a, b) => (b[0] > a[0] || (b[0] === a[0] && b[1] > a[1]) ? b : a),
+				[0, 0],
+			);
+			assert(
+				newest[0] < MAX_GLIBC[0] || (newest[0] === MAX_GLIBC[0] && newest[1] <= MAX_GLIBC[1]),
+				`needs GLIBC_${newest.join(".")}`,
+			);
+			return `GLIBC_${newest.join(".")}`;
 		});
 	}
 }
@@ -315,6 +332,41 @@ check("composite: clips placed on black, with the audio", () => {
 	);
 });
 
+// ─── https: remote workers read presigned S3 URLs ───────────────────────────
+
+check("https and tls protocols", () => {
+	const { stdout } = run(FFMPEG, ["-hide_banner", "-protocols"]);
+	const input = stdout.split("Output:")[0];
+	for (const name of ["https", "tls", "http", "tcp"]) {
+		assert(new RegExp(`^\\s*${name}$`, "m").test(input), `${name} missing`);
+	}
+});
+
+// needs the network, so only a warning; verifies the certificate like the workers do
+warn("https download with certificate check", () => {
+	const caFile = ["/etc/ssl/certs/ca-certificates.crt", "/etc/pki/tls/certs/ca-bundle.crt"].find(
+		(file) => {
+			try {
+				return statSync(file).isFile();
+			} catch {
+				return false;
+			}
+		},
+	);
+	run(FFPROBE, [
+		"-v",
+		"error",
+		// a connection that hangs (a firewall, a sandbox) fails after 20 s instead of never
+		"-rw_timeout",
+		"20000000",
+		"-tls_verify",
+		"1",
+		...(process.platform === "linux" && caFile ? ["-ca_file", caFile] : []),
+		"-show_format",
+		"https://raw.githubusercontent.com/PostPin-io/postpin/main/tools/ffmpeg/test/fixtures/h264.mp4",
+	]);
+});
+
 // ─── hardware, where the machine has it ─────────────────────────────────────
 
 if (process.platform === "darwin") {
@@ -333,6 +385,45 @@ if (process.platform === "darwin") {
 		]);
 		run(FFMPEG, ["-v", "error", "-hwaccel", "videotoolbox", "-i", out, "-f", "null", "-"]);
 	});
+}
+
+// only where the machine has the GPU and its driver; CI runners have neither
+const encodeOn = (name, args) =>
+	warn(name, () => {
+		run(FFMPEG, [
+			"-v",
+			"error",
+			"-y",
+			...args.global,
+			"-i",
+			path.join(FIXTURES, "h264.mp4"),
+			...args.output,
+			"-f",
+			"mp4",
+			path.join(tmp, "hw.mp4"),
+		]);
+		const [stream] = probe(path.join(tmp, "hw.mp4")).streams;
+		assert(stream?.codec_name === "h264", `wrote ${stream?.codec_name}`);
+	});
+
+if (process.platform === "linux") {
+	if (existsSync("/dev/nvidiactl")) {
+		encodeOn("NVENC: H.264 encode", { global: [], output: ["-c:v", "h264_nvenc"] });
+	}
+	for (const device of existsSync("/dev/dri") ? readdirSync("/dev/dri") : []) {
+		if (!device.startsWith("renderD")) continue;
+		encodeOn(`VAAPI on ${device}: H.264 encode`, {
+			global: ["-init_hw_device", `vaapi=va:/dev/dri/${device}`, "-filter_hw_device", "va"],
+			output: ["-vf", "format=nv12,hwupload", "-c:v", "h264_vaapi"],
+		});
+	}
+}
+
+if (process.platform === "win32") {
+	// each fails unless the machine has that vendor's GPU and driver: warnings
+	encodeOn("NVENC: H.264 encode", { global: [], output: ["-c:v", "h264_nvenc"] });
+	encodeOn("AMF: H.264 encode", { global: [], output: ["-c:v", "h264_amf"] });
+	encodeOn("QSV: H.264 encode", { global: [], output: ["-pix_fmt", "nv12", "-c:v", "h264_qsv"] });
 }
 
 rmSync(tmp, { recursive: true, force: true });

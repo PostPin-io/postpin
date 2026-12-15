@@ -64,7 +64,18 @@ export async function connectHostBridge(): Promise<HostBridge> {
 		? {
 				probe: async (file: string) => {
 					const m = await api.probe(file);
-					return { ...m, rotation: m.rotation ?? null, duration: m.duration ?? null };
+					const { fps, timecode, frameCount, durationSeconds } = m.timing;
+					return {
+						...m,
+						rotation: m.rotation ?? null,
+						duration: m.duration ?? null,
+						timing: {
+							fps: fps ?? null,
+							timecode: timecode ?? null,
+							frameCount: frameCount ?? null,
+							durationSeconds: durationSeconds ?? null,
+						},
+					};
 				},
 				transcode: (
 					input: string,

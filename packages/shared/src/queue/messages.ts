@@ -30,6 +30,8 @@ export interface ThumbnailMessage {
 
 export interface ProbeMessage {
 	mediaId: string;
+	/** the original came after its proxies: store its facts, leave the snapshot as it is */
+	late?: boolean;
 }
 
 export interface SetMediaProcessingDoneMessage {

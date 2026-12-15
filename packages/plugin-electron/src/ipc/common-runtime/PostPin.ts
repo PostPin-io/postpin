@@ -15,6 +15,7 @@ export {
 	$eipc_validator$_DiskRenderOptions,
 	$eipc_validator$_LoginConfig,
 	$eipc_validator$_LoginCode,
+	$eipc_validator$_ProbedTiming,
 	$eipc_validator$_ProbedMedia,
 	$eipc_validator$_Rendition,
 	$eipc_validator$_HlsRange,

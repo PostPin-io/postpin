@@ -3,7 +3,11 @@
 import * as env from "$app/env/private";
 import { error } from "@sveltejs/kit";
 import { prisma } from "#lib/server/database.ts";
-import { startMediaProcessing } from "#lib/server/media.ts";
+import {
+	probeLateOriginal,
+	restartMediaProcessing,
+	startMediaProcessing,
+} from "#lib/server/media.ts";
 import { authorize } from "#lib/server/org-access.ts";
 import { s3Client, s3PresignClient } from "#lib/server/storage.ts";
 import {
@@ -17,6 +21,12 @@ import {
 import type { Prisma } from "@postpin-io/shared/db";
 import { formatByteSize } from "@postpin-io/shared/logic/bytes";
 import { checkCutList, CutListError, type CutList } from "@postpin-io/shared/logic/cut-list";
+import {
+	applyProbe,
+	webUploadSnapshot,
+	type CutLevel,
+	type ProbedTiming,
+} from "@postpin-io/shared/logic/web-upload";
 import {
 	abortMultipartUpload,
 	checkUploadedParts,
@@ -231,10 +241,17 @@ export async function initUpload(a: {
 	const proxies = a.proxies ?? [];
 	if (proxies.length > 0) validateProxyRequests(proxies);
 	const { member } = await authorize("export", "upload", { type: "export", id: a.exportId });
+	if (proxies.length > 0 && (await serverEncodes(a.exportId))) {
+		error(422, "This organization has its review proxies encoded by the server");
+	}
 	const exp = await findExport(a.exportId, a.path);
 
-	if (exp.media && exp.media.status !== "PENDING") {
+	if (exp.media && exp.media.status !== "PENDING" && !exp.media.originalPending) {
 		error(409, "Export media was already uploaded");
+	}
+	// the review runs on the proxies already, only the original is missing
+	if (exp.media?.originalPending && proxies.length > 0) {
+		error(409, "The export's proxies were uploaded already");
 	}
 	await assertUploadFits({
 		member,
@@ -302,6 +319,9 @@ export async function initProxyUploads(a: {
 	if (a.proxies.length === 0) error(422, "No proxies");
 	validateProxyRequests(a.proxies);
 	const { member } = await authorize("export", "upload", { type: "export", id: a.exportId });
+	if (await serverEncodes(a.exportId)) {
+		error(422, "This organization has its review proxies encoded by the server");
+	}
 	const exp = await findExport(a.exportId, a.path);
 	const media = pendingMediaOf(exp);
 	const fileSize = Number(media.original.size ?? 0);
@@ -323,6 +343,12 @@ function pendingMediaOf(exp: Awaited<ReturnType<typeof findExport>>) {
 	if (!exp.media) error(404, "Export not found");
 	if (exp.media.status !== "PENDING") error(409, "Export media is already processing");
 	return exp.media;
+}
+
+/** The export's media while its original is still to be uploaded: unfinished, or after its proxies */
+function originalUploadOf(exp: Awaited<ReturnType<typeof findExport>>) {
+	if (exp.media?.originalPending) return exp.media;
+	return pendingMediaOf(exp);
 }
 
 async function getPendingMedia(exportId: string, path?: ExportPath) {
@@ -358,10 +384,13 @@ export async function completeUpload(a: {
 }): Promise<CompleteUploadResponse> {
 	await authorize("export", "upload", { type: "export", id: a.exportId });
 	const exp = await findExport(a.exportId, a.path);
-	const media = pendingMediaOf(exp);
+	const media = originalUploadOf(exp);
 	const fileSize = Number(media.original.size ?? 0);
 	// abort-upload sets the reservation to 0: nothing to complete
 	if (fileSize <= 0) error(409, "The upload was cancelled");
+	if (media.originalPending && (a.proxies?.length ?? 0) > 0) {
+		error(409, "The export's proxies were uploaded already");
+	}
 	const object = { mediaId: media.id, type: "original" } as const;
 
 	const listed = await listUploadedParts(s3Client, env, object, a.uploadId).catch(() => null);
@@ -403,6 +432,8 @@ export async function completeUpload(a: {
 		error(409, "The uploaded file couldn't be verified, start the upload again");
 	}
 
+	if (media.originalPending) return await completeLateOriginal(media.id);
+
 	// Assembling a large file takes a while, so a retry may arrive while the first complete is
 	// still running, and S3 may answer both. Only one of them starts the processing.
 	const claimed = await prisma.media.updateMany({
@@ -417,7 +448,7 @@ export async function completeUpload(a: {
 			data: { timelineSnapshot: a.timelineSnapshot as unknown as Prisma.JsonObject },
 		});
 		// a proxy that doesn't check out never fails the upload: the server encodes instead
-		const accepted = await completeProxies(media.id, a.proxies ?? []);
+		const accepted = await completeProxies(media.id, a.exportId, a.proxies ?? []);
 		await startMediaProcessing(media.id, {
 			...a.processing,
 			transcode: !accepted,
@@ -429,6 +460,140 @@ export async function completeUpload(a: {
 		// nothing was queued: back to an unfinished upload, which can be started again
 		await prisma.media
 			.update({ where: { id: media.id }, data: { status: "PENDING" } })
+			.catch(() => {});
+		throw e;
+	}
+}
+
+/**
+ * The original arrived after its proxies: the processing ran on them already, so the original is
+ * only probed for its own facts. A processing that failed meanwhile (proxies the worker didn't
+ * accept, which it can only replace by encoding the original) starts again now.
+ */
+async function completeLateOriginal(mediaId: string): Promise<CompleteUploadResponse> {
+	const claimed = await prisma.media.updateMany({
+		where: { id: mediaId, originalPending: true },
+		data: { originalPending: false, reservedUntil: null },
+	});
+	if (claimed.count === 0) error(409, "Export media is already processing");
+	await probeLateOriginal(mediaId);
+	const { status } = await prisma.media.findUniqueOrThrow({
+		where: { id: mediaId },
+		select: { status: true },
+	});
+	if (status === "FAILED") {
+		await restartMediaProcessing(mediaId).catch((e: unknown) =>
+			console.error(`Restarting the processing of ${mediaId} failed`, e),
+		);
+	}
+	return { transcodedBy: "plugin" };
+}
+
+/** What the client measured of a file it uploads proxies first, see completeProxyUploads */
+export interface ProbedOriginal {
+	/** the stored picture, before turning it by `rotation` */
+	width: number;
+	height: number;
+	/** degrees from the display matrix, 0 without */
+	rotation: number;
+	/** seconds; null when the container doesn't say */
+	duration: number | null;
+	/** frame rate, start timecode and length, see ProbedTiming */
+	timing: ProbedTiming;
+}
+
+/** Until the client's frame rate replaces it, like the web upload's */
+const PLACEHOLDER_TIMING = {
+	frameRate: { fpsNumerator: 25, fpsDenominator: 1, dropFrame: false },
+	startFrameIndex: 0,
+	durationFrameCount: 0,
+};
+
+/**
+ * Proxies first (PostPin Desktop uploading a file): completes the proxies init-upload created and
+ * starts the processing on them, so the export can be reviewed while the original still uploads.
+ * Its snapshot is a web upload's, timed by what the client probed; the original's own probe
+ * follows complete-upload. Proxies that don't check out are dropped: then the client completes
+ * the original without them and the server encodes.
+ */
+export async function completeProxyUploads(a: {
+	exportId: string;
+	path?: ExportPath;
+	proxies: UploadedProxy[];
+	fileName: string;
+	original: ProbedOriginal;
+	cutLevel: CutLevel;
+}): Promise<void> {
+	await authorize("export", "upload", { type: "export", id: a.exportId });
+	if (a.proxies.length === 0) error(422, "No proxies");
+	if (!a.fileName.trim() || a.fileName.length > 255) error(400, "Invalid file name");
+	const { width, height, rotation, duration } = a.original;
+	if (
+		!Number.isInteger(width) ||
+		!Number.isInteger(height) ||
+		width <= 0 ||
+		height <= 0 ||
+		!Number.isInteger(rotation) ||
+		(duration !== null && !(duration >= 0))
+	) {
+		error(400, "Invalid original");
+	}
+	if (!["sensitive", "medium", "insensitive", "none"].includes(a.cutLevel)) {
+		error(400, "Invalid cut level");
+	}
+	const exp = await findExport(a.exportId, a.path);
+	const media = pendingMediaOf(exp);
+	if (Number(media.original.size ?? 0) <= 0) error(409, "The upload was cancelled");
+
+	// a retry while the first one runs: only one of them starts the processing
+	const claimed = await prisma.media.updateMany({
+		where: { id: media.id, status: "PENDING" },
+		data: { status: "PROCESSING", originalPending: true },
+	});
+	if (claimed.count === 0) error(409, "Export media is already processing");
+
+	try {
+		if (!(await completeProxies(media.id, a.exportId, a.proxies))) {
+			error(422, "The proxies don't check out, complete the upload without them");
+		}
+		const snapshot = applyProbe(
+			webUploadSnapshot({
+				id: a.exportId,
+				name: exp.name,
+				fileName: a.fileName,
+				timing: PLACEHOLDER_TIMING,
+				userSet: [],
+				cutLevel: a.cutLevel,
+			}),
+			a.original.timing,
+		);
+		await prisma.$transaction([
+			prisma.export.update({
+				where: { id: a.exportId },
+				data: { timelineSnapshot: snapshot as unknown as Prisma.JsonObject },
+			}),
+			// what the review layout and the sprites read until the original's probe
+			prisma.mediaFile.update({
+				where: { id: media.originalId },
+				data: {
+					width,
+					height,
+					rotation,
+					duration,
+					frameRate: a.original.timing.fps,
+				},
+			}),
+		]);
+		await startMediaProcessing(media.id, {
+			webUpload: true,
+			detectCuts: a.cutLevel !== "none",
+			cutList: exp.cutListKey !== null,
+			transcode: false,
+		});
+	} catch (e) {
+		// back to an unfinished upload, which can be completed the usual way
+		await prisma.media
+			.update({ where: { id: media.id }, data: { status: "PENDING", originalPending: false } })
 			.catch(() => {});
 		throw e;
 	}
@@ -470,9 +635,9 @@ export async function abortUpload(a: {
 	proxies?: { proxyId: string; uploadId: string }[];
 }): Promise<void> {
 	await authorize("export", "upload", { type: "export", id: a.exportId });
-	const media = await getPendingMedia(a.exportId, a.path);
-	// the plugin gave up, so its proxies go too
-	await dropProxies(media.id, a.proxies ?? []);
+	const media = originalUploadOf(await findExport(a.exportId, a.path));
+	// the plugin gave up, so its proxies go too, unless the review runs on them already
+	if (!media.originalPending) await dropProxies(media.id, a.proxies ?? []);
 	// S3 not knowing the upload any more (aborted before, or by a lifecycle rule) is what we want
 	await abortMultipartUpload(
 		s3Client,
@@ -502,21 +667,42 @@ export async function resumeUpload(a: {
 	exportId: string;
 	path?: ExportPath;
 	uploadId: string;
+	/** a proxy's upload instead of the original's, see init-upload's and init-proxy-uploads' */
+	proxyId?: string;
 }): Promise<ResumeUploadResponse> {
 	const { member } = await authorize("export", "upload", { type: "export", id: a.exportId });
 	const exp = await findExport(a.exportId, a.path);
-	const media = pendingMediaOf(exp);
-	const fileSize = Number(media.original.size ?? 0);
+	const media = a.proxyId ? pendingMediaOf(exp) : originalUploadOf(exp);
+	const originalSize = Number(media.original.size ?? 0);
 	// abort-upload sets the reservation to 0: nothing to continue
-	if (fileSize <= 0) error(409, "The upload was cancelled");
+	if (originalSize <= 0) error(409, "The upload was cancelled");
 
-	const object = { mediaId: media.id, type: "original" } as const;
+	const proxies = media.originalPending
+		? []
+		: await prisma.mediaFile.findMany({
+				where: { proxyOfId: media.id },
+				select: { id: true, size: true, status: true },
+			});
+	let fileSize = originalSize;
+	let object: Parameters<typeof listUploadedParts>[2] = { mediaId: media.id, type: "original" };
+	if (a.proxyId) {
+		const proxy = proxies.find((p) => p.id === a.proxyId && p.status === "PENDING");
+		if (!proxy) error(404, "Proxy not found");
+		fileSize = Number(proxy.size ?? 0);
+		object = { mediaId: media.id, type: "proxy", proxyId: proxy.id };
+	}
 	const listed = await listUploadedParts(s3Client, env, object, a.uploadId).catch(() => null);
 	if (!listed) error(409, "The upload can't be continued any more, start it again");
 
 	// The reservation may have run out while the upload was paused, and the space may be taken
 	// now; the new URLs are valid for another day, so the reservation has to be too
-	await assertUploadFits({ member, uploadedById: exp.uploadedById, fileSize, mediaId: media.id });
+	await assertUploadFits({
+		member,
+		uploadedById: exp.uploadedById,
+		fileSize: originalSize,
+		extra: proxies.reduce((sum, p) => sum + Number(p.size ?? 0), 0),
+		mediaId: media.id,
+	});
 	await prisma.media.update({
 		where: { id: media.id },
 		data: { reservedUntil: reservationEnd() },
@@ -561,6 +747,35 @@ export async function uploadLimits(member: { organizationId: string; userId: str
 }
 
 // ─── review proxies the plugin encoded ──────────────────────────────────────
+
+/**
+ * Who encodes an organization's review proxies, as the plugins are told (config): `server` when
+ * the server always does (TRANSCODE_MODE=server) or the organization turned the plugins' encoding
+ * off. `required`: the plugin may not leave it to the server; when its encoding fails anyway, the
+ * server still takes over, so no upload is lost.
+ */
+export async function clientTranscode(
+	organizationId: string | null,
+): Promise<{ mode: "plugin" | "server"; required: boolean }> {
+	if (env.TRANSCODE_MODE === "server") return { mode: "server", required: false };
+	if (!organizationId) return { mode: "plugin", required: false };
+	const org = await prisma.organization.findUnique({
+		where: { id: organizationId },
+		select: { clientTranscode: true },
+	});
+	if (org?.clientTranscode === "DISABLED") return { mode: "server", required: false };
+	return { mode: "plugin", required: org?.clientTranscode === "REQUIRED" };
+}
+
+/** The plugin's proxies are refused: the server encodes them for this export's organization */
+async function serverEncodes(exportId: string) {
+	const exp = await prisma.export.findUnique({
+		where: { id: exportId },
+		select: { timeline: { select: { project: { select: { organizationId: true } } } } },
+	});
+	const { mode } = await clientTranscode(exp?.timeline.project.organizationId ?? null);
+	return mode === "server";
+}
 
 function validateProxyRequests(proxies: ProxyUploadRequest[]) {
 	if (env.TRANSCODE_MODE === "server") {
@@ -621,13 +836,15 @@ async function createProxyUploads(mediaId: string, proxies: ProxyUploadRequest[]
  * Returns false when there are none or one doesn't check out: then all of them are dropped and the
  * server encodes the proxies.
  */
-async function completeProxies(mediaId: string, uploaded: UploadedProxy[]) {
+async function completeProxies(mediaId: string, exportId: string, uploaded: UploadedProxy[]) {
 	if (uploaded.length === 0) {
 		await dropProxies(mediaId, []);
 		return false;
 	}
 	try {
-		if (env.TRANSCODE_MODE === "server") throw new Error("this server encodes proxies itself");
+		// also when the organization turned it off while the plugin was uploading
+		if (await serverEncodes(exportId))
+			throw new Error("the server encodes this organization's proxies");
 		const pending = await prisma.mediaFile.findMany({
 			where: { proxyOfId: mediaId },
 			select: { id: true, width: true, height: true },

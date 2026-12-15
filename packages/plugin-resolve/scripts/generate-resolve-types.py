@@ -105,6 +105,8 @@ OVERRIDES = {
 	("MediaPoolItem", "SetThirdPartyMetadata"): "SetThirdPartyMetadata(metadata: Record<string, string>): P<boolean>;",
 	("MediaPoolItem", "GetClipProperty"): "/** All clip properties. See README.md section 'Looking up Project and Clip properties'. */\n"
 	"GetClipProperty(): P<ClipProperties>;\n"
+	"/** With skipEmpty (21.2.1 and later), properties with empty values are left out. */\n"
+	"GetClipProperty(propertyName: null, options: Partial<ClipPropertyOptions>): P<Partial<ClipProperties>>;\n"
 	"/** @deprecated Use GetClipProperty() and index into the result. */\n"
 	"GetClipProperty<K extends keyof ClipProperties>(propertyName: K): P<ClipProperties[K]>;",
 	("MediaPoolItem", "SetClipProperty"): "/** Sets the given property to propertyValue (string). */\n"
@@ -229,6 +231,8 @@ EXTRA_FIELDS = {
 }
 
 PRIMITIVES = {"str": "string", "int": "number", "float": "number", "bool": "boolean", "None": "null"}
+# Resolve's internal setting types, see Converter.type()
+STYPES = {"STYPE_BOOL": "boolean", "STYPE_INT": "number", "STYPE_FLOAT": "number", "STYPE_STR": "string"}
 
 
 def jsdoc(text, indent=""):
@@ -289,6 +293,16 @@ class Converter:
 				return f"({inner})[]" if "|" in inner else f"{inner}[]"
 			if base == "dict":
 				return f"Record<{self.type(args[0], partial)}, {self.type(args[1], partial)}>"
+		# 21.2.2 leaks an internal macro into the .pyi: `skipEmpty: SOPT(STYPE_BOOL)`
+		if (
+			isinstance(e, ast.Call)
+			and isinstance(e.func, ast.Name)
+			and e.func.id == "SOPT"
+			and len(e.args) == 1
+			and isinstance(e.args[0], ast.Name)
+			and e.args[0].id in STYPES
+		):
+			return STYPES[e.args[0].id]
 		raise ValueError(f"unsupported annotation: {ast.dump(e)}")
 
 	def union(self, e, partial=False):

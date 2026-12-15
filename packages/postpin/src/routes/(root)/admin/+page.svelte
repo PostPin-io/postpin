@@ -107,7 +107,7 @@
 	<!-- System -->
 	<section class="space-y-3">
 		<div class="flex items-baseline justify-between">
-			<h2 class="text-lg font-semibold">
+			<h2 class="text-base font-semibold">
 				System
 				{#await getHealth() then health}
 					<span class="ml-2 font-mono text-xs font-normal opacity-50">{health.version}</span>
@@ -151,7 +151,7 @@
 
 	<!-- Queues -->
 	<section class="space-y-3">
-		<h2 class="text-lg font-semibold">Queues</h2>
+		<h2 class="text-base font-semibold">Queues</h2>
 		<svelte:boundary>
 			<table class="table table-sm">
 				<thead>
@@ -200,7 +200,7 @@
 	<!-- Jobs -->
 	<section class="space-y-3">
 		<div class="flex items-center justify-between gap-4">
-			<h2 class="text-lg font-semibold">Jobs</h2>
+			<h2 class="text-base font-semibold">Jobs</h2>
 			<div role="tablist" class="tabs tabs-border tabs-sm">
 				{#each FILTERS as f (f.label)}
 					<button
@@ -310,7 +310,7 @@
 
 	<!-- Data migrations -->
 	<section class="space-y-3">
-		<h2 class="text-lg font-semibold">Data migrations</h2>
+		<h2 class="text-base font-semibold">Data migrations</h2>
 		<svelte:boundary>
 			<table class="table table-sm">
 				<tbody>

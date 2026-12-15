@@ -2,7 +2,6 @@ import { WaitingChildrenError } from "bullmq";
 import { getQueue, mediaJobRetries, Queues } from "@postpin-io/shared/queue";
 import {
 	displaySize,
-	h264Level,
 	proxyTranscodeMessage,
 	renditionQuality,
 	selectRenditions,
@@ -13,6 +12,7 @@ import { prisma } from "../lib/database.ts";
 import { ffprobe, type ProbeResult } from "../lib/ffmpeg.ts";
 import { getOriginalUrl, s3Client } from "../lib/storage.ts";
 import { env } from "../lib/env.ts";
+import { videoProblems } from "../lib/proxy-rules.ts";
 
 /** Renders end on frame boundaries and AAC adds a frame: proxy and original may differ this much */
 const DURATION_TOLERANCE_S = 1;
@@ -47,7 +47,7 @@ export async function verifyProxies(
 		where: { proxyOfId: mediaId, status: "COMPLETED" },
 		select: { id: true, width: true, height: true, size: true, duration: true, audioCodec: true },
 	});
-	const original = await ffprobe(await getOriginalUrl(mediaId));
+	const original = await originalFacts(mediaId);
 	const problems =
 		proxies.length === 0
 			? ["no finished proxies"]
@@ -57,6 +57,12 @@ export async function verifyProxies(
 		return { proxyId: smallest.id };
 	}
 
+	if (original.pending) {
+		// nothing to encode from yet: complete-upload starts the processing again with the original
+		throw new Error(
+			`The proxies don't check out, the server encodes once the original is uploaded:\n  ${problems.join("\n  ")}`,
+		);
+	}
 	console.warn(
 		`[verifyProxies] ${mediaId}: the plugin's proxies don't check out, the server encodes:\n  ` +
 			problems.join("\n  "),
@@ -73,6 +79,37 @@ export async function verifyProxies(
 	if (await job.moveToWaitingChildren(token!)) throw new WaitingChildrenError();
 	// the transcode was done already
 	return transcodeResult(job);
+}
+
+/**
+ * The original's probe; while it still uploads after its proxies, what the client measured of it
+ * (complete-proxies stored that on its row) in ffprobe's shape.
+ */
+async function originalFacts(mediaId: string): Promise<ProbeResult & { pending?: true }> {
+	const media = await prisma.media.findUnique({
+		where: { id: mediaId },
+		select: {
+			originalPending: true,
+			original: { select: { width: true, height: true, rotation: true, duration: true } },
+		},
+	});
+	if (!media?.originalPending) return await ffprobe(await getOriginalUrl(mediaId));
+	const { width, height, rotation, duration } = media.original;
+	return {
+		pending: true,
+		format: { format_name: "", ...(duration !== null && { duration }) },
+		streams:
+			width && height
+				? [
+						{
+							codec_type: "video",
+							width,
+							height,
+							...(rotation && { side_data_list: [{ rotation }] }),
+						},
+					]
+				: [],
+	} as unknown as ProbeResult & { pending: true };
 }
 
 async function transcodeResult(job: TypedJob<typeof Queues.light, "verifyProxies">) {
@@ -101,17 +138,7 @@ export async function checkProxy(mediaId: string, proxy: Proxy, original: ProbeR
 	const audios = probe.streams.filter((s) => s.codec_type === "audio");
 	expect(videos.length === 1, `${videos.length} video streams`);
 	const video = videos[0];
-	if (video) {
-		const level = Math.round(Number(h264Level(box)) * 10);
-		expect(video.codec_name === "h264", `codec ${video.codec_name}`);
-		expect(video.profile === "High", `profile ${video.profile}`);
-		expect(video.level === level, `level ${video.level}, expected ${level}`);
-		expect(video.pix_fmt === "yuv420p", `pixel format ${video.pix_fmt}`);
-		expect(
-			video.width <= box.width && video.height <= box.height,
-			`${video.width}x${video.height} is larger than its ${box.width}x${box.height} box`,
-		);
-	}
+	if (video) problems.push(...videoProblems(video, box).map((problem) => `${name}: ${problem}`));
 	expect(
 		proxy.audioCodec ? audios.length === 1 && audios[0]!.codec_name === "aac" : audios.length === 0,
 		`audio ${audios.map((a) => a.codec_name).join(", ") || "none"}, expected ${proxy.audioCodec ?? "none"}`,

@@ -17,8 +17,9 @@ describe("queue handlers", () => {
 		}
 	});
 
-	it("runs heavy jobs one at a time", () => {
-		expect(queues["media-heavy"].concurrency).toBe(1);
+	// transcodes still run one at a time: delegate() lines up the local ones
+	it("leaves heavy slots for jobs that wait for a remote worker", () => {
+		expect(queues["media-heavy"].concurrency).toBeGreaterThan(1);
 		expect(queues["media-light"].concurrency).toBeGreaterThan(1);
 	});
 });

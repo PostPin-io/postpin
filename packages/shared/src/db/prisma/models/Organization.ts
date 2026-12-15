@@ -41,6 +41,8 @@ export type OrganizationMinAggregateOutputType = {
 	createdAt: Date | null;
 	metadata: string | null;
 	storageQuota: bigint | null;
+	allowDesktopWorkers: boolean | null;
+	clientTranscode: $Enums.ClientTranscode | null;
 };
 
 export type OrganizationMaxAggregateOutputType = {
@@ -51,6 +53,8 @@ export type OrganizationMaxAggregateOutputType = {
 	createdAt: Date | null;
 	metadata: string | null;
 	storageQuota: bigint | null;
+	allowDesktopWorkers: boolean | null;
+	clientTranscode: $Enums.ClientTranscode | null;
 };
 
 export type OrganizationCountAggregateOutputType = {
@@ -61,6 +65,8 @@ export type OrganizationCountAggregateOutputType = {
 	createdAt: number;
 	metadata: number;
 	storageQuota: number;
+	allowDesktopWorkers: number;
+	clientTranscode: number;
 	_all: number;
 };
 
@@ -80,6 +86,8 @@ export type OrganizationMinAggregateInputType = {
 	createdAt?: true;
 	metadata?: true;
 	storageQuota?: true;
+	allowDesktopWorkers?: true;
+	clientTranscode?: true;
 };
 
 export type OrganizationMaxAggregateInputType = {
@@ -90,6 +98,8 @@ export type OrganizationMaxAggregateInputType = {
 	createdAt?: true;
 	metadata?: true;
 	storageQuota?: true;
+	allowDesktopWorkers?: true;
+	clientTranscode?: true;
 };
 
 export type OrganizationCountAggregateInputType = {
@@ -100,6 +110,8 @@ export type OrganizationCountAggregateInputType = {
 	createdAt?: true;
 	metadata?: true;
 	storageQuota?: true;
+	allowDesktopWorkers?: true;
+	clientTranscode?: true;
 	_all?: true;
 };
 
@@ -201,6 +213,8 @@ export type OrganizationGroupByOutputType = {
 	createdAt: Date;
 	metadata: string | null;
 	storageQuota: bigint | null;
+	allowDesktopWorkers: boolean;
+	clientTranscode: $Enums.ClientTranscode;
 	_count: OrganizationCountAggregateOutputType | null;
 	_avg: OrganizationAvgAggregateOutputType | null;
 	_sum: OrganizationSumAggregateOutputType | null;
@@ -231,12 +245,15 @@ export type OrganizationWhereInput = {
 	createdAt?: Prisma.DateTimeFilter<"Organization"> | Date | string;
 	metadata?: Prisma.StringNullableFilter<"Organization"> | string | null;
 	storageQuota?: Prisma.BigIntNullableFilter<"Organization"> | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFilter<"Organization"> | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFilter<"Organization"> | $Enums.ClientTranscode;
 	members?: Prisma.MemberListRelationFilter;
 	invitations?: Prisma.InvitationListRelationFilter;
 	inviteLinks?: Prisma.InviteLinkListRelationFilter;
 	sessions?: Prisma.SessionListRelationFilter;
 	projects?: Prisma.ProjectListRelationFilter;
 	categoryPresets?: Prisma.CategoryPresetListRelationFilter;
+	workerKeys?: Prisma.WorkerKeyListRelationFilter;
 	lastActiveUsers?: Prisma.UserListRelationFilter;
 };
 
@@ -248,12 +265,15 @@ export type OrganizationOrderByWithRelationInput = {
 	createdAt?: Prisma.SortOrder;
 	metadata?: Prisma.SortOrderInput | Prisma.SortOrder;
 	storageQuota?: Prisma.SortOrderInput | Prisma.SortOrder;
+	allowDesktopWorkers?: Prisma.SortOrder;
+	clientTranscode?: Prisma.SortOrder;
 	members?: Prisma.MemberOrderByRelationAggregateInput;
 	invitations?: Prisma.InvitationOrderByRelationAggregateInput;
 	inviteLinks?: Prisma.InviteLinkOrderByRelationAggregateInput;
 	sessions?: Prisma.SessionOrderByRelationAggregateInput;
 	projects?: Prisma.ProjectOrderByRelationAggregateInput;
 	categoryPresets?: Prisma.CategoryPresetOrderByRelationAggregateInput;
+	workerKeys?: Prisma.WorkerKeyOrderByRelationAggregateInput;
 	lastActiveUsers?: Prisma.UserOrderByRelationAggregateInput;
 };
 
@@ -269,12 +289,15 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<
 		createdAt?: Prisma.DateTimeFilter<"Organization"> | Date | string;
 		metadata?: Prisma.StringNullableFilter<"Organization"> | string | null;
 		storageQuota?: Prisma.BigIntNullableFilter<"Organization"> | bigint | number | null;
+		allowDesktopWorkers?: Prisma.BoolFilter<"Organization"> | boolean;
+		clientTranscode?: Prisma.EnumClientTranscodeFilter<"Organization"> | $Enums.ClientTranscode;
 		members?: Prisma.MemberListRelationFilter;
 		invitations?: Prisma.InvitationListRelationFilter;
 		inviteLinks?: Prisma.InviteLinkListRelationFilter;
 		sessions?: Prisma.SessionListRelationFilter;
 		projects?: Prisma.ProjectListRelationFilter;
 		categoryPresets?: Prisma.CategoryPresetListRelationFilter;
+		workerKeys?: Prisma.WorkerKeyListRelationFilter;
 		lastActiveUsers?: Prisma.UserListRelationFilter;
 	},
 	"id" | "slug"
@@ -288,6 +311,8 @@ export type OrganizationOrderByWithAggregationInput = {
 	createdAt?: Prisma.SortOrder;
 	metadata?: Prisma.SortOrderInput | Prisma.SortOrder;
 	storageQuota?: Prisma.SortOrderInput | Prisma.SortOrder;
+	allowDesktopWorkers?: Prisma.SortOrder;
+	clientTranscode?: Prisma.SortOrder;
 	_count?: Prisma.OrganizationCountOrderByAggregateInput;
 	_avg?: Prisma.OrganizationAvgOrderByAggregateInput;
 	_max?: Prisma.OrganizationMaxOrderByAggregateInput;
@@ -310,6 +335,9 @@ export type OrganizationScalarWhereWithAggregatesInput = {
 	createdAt?: Prisma.DateTimeWithAggregatesFilter<"Organization"> | Date | string;
 	metadata?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null;
 	storageQuota?: Prisma.BigIntNullableWithAggregatesFilter<"Organization"> | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolWithAggregatesFilter<"Organization"> | boolean;
+	clientTranscode?:
+		Prisma.EnumClientTranscodeWithAggregatesFilter<"Organization"> | $Enums.ClientTranscode;
 };
 
 export type OrganizationCreateInput = {
@@ -320,12 +348,15 @@ export type OrganizationCreateInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -337,12 +368,15 @@ export type OrganizationUncheckedCreateInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserUncheckedCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -354,12 +388,15 @@ export type OrganizationUpdateInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -371,12 +408,15 @@ export type OrganizationUncheckedUpdateInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUncheckedUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -388,6 +428,8 @@ export type OrganizationCreateManyInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 };
 
 export type OrganizationUpdateManyMutationInput = {
@@ -398,6 +440,8 @@ export type OrganizationUpdateManyMutationInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 };
 
 export type OrganizationUncheckedUpdateManyInput = {
@@ -408,6 +452,8 @@ export type OrganizationUncheckedUpdateManyInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 };
 
 export type OrganizationNullableScalarRelationFilter = {
@@ -428,6 +474,8 @@ export type OrganizationCountOrderByAggregateInput = {
 	createdAt?: Prisma.SortOrder;
 	metadata?: Prisma.SortOrder;
 	storageQuota?: Prisma.SortOrder;
+	allowDesktopWorkers?: Prisma.SortOrder;
+	clientTranscode?: Prisma.SortOrder;
 };
 
 export type OrganizationAvgOrderByAggregateInput = {
@@ -442,6 +490,8 @@ export type OrganizationMaxOrderByAggregateInput = {
 	createdAt?: Prisma.SortOrder;
 	metadata?: Prisma.SortOrder;
 	storageQuota?: Prisma.SortOrder;
+	allowDesktopWorkers?: Prisma.SortOrder;
+	clientTranscode?: Prisma.SortOrder;
 };
 
 export type OrganizationMinOrderByAggregateInput = {
@@ -452,6 +502,8 @@ export type OrganizationMinOrderByAggregateInput = {
 	createdAt?: Prisma.SortOrder;
 	metadata?: Prisma.SortOrder;
 	storageQuota?: Prisma.SortOrder;
+	allowDesktopWorkers?: Prisma.SortOrder;
+	clientTranscode?: Prisma.SortOrder;
 };
 
 export type OrganizationSumOrderByAggregateInput = {
@@ -540,6 +592,10 @@ export type OrganizationUpdateOneRequiredWithoutCategoryPresetsNestedInput = {
 	>;
 };
 
+export type EnumClientTranscodeFieldUpdateOperationsInput = {
+	set?: $Enums.ClientTranscode;
+};
+
 export type OrganizationCreateNestedOneWithoutMembersInput = {
 	create?: Prisma.XOR<
 		Prisma.OrganizationCreateWithoutMembersInput,
@@ -618,6 +674,34 @@ export type OrganizationUpdateOneRequiredWithoutInviteLinksNestedInput = {
 	>;
 };
 
+export type OrganizationCreateNestedOneWithoutWorkerKeysInput = {
+	create?: Prisma.XOR<
+		Prisma.OrganizationCreateWithoutWorkerKeysInput,
+		Prisma.OrganizationUncheckedCreateWithoutWorkerKeysInput
+	>;
+	connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutWorkerKeysInput;
+	connect?: Prisma.OrganizationWhereUniqueInput;
+};
+
+export type OrganizationUpdateOneWithoutWorkerKeysNestedInput = {
+	create?: Prisma.XOR<
+		Prisma.OrganizationCreateWithoutWorkerKeysInput,
+		Prisma.OrganizationUncheckedCreateWithoutWorkerKeysInput
+	>;
+	connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutWorkerKeysInput;
+	upsert?: Prisma.OrganizationUpsertWithoutWorkerKeysInput;
+	disconnect?: Prisma.OrganizationWhereInput | boolean;
+	delete?: Prisma.OrganizationWhereInput | boolean;
+	connect?: Prisma.OrganizationWhereUniqueInput;
+	update?: Prisma.XOR<
+		Prisma.XOR<
+			Prisma.OrganizationUpdateToOneWithWhereWithoutWorkerKeysInput,
+			Prisma.OrganizationUpdateWithoutWorkerKeysInput
+		>,
+		Prisma.OrganizationUncheckedUpdateWithoutWorkerKeysInput
+	>;
+};
+
 export type OrganizationCreateNestedOneWithoutProjectsInput = {
 	create?: Prisma.XOR<
 		Prisma.OrganizationCreateWithoutProjectsInput,
@@ -652,12 +736,15 @@ export type OrganizationCreateWithoutLastActiveUsersInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutOrganizationInput;
 };
 
 export type OrganizationUncheckedCreateWithoutLastActiveUsersInput = {
@@ -668,12 +755,15 @@ export type OrganizationUncheckedCreateWithoutLastActiveUsersInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutOrganizationInput;
 };
 
 export type OrganizationCreateOrConnectWithoutLastActiveUsersInput = {
@@ -712,12 +802,15 @@ export type OrganizationUpdateWithoutLastActiveUsersInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUpdateManyWithoutOrganizationNestedInput;
 };
 
 export type OrganizationUncheckedUpdateWithoutLastActiveUsersInput = {
@@ -728,12 +821,15 @@ export type OrganizationUncheckedUpdateWithoutLastActiveUsersInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutOrganizationNestedInput;
 };
 
 export type OrganizationCreateWithoutSessionsInput = {
@@ -744,11 +840,14 @@ export type OrganizationCreateWithoutSessionsInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutOrganizationInput;
 	projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -760,11 +859,14 @@ export type OrganizationUncheckedCreateWithoutSessionsInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutOrganizationInput;
 	projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserUncheckedCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -804,11 +906,14 @@ export type OrganizationUpdateWithoutSessionsInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutOrganizationNestedInput;
 	projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -820,11 +925,14 @@ export type OrganizationUncheckedUpdateWithoutSessionsInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutOrganizationNestedInput;
 	projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUncheckedUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -836,11 +944,14 @@ export type OrganizationCreateWithoutCategoryPresetsInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -852,11 +963,14 @@ export type OrganizationUncheckedCreateWithoutCategoryPresetsInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserUncheckedCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -896,11 +1010,14 @@ export type OrganizationUpdateWithoutCategoryPresetsInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -912,11 +1029,14 @@ export type OrganizationUncheckedUpdateWithoutCategoryPresetsInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUncheckedUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -928,11 +1048,14 @@ export type OrganizationCreateWithoutMembersInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -944,11 +1067,14 @@ export type OrganizationUncheckedCreateWithoutMembersInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserUncheckedCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -988,11 +1114,14 @@ export type OrganizationUpdateWithoutMembersInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -1004,11 +1133,14 @@ export type OrganizationUncheckedUpdateWithoutMembersInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUncheckedUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -1020,11 +1152,14 @@ export type OrganizationCreateWithoutInvitationsInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -1036,11 +1171,14 @@ export type OrganizationUncheckedCreateWithoutInvitationsInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserUncheckedCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -1080,11 +1218,14 @@ export type OrganizationUpdateWithoutInvitationsInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -1096,11 +1237,14 @@ export type OrganizationUncheckedUpdateWithoutInvitationsInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUncheckedUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -1112,11 +1256,14 @@ export type OrganizationCreateWithoutInviteLinksInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -1128,11 +1275,14 @@ export type OrganizationUncheckedCreateWithoutInviteLinksInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput;
 	projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserUncheckedCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -1172,11 +1322,14 @@ export type OrganizationUpdateWithoutInviteLinksInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -1188,8 +1341,115 @@ export type OrganizationUncheckedUpdateWithoutInviteLinksInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput;
+	sessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput;
+	projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput;
+	categoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutOrganizationNestedInput;
+	lastActiveUsers?: Prisma.UserUncheckedUpdateManyWithoutLastActiveOrganizationNestedInput;
+};
+
+export type OrganizationCreateWithoutWorkerKeysInput = {
+	id: string;
+	name: string;
+	slug: string;
+	logo?: string | null;
+	createdAt: Date | string;
+	metadata?: string | null;
+	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
+	members?: Prisma.MemberCreateNestedManyWithoutOrganizationInput;
+	invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput;
+	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutOrganizationInput;
+	sessions?: Prisma.SessionCreateNestedManyWithoutActiveOrganizationInput;
+	projects?: Prisma.ProjectCreateNestedManyWithoutOrganizationInput;
+	categoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutOrganizationInput;
+	lastActiveUsers?: Prisma.UserCreateNestedManyWithoutLastActiveOrganizationInput;
+};
+
+export type OrganizationUncheckedCreateWithoutWorkerKeysInput = {
+	id: string;
+	name: string;
+	slug: string;
+	logo?: string | null;
+	createdAt: Date | string;
+	metadata?: string | null;
+	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
+	members?: Prisma.MemberUncheckedCreateNestedManyWithoutOrganizationInput;
+	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutOrganizationInput;
+	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput;
+	projects?: Prisma.ProjectUncheckedCreateNestedManyWithoutOrganizationInput;
+	categoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutOrganizationInput;
+	lastActiveUsers?: Prisma.UserUncheckedCreateNestedManyWithoutLastActiveOrganizationInput;
+};
+
+export type OrganizationCreateOrConnectWithoutWorkerKeysInput = {
+	where: Prisma.OrganizationWhereUniqueInput;
+	create: Prisma.XOR<
+		Prisma.OrganizationCreateWithoutWorkerKeysInput,
+		Prisma.OrganizationUncheckedCreateWithoutWorkerKeysInput
+	>;
+};
+
+export type OrganizationUpsertWithoutWorkerKeysInput = {
+	update: Prisma.XOR<
+		Prisma.OrganizationUpdateWithoutWorkerKeysInput,
+		Prisma.OrganizationUncheckedUpdateWithoutWorkerKeysInput
+	>;
+	create: Prisma.XOR<
+		Prisma.OrganizationCreateWithoutWorkerKeysInput,
+		Prisma.OrganizationUncheckedCreateWithoutWorkerKeysInput
+	>;
+	where?: Prisma.OrganizationWhereInput;
+};
+
+export type OrganizationUpdateToOneWithWhereWithoutWorkerKeysInput = {
+	where?: Prisma.OrganizationWhereInput;
+	data: Prisma.XOR<
+		Prisma.OrganizationUpdateWithoutWorkerKeysInput,
+		Prisma.OrganizationUncheckedUpdateWithoutWorkerKeysInput
+	>;
+};
+
+export type OrganizationUpdateWithoutWorkerKeysInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	slug?: Prisma.StringFieldUpdateOperationsInput | string;
+	logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
+	members?: Prisma.MemberUpdateManyWithoutOrganizationNestedInput;
+	invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput;
+	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutOrganizationNestedInput;
+	sessions?: Prisma.SessionUpdateManyWithoutActiveOrganizationNestedInput;
+	projects?: Prisma.ProjectUpdateManyWithoutOrganizationNestedInput;
+	categoryPresets?: Prisma.CategoryPresetUpdateManyWithoutOrganizationNestedInput;
+	lastActiveUsers?: Prisma.UserUpdateManyWithoutLastActiveOrganizationNestedInput;
+};
+
+export type OrganizationUncheckedUpdateWithoutWorkerKeysInput = {
+	id?: Prisma.StringFieldUpdateOperationsInput | string;
+	name?: Prisma.StringFieldUpdateOperationsInput | string;
+	slug?: Prisma.StringFieldUpdateOperationsInput | string;
+	logo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
+	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
+	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
+	members?: Prisma.MemberUncheckedUpdateManyWithoutOrganizationNestedInput;
+	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput;
+	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput;
 	projects?: Prisma.ProjectUncheckedUpdateManyWithoutOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutOrganizationNestedInput;
@@ -1204,11 +1464,14 @@ export type OrganizationCreateWithoutProjectsInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionCreateNestedManyWithoutActiveOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -1220,11 +1483,14 @@ export type OrganizationUncheckedCreateWithoutProjectsInput = {
 	createdAt: Date | string;
 	metadata?: string | null;
 	storageQuota?: bigint | number | null;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedCreateNestedManyWithoutOrganizationInput;
 	invitations?: Prisma.InvitationUncheckedCreateNestedManyWithoutOrganizationInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedCreateNestedManyWithoutOrganizationInput;
 	sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveOrganizationInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedCreateNestedManyWithoutOrganizationInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedCreateNestedManyWithoutOrganizationInput;
 	lastActiveUsers?: Prisma.UserUncheckedCreateNestedManyWithoutLastActiveOrganizationInput;
 };
 
@@ -1264,11 +1530,14 @@ export type OrganizationUpdateWithoutProjectsInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUpdateManyWithoutActiveOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -1280,11 +1549,14 @@ export type OrganizationUncheckedUpdateWithoutProjectsInput = {
 	createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string;
 	metadata?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
 	storageQuota?: Prisma.NullableBigIntFieldUpdateOperationsInput | bigint | number | null;
+	allowDesktopWorkers?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	clientTranscode?: Prisma.EnumClientTranscodeFieldUpdateOperationsInput | $Enums.ClientTranscode;
 	members?: Prisma.MemberUncheckedUpdateManyWithoutOrganizationNestedInput;
 	invitations?: Prisma.InvitationUncheckedUpdateManyWithoutOrganizationNestedInput;
 	inviteLinks?: Prisma.InviteLinkUncheckedUpdateManyWithoutOrganizationNestedInput;
 	sessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveOrganizationNestedInput;
 	categoryPresets?: Prisma.CategoryPresetUncheckedUpdateManyWithoutOrganizationNestedInput;
+	workerKeys?: Prisma.WorkerKeyUncheckedUpdateManyWithoutOrganizationNestedInput;
 	lastActiveUsers?: Prisma.UserUncheckedUpdateManyWithoutLastActiveOrganizationNestedInput;
 };
 
@@ -1299,6 +1571,7 @@ export type OrganizationCountOutputType = {
 	sessions: number;
 	projects: number;
 	categoryPresets: number;
+	workerKeys: number;
 	lastActiveUsers: number;
 };
 
@@ -1311,6 +1584,7 @@ export type OrganizationCountOutputTypeSelect<
 	sessions?: boolean | OrganizationCountOutputTypeCountSessionsArgs;
 	projects?: boolean | OrganizationCountOutputTypeCountProjectsArgs;
 	categoryPresets?: boolean | OrganizationCountOutputTypeCountCategoryPresetsArgs;
+	workerKeys?: boolean | OrganizationCountOutputTypeCountWorkerKeysArgs;
 	lastActiveUsers?: boolean | OrganizationCountOutputTypeCountLastActiveUsersArgs;
 };
 
@@ -1383,6 +1657,15 @@ export type OrganizationCountOutputTypeCountCategoryPresetsArgs<
 /**
  * OrganizationCountOutputType without action
  */
+export type OrganizationCountOutputTypeCountWorkerKeysArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	where?: Prisma.WorkerKeyWhereInput;
+};
+
+/**
+ * OrganizationCountOutputType without action
+ */
 export type OrganizationCountOutputTypeCountLastActiveUsersArgs<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = {
@@ -1400,12 +1683,15 @@ export type OrganizationSelect<
 		createdAt?: boolean;
 		metadata?: boolean;
 		storageQuota?: boolean;
+		allowDesktopWorkers?: boolean;
+		clientTranscode?: boolean;
 		members?: boolean | Prisma.Organization$membersArgs<ExtArgs>;
 		invitations?: boolean | Prisma.Organization$invitationsArgs<ExtArgs>;
 		inviteLinks?: boolean | Prisma.Organization$inviteLinksArgs<ExtArgs>;
 		sessions?: boolean | Prisma.Organization$sessionsArgs<ExtArgs>;
 		projects?: boolean | Prisma.Organization$projectsArgs<ExtArgs>;
 		categoryPresets?: boolean | Prisma.Organization$categoryPresetsArgs<ExtArgs>;
+		workerKeys?: boolean | Prisma.Organization$workerKeysArgs<ExtArgs>;
 		lastActiveUsers?: boolean | Prisma.Organization$lastActiveUsersArgs<ExtArgs>;
 		_count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>;
 	},
@@ -1423,6 +1709,8 @@ export type OrganizationSelectCreateManyAndReturn<
 		createdAt?: boolean;
 		metadata?: boolean;
 		storageQuota?: boolean;
+		allowDesktopWorkers?: boolean;
+		clientTranscode?: boolean;
 	},
 	ExtArgs["result"]["organization"]
 >;
@@ -1438,6 +1726,8 @@ export type OrganizationSelectUpdateManyAndReturn<
 		createdAt?: boolean;
 		metadata?: boolean;
 		storageQuota?: boolean;
+		allowDesktopWorkers?: boolean;
+		clientTranscode?: boolean;
 	},
 	ExtArgs["result"]["organization"]
 >;
@@ -1450,12 +1740,22 @@ export type OrganizationSelectScalar = {
 	createdAt?: boolean;
 	metadata?: boolean;
 	storageQuota?: boolean;
+	allowDesktopWorkers?: boolean;
+	clientTranscode?: boolean;
 };
 
 export type OrganizationOmit<
 	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
 > = runtime.Types.Extensions.GetOmit<
-	"id" | "name" | "slug" | "logo" | "createdAt" | "metadata" | "storageQuota",
+	| "id"
+	| "name"
+	| "slug"
+	| "logo"
+	| "createdAt"
+	| "metadata"
+	| "storageQuota"
+	| "allowDesktopWorkers"
+	| "clientTranscode",
 	ExtArgs["result"]["organization"]
 >;
 export type OrganizationInclude<
@@ -1467,6 +1767,7 @@ export type OrganizationInclude<
 	sessions?: boolean | Prisma.Organization$sessionsArgs<ExtArgs>;
 	projects?: boolean | Prisma.Organization$projectsArgs<ExtArgs>;
 	categoryPresets?: boolean | Prisma.Organization$categoryPresetsArgs<ExtArgs>;
+	workerKeys?: boolean | Prisma.Organization$workerKeysArgs<ExtArgs>;
 	lastActiveUsers?: boolean | Prisma.Organization$lastActiveUsersArgs<ExtArgs>;
 	_count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>;
 };
@@ -1488,6 +1789,7 @@ export type $OrganizationPayload<
 		sessions: Prisma.$SessionPayload<ExtArgs>[];
 		projects: Prisma.$ProjectPayload<ExtArgs>[];
 		categoryPresets: Prisma.$CategoryPresetPayload<ExtArgs>[];
+		workerKeys: Prisma.$WorkerKeyPayload<ExtArgs>[];
 		lastActiveUsers: Prisma.$UserPayload<ExtArgs>[];
 	};
 	scalars: runtime.Types.Extensions.GetPayloadResult<
@@ -1499,6 +1801,14 @@ export type $OrganizationPayload<
 			createdAt: Date;
 			metadata: string | null;
 			storageQuota: bigint | null;
+			/**
+			 * Whether members may offer their PostPin Desktop as a worker for the organization's media
+			 */
+			allowDesktopWorkers: boolean;
+			/**
+			 * Whether the plugins and PostPin Desktop encode the review versions on the editor's machine
+			 */
+			clientTranscode: $Enums.ClientTranscode;
 		},
 		ExtArgs["result"]["organization"]
 	>;
@@ -2103,6 +2413,17 @@ export interface Prisma__OrganizationClient<
 		  >
 		| Null
 	>;
+	workerKeys<T extends Prisma.Organization$workerKeysArgs<ExtArgs> = {}>(
+		args?: Prisma.Subset<T, Prisma.Organization$workerKeysArgs<ExtArgs>>,
+	): Prisma.PrismaPromise<
+		| runtime.Types.Result.GetResult<
+				Prisma.$WorkerKeyPayload<ExtArgs>,
+				T,
+				"findMany",
+				GlobalOmitOptions
+		  >
+		| Null
+	>;
 	lastActiveUsers<T extends Prisma.Organization$lastActiveUsersArgs<ExtArgs> = {}>(
 		args?: Prisma.Subset<T, Prisma.Organization$lastActiveUsersArgs<ExtArgs>>,
 	): Prisma.PrismaPromise<
@@ -2147,6 +2468,8 @@ export interface OrganizationFieldRefs {
 	readonly createdAt: Prisma.FieldRef<"Organization", "DateTime">;
 	readonly metadata: Prisma.FieldRef<"Organization", "String">;
 	readonly storageQuota: Prisma.FieldRef<"Organization", "BigInt">;
+	readonly allowDesktopWorkers: Prisma.FieldRef<"Organization", "Boolean">;
+	readonly clientTranscode: Prisma.FieldRef<"Organization", "ClientTranscode">;
 }
 
 // Custom InputTypes
@@ -2730,6 +3053,32 @@ export type Organization$categoryPresetsArgs<
 	take?: number;
 	skip?: number;
 	distinct?: Prisma.CategoryPresetScalarFieldEnum | Prisma.CategoryPresetScalarFieldEnum[];
+};
+
+/**
+ * Organization.workerKeys
+ */
+export type Organization$workerKeysArgs<
+	ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs,
+> = {
+	/**
+	 * Select specific fields to fetch from the WorkerKey
+	 */
+	select?: Prisma.WorkerKeySelect<ExtArgs> | null;
+	/**
+	 * Omit specific fields from the WorkerKey
+	 */
+	omit?: Prisma.WorkerKeyOmit<ExtArgs> | null;
+	/**
+	 * Choose, which related nodes to fetch as well
+	 */
+	include?: Prisma.WorkerKeyInclude<ExtArgs> | null;
+	where?: Prisma.WorkerKeyWhereInput;
+	orderBy?: Prisma.WorkerKeyOrderByWithRelationInput | Prisma.WorkerKeyOrderByWithRelationInput[];
+	cursor?: Prisma.WorkerKeyWhereUniqueInput;
+	take?: number;
+	skip?: number;
+	distinct?: Prisma.WorkerKeyScalarFieldEnum | Prisma.WorkerKeyScalarFieldEnum[];
 };
 
 /**

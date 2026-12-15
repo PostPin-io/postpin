@@ -1,3 +1,4 @@
+import type { ProbedTiming } from "../logic/web-upload.ts";
 import type { Rendition } from "./hls.ts";
 
 /** ffprobe arguments for probe(): streams and format as JSON */
@@ -13,28 +14,72 @@ export interface ProbedMedia {
 	hasAudio: boolean;
 	/** seconds, null when the container doesn't say */
 	duration: number | null;
+	/** frame rate, start timecode and length, for a file without an editing program's timeline */
+	timing: ProbedTiming;
+}
+
+interface TaggedStream {
+	codec_type?: string;
+	tags?: Record<string, string | undefined>;
+}
+
+/** The start timecode from the video's, another stream's or the container's tags ("tmcd" in MOV) */
+export function probedTimecode(probe: {
+	streams: TaggedStream[];
+	format: { tags?: Record<string, string | undefined> };
+}): string | null {
+	const video = probe.streams.find((s) => s.codec_type === "video");
+	const candidates = [video?.tags, ...probe.streams.map((s) => s.tags), probe.format.tags];
+	for (const tags of candidates) {
+		const timecode = tags?.["timecode"];
+		if (timecode && /^\d{2}:\d{2}:\d{2}[:;.]\d{2}$/.test(timecode))
+			return timecode.replace(".", ":");
+	}
+	return null;
+}
+
+/** "30000/1001" → 29.97; null for 0/0 and the like */
+function rate(fraction: string | undefined): number | null {
+	if (!fraction) return null;
+	const [num, den = "1"] = fraction.split("/");
+	const value = Number(num) / Number(den);
+	return Number.isFinite(value) && value > 0 ? value : null;
 }
 
 /** Reads ffprobe's JSON; throws without a video stream */
 export function parseProbe(json: string): ProbedMedia {
 	const { streams = [], format = {} } = JSON.parse(json) as {
-		streams?: {
-			codec_type?: string;
+		streams?: (TaggedStream & {
 			width?: number;
 			height?: number;
 			side_data_list?: { rotation?: number }[];
-		}[];
-		format?: { duration?: string };
+			avg_frame_rate?: string;
+			r_frame_rate?: string;
+			nb_frames?: string;
+			duration?: string;
+		})[];
+		format?: { duration?: string; tags?: Record<string, string | undefined> };
 	};
 	const video = streams.find((s) => s.codec_type === "video");
 	if (!video?.width || !video.height) throw new Error("The file has no video stream");
-	const duration = Number(format.duration);
+	const positive = (value: string | undefined) => {
+		const n = Number(value);
+		return Number.isFinite(n) && n > 0 ? n : null;
+	};
+	const duration = positive(format.duration);
+	const frames = positive(video.nb_frames);
 	return {
 		width: video.width,
 		height: video.height,
 		rotation: video.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? null,
 		hasAudio: streams.some((s) => s.codec_type === "audio"),
-		duration: Number.isFinite(duration) && duration > 0 ? duration : null,
+		duration,
+		timing: {
+			fps: rate(video.avg_frame_rate) ?? rate(video.r_frame_rate),
+			timecode: probedTimecode({ streams, format }),
+			frameCount: frames !== null ? Math.round(frames) : null,
+			durationSeconds: positive(video.duration) ?? duration,
+		},
 	};
 }
 

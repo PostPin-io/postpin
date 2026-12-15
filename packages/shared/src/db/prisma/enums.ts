@@ -56,6 +56,14 @@ export const MediaStatus = {
 
 export type MediaStatus = (typeof MediaStatus)[keyof typeof MediaStatus];
 
+export const ClientTranscode = {
+	ALLOWED: "ALLOWED",
+	DISABLED: "DISABLED",
+	REQUIRED: "REQUIRED",
+} as const;
+
+export type ClientTranscode = (typeof ClientTranscode)[keyof typeof ClientTranscode];
+
 export const OrgRole = {
 	OWNER: "OWNER",
 	ADMIN: "ADMIN",
@@ -72,6 +80,24 @@ export const GrantRole = {
 } as const;
 
 export type GrantRole = (typeof GrantRole)[keyof typeof GrantRole];
+
+export const ProcessingTaskStatus = {
+	PENDING: "PENDING",
+	CLAIMED: "CLAIMED",
+	LOCAL: "LOCAL",
+	RELEASED: "RELEASED",
+} as const;
+
+export type ProcessingTaskStatus = (typeof ProcessingTaskStatus)[keyof typeof ProcessingTaskStatus];
+
+export const ProcessingStepStatus = {
+	PENDING: "PENDING",
+	RUNNING: "RUNNING",
+	COMPLETED: "COMPLETED",
+	FAILED: "FAILED",
+} as const;
+
+export type ProcessingStepStatus = (typeof ProcessingStepStatus)[keyof typeof ProcessingStepStatus];
 
 export const ShareLinkKind = {
 	STANDARD: "STANDARD",

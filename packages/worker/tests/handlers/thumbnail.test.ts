@@ -8,6 +8,7 @@ vi.mock("../../src/lib/storage.ts", async () => (await import("./mocks.ts")).sto
 vi.mock("../../src/lib/env.ts", async () => (await import("./mocks.ts")).env);
 vi.mock("../../src/lib/ffmpeg.ts", async () => (await import("./mocks.ts")).ffmpegLib);
 vi.mock("@aws-sdk/lib-storage", async () => (await import("./mocks.ts")).libStorage);
+vi.mock("@postpin-io/shared/storage", async () => (await import("./mocks.ts")).sharedStorage);
 
 import { thumbnail } from "../../src/handlers/thumbnail.ts";
 import { BLURHASH_WIDTH, blurhashOf } from "../../src/lib/blurhash.ts";
@@ -105,5 +106,27 @@ describe("thumbnail", () => {
 		);
 		await expect(run({ width: 320 })).rejects.toThrow("ffmpeg exited");
 		expect(prisma.thumbnail.upsert).not.toHaveBeenCalled();
+	});
+});
+
+describe("thumbnail while the original uploads after its proxies", () => {
+	it("reads the largest finished proxy", async () => {
+		prisma.media.findUnique.mockResolvedValue({ originalPending: true });
+		prisma.mediaFile.findFirst.mockResolvedValue({ id: "p1080" });
+		await run({ width: 320 });
+		expect(prisma.mediaFile.findFirst).toHaveBeenCalledWith(
+			expect.objectContaining({
+				where: { proxyOfId: "m1", status: "COMPLETED" },
+				orderBy: { height: "desc" },
+			}),
+		);
+		const args: string[] = ffmpegLib.ffmpeg.mock.calls[0]![0];
+		expect(args[args.indexOf("-i") + 1]).toBe("https://s3/m1/proxy-p1080");
+	});
+
+	it("fails without a finished proxy", async () => {
+		prisma.media.findUnique.mockResolvedValue({ originalPending: true });
+		prisma.mediaFile.findFirst.mockResolvedValue(null);
+		await expect(run({ width: 320 })).rejects.toThrow("no proxy to read");
 	});
 });

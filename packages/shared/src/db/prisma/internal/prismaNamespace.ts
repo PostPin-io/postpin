@@ -417,6 +417,10 @@ export const ModelName = {
 	InviteLink: "InviteLink",
 	MemberGrant: "MemberGrant",
 	InvitationGrant: "InvitationGrant",
+	WorkerKey: "WorkerKey",
+	ProcessingWorker: "ProcessingWorker",
+	ProcessingTask: "ProcessingTask",
+	ProcessingStep: "ProcessingStep",
 	Project: "Project",
 	Timeline: "Timeline",
 	Export: "Export",
@@ -471,6 +475,10 @@ export type TypeMap<
 			| "inviteLink"
 			| "memberGrant"
 			| "invitationGrant"
+			| "workerKey"
+			| "processingWorker"
+			| "processingTask"
+			| "processingStep"
 			| "project"
 			| "timeline"
 			| "export"
@@ -2489,6 +2497,305 @@ export type TypeMap<
 				};
 			};
 		};
+		WorkerKey: {
+			payload: Prisma.$WorkerKeyPayload<ExtArgs>;
+			fields: Prisma.WorkerKeyFieldRefs;
+			operations: {
+				findUnique: {
+					args: Prisma.WorkerKeyFindUniqueArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$WorkerKeyPayload> | null;
+				};
+				findUniqueOrThrow: {
+					args: Prisma.WorkerKeyFindUniqueOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$WorkerKeyPayload>;
+				};
+				findFirst: {
+					args: Prisma.WorkerKeyFindFirstArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$WorkerKeyPayload> | null;
+				};
+				findFirstOrThrow: {
+					args: Prisma.WorkerKeyFindFirstOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$WorkerKeyPayload>;
+				};
+				findMany: {
+					args: Prisma.WorkerKeyFindManyArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$WorkerKeyPayload>[];
+				};
+				create: {
+					args: Prisma.WorkerKeyCreateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$WorkerKeyPayload>;
+				};
+				createMany: {
+					args: Prisma.WorkerKeyCreateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				createManyAndReturn: {
+					args: Prisma.WorkerKeyCreateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$WorkerKeyPayload>[];
+				};
+				delete: {
+					args: Prisma.WorkerKeyDeleteArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$WorkerKeyPayload>;
+				};
+				update: {
+					args: Prisma.WorkerKeyUpdateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$WorkerKeyPayload>;
+				};
+				deleteMany: {
+					args: Prisma.WorkerKeyDeleteManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateMany: {
+					args: Prisma.WorkerKeyUpdateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateManyAndReturn: {
+					args: Prisma.WorkerKeyUpdateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$WorkerKeyPayload>[];
+				};
+				upsert: {
+					args: Prisma.WorkerKeyUpsertArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$WorkerKeyPayload>;
+				};
+				aggregate: {
+					args: Prisma.WorkerKeyAggregateArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.AggregateWorkerKey>;
+				};
+				groupBy: {
+					args: Prisma.WorkerKeyGroupByArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.WorkerKeyGroupByOutputType>[];
+				};
+				count: {
+					args: Prisma.WorkerKeyCountArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.WorkerKeyCountAggregateOutputType> | number;
+				};
+			};
+		};
+		ProcessingWorker: {
+			payload: Prisma.$ProcessingWorkerPayload<ExtArgs>;
+			fields: Prisma.ProcessingWorkerFieldRefs;
+			operations: {
+				findUnique: {
+					args: Prisma.ProcessingWorkerFindUniqueArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingWorkerPayload> | null;
+				};
+				findUniqueOrThrow: {
+					args: Prisma.ProcessingWorkerFindUniqueOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingWorkerPayload>;
+				};
+				findFirst: {
+					args: Prisma.ProcessingWorkerFindFirstArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingWorkerPayload> | null;
+				};
+				findFirstOrThrow: {
+					args: Prisma.ProcessingWorkerFindFirstOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingWorkerPayload>;
+				};
+				findMany: {
+					args: Prisma.ProcessingWorkerFindManyArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingWorkerPayload>[];
+				};
+				create: {
+					args: Prisma.ProcessingWorkerCreateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingWorkerPayload>;
+				};
+				createMany: {
+					args: Prisma.ProcessingWorkerCreateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				createManyAndReturn: {
+					args: Prisma.ProcessingWorkerCreateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingWorkerPayload>[];
+				};
+				delete: {
+					args: Prisma.ProcessingWorkerDeleteArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingWorkerPayload>;
+				};
+				update: {
+					args: Prisma.ProcessingWorkerUpdateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingWorkerPayload>;
+				};
+				deleteMany: {
+					args: Prisma.ProcessingWorkerDeleteManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateMany: {
+					args: Prisma.ProcessingWorkerUpdateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateManyAndReturn: {
+					args: Prisma.ProcessingWorkerUpdateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingWorkerPayload>[];
+				};
+				upsert: {
+					args: Prisma.ProcessingWorkerUpsertArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingWorkerPayload>;
+				};
+				aggregate: {
+					args: Prisma.ProcessingWorkerAggregateArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.AggregateProcessingWorker>;
+				};
+				groupBy: {
+					args: Prisma.ProcessingWorkerGroupByArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.ProcessingWorkerGroupByOutputType>[];
+				};
+				count: {
+					args: Prisma.ProcessingWorkerCountArgs<ExtArgs>;
+					result:
+						runtime.Types.Utils.Optional<Prisma.ProcessingWorkerCountAggregateOutputType> | number;
+				};
+			};
+		};
+		ProcessingTask: {
+			payload: Prisma.$ProcessingTaskPayload<ExtArgs>;
+			fields: Prisma.ProcessingTaskFieldRefs;
+			operations: {
+				findUnique: {
+					args: Prisma.ProcessingTaskFindUniqueArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingTaskPayload> | null;
+				};
+				findUniqueOrThrow: {
+					args: Prisma.ProcessingTaskFindUniqueOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingTaskPayload>;
+				};
+				findFirst: {
+					args: Prisma.ProcessingTaskFindFirstArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingTaskPayload> | null;
+				};
+				findFirstOrThrow: {
+					args: Prisma.ProcessingTaskFindFirstOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingTaskPayload>;
+				};
+				findMany: {
+					args: Prisma.ProcessingTaskFindManyArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingTaskPayload>[];
+				};
+				create: {
+					args: Prisma.ProcessingTaskCreateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingTaskPayload>;
+				};
+				createMany: {
+					args: Prisma.ProcessingTaskCreateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				createManyAndReturn: {
+					args: Prisma.ProcessingTaskCreateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingTaskPayload>[];
+				};
+				delete: {
+					args: Prisma.ProcessingTaskDeleteArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingTaskPayload>;
+				};
+				update: {
+					args: Prisma.ProcessingTaskUpdateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingTaskPayload>;
+				};
+				deleteMany: {
+					args: Prisma.ProcessingTaskDeleteManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateMany: {
+					args: Prisma.ProcessingTaskUpdateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateManyAndReturn: {
+					args: Prisma.ProcessingTaskUpdateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingTaskPayload>[];
+				};
+				upsert: {
+					args: Prisma.ProcessingTaskUpsertArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingTaskPayload>;
+				};
+				aggregate: {
+					args: Prisma.ProcessingTaskAggregateArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.AggregateProcessingTask>;
+				};
+				groupBy: {
+					args: Prisma.ProcessingTaskGroupByArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.ProcessingTaskGroupByOutputType>[];
+				};
+				count: {
+					args: Prisma.ProcessingTaskCountArgs<ExtArgs>;
+					result:
+						runtime.Types.Utils.Optional<Prisma.ProcessingTaskCountAggregateOutputType> | number;
+				};
+			};
+		};
+		ProcessingStep: {
+			payload: Prisma.$ProcessingStepPayload<ExtArgs>;
+			fields: Prisma.ProcessingStepFieldRefs;
+			operations: {
+				findUnique: {
+					args: Prisma.ProcessingStepFindUniqueArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingStepPayload> | null;
+				};
+				findUniqueOrThrow: {
+					args: Prisma.ProcessingStepFindUniqueOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingStepPayload>;
+				};
+				findFirst: {
+					args: Prisma.ProcessingStepFindFirstArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingStepPayload> | null;
+				};
+				findFirstOrThrow: {
+					args: Prisma.ProcessingStepFindFirstOrThrowArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingStepPayload>;
+				};
+				findMany: {
+					args: Prisma.ProcessingStepFindManyArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingStepPayload>[];
+				};
+				create: {
+					args: Prisma.ProcessingStepCreateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingStepPayload>;
+				};
+				createMany: {
+					args: Prisma.ProcessingStepCreateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				createManyAndReturn: {
+					args: Prisma.ProcessingStepCreateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingStepPayload>[];
+				};
+				delete: {
+					args: Prisma.ProcessingStepDeleteArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingStepPayload>;
+				};
+				update: {
+					args: Prisma.ProcessingStepUpdateArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingStepPayload>;
+				};
+				deleteMany: {
+					args: Prisma.ProcessingStepDeleteManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateMany: {
+					args: Prisma.ProcessingStepUpdateManyArgs<ExtArgs>;
+					result: BatchPayload;
+				};
+				updateManyAndReturn: {
+					args: Prisma.ProcessingStepUpdateManyAndReturnArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingStepPayload>[];
+				};
+				upsert: {
+					args: Prisma.ProcessingStepUpsertArgs<ExtArgs>;
+					result: runtime.Types.Utils.PayloadToResult<Prisma.$ProcessingStepPayload>;
+				};
+				aggregate: {
+					args: Prisma.ProcessingStepAggregateArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.AggregateProcessingStep>;
+				};
+				groupBy: {
+					args: Prisma.ProcessingStepGroupByArgs<ExtArgs>;
+					result: runtime.Types.Utils.Optional<Prisma.ProcessingStepGroupByOutputType>[];
+				};
+				count: {
+					args: Prisma.ProcessingStepCountArgs<ExtArgs>;
+					result:
+						runtime.Types.Utils.Optional<Prisma.ProcessingStepCountAggregateOutputType> | number;
+				};
+			};
+		};
 		Project: {
 			payload: Prisma.$ProjectPayload<ExtArgs>;
 			fields: Prisma.ProjectFieldRefs;
@@ -3334,6 +3641,7 @@ export const MediaScalarFieldEnum = {
 	updatedAt: "updatedAt",
 	status: "status",
 	reservedUntil: "reservedUntil",
+	originalPending: "originalPending",
 	originalId: "originalId",
 	seekSprites: "seekSprites",
 	shotThumbnails: "shotThumbnails",
@@ -3395,6 +3703,8 @@ export const OrganizationScalarFieldEnum = {
 	createdAt: "createdAt",
 	metadata: "metadata",
 	storageQuota: "storageQuota",
+	allowDesktopWorkers: "allowDesktopWorkers",
+	clientTranscode: "clientTranscode",
 } as const;
 
 export type OrganizationScalarFieldEnum =
@@ -3473,6 +3783,75 @@ export const InvitationGrantScalarFieldEnum = {
 
 export type InvitationGrantScalarFieldEnum =
 	(typeof InvitationGrantScalarFieldEnum)[keyof typeof InvitationGrantScalarFieldEnum];
+
+export const WorkerKeyScalarFieldEnum = {
+	id: "id",
+	name: "name",
+	organizationId: "organizationId",
+	hash: "hash",
+	prefix: "prefix",
+	createdById: "createdById",
+	createdAt: "createdAt",
+	lastUsedAt: "lastUsedAt",
+} as const;
+
+export type WorkerKeyScalarFieldEnum =
+	(typeof WorkerKeyScalarFieldEnum)[keyof typeof WorkerKeyScalarFieldEnum];
+
+export const ProcessingWorkerScalarFieldEnum = {
+	id: "id",
+	name: "name",
+	keyId: "keyId",
+	userId: "userId",
+	organizationIds: "organizationIds",
+	version: "version",
+	protocol: "protocol",
+	platform: "platform",
+	steps: "steps",
+	encoders: "encoders",
+	concurrency: "concurrency",
+	diagnostics: "diagnostics",
+	paused: "paused",
+	stopped: "stopped",
+	lastSeenAt: "lastSeenAt",
+	createdAt: "createdAt",
+} as const;
+
+export type ProcessingWorkerScalarFieldEnum =
+	(typeof ProcessingWorkerScalarFieldEnum)[keyof typeof ProcessingWorkerScalarFieldEnum];
+
+export const ProcessingTaskScalarFieldEnum = {
+	id: "id",
+	mediaId: "mediaId",
+	organizationId: "organizationId",
+	status: "status",
+	workerId: "workerId",
+	leaseUntil: "leaseUntil",
+	pendingSince: "pendingSince",
+	createdAt: "createdAt",
+	updatedAt: "updatedAt",
+} as const;
+
+export type ProcessingTaskScalarFieldEnum =
+	(typeof ProcessingTaskScalarFieldEnum)[keyof typeof ProcessingTaskScalarFieldEnum];
+
+export const ProcessingStepScalarFieldEnum = {
+	id: "id",
+	taskId: "taskId",
+	name: "name",
+	jobKey: "jobKey",
+	input: "input",
+	outputs: "outputs",
+	status: "status",
+	result: "result",
+	error: "error",
+	progress: "progress",
+	createdAt: "createdAt",
+	updatedAt: "updatedAt",
+} as const;
+
+export type ProcessingStepScalarFieldEnum =
+	(typeof ProcessingStepScalarFieldEnum)[keyof typeof ProcessingStepScalarFieldEnum];
 
 export const ProjectScalarFieldEnum = {
 	id: "id",
@@ -3765,6 +4144,22 @@ export type ListEnumMediaStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
+ * Reference to a field of type 'ClientTranscode'
+ */
+export type EnumClientTranscodeFieldRefInput<$PrismaModel> = FieldRefInputType<
+	$PrismaModel,
+	"ClientTranscode"
+>;
+
+/**
+ * Reference to a field of type 'ClientTranscode[]'
+ */
+export type ListEnumClientTranscodeFieldRefInput<$PrismaModel> = FieldRefInputType<
+	$PrismaModel,
+	"ClientTranscode[]"
+>;
+
+/**
  * Reference to a field of type 'OrgRole'
  */
 export type EnumOrgRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, "OrgRole">;
@@ -3788,6 +4183,38 @@ export type EnumGrantRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
 export type ListEnumGrantRoleFieldRefInput<$PrismaModel> = FieldRefInputType<
 	$PrismaModel,
 	"GrantRole[]"
+>;
+
+/**
+ * Reference to a field of type 'ProcessingTaskStatus'
+ */
+export type EnumProcessingTaskStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
+	$PrismaModel,
+	"ProcessingTaskStatus"
+>;
+
+/**
+ * Reference to a field of type 'ProcessingTaskStatus[]'
+ */
+export type ListEnumProcessingTaskStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
+	$PrismaModel,
+	"ProcessingTaskStatus[]"
+>;
+
+/**
+ * Reference to a field of type 'ProcessingStepStatus'
+ */
+export type EnumProcessingStepStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
+	$PrismaModel,
+	"ProcessingStepStatus"
+>;
+
+/**
+ * Reference to a field of type 'ProcessingStepStatus[]'
+ */
+export type ListEnumProcessingStepStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
+	$PrismaModel,
+	"ProcessingStepStatus[]"
 >;
 
 /**
@@ -3990,6 +4417,10 @@ export type GlobalOmitConfig = {
 	inviteLink?: Prisma.InviteLinkOmit;
 	memberGrant?: Prisma.MemberGrantOmit;
 	invitationGrant?: Prisma.InvitationGrantOmit;
+	workerKey?: Prisma.WorkerKeyOmit;
+	processingWorker?: Prisma.ProcessingWorkerOmit;
+	processingTask?: Prisma.ProcessingTaskOmit;
+	processingStep?: Prisma.ProcessingStepOmit;
 	project?: Prisma.ProjectOmit;
 	timeline?: Prisma.TimelineOmit;
 	export?: Prisma.ExportOmit;

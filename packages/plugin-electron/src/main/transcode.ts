@@ -91,9 +91,25 @@ export async function transcode(
 	}
 }
 
+/**
+ * A review version transcode() may have written in an earlier run, which an upload continued
+ * after a restart deletes when done: `<tmp>/postpin-XXXXXX/<height>p.mp4`
+ */
+function isEarlierOutput(file: string) {
+	const resolved = path.resolve(file);
+	const dir = path.dirname(resolved);
+	return (
+		path.dirname(dir) === path.resolve(os.tmpdir()) &&
+		/^postpin-[A-Za-z0-9]+$/.test(path.basename(dir)) &&
+		/^\d+p\.mp4$/.test(path.basename(resolved))
+	);
+}
+
 /** Deletes a file transcode() wrote, and its folder once empty; nothing else */
 export async function removeFile(file: string) {
-	if (!produced.delete(file)) throw new Error("removeFile only deletes files transcode() wrote");
+	if (!produced.delete(file) && !isEarlierOutput(file)) {
+		throw new Error("removeFile only deletes files transcode() wrote");
+	}
 	await rm(file, { force: true });
 	await rmdir(path.dirname(file)).catch(() => {}); // not empty yet
 }

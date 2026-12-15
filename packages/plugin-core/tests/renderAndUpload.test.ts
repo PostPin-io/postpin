@@ -425,6 +425,13 @@ describe("renderAndUpload with review versions encoded by the plugin", () => {
 		expect(api.initProxyUploads).not.toHaveBeenCalled();
 	});
 
+	it("asks the config for the project, whose organization decides who encodes", async () => {
+		await runWith();
+		expect(api.getConfig).toHaveBeenCalledWith(
+			expect.objectContaining({ query: { project: "p1" } }),
+		);
+	});
+
 	it("tells when the server didn't take the review versions", async () => {
 		api.completeUpload.mockResolvedValue({ data: { transcodedBy: "server" } });
 		await runWith();

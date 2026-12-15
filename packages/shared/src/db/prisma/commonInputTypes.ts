@@ -502,6 +502,23 @@ export type EnumMediaStatusWithAggregatesFilter<$PrismaModel = never> = {
 	_max?: Prisma.NestedEnumMediaStatusFilter<$PrismaModel>;
 };
 
+export type EnumClientTranscodeFilter<$PrismaModel = never> = {
+	equals?: $Enums.ClientTranscode | Prisma.EnumClientTranscodeFieldRefInput<$PrismaModel>;
+	in?: $Enums.ClientTranscode[] | Prisma.ListEnumClientTranscodeFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.ClientTranscode[] | Prisma.ListEnumClientTranscodeFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumClientTranscodeFilter<$PrismaModel> | $Enums.ClientTranscode;
+};
+
+export type EnumClientTranscodeWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.ClientTranscode | Prisma.EnumClientTranscodeFieldRefInput<$PrismaModel>;
+	in?: $Enums.ClientTranscode[] | Prisma.ListEnumClientTranscodeFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.ClientTranscode[] | Prisma.ListEnumClientTranscodeFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumClientTranscodeWithAggregatesFilter<$PrismaModel> | $Enums.ClientTranscode;
+	_count?: Prisma.NestedIntFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumClientTranscodeFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumClientTranscodeFilter<$PrismaModel>;
+};
+
 export type EnumOrgRoleFilter<$PrismaModel = never> = {
 	equals?: $Enums.OrgRole | Prisma.EnumOrgRoleFieldRefInput<$PrismaModel>;
 	in?: $Enums.OrgRole[] | Prisma.ListEnumOrgRoleFieldRefInput<$PrismaModel>;
@@ -552,6 +569,52 @@ export type EnumGrantRoleWithAggregatesFilter<$PrismaModel = never> = {
 	_count?: Prisma.NestedIntFilter<$PrismaModel>;
 	_min?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
 	_max?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
+};
+
+export type EnumProcessingTaskStatusFilter<$PrismaModel = never> = {
+	equals?: $Enums.ProcessingTaskStatus | Prisma.EnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	in?:
+		$Enums.ProcessingTaskStatus[] | Prisma.ListEnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	notIn?:
+		$Enums.ProcessingTaskStatus[] | Prisma.ListEnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumProcessingTaskStatusFilter<$PrismaModel> | $Enums.ProcessingTaskStatus;
+};
+
+export type EnumProcessingTaskStatusWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.ProcessingTaskStatus | Prisma.EnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	in?:
+		$Enums.ProcessingTaskStatus[] | Prisma.ListEnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	notIn?:
+		$Enums.ProcessingTaskStatus[] | Prisma.ListEnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	not?:
+		| Prisma.NestedEnumProcessingTaskStatusWithAggregatesFilter<$PrismaModel>
+		| $Enums.ProcessingTaskStatus;
+	_count?: Prisma.NestedIntFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumProcessingTaskStatusFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumProcessingTaskStatusFilter<$PrismaModel>;
+};
+
+export type EnumProcessingStepStatusFilter<$PrismaModel = never> = {
+	equals?: $Enums.ProcessingStepStatus | Prisma.EnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	in?:
+		$Enums.ProcessingStepStatus[] | Prisma.ListEnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	notIn?:
+		$Enums.ProcessingStepStatus[] | Prisma.ListEnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumProcessingStepStatusFilter<$PrismaModel> | $Enums.ProcessingStepStatus;
+};
+
+export type EnumProcessingStepStatusWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.ProcessingStepStatus | Prisma.EnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	in?:
+		$Enums.ProcessingStepStatus[] | Prisma.ListEnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	notIn?:
+		$Enums.ProcessingStepStatus[] | Prisma.ListEnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	not?:
+		| Prisma.NestedEnumProcessingStepStatusWithAggregatesFilter<$PrismaModel>
+		| $Enums.ProcessingStepStatus;
+	_count?: Prisma.NestedIntFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumProcessingStepStatusFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumProcessingStepStatusFilter<$PrismaModel>;
 };
 
 export type EnumShareLinkKindFilter<$PrismaModel = never> = {
@@ -988,6 +1051,23 @@ export type NestedEnumMediaStatusWithAggregatesFilter<$PrismaModel = never> = {
 	_max?: Prisma.NestedEnumMediaStatusFilter<$PrismaModel>;
 };
 
+export type NestedEnumClientTranscodeFilter<$PrismaModel = never> = {
+	equals?: $Enums.ClientTranscode | Prisma.EnumClientTranscodeFieldRefInput<$PrismaModel>;
+	in?: $Enums.ClientTranscode[] | Prisma.ListEnumClientTranscodeFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.ClientTranscode[] | Prisma.ListEnumClientTranscodeFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumClientTranscodeFilter<$PrismaModel> | $Enums.ClientTranscode;
+};
+
+export type NestedEnumClientTranscodeWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.ClientTranscode | Prisma.EnumClientTranscodeFieldRefInput<$PrismaModel>;
+	in?: $Enums.ClientTranscode[] | Prisma.ListEnumClientTranscodeFieldRefInput<$PrismaModel>;
+	notIn?: $Enums.ClientTranscode[] | Prisma.ListEnumClientTranscodeFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumClientTranscodeWithAggregatesFilter<$PrismaModel> | $Enums.ClientTranscode;
+	_count?: Prisma.NestedIntFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumClientTranscodeFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumClientTranscodeFilter<$PrismaModel>;
+};
+
 export type NestedEnumOrgRoleFilter<$PrismaModel = never> = {
 	equals?: $Enums.OrgRole | Prisma.EnumOrgRoleFieldRefInput<$PrismaModel>;
 	in?: $Enums.OrgRole[] | Prisma.ListEnumOrgRoleFieldRefInput<$PrismaModel>;
@@ -1038,6 +1118,52 @@ export type NestedEnumGrantRoleWithAggregatesFilter<$PrismaModel = never> = {
 	_count?: Prisma.NestedIntFilter<$PrismaModel>;
 	_min?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
 	_max?: Prisma.NestedEnumGrantRoleFilter<$PrismaModel>;
+};
+
+export type NestedEnumProcessingTaskStatusFilter<$PrismaModel = never> = {
+	equals?: $Enums.ProcessingTaskStatus | Prisma.EnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	in?:
+		$Enums.ProcessingTaskStatus[] | Prisma.ListEnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	notIn?:
+		$Enums.ProcessingTaskStatus[] | Prisma.ListEnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumProcessingTaskStatusFilter<$PrismaModel> | $Enums.ProcessingTaskStatus;
+};
+
+export type NestedEnumProcessingTaskStatusWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.ProcessingTaskStatus | Prisma.EnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	in?:
+		$Enums.ProcessingTaskStatus[] | Prisma.ListEnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	notIn?:
+		$Enums.ProcessingTaskStatus[] | Prisma.ListEnumProcessingTaskStatusFieldRefInput<$PrismaModel>;
+	not?:
+		| Prisma.NestedEnumProcessingTaskStatusWithAggregatesFilter<$PrismaModel>
+		| $Enums.ProcessingTaskStatus;
+	_count?: Prisma.NestedIntFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumProcessingTaskStatusFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumProcessingTaskStatusFilter<$PrismaModel>;
+};
+
+export type NestedEnumProcessingStepStatusFilter<$PrismaModel = never> = {
+	equals?: $Enums.ProcessingStepStatus | Prisma.EnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	in?:
+		$Enums.ProcessingStepStatus[] | Prisma.ListEnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	notIn?:
+		$Enums.ProcessingStepStatus[] | Prisma.ListEnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	not?: Prisma.NestedEnumProcessingStepStatusFilter<$PrismaModel> | $Enums.ProcessingStepStatus;
+};
+
+export type NestedEnumProcessingStepStatusWithAggregatesFilter<$PrismaModel = never> = {
+	equals?: $Enums.ProcessingStepStatus | Prisma.EnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	in?:
+		$Enums.ProcessingStepStatus[] | Prisma.ListEnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	notIn?:
+		$Enums.ProcessingStepStatus[] | Prisma.ListEnumProcessingStepStatusFieldRefInput<$PrismaModel>;
+	not?:
+		| Prisma.NestedEnumProcessingStepStatusWithAggregatesFilter<$PrismaModel>
+		| $Enums.ProcessingStepStatus;
+	_count?: Prisma.NestedIntFilter<$PrismaModel>;
+	_min?: Prisma.NestedEnumProcessingStepStatusFilter<$PrismaModel>;
+	_max?: Prisma.NestedEnumProcessingStepStatusFilter<$PrismaModel>;
 };
 
 export type NestedEnumShareLinkKindFilter<$PrismaModel = never> = {

@@ -17,6 +17,11 @@
 			"session": {
 				"type": "http",
 				"scheme": "bearer"
+			},
+			"worker": {
+				"type": "http",
+				"scheme": "bearer",
+				"description": "A worker key (ppw_\u2026) or a PostPin Desktop session token"
 			}
 		}
 	},

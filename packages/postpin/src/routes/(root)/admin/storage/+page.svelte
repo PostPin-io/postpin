@@ -31,7 +31,7 @@
 
 <div class="space-y-8">
 	<section class="space-y-3">
-		<h2 class="text-lg font-semibold">Usage</h2>
+		<h2 class="text-base font-semibold">Usage</h2>
 		{#if overview.capacity}
 			<StorageDonut capacity={overview.capacity} byKind={overview.byKind} />
 		{:else}
@@ -64,7 +64,7 @@
 	</section>
 
 	<section class="space-y-3">
-		<h2 class="text-lg font-semibold">Quotas</h2>
+		<h2 class="text-base font-semibold">Quotas</h2>
 		<div class="stats stats-vertical border border-base-300 sm:stats-horizontal">
 			<div class="stat">
 				<div class="stat-title">Default per organization</div>

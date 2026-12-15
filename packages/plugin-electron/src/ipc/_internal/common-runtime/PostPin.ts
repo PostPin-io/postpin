@@ -195,6 +195,30 @@ export function $eipc_validator$_LoginCode(value: any): boolean {
 	if (!(typeof value.verificationUri === "string")) return false;
 	return true;
 }
+export function $eipc_validator$_ProbedTiming(value: any): boolean {
+	if (!value || typeof value !== "object") return false;
+
+	// ProbedTiming.fps
+	if (typeof value.fps !== "undefined") {
+		if (!(typeof value.fps === "number")) return false;
+	}
+
+	// ProbedTiming.timecode
+	if (typeof value.timecode !== "undefined") {
+		if (!(typeof value.timecode === "string")) return false;
+	}
+
+	// ProbedTiming.frameCount
+	if (typeof value.frameCount !== "undefined") {
+		if (!(typeof value.frameCount === "number")) return false;
+	}
+
+	// ProbedTiming.durationSeconds
+	if (typeof value.durationSeconds !== "undefined") {
+		if (!(typeof value.durationSeconds === "number")) return false;
+	}
+	return true;
+}
 export function $eipc_validator$_ProbedMedia(value: any): boolean {
 	if (!value || typeof value !== "object") return false;
 
@@ -216,6 +240,9 @@ export function $eipc_validator$_ProbedMedia(value: any): boolean {
 	if (typeof value.duration !== "undefined") {
 		if (!(typeof value.duration === "number")) return false;
 	}
+
+	// ProbedMedia.timing
+	if (!$eipc_validator$_ProbedTiming(value.timing)) return false;
 	return true;
 }
 export function $eipc_validator$_Rendition(value: any): boolean {

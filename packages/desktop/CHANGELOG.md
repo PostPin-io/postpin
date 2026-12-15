@@ -1,5 +1,17 @@
 # @postpin-io/desktop
 
+## 0.12.1
+
+### Patch Changes
+
+- **Upload errors** now show the HTTP status when the server sends no explanation. If the server refuses to finish an upload with HTTP 403, the message suggests trying the web app.
+
+## 0.12.0
+
+### Minor Changes
+
+- PostPin Desktop uploads video files without an editing program: drop them on the window, or use "Upload it with PostPin Desktop" in the web app's upload dialog. It encodes the review versions on your computer and uploads them first, so the export can be reviewed while the original still uploads, and continues an interrupted upload where it stopped, also after a restart
+
 ## 0.11.0
 
 ### Minor Changes

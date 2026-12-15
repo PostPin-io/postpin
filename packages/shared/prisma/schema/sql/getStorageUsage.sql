@@ -11,6 +11,9 @@ JOIN timeline t ON t.id = e."timelineId"
 JOIN project p  ON p.id = t."projectId"
 -- unfinished uploads only reserve space while their part URLs are valid, see Media.reservedUntil
 WHERE (m.status <> 'PENDING' OR m."reservedUntil" > now())
+  -- an original uploaded after its proxies, the same: abandoned, it frees its space
+  AND NOT (s.kind = 'original' AND m."originalPending"
+           AND (m."reservedUntil" IS NULL OR m."reservedUntil" <= now()))
   AND ($1::text IS NULL OR p."organizationId" = $1)
   AND ($2::text IS NULL OR e."uploadedById" = $2)
   AND ($3::text IS NULL OR m.id <> $3)

@@ -5,17 +5,47 @@ import { applyProbe, isWebUpload } from "@postpin-io/shared/logic/web-upload";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import type { TypedJob } from "../lib/worker.ts";
 import { ffprobe, probedRotation, probedTimecode, type ProbeResult } from "../lib/ffmpeg.ts";
-import { getOriginalUrl } from "../lib/storage.ts";
 import { prisma } from "../lib/database.ts";
+import { delegate } from "../lib/delegation.ts";
+import { getOriginalUrl } from "../lib/storage.ts";
 
-export async function probe(job: TypedJob<typeof Queues.light, "probe">) {
-	console.log(`🎉 Processing job ${job.id} of type ${job.name}`, job.data);
-	const metadata = await ffprobe(await getOriginalUrl(job.data.mediaId));
+export async function probe(job: TypedJob<typeof Queues.light, "probe">, token?: string) {
+	const { mediaId, late } = job.data;
+	// the original that came after its proxies: a quick look here, the review is done already
+	if (late) {
+		await storeProbe(mediaId, await ffprobe(await getOriginalUrl(mediaId)), false);
+		console.log("Done ✅");
+		return;
+	}
+	return delegate(job, token, {
+		step: "probe",
+		async prepare() {
+			// still uploading after its proxies: the client's measurements stand in until then
+			const media = await prisma.media.findUnique({
+				where: { id: mediaId },
+				select: { originalPending: true },
+			});
+			if (media?.originalPending) return { skip: undefined };
+			return { input: { source: { kind: "original" } }, outputs: [] };
+		},
+		apply: async (job, _prepared, metadata) => {
+			// a remote worker's output is what its ffprobe() parsed; a malformed one throws here and
+			// the probe runs on the server instead
+			if (!Array.isArray(metadata.streams) || typeof metadata.format?.format_name !== "string") {
+				throw new Error("not a probe result");
+			}
+			await storeProbe(job.data.mediaId, metadata);
+			console.log("Done ✅");
+		},
+	});
+}
+
+async function storeProbe(mediaId: string, metadata: ProbeResult, snapshot = true) {
 	const videoStream = metadata.streams.find((stream) => stream.codec_type === "video");
 	const audioStream = metadata.streams.find((stream) => stream.codec_type === "audio");
 	await prisma.media.update({
 		where: {
-			id: job.data.mediaId,
+			id: mediaId,
 		},
 		data: {
 			original: {
@@ -40,8 +70,8 @@ export async function probe(job: TypedJob<typeof Queues.light, "probe">) {
 			},
 		},
 	});
-	await updateSnapshot(job.data.mediaId, metadata);
-	console.log("Done ✅");
+	// the snapshot of a late original was timed by the client and may have its cuts already
+	if (snapshot) await updateSnapshot(mediaId, metadata);
 }
 
 /**

@@ -72,12 +72,19 @@ export interface LoginCode {
 	userCode: string;
 	verificationUri: string;
 }
+export interface ProbedTiming {
+	fps?: number;
+	timecode?: string;
+	frameCount?: number;
+	durationSeconds?: number;
+}
 export interface ProbedMedia {
 	width: number;
 	height: number;
 	rotation?: number;
 	hasAudio: boolean;
 	duration?: number;
+	timing: ProbedTiming;
 }
 export interface Rendition {
 	width: number;

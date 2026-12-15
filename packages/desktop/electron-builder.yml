@@ -8,6 +8,11 @@ files:
   - dist/**/*
   - "!dist/**/*.map"
   - package.json
+# postpin://upload links from the web app ("Upload with PostPin Desktop"); on Linux the .desktop
+# file gets the x-scheme-handler, on Windows the installer registers it, on macOS Info.plist
+protocols:
+  - name: PostPin
+    schemes: [postpin]
 mac:
   identity: "Hannes Rueger (M273PG74WU)"
   category: public.app-category.video

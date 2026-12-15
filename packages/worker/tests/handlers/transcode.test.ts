@@ -36,6 +36,13 @@ const result = (bytes: number, hasAudio = true) => ({
 	hasAudio,
 });
 
+/** what the executor gets of a rendition from the job's data */
+const encoded = ({ width, height, bitRate }: (typeof data.renditions)[number]) => ({
+	width,
+	height,
+	bitRate,
+});
+
 type Sink = (index: number, body: Readable) => Promise<unknown>;
 type OnProgress = (fraction: number) => void;
 
@@ -111,9 +118,13 @@ describe("transcode", () => {
 		expect(hlsLib.encodeHls).toHaveBeenCalledWith(
 			{
 				input: "https://s3/m1/original",
-				renditions: data.renditions,
+				renditions: [
+					{ ...encoded(data.renditions[0]!), key: "m1/proxy-proxy-720", proxyId: "proxy-720" },
+					{ ...encoded(data.renditions[1]!), key: "m1/proxy-proxy-480", proxyId: "proxy-480" },
+				],
 				hasAudio: true,
 				audioBitRate: 128_000,
+				encoder: "libx264",
 			},
 			expect.any(Function),
 			expect.any(Function),
@@ -155,7 +166,9 @@ describe("transcode", () => {
 			proxyId: "proxy-480",
 		});
 		expect(prisma.mediaFile.upsert).toHaveBeenCalledTimes(1);
-		expect(hlsLib.encodeHls.mock.calls[0]![0].renditions).toEqual([data.renditions[1]]);
+		expect(hlsLib.encodeHls.mock.calls[0]![0].renditions).toMatchObject([
+			encoded(data.renditions[1]!),
+		]);
 		expect(prisma.mediaFile.update.mock.calls.map(([arg]) => arg.where.id)).toEqual(["proxy-480"]);
 	});
 
@@ -164,7 +177,9 @@ describe("transcode", () => {
 		original({ width: 562, height: 1000, rotation: -90 });
 		hlsLib.encodeHls.mockResolvedValue([result(480)]);
 		await transcode(fakeJob("transcode", data) as never);
-		expect(hlsLib.encodeHls.mock.calls[0]![0].renditions).toEqual([data.renditions[1]]);
+		expect(hlsLib.encodeHls.mock.calls[0]![0].renditions).toMatchObject([
+			encoded(data.renditions[1]!),
+		]);
 	});
 
 	it("fails for an original without video, before creating proxies", async () => {

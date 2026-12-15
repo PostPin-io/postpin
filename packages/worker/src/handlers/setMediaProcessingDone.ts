@@ -2,6 +2,7 @@ import type { Queues } from "@postpin-io/shared/queue";
 import type { TypedJob } from "../lib/worker.ts";
 import { prisma } from "../lib/database.ts";
 import { storeImageSizes } from "../lib/image-sizes.ts";
+import { closeTask } from "../lib/delegation.ts";
 
 export async function setMediaProcessingDone(
 	job: TypedJob<typeof Queues.light, "setMediaProcessingDone">,
@@ -24,5 +25,9 @@ export async function setMediaProcessingDone(
 		where: { mediaId: job.data.mediaId },
 		data: { updatedAt: new Date() },
 	});
+	// every step ran: a remote worker that held the media lets go of it on its next poll
+	await closeTask(job.data.mediaId).catch((err: unknown) =>
+		console.error(`Closing the processing task of ${job.data.mediaId} failed`, err),
+	);
 	console.log("Done ✅");
 }

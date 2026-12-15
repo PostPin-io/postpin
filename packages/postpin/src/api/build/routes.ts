@@ -4,6 +4,8 @@
 import type { TsoaRoute } from "@tsoa/runtime";
 import { fetchMiddlewares, HapiTemplateService } from "@tsoa/runtime";
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+import { WorkerController } from "./../controllers/WorkerController";
+// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 import { TimelineController } from "./../controllers/TimelineController";
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 import { SpecController } from "./../controllers/SpecController";
@@ -27,6 +29,283 @@ import type { Request, ResponseToolkit, RouteOptionsPreAllOptions } from "@hapi/
 // WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 
 const models: TsoaRoute.Models = {
+	WorkerHelloResponse: {
+		dataType: "refObject",
+		properties: {
+			serverVersion: { dataType: "string", required: true },
+			protocol: { dataType: "double", required: true },
+			compatible: { dataType: "boolean", required: true },
+			pollIntervalMs: { dataType: "double", required: true },
+			scope: {
+				dataType: "union",
+				subSchemas: [
+					{
+						dataType: "nestedObjectLiteral",
+						nestedProperties: { kind: { dataType: "enum", enums: ["instance"], required: true } },
+					},
+					{
+						dataType: "nestedObjectLiteral",
+						nestedProperties: {
+							name: { dataType: "string", required: true },
+							kind: { dataType: "enum", enums: ["organization"], required: true },
+						},
+					},
+					{
+						dataType: "nestedObjectLiteral",
+						nestedProperties: { kind: { dataType: "enum", enums: ["desktop"], required: true } },
+					},
+				],
+				required: true,
+			},
+			organizationIds: { dataType: "array", array: { dataType: "string" } },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	EncoderAttempt: {
+		dataType: "refObject",
+		properties: {
+			encoder: { dataType: "string", required: true },
+			device: { dataType: "string" },
+			works: { dataType: "boolean", required: true },
+			error: { dataType: "string" },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerDiagnostics: {
+		dataType: "refObject",
+		properties: {
+			runtime: {
+				dataType: "union",
+				subSchemas: [
+					{ dataType: "enum", enums: ["docker"] },
+					{ dataType: "enum", enums: ["program"] },
+					{ dataType: "enum", enums: ["desktop"] },
+				],
+				required: true,
+			},
+			os: { dataType: "string", required: true },
+			arch: { dataType: "string", required: true },
+			cpu: { dataType: "string", required: true },
+			cores: { dataType: "double", required: true },
+			memory: { dataType: "double", required: true },
+			ffmpeg: { dataType: "string", required: true },
+			gpus: { dataType: "array", array: { dataType: "string" }, required: true },
+			hardware: {
+				dataType: "array",
+				array: { dataType: "refObject", ref: "EncoderAttempt" },
+				required: true,
+			},
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerHello: {
+		dataType: "refObject",
+		properties: {
+			workerId: { dataType: "string", required: true },
+			name: { dataType: "string", required: true },
+			version: { dataType: "string", required: true },
+			protocol: { dataType: "double", required: true },
+			platform: { dataType: "string", required: true },
+			steps: { dataType: "array", array: { dataType: "string" }, required: true },
+			encoders: { dataType: "array", array: { dataType: "string" }, required: true },
+			concurrency: { dataType: "double", required: true },
+			organizationIds: { dataType: "array", array: { dataType: "string" } },
+			diagnostics: { ref: "WorkerDiagnostics" },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	DesktopWorkerOrganization: {
+		dataType: "refObject",
+		properties: {
+			id: { dataType: "string", required: true },
+			name: { dataType: "string", required: true },
+			allowed: { dataType: "boolean", required: true },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	RemoteStepName: {
+		dataType: "refAlias",
+		type: {
+			dataType: "union",
+			subSchemas: [
+				{ dataType: "enum", enums: ["transcode"] },
+				{ dataType: "enum", enums: ["probe"] },
+				{ dataType: "enum", enums: ["thumbnail"] },
+				{ dataType: "enum", enums: ["seekSprites"] },
+				{ dataType: "enum", enums: ["movieBarcode"] },
+				{ dataType: "enum", enums: ["sceneDetect"] },
+				{ dataType: "enum", enums: ["shotThumbnails"] },
+			],
+			validators: {},
+		},
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerStep: {
+		dataType: "refObject",
+		properties: {
+			id: { dataType: "string", required: true },
+			name: { ref: "RemoteStepName", required: true },
+			input: { dataType: "any", required: true },
+			outputs: { dataType: "array", array: { dataType: "string" }, required: true },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerTask: {
+		dataType: "refObject",
+		properties: {
+			id: { dataType: "string", required: true },
+			mediaId: { dataType: "string", required: true },
+			steps: {
+				dataType: "array",
+				array: { dataType: "refObject", ref: "WorkerStep" },
+				required: true,
+			},
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerPollResponse: {
+		dataType: "refObject",
+		properties: {
+			tasks: {
+				dataType: "array",
+				array: { dataType: "refObject", ref: "WorkerTask" },
+				required: true,
+			},
+			lost: { dataType: "array", array: { dataType: "string" }, required: true },
+			compatible: { dataType: "boolean", required: true },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerProgress: {
+		dataType: "refObject",
+		properties: {
+			stepId: { dataType: "string", required: true },
+			fraction: { dataType: "double", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerPoll: {
+		dataType: "refObject",
+		properties: {
+			capacity: { dataType: "double", required: true },
+			taskIds: { dataType: "array", array: { dataType: "string" }, required: true },
+			progress: { dataType: "array", array: { dataType: "refObject", ref: "WorkerProgress" } },
+			paused: { dataType: "boolean" },
+			release: { dataType: "array", array: { dataType: "string" } },
+			stopping: { dataType: "boolean" },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerSourceRequest: {
+		dataType: "refObject",
+		properties: {
+			source: {
+				dataType: "union",
+				subSchemas: [
+					{
+						dataType: "nestedObjectLiteral",
+						nestedProperties: { kind: { dataType: "enum", enums: ["original"], required: true } },
+					},
+					{
+						dataType: "nestedObjectLiteral",
+						nestedProperties: {
+							proxyId: { dataType: "string", required: true },
+							kind: { dataType: "enum", enums: ["proxy"], required: true },
+						},
+					},
+				],
+				required: true,
+			},
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerUploadRequest: {
+		dataType: "refObject",
+		properties: {
+			key: { dataType: "string", required: true },
+			contentType: { dataType: "string", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerMultipartStart: {
+		dataType: "refObject",
+		properties: {
+			key: { dataType: "string", required: true },
+			contentType: { dataType: "string", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerMultipartParts: {
+		dataType: "refObject",
+		properties: {
+			key: { dataType: "string", required: true },
+			uploadId: { dataType: "string", required: true },
+			partNumbers: { dataType: "array", array: { dataType: "double" }, required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerPart: {
+		dataType: "refObject",
+		properties: {
+			partNumber: { dataType: "double", required: true },
+			etag: { dataType: "string", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerMultipartComplete: {
+		dataType: "refObject",
+		properties: {
+			key: { dataType: "string", required: true },
+			uploadId: { dataType: "string", required: true },
+			parts: {
+				dataType: "array",
+				array: { dataType: "refObject", ref: "WorkerPart" },
+				required: true,
+			},
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerMultipartAbort: {
+		dataType: "refObject",
+		properties: {
+			key: { dataType: "string", required: true },
+			uploadId: { dataType: "string", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerStepResult: {
+		dataType: "refObject",
+		properties: {
+			result: { dataType: "any", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	WorkerStepFailure: {
+		dataType: "refObject",
+		properties: {
+			error: { dataType: "string", required: true },
+		},
+		additionalProperties: { dataType: "any" },
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	ProjectWithOrg: {
 		dataType: "refObject",
 		properties: {
@@ -1084,6 +1363,82 @@ const models: TsoaRoute.Models = {
 		additionalProperties: false,
 	},
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	ProbedTiming: {
+		dataType: "refAlias",
+		type: {
+			dataType: "nestedObjectLiteral",
+			nestedProperties: {
+				durationSeconds: {
+					dataType: "union",
+					subSchemas: [{ dataType: "double" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
+				frameCount: {
+					dataType: "union",
+					subSchemas: [{ dataType: "double" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
+				timecode: {
+					dataType: "union",
+					subSchemas: [{ dataType: "string" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
+				fps: {
+					dataType: "union",
+					subSchemas: [{ dataType: "double" }, { dataType: "enum", enums: [null] }],
+					required: true,
+				},
+			},
+			validators: {},
+		},
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	ProbedOriginal: {
+		dataType: "refObject",
+		properties: {
+			width: { dataType: "double", required: true },
+			height: { dataType: "double", required: true },
+			rotation: { dataType: "double", required: true },
+			duration: {
+				dataType: "union",
+				subSchemas: [{ dataType: "double" }, { dataType: "enum", enums: [null] }],
+				required: true,
+			},
+			timing: { ref: "ProbedTiming", required: true },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	CutLevel: {
+		dataType: "refAlias",
+		type: {
+			dataType: "union",
+			subSchemas: [
+				{ dataType: "enum", enums: ["sensitive", "medium", "insensitive"] },
+				{ dataType: "enum", enums: ["none"] },
+			],
+			validators: {},
+		},
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	ResumeUploadResponse: {
+		dataType: "refObject",
+		properties: {
+			partSize: { dataType: "double", required: true },
+			uploaded: {
+				dataType: "array",
+				array: { dataType: "refObject", ref: "UploadedPart" },
+				required: true,
+			},
+			parts: {
+				dataType: "array",
+				array: { dataType: "refObject", ref: "MultipartUploadPartUrl" },
+				required: true,
+			},
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	ProxyRendition: {
 		dataType: "refObject",
 		properties: {
@@ -1115,6 +1470,7 @@ const models: TsoaRoute.Models = {
 						array: { dataType: "refObject", ref: "ProxyRendition" },
 						required: true,
 					},
+					required: { dataType: "boolean", required: true },
 					mode: {
 						dataType: "union",
 						subSchemas: [
@@ -1187,6 +1543,744 @@ export function RegisterRoutes(server: any) {
 	//  NOTE: If you do not see routes for all of your controllers in this file, then you might not have informed tsoa of where to look
 	//      Please look into the "controllerPathGlobs" config option described in the readme: https://github.com/lukeautry/tsoa
 	// ###########################################################################################################
+	const argsWorkerController_workerHello: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+		body: { in: "body", name: "body", required: true, ref: "WorkerHello" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/worker/hello",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController.prototype.workerHello),
+			],
+			handler: function WorkerController_workerHello(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_workerHello,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "workerHello",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_workerOrganizations: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+	};
+	server.route({
+		method: "get",
+		path: "/v1/worker/organizations",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(
+					WorkerController.prototype.workerOrganizations,
+				),
+			],
+			handler: function WorkerController_workerOrganizations(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_workerOrganizations,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "workerOrganizations",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_workerPoll: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+		workerId: {
+			in: "header",
+			name: "x-postpin-worker",
+			required: true,
+			dataType: "union",
+			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
+		},
+		body: { in: "body", name: "body", required: true, ref: "WorkerPoll" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/worker/poll",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController.prototype.workerPoll),
+			],
+			handler: function WorkerController_workerPoll(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_workerPoll,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "workerPoll",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_startStep: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+		workerId: {
+			in: "header",
+			name: "x-postpin-worker",
+			required: true,
+			dataType: "union",
+			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
+		},
+		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/worker/steps/{stepId}/start",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController.prototype.startStep),
+			],
+			handler: function WorkerController_startStep(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_startStep,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "startStep",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_stepSource: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+		workerId: {
+			in: "header",
+			name: "x-postpin-worker",
+			required: true,
+			dataType: "union",
+			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
+		},
+		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
+		body: { in: "body", name: "body", required: true, ref: "WorkerSourceRequest" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/worker/steps/{stepId}/source",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController.prototype.stepSource),
+			],
+			handler: function WorkerController_stepSource(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_stepSource,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "stepSource",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_stepUpload: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+		workerId: {
+			in: "header",
+			name: "x-postpin-worker",
+			required: true,
+			dataType: "union",
+			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
+		},
+		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
+		body: { in: "body", name: "body", required: true, ref: "WorkerUploadRequest" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/worker/steps/{stepId}/upload",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController.prototype.stepUpload),
+			],
+			handler: function WorkerController_stepUpload(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_stepUpload,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "stepUpload",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_stepMultipartStart: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+		workerId: {
+			in: "header",
+			name: "x-postpin-worker",
+			required: true,
+			dataType: "union",
+			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
+		},
+		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
+		body: { in: "body", name: "body", required: true, ref: "WorkerMultipartStart" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/worker/steps/{stepId}/multipart",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(
+					WorkerController.prototype.stepMultipartStart,
+				),
+			],
+			handler: function WorkerController_stepMultipartStart(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_stepMultipartStart,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "stepMultipartStart",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_stepMultipartParts: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+		workerId: {
+			in: "header",
+			name: "x-postpin-worker",
+			required: true,
+			dataType: "union",
+			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
+		},
+		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
+		body: { in: "body", name: "body", required: true, ref: "WorkerMultipartParts" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/worker/steps/{stepId}/multipart/parts",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(
+					WorkerController.prototype.stepMultipartParts,
+				),
+			],
+			handler: function WorkerController_stepMultipartParts(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_stepMultipartParts,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "stepMultipartParts",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_stepMultipartComplete: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+		workerId: {
+			in: "header",
+			name: "x-postpin-worker",
+			required: true,
+			dataType: "union",
+			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
+		},
+		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
+		body: { in: "body", name: "body", required: true, ref: "WorkerMultipartComplete" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/worker/steps/{stepId}/multipart/complete",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(
+					WorkerController.prototype.stepMultipartComplete,
+				),
+			],
+			handler: function WorkerController_stepMultipartComplete(
+				request: Request,
+				h: ResponseToolkit,
+			) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_stepMultipartComplete,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "stepMultipartComplete",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_stepMultipartAbort: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+		workerId: {
+			in: "header",
+			name: "x-postpin-worker",
+			required: true,
+			dataType: "union",
+			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
+		},
+		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
+		body: { in: "body", name: "body", required: true, ref: "WorkerMultipartAbort" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/worker/steps/{stepId}/multipart/abort",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(
+					WorkerController.prototype.stepMultipartAbort,
+				),
+			],
+			handler: function WorkerController_stepMultipartAbort(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_stepMultipartAbort,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "stepMultipartAbort",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_completeStep: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+		workerId: {
+			in: "header",
+			name: "x-postpin-worker",
+			required: true,
+			dataType: "union",
+			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
+		},
+		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
+		body: { in: "body", name: "body", required: true, ref: "WorkerStepResult" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/worker/steps/{stepId}/complete",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController.prototype.completeStep),
+			],
+			handler: function WorkerController_completeStep(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_completeStep,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "completeStep",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsWorkerController_failStep: Record<string, TsoaRoute.ParameterSchema> = {
+		request: { in: "request", name: "request", required: true, dataType: "object" },
+		workerId: {
+			in: "header",
+			name: "x-postpin-worker",
+			required: true,
+			dataType: "union",
+			subSchemas: [{ dataType: "string" }, { dataType: "undefined" }],
+		},
+		stepId: { in: "path", name: "stepId", required: true, dataType: "string" },
+		body: { in: "body", name: "body", required: true, ref: "WorkerStepFailure" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/worker/steps/{stepId}/fail",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ worker: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(WorkerController.prototype.failStep),
+			],
+			handler: function WorkerController_failStep(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsWorkerController_failStep,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new WorkerController();
+
+				return templateService.apiHandler({
+					methodName: "failStep",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	const argsTimelineController_createTimeline: Record<string, TsoaRoute.ParameterSchema> = {
 		projectId: { in: "path", name: "projectId", required: true, dataType: "string" },
 		body: {
@@ -2412,6 +3506,142 @@ export function RegisterRoutes(server: any) {
 		},
 	});
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsExportController_completeProxies: Record<string, TsoaRoute.ParameterSchema> = {
+		projectId: { in: "path", name: "projectId", required: true, dataType: "string" },
+		timelineId: { in: "path", name: "timelineId", required: true, dataType: "string" },
+		exportId: { in: "path", name: "exportId", required: true, dataType: "string" },
+		body: {
+			in: "body",
+			name: "body",
+			required: true,
+			dataType: "nestedObjectLiteral",
+			nestedProperties: {
+				cutLevel: { ref: "CutLevel", required: true },
+				original: { ref: "ProbedOriginal", required: true },
+				fileName: { dataType: "string", required: true },
+				proxies: {
+					dataType: "array",
+					array: { dataType: "refObject", ref: "UploadedProxy" },
+					required: true,
+				},
+			},
+		},
+	};
+	server.route({
+		method: "post",
+		path: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/complete-proxies",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ session: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(ExportController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(ExportController.prototype.completeProxies),
+			],
+			handler: function ExportController_completeProxies(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsExportController_completeProxies,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new ExportController();
+
+				return templateService.apiHandler({
+					methodName: "completeProxies",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsExportController_resumeUpload: Record<string, TsoaRoute.ParameterSchema> = {
+		projectId: { in: "path", name: "projectId", required: true, dataType: "string" },
+		timelineId: { in: "path", name: "timelineId", required: true, dataType: "string" },
+		exportId: { in: "path", name: "exportId", required: true, dataType: "string" },
+		body: {
+			in: "body",
+			name: "body",
+			required: true,
+			dataType: "nestedObjectLiteral",
+			nestedProperties: {
+				proxyId: { dataType: "string" },
+				uploadId: { dataType: "string", required: true },
+			},
+		},
+	};
+	server.route({
+		method: "post",
+		path: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/resume-upload",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ session: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(ExportController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(ExportController.prototype.resumeUpload),
+			],
+			handler: function ExportController_resumeUpload(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsExportController_resumeUpload,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new ExportController();
+
+				return templateService.apiHandler({
+					methodName: "resumeUpload",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	const argsExportController_abortUpload: Record<string, TsoaRoute.ParameterSchema> = {
 		projectId: { in: "path", name: "projectId", required: true, dataType: "string" },
 		timelineId: { in: "path", name: "timelineId", required: true, dataType: "string" },
@@ -2486,7 +3716,9 @@ export function RegisterRoutes(server: any) {
 		},
 	});
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
-	const argsConfigController_getConfig: Record<string, TsoaRoute.ParameterSchema> = {};
+	const argsConfigController_getConfig: Record<string, TsoaRoute.ParameterSchema> = {
+		project: { in: "query", name: "project", dataType: "string" },
+	};
 	server.route({
 		method: "get",
 		path: "/v1/config",

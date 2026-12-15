@@ -232,6 +232,27 @@ export interface HostBridge {
 	updater?: Updater;
 }
 
+/**
+ * Uploading video files from this machine, without an editing program (PostPin Desktop). The
+ * host needs probe() and transcode() to encode the review versions here, else the server does.
+ */
+export interface FileSource {
+	/** the path of a file dropped on the window */
+	pathOf(file: File): string;
+	/** the system's file dialog; empty when cancelled */
+	pickVideoFiles(): Promise<string[]>;
+	/** postpin://upload links from the web app; returns an unsubscribe function */
+	onUploadRequest(listener: (request: UploadRequest) => void): () => void;
+}
+
+/** What a postpin://upload link asks for; left out, the user chooses */
+export interface UploadRequest {
+	/** the web app's origin, to tell links for another server apart */
+	serverUrl?: string;
+	projectId?: string;
+	timelineId?: string;
+}
+
 export type { ProbedMedia };
 
 export interface EncodedProxy {

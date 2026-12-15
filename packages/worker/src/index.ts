@@ -7,6 +7,11 @@ import { storeImageSizes } from "./lib/image-sizes.ts";
 import { registerShutdown, SHUTDOWN_TIMEOUT_MS } from "./lib/shutdown.ts";
 import { heavyHandlers, lightHandlers, maintenanceHandlers } from "./lib/queue.ts";
 import { queueReorientBackfill } from "./handlers/reorient.ts";
+import { configureFfmpeg } from "./lib/ffmpeg.ts";
+import { tlsArgs } from "./remote/machine.ts";
+
+// The Linux build uses mbedTLS and needs the system CA bundle for HTTPS storage.
+configureFfmpeg({ tlsArgs: tlsArgs() });
 
 export const heavyWorker = createWorker(Queues.heavy, heavyHandlers, env, queues[Queues.heavy]);
 export const lightWorker = createWorker(Queues.light, lightHandlers, env, queues[Queues.light]);
