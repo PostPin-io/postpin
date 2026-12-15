@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Takes the scripting docs out of DaVinci Resolve installers, without installing them, and shows which
-# of the plugin's API calls each version has (see scripts/resolve-api-compat.py).
+# Takes the scripting docs out of DaVinci Resolve installers, without installing them, indexes them and
+# shows which of the plugin's API calls each version has (see scripts/resolve-api-compat.py).
 #
 # Usage: scripts/extract-resolve-api.sh [--installed] [DaVinci_Resolve_[Studio_]<version>_{Mac,Windows[_ARM64]}.zip...]
 #   --installed  also takes the docs of the Resolve installed on this Mac
 #
-# Writes .resolve-api/<version>/ with Scripting/ (README, CHANGELOG, DaVinciResolveScript.pyi),
-# Workflow Integrations/ (README.txt, CHANGELOG.txt) and that version's WorkflowIntegration.node.
-# Versions already there are skipped. Needs 7zz (brew install sevenzip), python3, and about 20 GB of
-# free disk space while a zip is unpacked.
+# Writes resolve-api/<version>.json, the API index of that version, and commit it: the table only
+# reads the index, so a new version only needs its own installer. The docs themselves are not kept.
+# Versions already indexed are skipped. Needs 7zz (brew install sevenzip), python3, and about 20 GB
+# of free disk space while a zip is unpacked.
 #
 # Mac zip: a .dmg with "Install Resolve <version>.pkg", whose Manifest.pkg payload (an uncompressed
 # cpio archive) holds /Library/Application Support/.../Developer. Windows zip: see
@@ -16,7 +16,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-CACHE=.resolve-api
+INDEX=resolve-api
 DEVELOPER="Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer"
 # Paths relative to Developer/
 WANTED=(
@@ -27,28 +27,26 @@ WANTED=(
 	"Scripting/DaVinciResolveScript.pyi"
 	"Workflow Integrations/README.txt"
 	"Workflow Integrations/CHANGELOG.txt"
-	"Workflow Integrations/Examples/SamplePlugin/WorkflowIntegration.node"
 )
 
 command -v 7zz > /dev/null || { echo "7zz not found, install it with: brew install sevenzip" >&2; exit 1; }
-mkdir -p "$CACHE"
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Copies the wanted files from a Developer folder to .resolve-api/<version>/
+# Copies the wanted files from a Developer folder to a temporary one and writes resolve-api/<version>.json
 store() {
-	local src=$1 version=$2 out="$CACHE/$2" rel
-	rm -rf "$out.tmp"
+	local src=$1 version=$2 out="$work/docs" rel
+	rm -rf "$out"
 	for rel in "${WANTED[@]}"; do
 		if [[ -f "$src/$rel" ]]; then
-			mkdir -p "$(dirname "$out.tmp/$rel")"
-			cp "$src/$rel" "$out.tmp/$rel"
+			mkdir -p "$(dirname "$out/$rel")"
+			cp "$src/$rel" "$out/$rel"
 		fi
 	done
-	[[ -d "$out.tmp/Scripting" ]] || { echo "No scripting docs found for $version" >&2; rm -rf "$out.tmp"; return 1; }
-	mv "$out.tmp" "$out"
-	echo "$out"
+	[[ -d "$out/Scripting" ]] || { echo "No scripting docs found for $version" >&2; rm -rf "$out"; return 1; }
+	python3 scripts/resolve-api-compat.py index "$out" "$version"
+	rm -rf "$out"
 }
 
 extract_mac() {
@@ -138,7 +136,6 @@ for arg in "$@"; do
 		plist="/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Info.plist"
 		version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$plist")
 		version=${version%.0} # 21.2.0 -> 21.2, as in the zip names
-		rm -rf "${CACHE:?}/$version"
 		store "/$DEVELOPER" "$version"
 		continue
 	fi
@@ -149,8 +146,8 @@ for arg in "$@"; do
 		continue
 	fi
 	version=${BASH_REMATCH[2]}
-	if [[ -d "$CACHE/$version" ]]; then
-		echo "$CACHE/$version exists, skipping $name"
+	if [[ -f "$INDEX/$version.json" ]]; then
+		echo "$INDEX/$version.json exists, skipping $name"
 		continue
 	fi
 	case "${BASH_REMATCH[3]}" in
