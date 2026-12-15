@@ -3,7 +3,8 @@
 	// tree by project, with the role of each grant. Where a whole project or timeline is shared, it
 	// says so ("Whole project") and nothing below it needs a role; otherwise the project and timeline
 	// are only the way to what is shared inside ("2 items"). Roles change and access is taken back
-	// right in the tree, where the user may manage the grant. docs/plans/access-list.md
+	// right in the tree, where the user may manage the grant, and a whole project or timeline can be
+	// limited to some timelines or exports in it. docs/plans/access-list.md
 	import X from "@lucide/svelte/icons/x";
 	import FolderOpen from "@lucide/svelte/icons/folder-open";
 	import Film from "@lucide/svelte/icons/film";
@@ -13,6 +14,7 @@
 	import { resolve } from "$app/paths";
 	import Avatar from "#lib/components/user/Avatar.svelte";
 	import GrantRoleMenu from "#lib/components/sharing/GrantRoleMenu.svelte";
+	import LimitGrant, { type KeptPlace } from "#lib/components/sharing/LimitGrant.svelte";
 	import { itemCount } from "#lib/access.ts";
 	import { remoteErrorMessage } from "#lib/remote-error.ts";
 	import {
@@ -23,6 +25,7 @@
 	} from "#lib/roles.ts";
 	import {
 		getMemberGrants,
+		limitGrant,
 		removeGrant,
 		removeGrants,
 		setGrantRole,
@@ -38,6 +41,7 @@
 		search = "";
 		message = null;
 		confirmRemoveAll = false;
+		limiting = null;
 		dialog?.showModal();
 	}
 
@@ -87,6 +91,8 @@
 	let busyId = $state<string | null>(null);
 	let message = $state<{ text: string; error: boolean } | null>(null);
 	let confirmRemoveAll = $state(false);
+	/** The whole project or timeline whose places inside are being picked (its grant id) */
+	let limiting = $state<string | null>(null);
 
 	async function run(id: string, action: () => Promise<unknown>) {
 		busyId = id;
@@ -104,6 +110,16 @@
 		run(grant.id, () => setGrantRole({ grant: { type: "member", id: grant.id }, role }));
 
 	const remove = (grant: MemberGrant) => run(grant.id, () => removeGrant(grant.id));
+
+	/** Limits a whole project or timeline to some timelines or exports in it */
+	function limit(grant: MemberGrant, keep: KeptPlace[], total: number, child: string) {
+		const name = data?.member.name;
+		void run(grant.id, async () => {
+			await limitGrant({ grant: { type: "member", id: grant.id }, keep });
+			limiting = null;
+			message = { text: `${name} now sees ${keep.length} of ${total} ${child}s.`, error: false };
+		});
+	}
 
 	function removeAll() {
 		const name = data?.member.name;
@@ -125,7 +141,7 @@
 		});
 </script>
 
-{#snippet role(grant: MemberGrant, scope: string | null)}
+{#snippet role(grant: MemberGrant, scope: string | null, child: "timeline" | "export" | null)}
 	<div class="flex shrink-0 items-center gap-2">
 		{#if scope}
 			<span class="hidden text-xs text-base-content/50 sm:inline">{scope}</span>
@@ -138,8 +154,25 @@
 			readonlyTitle="Shared by someone else: only they or an admin can change it"
 			onchange={(r) => changeRole(grant, r)}
 			onremove={() => remove(grant)}
+			onlimit={child ? () => (limiting = grant.id) : undefined}
+			limitLabel={child ? `Limit to some ${child}s…` : undefined}
 		/>
 	</div>
+{/snippet}
+
+{#snippet limiter(grant: MemberGrant, child: "timeline" | "export")}
+	{#if limiting === grant.id}
+		<div class="px-3 pb-2">
+			<LimitGrant
+				grant={{ type: "member", id: grant.id }}
+				name={data?.member.name ?? ""}
+				busy={busyId !== null}
+				working={busyId === grant.id}
+				oncancel={() => (limiting = null)}
+				onsubmit={(keep, total) => limit(grant, keep, total, child)}
+			/>
+		</div>
+	{/if}
 {/snippet}
 
 {#snippet place(Icon: typeof FolderOpen, name: string, href: string, faded: boolean)}
@@ -231,11 +264,12 @@
 						<div class="flex min-h-11 items-center justify-between gap-3 px-3 py-1.5">
 							{@render place(FolderOpen, p.name, projectHref(p.id), false)}
 							{#if p.grant}
-								{@render role(p.grant, "Whole project")}
+								{@render role(p.grant, "Whole project", "timeline")}
 							{:else}
 								<span class="shrink-0 text-xs text-base-content/50">{itemCount(itemsIn(p))}</span>
 							{/if}
 						</div>
+						{#if p.grant}{@render limiter(p.grant, "timeline")}{/if}
 						{#if p.timelines.length}
 							<ul class="flex flex-col border-t border-base-300 py-1">
 								{#each p.timelines as t (t.id)}
@@ -243,9 +277,10 @@
 										<div class="flex min-h-9 items-center justify-between gap-3 py-1 pr-3 pl-8">
 											{@render place(Film, t.name, timelineHref(p.id, t.id), !t.grant)}
 											{#if t.grant}
-												{@render role(t.grant, "Whole timeline")}
+												{@render role(t.grant, "Whole timeline", "export")}
 											{/if}
 										</div>
+										{#if t.grant}{@render limiter(t.grant, "export")}{/if}
 										{#each t.exports as e (e.id)}
 											<div class="flex min-h-9 items-center justify-between gap-3 py-1 pr-3 pl-14">
 												{@render place(
@@ -254,7 +289,7 @@
 													exportHref(p.id, t.id, e.id),
 													false,
 												)}
-												{@render role(e.grant, null)}
+												{@render role(e.grant, null, null)}
 											</div>
 										{/each}
 									</li>

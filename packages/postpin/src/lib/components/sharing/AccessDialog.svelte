@@ -19,7 +19,9 @@
 	import { getSharingTarget, type SharingLevel } from "./sharing.remote";
 	import {
 		addGrant,
+		exceptFromGrant,
 		getTargetAccess,
+		limitGrant,
 		removeGrants,
 		setGrantRole,
 		type AccessItem,
@@ -27,6 +29,8 @@
 	} from "./grants.remote";
 	import AddPeople from "./AddPeople.svelte";
 	import AccessPerson, { type Confirm } from "./AccessPerson.svelte";
+	import type { KeptPlace } from "./LimitGrant.svelte";
+	import { GRANT_ROLE_LABELS } from "#lib/roles.ts";
 	import { matchesPerson } from "./access-search.ts";
 	import {
 		inviteMember,
@@ -165,6 +169,44 @@
 			expanded.delete(key);
 			message = {
 				text: `${p.name} ${p.pending ? "gets" : "now has"} access to the whole ${where.type}.`,
+				error: false,
+			};
+		});
+	}
+
+	/** Limits access to the whole place to some timelines or exports inside: their items then */
+	function limit(p: Person, keep: KeptPlace[], total: number) {
+		const where = target;
+		if (!where || p.access?.kind !== "direct") return;
+		const grant = { type: p.ref.type, id: p.access.grantId };
+		const key = keyOf(p);
+		void run(key, async () => {
+			await limitGrant({ grant, keep });
+			confirm = null;
+			// What they kept, right in their row
+			expanded.add(key);
+			const child = where.type === "project" ? "timelines" : "exports";
+			message = { text: `${p.name} now sees ${keep.length} of ${total} ${child}.`, error: false };
+		});
+	}
+
+	/** Inherited access: this place taken out of it (role null), or another role here only */
+	function except(p: Person, role: GrantRole | null) {
+		const where = target;
+		const access = p.access;
+		if (!where || where.type === "project") return;
+		if (access?.kind !== "viaProject" && access?.kind !== "viaTimeline") return;
+		void run(keyOf(p), async () => {
+			await exceptFromGrant({
+				grant: { type: p.ref.type, id: access.grantId },
+				place: where,
+				role,
+			});
+			confirm = null;
+			message = {
+				text: role
+					? `${p.name} is now ${GRANT_ROLE_LABELS[role]} on this ${where.type}.`
+					: `${p.name} no longer has access to this ${where.type}.`,
 				error: false,
 			};
 		});
@@ -375,6 +417,8 @@
 								onremove={(ids) => remove(p, ids)}
 								onrole={(grantId, role) => changeRole(p, grantId, role)}
 								onwiden={(role) => widen(p, role)}
+								onlimit={(keep, total) => limit(p, keep, total)}
+								onexcept={(role) => except(p, role)}
 								onresend={() => resend(p)}
 								onitem={(item) => openItem(p, item)}
 								onorigin={(from) => openOrigin(p, from)}

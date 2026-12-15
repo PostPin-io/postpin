@@ -20,6 +20,8 @@
 		onchange?: (value: R) => void;
 		/** Shown as the button's tooltip, and on the read-only label */
 		title?: string;
+		/** Above the roles: a line on what picking one does here */
+		note?: string;
 		/** Under the roles, after a line: more actions (close the menu with `close`) */
 		extra?: Snippet<[close: () => void]>;
 	}
@@ -34,6 +36,7 @@
 		size = "xs",
 		onchange,
 		title,
+		note,
 		extra,
 	}: Props = $props();
 
@@ -75,6 +78,9 @@
 		class="menu dropdown dropdown-end z-50 w-64 rounded-box bg-base-100 p-2 shadow-lg"
 		style:position-anchor="--role-menu-{uid}"
 	>
+		{#if note}
+			<li class="menu-title px-3 pt-1 pb-2 text-xs font-normal text-base-content/60">{note}</li>
+		{/if}
 		{#each options as option (option)}
 			<li>
 				<button

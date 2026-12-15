@@ -1,13 +1,19 @@
 <script module lang="ts">
-	/** The confirmations in a person's row */
-	export type Confirm = "widen" | "removeAll";
+	/**
+	 * The confirmations in a person's row: on items, widening to the whole place or removing them
+	 * all; on access to the whole place, limiting it to some places inside; on inherited access,
+	 * taking this place out of it or giving it another role here
+	 */
+	export type Confirm = "widen" | "removeAll" | "limit" | "exclude" | "override";
 </script>
 
 <script lang="ts">
 	// One person in the access list: who they are, and at the right the role they have here. Who
 	// sees only some items inside gets "3 items ›" instead: it opens their items right under them
 	// (several people can be open at once), each with its path, its role and the way to its own
-	// access list, and the two ways to change them all at once. docs/plans/access-list.md
+	// access list, and the two ways to change them all at once. Access to the whole place can be
+	// limited to some places inside; inherited access changed for this place only (the grant above
+	// is split up then). docs/plans/access-list.md
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
 	import Film from "@lucide/svelte/icons/film";
 	import FileVideoCamera from "@lucide/svelte/icons/file-video-camera";
@@ -27,6 +33,7 @@
 	} from "#lib/roles.ts";
 	import type { AccessItem, AccessOrigin, getTargetAccess } from "./grants.remote";
 	import GrantRoleMenu from "./GrantRoleMenu.svelte";
+	import LimitGrant, { type KeptPlace } from "./LimitGrant.svelte";
 
 	type Person = Awaited<ReturnType<typeof getTargetAccess>>["people"][number];
 
@@ -49,6 +56,10 @@
 		/** Changes the role of one of their grants */
 		onrole: (grantId: string, role: GrantRole) => void;
 		onwiden: (role: GrantRole) => void;
+		/** Limits their access to the whole place to some places inside */
+		onlimit: (keep: KeptPlace[], total: number) => void;
+		/** Takes this place out of their inherited access (null), or gives it another role here */
+		onexcept: (role: GrantRole | null) => void;
 		onresend: () => void;
 		/** Opens the access list of an item, or of where the access comes from */
 		onitem: (item: AccessItem) => void;
@@ -67,6 +78,8 @@
 		onremove,
 		onrole,
 		onwiden,
+		onlimit,
+		onexcept,
 		onresend,
 		onitem,
 		onorigin,
@@ -80,6 +93,8 @@
 	const allRemovable = $derived(items.length > 0 && items.every((i) => i.canRemove));
 	/** Role of the access to the whole thing, picked in the confirmation */
 	let widenRole = $state<GrantRole>("REVIEWER");
+	/** Role on this place only, picked in the menu of inherited access */
+	let overrideRole = $state<GrantRole>("REVIEWER");
 
 	async function toggle() {
 		const opening = !open;
@@ -112,6 +127,8 @@
 	};
 	const inheritedTitle = (from: AccessOrigin) =>
 		`Given on the whole ${from.type} ${from.name}${from.canOpen ? ": change it there" : ""}`;
+	/** What lies inside a project or timeline, for "Limit to some timelines…" */
+	const CHILD = { project: "timeline", timeline: "export" } as const;
 </script>
 
 <li
@@ -184,6 +201,8 @@
 				{busy}
 				onchange={(role) => onrole(grantId, role)}
 				onremove={() => onremove([grantId])}
+				onlimit={targetType === "export" ? undefined : () => onconfirm("limit")}
+				limitLabel={targetType === "export" ? undefined : `Limit to some ${CHILD[targetType]}s…`}
 				readonlyTitle="Only who gave this access, or an admin, can change it"
 			/>
 		{:else if p.access.kind === "partial"}
@@ -202,14 +221,96 @@
 				/>
 			</button>
 		{:else}
-			<!-- Inherited: read-only here, the same role as where it was given -->
+			<!-- Inherited: the role where it was given. Changing it here splits the grant above -->
+			{@const from = p.access.from}
 			<GrantRoleMenu
 				role={p.access.role}
 				name={p.name}
-				readonlyTitle={inheritedTitle(p.access.from)}
+				canEdit={p.access.canEdit}
+				{busy}
+				note="Given on the whole {from.type} {from.name}. A role picked here applies to this {targetType} only."
+				onchange={(role) => {
+					overrideRole = role;
+					onconfirm("override");
+				}}
+				removeLabel="Remove from this {targetType}"
+				onremove={() => onconfirm("exclude")}
+				readonlyTitle={inheritedTitle(from)}
 			/>
 		{/if}
 	</div>
+
+	{#if confirm === "limit" && p.access.kind === "direct"}
+		<div class="ml-2.5 border-l-2 border-base-300 pl-4">
+			<LimitGrant
+				grant={{ type: p.ref.type, id: p.access.grantId }}
+				name={p.name}
+				{busy}
+				{working}
+				oncancel={() => onconfirm(null)}
+				onsubmit={onlimit}
+			/>
+		</div>
+	{:else if (confirm === "exclude" || confirm === "override") && (p.access.kind === "viaProject" || p.access.kind === "viaTimeline")}
+		{@const { from, rest, role } = p.access}
+		<div
+			bind:this={confirmBox}
+			class="mb-1 ml-2.5 flex flex-col gap-2 rounded-box bg-base-200 p-3"
+			role="group"
+			aria-label={confirm === "exclude"
+				? `Remove ${p.name} from this ${targetType}`
+				: `Make ${p.name} ${GRANT_ROLE_LABELS[overrideRole]} on this ${targetType}`}
+		>
+			<p class="text-sm">
+				{#if confirm === "exclude"}
+					Remove {p.name} from this {targetType}?
+				{:else}
+					Make {p.name} {GRANT_ROLE_LABELS[overrideRole]} on this {targetType} only?
+				{/if}
+			</p>
+			<p class="flex items-start gap-1.5 text-xs text-base-content/70">
+				<TriangleAlert class="mt-px size-3.5 shrink-0 text-warning" aria-hidden="true" />
+				<span>
+					{#if confirm === "exclude" && rest === 0}
+						There's nothing else in {from.type} {from.name}: this removes their access to it.
+					{:else if rest === 0}
+						Their access to the whole {from.type}
+						{from.name} becomes access to this {targetType}
+						only: what's added to the {from.type} later stays closed to them.
+					{:else}
+						Their access to the whole {from.type}
+						{from.name} is split up: they keep the other {itemCount(rest)} in it as {GRANT_ROLE_LABELS[
+							role
+						]}, but what's added to the {from.type} later stays closed to them.
+					{/if}
+				</span>
+			</p>
+			{#if confirm === "exclude" && rest === 0 && p.pending}
+				<p class="text-xs text-base-content/70">
+					If that's all they were invited for, the invitation is canceled.
+				</p>
+			{/if}
+			<div class="flex justify-end gap-2">
+				<button
+					type="button"
+					class="btn btn-ghost btn-sm"
+					disabled={working}
+					onclick={() => onconfirm(null)}>Cancel</button
+				>
+				<button
+					type="button"
+					class="btn btn-sm {confirm === 'exclude' ? 'btn-error' : 'btn-primary'}"
+					disabled={busy}
+					onclick={() => onexcept(confirm === "exclude" ? null : overrideRole)}
+				>
+					{#if working}<span class="loading loading-xs loading-spinner"></span>{/if}
+					{confirm === "exclude"
+						? `Remove from ${targetType}`
+						: `Make ${GRANT_ROLE_LABELS[overrideRole]}`}
+				</button>
+			</div>
+		</div>
+	{/if}
 
 	{#if open && p.access.kind === "partial"}
 		<div
