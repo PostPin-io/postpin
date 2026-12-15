@@ -2,10 +2,16 @@
 """Shows which Resolve API calls of the plugin each Resolve version has.
 
 Usage: python3 scripts/resolve-api-compat.py [--all]
+       python3 scripts/resolve-api-compat.py index <Developer folder> <version>
 
-Reads the Developer docs that scripts/extract-resolve-api.sh put into .resolve-api/<version>/ and
-the calls from scripts/resolve-api-usage.mjs. Prints a Markdown table of the calls some version
-lacks (--all: every call), and the Electron version each Resolve runs plugins in.
+The table reads resolve-api/<version>.json and the calls from scripts/resolve-api-usage.mjs. It
+prints the calls some version lacks (--all: every call), and the Electron version each Resolve runs
+plugins in.
+
+`index` reads a Developer folder (Scripting/, Workflow Integrations/) and writes
+resolve-api/<version>.json: every documented Class.Method with its state, and the Electron version.
+scripts/extract-resolve-api.sh calls it for installers. The index is checked in, so a new Resolve
+version only needs its own installer, and none of Blackmagic's docs end up in the repo.
 
 A version has a call when its docs list the method on that class: DaVinciResolveScript.pyi (21.1 and
 later), otherwise README.txt; the README's "Deprecated" and "Unsupported" sections mark a method as
@@ -13,13 +19,14 @@ such. Docs list what Blackmagic documents, not what the native object exposes, s
 "undocumented" and is worth a check on a real install before relying on it.
 """
 
+import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE = ROOT / ".resolve-api"
+INDEX = ROOT / "resolve-api"
 
 OK, DEPRECATED, UNSUPPORTED = "ok", "deprecated", "unsupported"
 RANK = {OK: 3, DEPRECATED: 2, UNSUPPORTED: 1}
@@ -86,20 +93,41 @@ def load_version(directory: Path):
 	return methods, electron_version(workflow / "CHANGELOG.txt")
 
 
+def write_index(directory: Path, version: str):
+	methods, electron = load_version(directory)
+	INDEX.mkdir(exist_ok=True)
+	out = INDEX / f"{version}.json"
+	data = {"version": version, "electron": electron, "methods": dict(sorted(methods.items()))}
+	out.write_text(json.dumps(data, indent="\t", ensure_ascii=False) + "\n", encoding="utf-8")
+	print(out.relative_to(ROOT))
+
+
+def read_index(path: Path):
+	data = json.loads(path.read_text(encoding="utf-8"))
+	return data["version"], data["methods"], data["electron"]
+
+
 def version_key(name: str):
 	return tuple(int(part) for part in re.findall(r"\d+", name))
 
 
 def main():
-	show_all = "--all" in sys.argv[1:]
-	versions = sorted((d for d in CACHE.iterdir() if d.is_dir()), key=lambda d: version_key(d.name)) if CACHE.exists() else []
+	args = sys.argv[1:]
+	if args[:1] == ["index"]:
+		if len(args) != 3:
+			sys.exit("Usage: resolve-api-compat.py index <Developer folder> <version>")
+		write_index(Path(args[1]), args[2])
+		return
+
+	show_all = "--all" in args
+	versions = sorted(INDEX.glob("*.json"), key=lambda p: version_key(p.stem)) if INDEX.exists() else []
 	if not versions:
-		sys.exit(f"No docs in {CACHE.relative_to(ROOT)}/, run scripts/extract-resolve-api.sh first.")
+		sys.exit(f"No index in {INDEX.relative_to(ROOT)}/, run scripts/extract-resolve-api.sh first.")
 
 	used = subprocess.run(
 		["node", str(ROOT / "scripts/resolve-api-usage.mjs")], check=True, capture_output=True, text=True
 	).stdout.split()
-	loaded = [(d.name, *load_version(d)) for d in versions]
+	loaded = [read_index(p) for p in versions]
 
 	header = ["Call", *(name for name, _, _ in loaded)]
 	rows = []
