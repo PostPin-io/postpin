@@ -48,6 +48,12 @@
 	} from "./markers.remote.ts";
 	import { useMarkerHistory } from "./marker-history.svelte.ts";
 	import BatchUpdateMarkers from "./BatchUpdateMarkers.svelte";
+	import PasteQuestion from "./PasteQuestion.svelte";
+	import type {
+		PasteFrameRateChoice,
+		PasteOutsideChoice,
+		PastePartialChoice,
+	} from "@postpin-io/shared/logic/paste";
 	import type { FrameRate } from "@postpin-io/shared/types/TimelineSnapshot";
 	import ChevronUp from "@lucide/svelte/icons/chevron-up";
 	import ChevronLeft from "@lucide/svelte/icons/chevron-left";
@@ -499,7 +505,8 @@
 	}
 
 	function escapeKeypress(event: KeyboardEvent) {
-		if (event.key !== "Escape" || isTypingTarget(event)) return;
+		// Escape in a dialog (the paste question) closes it, the cut stays
+		if (event.key !== "Escape" || isTypingTarget(event) || isInsideOverlay(event)) return;
 		// Cancels a pending cut first, the markers stay where they are
 		if (cutIds.size > 0) {
 			void clearMarkerClipboard({ shareToken });
@@ -550,7 +557,19 @@
 		if (document.visibilityState === "visible") void clipboardQuery.refresh();
 	}
 
+	/** Guests have no categories to take a color from */
+	const DEFAULT_SKETCH_COLOR = "#3B82F6";
 	let pasting = false;
+	let pasteQuestion = $state<PasteQuestion>();
+	// The sketches in the paste questions show markers in the default category's color
+	const pasteColor = $derived(
+		categories.find((c) => c.id === defaultCategory.id)?.color ??
+			categories[0]?.color ??
+			DEFAULT_SKETCH_COLOR,
+	);
+
+	const fpsOf = (rate: FrameRate) => rate.fpsNumerator / rate.fpsDenominator;
+	const markerCount = (count: number) => (count === 1 ? "1 marker" : `${count} markers`);
 
 	async function pasteMarkers() {
 		const pasted = clipboard;
@@ -559,17 +578,59 @@
 		try {
 			// Guests' markers go to the link's category
 			const fallbackCategoryId = share ? undefined : (await resolveDefaultCategory()).categoryId;
-			// A cut empties the clipboard on the server
-			const { skipped } = await tracked(
-				pasteMarkersRemote({
-					...pasted,
-					targetExportId: currentExportId,
-					anchorFrame: Math.max(0, currentFrame),
-					fallbackCategoryId,
-					shareToken,
-				}),
-			);
-			if (skipped > 0) alert(`${skipped} marker(s) no longer exist and were skipped.`);
+			// The server asks what to do about frame rates and markers that don't fit, one at a time
+			let choices: {
+				frameRate?: PasteFrameRateChoice;
+				outside?: PasteOutsideChoice;
+				partial?: PastePartialChoice;
+			} = {};
+			for (;;) {
+				// A cut empties the clipboard on the server
+				const result = await tracked(
+					pasteMarkersRemote({
+						...pasted,
+						targetExportId: currentExportId,
+						anchorFrame: Math.max(0, currentFrame),
+						fallbackCategoryId,
+						...choices,
+						shareToken,
+					}),
+				);
+				if (result.status === "done") {
+					// What became of the markers that didn't fit was the user's choice: nothing to report
+					if (result.deleted > 0) {
+						alert(`${markerCount(result.deleted)} no longer exist and were skipped.`);
+					}
+					return;
+				}
+				if (result.question === "frameRate") {
+					const answer = await pasteQuestion?.askFrameRate({
+						count: result.count,
+						sourceFps: fpsOf(result.sourceFrameRate),
+						targetFps: fpsOf(result.targetFrameRate),
+					});
+					if (!answer) return;
+					choices = { ...choices, frameRate: answer };
+					continue;
+				}
+				if (result.question === "partial") {
+					const answer = await pasteQuestion?.askPartial({
+						count: result.count,
+						partialCount: result.partialCount,
+						cut: pasted.mode === "cut",
+					});
+					if (!answer) return;
+					choices = { ...choices, partial: answer };
+					continue;
+				}
+				const answer = await pasteQuestion?.askOutside({
+					count: result.count,
+					outsideCount: result.outsideCount,
+					cut: pasted.mode === "cut",
+				});
+				if (!answer) return;
+				choices = { ...choices, outside: answer };
+			}
 		} catch (e) {
 			alert(`Could not paste markers: ${(e as Error).message}`);
 		} finally {
@@ -1095,6 +1156,8 @@
 		onfocused={() => (focusTitleFor = null)}
 	/>
 {/if}
+
+<PasteQuestion bind:this={pasteQuestion} color={pasteColor} />
 
 <svelte:document on:visibilitychange={reloadClipboard} />
 <svelte:window
