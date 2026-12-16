@@ -16,7 +16,7 @@ import { can, isOrgWide, mayLeaveMarkersIn, mayUsePluginsIn } from "#lib/roles.t
 import { DEVICE_CLIENTS } from "#lib/device-clients.ts";
 import { GUIDE_IDS, type GuideAbilities, type GuideId } from "#lib/guides.ts";
 import { programByClient, programByHost } from "#lib/plugin-programs.ts";
-import type { MarkerSetSummary } from "@postpin-io/shared/logic/marker-sets";
+import type { MarkerSetSideSummary, MarkerSetSummary } from "@postpin-io/shared/logic/marker-sets";
 
 // All of these are about the signed-in user's own progress: no target to authorize, but a session
 // is a must (/_app/remote/ is a public path).
@@ -290,8 +290,9 @@ const exportHref = (projectId: string, timelineId: string, exportId: string) =>
 /**
  * What the plugin tutorial (sync-to-nle) needs, polled while it waits for a sync: the program of
  * the connected plugin, the export to bring markers from, and the user's latest marker sets. The
- * marker sets are the trace a sync leaves: a PULL set for "to the program", a PUSH set with an
- * added or changed marker for "to PostPin". The tutorial compares their ids with the ones from
+ * marker sets are the trace a sync leaves: a PULL set, or a PUSH set that also wrote markers into
+ * the program (the plugin's lanes apply both directions as one push), for "to the program"; a PUSH
+ * set with an added or changed marker for "to PostPin". The tutorial compares their ids with the ones from
  * when its step began, so only what happens after that counts.
  */
 export const getPluginTutorial = query(async () => {
@@ -322,12 +323,15 @@ export const getPluginTutorial = query(async () => {
 			orderBy: { createdAt: "desc" },
 		}),
 	]);
-	const pull = sets.find((s) => s.action === "PULL");
 	// a push that only deleted or linked markers doesn't carry the marker the user just added
-	const push = sets.find((s) => {
-		const side = (s.summary as MarkerSetSummary).postpin;
-		return s.action === "PUSH" && !!side && side.added + side.updated > 0;
-	});
+	const wrote = (side: MarkerSetSideSummary | undefined) => !!side && side.added + side.updated > 0;
+	const pull = sets.find(
+		(s) =>
+			s.action === "PULL" || (s.action === "PUSH" && wrote((s.summary as MarkerSetSummary).nle)),
+	);
+	const push = sets.find(
+		(s) => s.action === "PUSH" && wrote((s.summary as MarkerSetSummary).postpin),
+	);
 	// The latest sync says which program the user works in; before the first one, the latest sign-in
 	const program =
 		programByHost(sets[0]?.hostName)?.hostName ?? programByClient(session?.clientId)?.hostName;

@@ -1,13 +1,17 @@
 // Electron main process of scripts/screenshots.mjs: opens the panel preview for each program in a
-// hidden window, takes a screenshot and measures the areas the plugin tutorial points at
-// (data-guide="sync-to-nle/…"), in percent of the screenshot.
+// hidden window, takes a screenshot of each tab (SHOTS) and measures the areas the plugin tutorial
+// points at (data-guide="sync-to-nle/…"), in percent of the screenshot. Only the areas that show
+// in a tab are measured for it.
 // Usage: electron capture.mjs <preview url> <png dir> <json file> <program>...
 import { app, BrowserWindow } from "electron";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [url, pngDir, jsonFile, ...programs] = process.argv.slice(2);
-const WIDTH = 1000; // wide enough for the three-column layout (@3xl)
+const WIDTH = 480; // a docked panel, a little wider than Premiere's narrowest
+// The tabs, each as tall as its content needs: the markers with "← Get all" staged, so the lanes
+// show what comes in and the Apply bar
+const SHOTS = { upload: 530, markers: 820 };
 const SCALE = 2; // sharp on high-density screens
 
 app.dock?.hide();
@@ -64,30 +68,48 @@ async function capture(win, program) {
 		check();
 	})`);
 
-	// As tall as the panel: the grid with the boxes, and a margin below like the one above
-	const height = await evaluate(`Math.ceil(
-		document.querySelector('[data-guide="sync-to-nle/program"]').parentElement.getBoundingClientRect().bottom + 8
-	)`);
-	await metrics(height);
-	// two frames, so the new size is laid out and painted
-	await evaluate(
-		"new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))",
-	);
+	const frames = () =>
+		evaluate(
+			"new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))",
+		);
+	const shots = {};
+	for (const [shot, height] of Object.entries(SHOTS)) {
+		await metrics(height);
+		if (shot === "markers") {
+			await evaluate(`new Promise((resolve, reject) => {
+				document.querySelector('[data-guide="sync-to-nle/markers-tab"]').click();
+				const started = Date.now();
+				const check = () => {
+					if (document.querySelector("[data-lane-row]")) {
+						document.querySelector('[data-guide="sync-to-nle/get-all"]').click();
+						return resolve(true);
+					}
+					if (Date.now() - started > 15000) return reject(new Error("The lanes didn't load"));
+					setTimeout(check, 100);
+				};
+				check();
+			})`);
+		}
+		// two frames, so the new size is laid out and painted
+		await frames();
 
-	const areas = await evaluate(`Object.fromEntries(
-		[...document.querySelectorAll('[data-guide^="sync-to-nle/"]')].map((el) => {
-			const r = el.getBoundingClientRect();
-			const pct = (v, of) => Math.round((v / of) * 10000) / 100;
-			return [
-				el.dataset.guide.slice("sync-to-nle/".length),
-				[pct(r.left, ${WIDTH}), pct(r.top, ${height}), pct(r.width, ${WIDTH}), pct(r.height, ${height})],
-			];
-		}),
-	)`);
+		const areas = await evaluate(`Object.fromEntries(
+			[...document.querySelectorAll('[data-guide^="sync-to-nle/"]')].flatMap((el) => {
+				const r = el.getBoundingClientRect();
+				if (!r.width || !r.height) return [];
+				const pct = (v, of) => Math.round((v / of) * 10000) / 100;
+				return [[
+					el.dataset.guide.slice("sync-to-nle/".length),
+					[pct(r.left, ${WIDTH}), pct(r.top, ${height}), pct(r.width, ${WIDTH}), pct(r.height, ${height})],
+				]];
+			}),
+		)`);
 
-	const { data } = await cdp.sendCommand("Page.captureScreenshot", { format: "png" });
-	writeFileSync(join(pngDir, `${program}.png`), Buffer.from(data, "base64"));
-	return { width: WIDTH, height, areas };
+		const { data } = await cdp.sendCommand("Page.captureScreenshot", { format: "png" });
+		writeFileSync(join(pngDir, `${program}-${shot}.png`), Buffer.from(data, "base64"));
+		shots[shot] = { width: WIDTH, height, areas };
+	}
+	return shots;
 }
 
 app.whenReady().then(async () => {
@@ -106,7 +128,9 @@ app.whenReady().then(async () => {
 		const result = {};
 		for (const program of programs) {
 			result[program] = await capture(win, program);
-			console.log(`  ${program}: ${Object.keys(result[program].areas).length} areas`);
+			for (const [shot, { areas }] of Object.entries(result[program])) {
+				console.log(`  ${program} ${shot}: ${Object.keys(areas).length} areas`);
+			}
 		}
 		writeFileSync(jsonFile, `${JSON.stringify(result, null, "\t")}\n`);
 		app.exit(0);

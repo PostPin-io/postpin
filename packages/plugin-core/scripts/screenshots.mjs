@@ -1,8 +1,10 @@
 // Screenshots of the plugin's panel for the web app's plugin tutorial (sync-to-nle), one per
-// program, made from the real panel with demo data (preview/). Run it after changing the panel:
+// program and tab, made from the real panel with demo data (preview/). Run it after changing the
+// panel:
 //   pnpm --filter @postpin-io/plugin-core run screenshots
-// Writes postpin's static/guides/plugin-panel/<program>.png and the areas the tutorial highlights
-// (data-guide="sync-to-nle/…" in the panel) to src/lib/components/guides/tutorials/plugin-panel.json.
+// Writes postpin's static/guides/plugin-panel/<program>-<tab>.png and the areas the tutorial
+// highlights (data-guide="sync-to-nle/…" in the panel) to
+// src/lib/components/guides/tutorials/plugin-panel.json.
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import electron from "electron";
