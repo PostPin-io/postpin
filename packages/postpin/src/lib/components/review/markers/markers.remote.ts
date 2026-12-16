@@ -35,6 +35,13 @@ import {
 } from "@postpin-io/shared/logic/marker-categories";
 import { isInTimeline, timelineBounds, type FrameRange } from "@postpin-io/shared/logic/ranges";
 import {
+	fitToTimeline,
+	frameScale,
+	isPartlyInTimeline,
+	placePasted,
+	sameFrameRate,
+} from "@postpin-io/shared/logic/paste";
+import {
 	DEFAULT_POINTER_COLOR,
 	MAX_POINTERS_PER_MARKER,
 	pointerColorSchema,
@@ -315,10 +322,28 @@ export const getMarkersbyCategory = query(v.string(), async (categoryId: string)
 
 // ─── Marker: Commands ───────────────────────────────────────────────────────
 
+const frameRateOf = (snapshot: unknown) => {
+	const parsed = v.safeParse(
+		frameRateSchema,
+		(snapshot as { frameRate?: unknown } | null)?.frameRate,
+	);
+	return parsed.success ? parsed.output : null;
+};
+const frameRateSchema = v.object({
+	fpsNumerator: v.number(),
+	fpsDenominator: v.number(),
+	dropFrame: v.boolean(),
+});
+
 /**
  * Pastes what was copied or cut. Copy makes new markers; cut moves the markers themselves, so they
  * keep their id, author, responses and pointers (and their NLE link within the same export).
  * Guests paste only their own markers, within their link's export.
+ *
+ * Two things are the user's to decide, and the call asks before it writes anything (status
+ * "decide"): the frame rate, when the exports run at different ones, and what becomes of markers
+ * that don't fit on the target's timeline. The client asks the user and calls again with the
+ * answer (frameRate, outside); see shared/src/logic/paste.ts.
  */
 export const pasteMarkers = command(
 	v.object({
@@ -330,20 +355,91 @@ export const pasteMarkers = command(
 		/** Members only: category for markers whose category doesn't exist in the target project */
 		fallbackCategoryId: v.optional(v.string()),
 		mode: v.picklist(["copy", "cut"]),
+		/** The exports run at different frame rates: keep the timing in seconds, or in frames */
+		frameRate: v.optional(v.picklist(["convert", "keep"])),
+		/** Markers entirely past the end of the target's timeline: put them at the end, or leave them out */
+		outside: v.optional(v.picklist(["fit", "skip"])),
+		/** Ranges running past the end (partly on the timeline): cut them off there, or leave them out */
+		partial: v.optional(v.picklist(["trim", "skip"])),
 		shareToken,
 	}),
 	async (data) => {
 		const paste = data.shareToken ? await guestPaste(data) : await memberPaste(data);
-		const { source, actor, key, categoryOf, authorOf } = paste;
+		const { actor, key, categoryOf, authorOf } = paste;
 		// Markers deleted since they were copied are skipped, not an error
-		if (source.length === 0) error(404, "Nothing to paste");
+		if (paste.source.length === 0) error(404, "Nothing to paste");
+		const deleted = new Set(data.markerIds).size - paste.source.length;
 
-		const minFrame = Math.min(...source.map((m) => m.frame));
-		const frameOf = (m: { frame: number }) => data.anchorFrame + (m.frame - minFrame);
-		await assertRangesInTimeline(
-			data.targetExportId,
-			source.map((m) => ({ frame: frameOf(m), duration: m.duration })),
+		const [sourceExport, targetExport] = await Promise.all(
+			[data.sourceExportId, data.targetExportId].map((id) =>
+				prisma.export.findUnique({ where: { id }, select: { timelineSnapshot: true } }),
+			),
 		);
+		const sourceRate = frameRateOf(sourceExport?.timelineSnapshot);
+		const targetRate = frameRateOf(targetExport?.timelineSnapshot);
+		if (sourceRate && targetRate && !sameFrameRate(sourceRate, targetRate) && !data.frameRate) {
+			return {
+				status: "decide" as const,
+				question: "frameRate" as const,
+				count: paste.source.length,
+				sourceFrameRate: sourceRate,
+				targetFrameRate: targetRate,
+			};
+		}
+
+		const scale = frameScale(sourceRate, targetRate, data.frameRate);
+		const placed = placePasted(paste.source, data.anchorFrame, scale);
+		// Exports without a snapshot (yet) have no known range: everything fits
+		const parsed = v.safeParse(timelineRange, targetExport?.timelineSnapshot);
+		const timeline = parsed.success ? parsed.output : null;
+		// Entirely off the timeline, or ranges only partly on it: each is asked about on its own
+		const outside: number[] = [];
+		const partial: number[] = [];
+		if (timeline) {
+			placed.forEach((range, i) => {
+				if (isInTimeline(range, timeline)) return;
+				(isPartlyInTimeline(range, timeline) ? partial : outside).push(i);
+			});
+		}
+		if (outside.length > 0 && !data.outside) {
+			return {
+				status: "decide" as const,
+				question: "outside" as const,
+				count: paste.source.length,
+				outsideCount: outside.length,
+			};
+		}
+		if (partial.length > 0 && !data.partial) {
+			return {
+				status: "decide" as const,
+				question: "partial" as const,
+				count: paste.source.length,
+				partialCount: partial.length,
+			};
+		}
+
+		const skip = new Set([
+			...(data.outside === "skip" ? outside : []),
+			...(data.partial === "skip" ? partial : []),
+		]);
+		const source = paste.source.filter((_, i) => !skip.has(i));
+		// Put at the end, or cut off there: both are the range moved onto the timeline
+		const rangeOf = new Map(
+			paste.source.map((m, i) => [
+				m.id,
+				timeline && !isInTimeline(placed[i]!, timeline)
+					? fitToTimeline(placed[i]!, timeline)
+					: placed[i]!,
+			]),
+		);
+		const counts = {
+			deleted,
+			leftOut: skip.size,
+			fitted: data.outside === "fit" ? outside.length : 0,
+			trimmed: data.partial === "trim" ? partial.length : 0,
+		};
+		// All of them left out: nothing changes, the clipboard stays
+		if (source.length === 0) return { status: "done" as const, count: 0, ...counts };
 
 		const cut = data.mode === "cut";
 		await prisma.$transaction(
@@ -356,7 +452,7 @@ export const pasteMarkers = command(
 						const created: string[] = [];
 						for (const m of source) {
 							const fields = {
-								frame: frameOf(m),
+								...rangeOf.get(m.id)!,
 								categoryId: await categoryOf(tx, m),
 							};
 							if (cut) {
@@ -388,7 +484,6 @@ export const pasteMarkers = command(
 									...fields,
 									name: m.name,
 									description: m.description,
-									duration: m.duration,
 									exportId: data.targetExportId,
 									...authorOf,
 									// A copy into the next version keeps what's already done
@@ -413,7 +508,13 @@ export const pasteMarkers = command(
 							});
 							created.push(marker.id);
 						}
-						if (cut) {
+						if (cut && skip.size > 0) {
+							// The ones left out stay cut: they can still be pasted elsewhere
+							await tx.markerClipboard.updateMany({
+								where: { ...ownerWhere(actor), mode: "cut" },
+								data: { markerIds: [...skip].map((i) => paste.source[i]!.id) },
+							});
+						} else if (cut) {
 							await tx.markerClipboard.deleteMany({
 								where: { ...ownerWhere(actor), mode: "cut" },
 							});
@@ -435,7 +536,7 @@ export const pasteMarkers = command(
 			...(cut ? [getMarkerClipboard(data.shareToken ?? "").refresh()] : []),
 		]);
 
-		return { count: source.length, skipped: new Set(data.markerIds).size - source.length };
+		return { status: "done" as const, count: source.length, ...counts };
 	},
 );
 
