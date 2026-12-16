@@ -28,6 +28,7 @@ import {
 	replacedMarkerData,
 	toResolveDuration,
 } from "./markerIds";
+import { KEY_OFFSETS, measureKeyOffset } from "./markerKeys";
 import { CLIP_PALETTE, MARKER_PALETTE } from "./palette";
 import type {
 	Clip,
@@ -454,11 +455,10 @@ async function updateMarkerCustomData(timeline: Timeline, frame: number, customD
 	return false;
 }
 
-// The timeline's markers with their real frames (relative to the timeline start).
-// Resolve's JS GetMarkers() can report frames off by one from what AddMarker, DeleteMarkerAtFrame and
-// UpdateMarkerCustomData use (seen one frame low on a 59.94 fps timeline, the Python API is correct).
-// The offset is measured on every call instead of assumed. With probe, a timeline whose markers
-// have no custom data yet gets a test value written to one marker to measure it.
+// The timeline's markers with their real frames (relative to the timeline start). GetMarkers()
+// keys can be off by one, the offset is measured on every call instead of assumed (markerKeys.ts).
+// With probe, a timeline whose markers have no custom data yet gets a test value written to one
+// marker to measure it.
 async function listMarkers(timeline: Timeline, { probe }: { probe: boolean }) {
 	const read = async () =>
 		Object.entries((await timeline.GetMarkers()) ?? {}).map(([key, info]) => ({
@@ -466,7 +466,15 @@ async function listMarkers(timeline: Timeline, { probe }: { probe: boolean }) {
 			info,
 		}));
 	let entries = await read();
-	let offset = await measureKeyOffset(timeline, entries);
+	let offset = await measureKeyOffset(
+		entries.map(({ key, info }) => ({ key, customData: info.customData || null })),
+		{
+			updateCustomData: (frame, customData) => updateMarkerCustomData(timeline, frame, customData),
+			read: async () =>
+				(await read()).map(({ key, info }) => ({ key, customData: info.customData || null })),
+			token: () => stringifyPostPinData({ probe: crypto.randomUUID() }),
+		},
+	);
 
 	if (offset === null && probe && entries[0]) {
 		const token = stringifyPostPinData({ probe: crypto.randomUUID() });
@@ -481,36 +489,12 @@ async function listMarkers(timeline: Timeline, { probe }: { probe: boolean }) {
 	return entries.map(({ key, info }) => ({ frame: key + (offset ?? 0), info }));
 }
 
-const KEY_OFFSETS = [0, 1, -1];
-
-// How far GetMarkers() keys are from real frames, judged by a marker with custom data
-async function measureKeyOffset(timeline: Timeline, entries: { key: number; info: MarkerInfo }[]) {
-	// Copies share custom data, so only a unique value identifies its marker
-	const count = (data: string) => entries.filter((e) => e.info.customData === data).length;
-	const known = entries.find((e) => e.info.customData && count(e.info.customData) === 1);
-	if (!known) return null;
-	for (const offset of KEY_OFFSETS) {
-		if ((await getMarkerCustomData(timeline, known.key + offset)) === known.info.customData) {
-			return offset;
-		}
-	}
-	return null;
-}
-
 // Writes custom data at the first frame near key that has a marker, returns that frame
 async function writeNear(timeline: Timeline, key: number, customData: string) {
 	for (const offset of KEY_OFFSETS) {
 		if (await updateMarkerCustomData(timeline, key + offset, customData)) return key + offset;
 	}
 	return null;
-}
-
-async function getMarkerCustomData(timeline: Timeline, frame: number) {
-	try {
-		return await timeline.GetMarkerCustomData(frame);
-	} catch {
-		return null;
-	}
 }
 
 // Like UpdateMarkerCustomData, AddMarker can throw instead of returning false
