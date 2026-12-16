@@ -18,6 +18,8 @@ const project = (overrides: Partial<ProjectInfo> = {}): ProjectInfo => ({
 	dropFrame: false,
 	offset: 3600,
 	length: 60,
+	selectionStart: 0,
+	selectionEnd: 0,
 	...overrides,
 });
 

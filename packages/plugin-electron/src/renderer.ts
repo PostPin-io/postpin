@@ -138,9 +138,19 @@ export function connectNleBridge(): NleBridge {
 		},
 		// sync.ts only calls it when the capabilities say the host can
 		ensureCategories: (categories) => api.ensureCategories(categories),
+		// the UI only calls it when the capabilities say the host can
+		seekTo: async (frame) => {
+			await api.seekTo(frame);
+		},
+		getPlayhead: async () => (await api.getPlayhead()) ?? null,
+		// the UI only calls it when the capabilities say the host can
+		getRenderRange: async () => {
+			const info = await api.getRenderRange();
+			return info && { ...info, inOut: info.inOut ?? null };
+		},
 		getRenderPresets: () => api.getRenderPresets(),
-		renderPreview: (onProgress) =>
-			withEvents(api.onRenderProgress, onProgress, () => api.renderPreview()),
+		renderPreview: (onProgress, range) =>
+			withEvents(api.onRenderProgress, onProgress, () => api.renderPreview(range ?? null)),
 		renderToDisk: (options, onProgress) =>
 			withEvents(api.onDiskRenderProgress, onProgress, () => api.renderToDisk(options)),
 		buildTimelineSnapshot: async () =>

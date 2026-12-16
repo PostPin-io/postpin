@@ -545,3 +545,40 @@ describe("renderAndUpload with a disk render", () => {
 		expect(nle.renderToDisk).not.toHaveBeenCalled();
 	});
 });
+
+describe("renderAndUpload with a range", () => {
+	const range = { start: 90_250, end: 91_000 };
+	const diskRender = { preset: "ProRes Master", targetDir: "/masters", filename: "cut3" };
+	const snapshot = {
+		id: "nle-timeline",
+		name: "Edit",
+		frameRate: { fpsNumerator: 25, fpsDenominator: 1, dropFrame: false },
+		startFrameIndex: 90_000,
+		durationFrameCount: 15_000,
+		tracks: [],
+		mediaItems: [],
+		metadata: {},
+	};
+
+	it("renders the range, for the upload and to disk, and uploads a snapshot of it", async () => {
+		nle.buildTimelineSnapshot.mockResolvedValue(snapshot as never);
+		const result = await renderAndUpload({
+			nle,
+			host: host as unknown as HostBridge,
+			client,
+			projectId: "p1",
+			timelineId: "t1",
+			onStep,
+			range,
+			diskRender,
+		});
+		await result.diskRender;
+
+		expect(nle.renderPreview).toHaveBeenCalledWith(expect.any(Function), range);
+		expect(nle.renderToDisk).toHaveBeenCalledWith({ ...diskRender, range }, expect.any(Function));
+		expect(api.completeUpload.mock.calls[0]![0].body.timelineSnapshot).toMatchObject({
+			startFrameIndex: 90_250,
+			durationFrameCount: 750,
+		});
+	});
+});

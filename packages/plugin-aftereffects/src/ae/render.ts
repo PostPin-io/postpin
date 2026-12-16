@@ -2,11 +2,17 @@
 // "Render with Media Encoder", as in Premiere). PostPin adds an item of its own and removes it
 // again; the user's queued items stay in the queue but don't render along: their Render checkboxes
 // are off meanwhile and come back afterwards.
-import type { DiskRenderOptions, RenderProgress } from "@postpin-io/plugin-core/bridge";
+import type {
+	DiskRenderOptions,
+	FrameRange,
+	RenderProgress,
+	RenderRangeInfo,
+} from "@postpin-io/plugin-core/bridge";
+import { frameAt, secondsAt } from "@postpin-io/plugin-core/comp";
 import { fs, sep } from "@postpin-io/plugin-uxp/host";
 import { outputFolder } from "@postpin-io/plugin-uxp/output";
 import { settingsStore } from "@postpin-io/plugin-uxp/settings";
-import { AfterEffectsError } from "./comp";
+import { AfterEffectsError, type Active } from "./comp";
 import { ae, scripting, undoGroup } from "./host";
 import { isCompleteMp4 } from "./mp4";
 import type { CompItem, OutputModule, RenderQueueItem, RQItemStatusName } from "./types";
@@ -39,8 +45,39 @@ interface Job {
 
 let rendering = false;
 
-/** Adds the comp to the Render Queue, whole and with Best Settings, as the only item to render */
-function addJob(comp: CompItem, configure: (output: OutputModule) => void): Job {
+/** The part of the comp to render, in seconds from its start; the whole comp without a range */
+function timeSpan(active: Active, range: FrameRange | undefined) {
+	if (!range) return { start: 0, duration: active.comp.duration };
+	return {
+		start: secondsAt(range.start - active.startFrame, active.rate),
+		duration: secondsAt(range.end - range.start, active.rate),
+	};
+}
+
+/**
+ * The comp's length and its work area as In/Out points. A work area over the whole comp renders
+ * the same as none, so it counts as none.
+ */
+export function getRenderRange({ comp, rate, startFrame }: Active): RenderRangeInfo {
+	const timeline = { start: startFrame, end: startFrame + frameAt(comp.duration, rate) };
+	let inOut: FrameRange | null = null;
+	if (typeof comp.workAreaStart === "number" && typeof comp.workAreaDuration === "number") {
+		const start = Math.max(startFrame + frameAt(comp.workAreaStart, rate), timeline.start);
+		const end = Math.min(start + frameAt(comp.workAreaDuration, rate), timeline.end);
+		if (end > start && (start > timeline.start || end < timeline.end)) inOut = { start, end };
+	}
+	return { frameRate: rate, timeline, inOut };
+}
+
+/**
+ * Adds the comp to the Render Queue, over the span and with Best Settings, as the only item to
+ * render
+ */
+function addJob(
+	comp: CompItem,
+	span: { start: number; duration: number },
+	configure: (output: OutputModule) => void,
+): Job {
 	const queue = ae.project.renderQueue;
 	if (queue.rendering) {
 		throw new AfterEffectsError(
@@ -61,9 +98,9 @@ function addJob(comp: CompItem, configure: (output: OutputModule) => void): Job 
 			} catch {
 				// the user's default render settings then
 			}
-			// the upload stands for the whole comp, not its work area
-			item.timeSpanStart = 0;
-			item.timeSpanDuration = comp.duration;
+			// the whole comp or the chosen range, not its work area
+			item.timeSpanStart = span.start;
+			item.timeSpanDuration = span.duration;
 			configure(job.output);
 			for (const other of others) {
 				other.render = false;
@@ -239,13 +276,18 @@ async function exclusive<T>(run: () => Promise<T>): Promise<T> {
 	}
 }
 
-export function renderPreview(comp: CompItem, onProgress: (progress: RenderProgress) => void) {
+export function renderPreview(
+	active: Active,
+	onProgress: (progress: RenderProgress) => void,
+	range?: FrameRange,
+) {
+	const { comp } = active;
 	return exclusive(async () => {
 		const { useMediaEncoder } = await settingsStore.read();
 		const path = `${await outputFolder()}${sep}postpin-preview-${Date.now()}.mp4`;
 		// neither After Effects nor Media Encoder report progress to PostPin: 0 until it's done
 		onProgress({ percent: 0, estimatedTimeRemainingMs: 0 });
-		const job = addJob(comp, (output) => {
+		const job = addJob(comp, timeSpan(active, range), (output) => {
 			output.applyTemplate(previewTemplate(output.templates));
 			setOutputPath(output, path);
 		});
@@ -265,13 +307,14 @@ export function renderPreview(comp: CompItem, onProgress: (progress: RenderProgr
 
 /** Always in After Effects: Media Encoder doesn't take every output module */
 export function renderToDisk(
-	comp: CompItem,
+	active: Active,
 	options: DiskRenderOptions,
 	onProgress: (progress: RenderProgress) => void,
 ) {
+	const { comp } = active;
 	return exclusive(async () => {
 		onProgress({ percent: 0, estimatedTimeRemainingMs: 0 });
-		const job = addJob(comp, (output) => {
+		const job = addJob(comp, timeSpan(active, options.range), (output) => {
 			if (!output.templates.includes(options.preset)) {
 				throw new AfterEffectsError(`After Effects has no output module “${options.preset}”`);
 			}

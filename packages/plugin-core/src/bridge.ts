@@ -1,6 +1,6 @@
 import type { Rendition } from "@postpin-io/shared/media/hls";
 import type { HlsInfo } from "@postpin-io/shared/types/HlsIndex";
-import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
+import type { FrameRate, TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import { type ProbedMedia } from "@postpin-io/shared/media/probe";
 
 export interface PaletteColor {
@@ -37,6 +37,39 @@ export interface Capabilities {
 	 * NleBridge.ensureCategories
 	 */
 	createsCategories?: boolean;
+	/**
+	 * whether the host can move its playhead to a frame (NleBridge.seekTo), so a click on a marker
+	 * in the plugin finds it in the timeline
+	 */
+	seeks?: boolean;
+	/**
+	 * whether the plugin can read where the playhead is (NleBridge.getPlayhead), so the marker
+	 * lanes show it and follow it
+	 */
+	readsPlayhead?: boolean;
+	/**
+	 * whether the host can render a part of the timeline: renderPreview and renderToDisk take a
+	 * FrameRange, and NleBridge.getRenderRange reads the program's In and Out points
+	 */
+	rendersRange?: boolean;
+}
+
+/** A part of the timeline in absolute frames (like NleMarker.frame), `end` not included */
+export interface FrameRange {
+	start: number;
+	end: number;
+}
+
+/** What the plugin needs to offer a render range for the open timeline */
+export interface RenderRangeInfo {
+	frameRate: FrameRate;
+	/** what renders without a range */
+	timeline: FrameRange;
+	/**
+	 * the program's In and Out points (After Effects: the work area, REAPER: the time selection),
+	 * null when none are set
+	 */
+	inOut: FrameRange | null;
 }
 
 /** A category for the host to add: its name there (without the host's) and colour */
@@ -110,6 +143,8 @@ export interface Settings {
 	renderPreset: string;
 	/** the destinations chosen per NLE timeline, as JSON (see ui/targets.ts) */
 	targets?: string;
+	/** render between the program's In and Out points instead of the typed ones */
+	useInOut?: boolean;
 }
 
 /** An extra render into a folder of the user's choice, next to the upload */
@@ -119,6 +154,8 @@ export interface DiskRenderOptions {
 	targetDir: string;
 	/** without extension; empty keeps the name from the preset */
 	filename: string;
+	/** renders only this part of the timeline (Capabilities.rendersRange), left out the whole */
+	range?: FrameRange;
 }
 
 export interface LoginCode {
@@ -163,8 +200,33 @@ export interface NleBridge {
 	 * Capabilities.createsCategories is set.
 	 */
 	ensureCategories?(categories: NewCategory[]): Promise<PaletteColor[]>;
+	/**
+	 * moves the playhead of the open timeline to this absolute frame (like NleMarker.frame). Only
+	 * called when Capabilities.seeks is set.
+	 */
+	seekTo?(frame: number): Promise<void>;
+	/**
+	 * the absolute frame (like NleMarker.frame) the playhead of the open timeline is on, null when
+	 * no timeline is open. Asked a few times a second while the marker lanes show, so it has to be
+	 * cheap. Only called when Capabilities.readsPlayhead is set.
+	 */
+	getPlayhead?(): Promise<number | null>;
+	/**
+	 * the open timeline's frame rate, length and In/Out points, null when no timeline is open.
+	 * Asked every few seconds while the Upload tab shows, so it has to be cheap. Only called when
+	 * Capabilities.rendersRange is set.
+	 */
+	getRenderRange?(): Promise<RenderRangeInfo | null>;
 	getRenderPresets(): Promise<string[]>;
-	renderPreview(onProgress: (progress: RenderProgress) => void): Promise<string>;
+	/**
+	 * renders the current timeline for the upload and returns the file's path. With a range
+	 * (only when Capabilities.rendersRange is set) only that part, the program's own In and Out
+	 * points don't count then.
+	 */
+	renderPreview(
+		onProgress: (progress: RenderProgress) => void,
+		range?: FrameRange,
+	): Promise<string>;
 	/**
 	 * renders the current timeline with a preset into a folder and returns the file's path.
 	 * Only called when Capabilities.renderToDisk is set, the others may throw.

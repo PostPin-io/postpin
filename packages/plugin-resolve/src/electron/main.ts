@@ -8,6 +8,7 @@ import WorkflowIntegrationModule from "./WorkflowIntegration.node";
 import type {
 	MarkerColor,
 	MarkerInfo,
+	MarkInOutRange,
 	MediaPoolItem,
 	Project,
 	ProjectManager,
@@ -19,6 +20,7 @@ import type {
 } from "./resolve";
 import { setTimeout as sleep } from "timers/promises";
 import { stringifyPostPinData } from "@postpin-io/plugin-core/customData";
+import { formatTimecode, parseTimecode } from "@postpin-io/shared/logic/timecode";
 import {
 	assignMarkerIds,
 	fromResolveDuration,
@@ -39,10 +41,12 @@ import type {
 } from "@postpin-io/shared/types/TimelineSnapshot";
 import type {
 	DiskRenderOptions,
+	FrameRange,
 	NleBridge,
 	NleMarker,
 	SetMarkerResult,
 	RenderProgress,
+	RenderRangeInfo,
 } from "@postpin-io/plugin-core/bridge";
 import { createWindow, exposeHostBridge, exposeNleBridge } from "@postpin-io/plugin-electron/main";
 
@@ -199,6 +203,31 @@ function toFrameRate(fps: number, dropFrame: boolean): FrameRate {
 	return { fpsNumerator: Math.round(fps * 1000), fpsDenominator: 1000, dropFrame };
 }
 
+async function timelineFrameRate(timeline: Timeline) {
+	const settings = await getTimelineSettings(timeline);
+	return toFrameRate(
+		Number(settings.timelineFrameRate),
+		settings.timelineDropFrameTimecode === "1",
+	);
+}
+
+// The frame rate of the timeline the playhead was last read on: the plugin asks several times a
+// second, and reading all settings each time would be the expensive part
+let playheadRate: { timelineId: string; rate: FrameRate } | null = null;
+
+// Resolve has the playhead only as a timecode, absolute like the bridge frames
+async function getPlayhead() {
+	const project = await getCurrentProject();
+	const timeline = project && (await project.GetCurrentTimeline());
+	if (!timeline) return null;
+	const timelineId = await timeline.GetUniqueId();
+	if (playheadRate?.timelineId !== timelineId) {
+		playheadRate = { timelineId, rate: await timelineFrameRate(timeline) };
+	}
+	const timecode = await timeline.GetCurrentTimecode();
+	return timecode ? parseTimecode(timecode, playheadRate.rate) : null;
+}
+
 const RENDER_POLL_INTERVAL_MS = 500;
 
 async function waitForRenderJob(
@@ -245,6 +274,53 @@ async function applyRenderSettings(project: Project, settings: Partial<RenderSet
 	throw new Error(`Resolve rejected render settings: ${rejected.join(", ") || "unknown"}`);
 }
 
+// A mark range from GetMarkInOut(), which is empty without marks
+const isMarked = (range: Partial<MarkInOutRange> | undefined): range is MarkInOutRange =>
+	typeof range?.in === "number" && typeof range.out === "number";
+
+// The timeline's length and In/Out points. GetMarkInOut() counts from the timeline's first frame and
+// includes the Out frame, the bridge's ranges are absolute and end after it.
+async function getRenderRange(): Promise<RenderRangeInfo | null> {
+	const project = await getCurrentProject();
+	const timeline = project && (await project.GetCurrentTimeline());
+	if (!timeline) return null;
+	const [start, end, frameRate, marks] = await Promise.all([
+		timeline.GetStartFrame(),
+		timeline.GetEndFrame(),
+		timelineFrameRate(timeline),
+		timeline.GetMarkInOut(),
+	]);
+	const mark = isMarked(marks.video) ? marks.video : isMarked(marks.audio) ? marks.audio : null;
+	return {
+		frameRate,
+		timeline: { start, end },
+		inOut:
+			mark && mark.out >= mark.in ? { start: start + mark.in, end: start + mark.out + 1 } : null,
+	};
+}
+
+/**
+ * The render settings for a part of the timeline. Resolve takes them as the timeline's In/Out
+ * points too: the returned function puts the user's back, once the job has its range.
+ */
+async function rangeSettings(
+	timeline: Timeline,
+	range: FrameRange | undefined,
+): Promise<{ settings: Partial<RenderSettings>; restoreMarks: () => Promise<void> }> {
+	if (!range) return { settings: { SelectAllFrames: true }, restoreMarks: async () => {} };
+	const marks = await timeline.GetMarkInOut();
+	return {
+		settings: { SelectAllFrames: false, MarkIn: range.start, MarkOut: range.end - 1 },
+		restoreMarks: async () => {
+			await timeline.ClearMarkInOut("all");
+			for (const type of ["video", "audio"] as const) {
+				const mark = marks[type];
+				if (isMarked(mark)) await timeline.SetMarkInOut(mark.in, mark.out, type);
+			}
+		},
+	};
+}
+
 // Renders the current timeline as an H.265 MP4 at timeline resolution and frame rate and
 // returns the output file path. Resolution, frame rate and range are set explicitly, since
 // Resolve keeps whatever the user last selected on the Deliver page for every setting we don't pass.
@@ -252,6 +328,7 @@ async function renderPreview(
 	targetDirPath: string,
 	targetClipName: string,
 	onProgress: (progress: RenderProgress) => void,
+	range?: FrameRange,
 ) {
 	const project = await getCurrentProject();
 	if (!project) throw new Error("No project open in Resolve");
@@ -277,23 +354,39 @@ async function renderPreview(
 		);
 	}
 
-	await applyRenderSettings(project, {
-		SelectAllFrames: true,
-		TargetDir: targetDirPath,
-		CustomName: targetClipName,
-		ExportVideo: true,
-		ExportAudio: true,
-		FormatWidth: width,
-		FormatHeight: height,
-		FrameRate: frameRate,
-	});
+	const { settings: rangeSet, restoreMarks } = await rangeSettings(timeline, range);
+	try {
+		await applyRenderSettings(project, {
+			...rangeSet,
+			TargetDir: targetDirPath,
+			CustomName: targetClipName,
+			ExportVideo: true,
+			ExportAudio: true,
+			FormatWidth: width,
+			FormatHeight: height,
+			FrameRate: frameRate,
+		});
+	} catch (err) {
+		await restoreMarks();
+		throw err;
+	}
 
-	return await runRenderJob(project, onProgress);
+	return await runRenderJob(project, onProgress, restoreMarks);
 }
 
-// Queues a job with the current render settings, renders it and returns the output file path
-async function runRenderJob(project: Project, onProgress: (progress: RenderProgress) => void) {
-	const jobId = await project.AddRenderJob();
+// Queues a job with the current render settings, renders it and returns the output file path.
+// `onQueued` runs once the job has its settings, also when queueing fails.
+async function runRenderJob(
+	project: Project,
+	onProgress: (progress: RenderProgress) => void,
+	onQueued: () => Promise<void> = async () => {},
+) {
+	let jobId: string;
+	try {
+		jobId = await project.AddRenderJob();
+	} finally {
+		await onQueued();
+	}
 	if (!jobId) throw new Error("Failed to add render job");
 
 	try {
@@ -315,25 +408,32 @@ async function runRenderJob(project: Project, onProgress: (progress: RenderProgr
 // Renders the current timeline with one of the user's render presets into a folder of their
 // choice, e.g. a master next to the upload. Format, codec and the rest come from the preset.
 async function renderToDisk(
-	{ preset, targetDir, filename }: DiskRenderOptions,
+	{ preset, targetDir, filename, range }: DiskRenderOptions,
 	onProgress: (progress: RenderProgress) => void,
 ) {
 	const project = await getCurrentProject();
 	if (!project) throw new Error("No project open in Resolve");
-	if (!(await project.GetCurrentTimeline())) throw new Error("No timeline open in Resolve");
+	const timeline = await project.GetCurrentTimeline();
+	if (!timeline) throw new Error("No timeline open in Resolve");
 	if (await project.IsRenderingInProgress()) throw new Error("Resolve is already rendering");
 
 	if (!(await project.LoadRenderPreset(preset))) {
 		throw new Error(`Resolve couldn't load the render preset "${preset}"`);
 	}
 	// without a name Resolve keeps the one from the preset
-	await applyRenderSettings(project, {
-		SelectAllFrames: true,
-		TargetDir: targetDir,
-		...(filename && { CustomName: filename }),
-	});
+	const { settings: rangeSet, restoreMarks } = await rangeSettings(timeline, range);
+	try {
+		await applyRenderSettings(project, {
+			...rangeSet,
+			TargetDir: targetDir,
+			...(filename && { CustomName: filename }),
+		});
+	} catch (err) {
+		await restoreMarks();
+		throw err;
+	}
 
-	return await runRenderJob(project, onProgress);
+	return await runRenderJob(project, onProgress, restoreMarks);
 }
 
 async function buildTimelineSnapshot(): Promise<TimelineSnapshot | null> {
@@ -540,6 +640,9 @@ const resolveBridge: NleBridge = {
 		renderToDisk: true,
 		snapshotClips: true,
 		customMarkerData: true,
+		seeks: true,
+		readsPlayhead: true,
+		rendersRange: true,
 	}),
 	getProjectId: async () => {
 		const project = await getCurrentProject();
@@ -700,14 +803,24 @@ const resolveBridge: NleBridge = {
 	clearMarkers: async () => {
 		await (await getCurrentTimeline()).DeleteMarkersByColor("All");
 	},
+	// Resolve moves its playhead by timecode; bridge frames are absolute like the timecode
+	seekTo: async (frame) => {
+		const timeline = await getCurrentTimeline();
+		const rate = await timelineFrameRate(timeline);
+		if (!(await timeline.SetCurrentTimecode(formatTimecode(frame, rate)))) {
+			throw new Error("Resolve couldn't move its playhead there");
+		}
+	},
+	getPlayhead,
 	getRenderPresets: async () => {
 		const project = await getCurrentProject();
 		if (!project) return [];
 
 		return await project.GetRenderPresetList();
 	},
-	renderPreview: (onProgress) =>
-		renderPreview(os.tmpdir(), `postpin-preview-${Date.now()}`, onProgress),
+	getRenderRange,
+	renderPreview: (onProgress, range) =>
+		renderPreview(os.tmpdir(), `postpin-preview-${Date.now()}`, onProgress, range),
 	renderToDisk,
 	buildTimelineSnapshot,
 };

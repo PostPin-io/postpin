@@ -19,6 +19,23 @@ export interface Capabilities {
 	snapshotClips: boolean;
 	customMarkerData: boolean;
 	createsCategories?: boolean;
+	seeks?: boolean;
+	readsPlayhead?: boolean;
+	rendersRange?: boolean;
+}
+export interface FrameRange {
+	start: number;
+	end: number;
+}
+export interface FrameRate {
+	fpsNumerator: number;
+	fpsDenominator: number;
+	dropFrame: boolean;
+}
+export interface RenderRangeInfo {
+	frameRate: FrameRate;
+	timeline: FrameRange;
+	inOut?: FrameRange;
 }
 export interface NewCategory {
 	name: string;
@@ -59,11 +76,13 @@ export interface Settings {
 	filename: string;
 	renderPreset: string;
 	targets?: string;
+	useInOut?: boolean;
 }
 export interface DiskRenderOptions {
 	preset: string;
 	targetDir: string;
 	filename: string;
+	range?: FrameRange;
 }
 export interface LoginConfig {
 	serverBaseUrl: string;
@@ -176,8 +195,11 @@ export interface INleAPIImpl {
 	removeMarkers(nleIds: string[]): Promise<boolean> | boolean;
 	clearMarkers(): Promise<boolean> | boolean;
 	ensureCategories(categories: NewCategory[]): Promise<PaletteColor[]> | PaletteColor[];
+	seekTo(frame: number): Promise<boolean> | boolean;
+	getPlayhead(): Promise<number | null> | number | null;
+	getRenderRange(): Promise<RenderRangeInfo | null> | RenderRangeInfo | null;
 	getRenderPresets(): Promise<string[]> | string[];
-	renderPreview(): Promise<string> | string;
+	renderPreview(range: FrameRange | null): Promise<string> | string;
 	renderToDisk(options: DiskRenderOptions): Promise<string> | string;
 	buildTimelineSnapshot(): Promise<unknown> | unknown;
 }
@@ -190,8 +212,11 @@ export interface INleAPIRenderer {
 	removeMarkers(nleIds: string[]): Promise<boolean>;
 	clearMarkers(): Promise<boolean>;
 	ensureCategories(categories: NewCategory[]): Promise<PaletteColor[]>;
+	seekTo(frame: number): Promise<boolean>;
+	getPlayhead(): Promise<number | null>;
+	getRenderRange(): Promise<RenderRangeInfo | null>;
 	getRenderPresets(): Promise<string[]>;
-	renderPreview(): Promise<string>;
+	renderPreview(range: FrameRange | null): Promise<string>;
 	renderToDisk(options: DiskRenderOptions): Promise<string>;
 	buildTimelineSnapshot(): Promise<unknown>;
 	onRenderProgress(fn: (progress: RenderProgress) => void): () => void;

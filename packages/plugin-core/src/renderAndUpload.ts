@@ -18,6 +18,7 @@ import {
 import type {
 	DiskRenderOptions,
 	EncodedProxy,
+	FrameRange,
 	HostBridge,
 	NleBridge,
 	RenderProgress,
@@ -25,6 +26,7 @@ import type {
 	UploadProgress,
 } from "./bridge";
 import { errorMessage } from "./errors";
+import { trimSnapshot } from "./renderRange";
 
 export interface RenderAndUploadOptions {
 	nle: NleBridge;
@@ -34,6 +36,11 @@ export interface RenderAndUploadOptions {
 	timelineId: string;
 	/** the new export's name; left out, the server names it */
 	exportName?: string;
+	/**
+	 * renders only this part of the timeline, the disk render too (Capabilities.rendersRange);
+	 * left out the whole timeline
+	 */
+	range?: FrameRange;
 	// human readable progress, one line per step
 	onStep?: (message: string) => void;
 	onRenderProgress?: (progress: RenderProgress) => void;
@@ -103,6 +110,7 @@ export async function renderAndUpload({
 	projectId,
 	timelineId,
 	exportName,
+	range,
 	onStep = () => {},
 	onRenderProgress = () => {},
 	onTranscodeProgress = () => {},
@@ -127,19 +135,28 @@ export async function renderAndUpload({
 	}
 
 	onStep("Rendering preview...");
-	const timelineSnapshot = await nle.buildTimelineSnapshot();
-	if (!timelineSnapshot) {
+	const fullSnapshot = await nle.buildTimelineSnapshot();
+	if (!fullSnapshot) {
 		throw new Error("Failed to build timeline snapshot");
 	}
-	const renderedPath = await nle.renderPreview(onRenderProgress);
+	// the export starts at the range's first frame, so its markers stay on the timeline's frames
+	const timelineSnapshot = range ? trimSnapshot(fullSnapshot, range) : fullSnapshot;
+	const renderedPath = range
+		? await nle.renderPreview(onRenderProgress, range)
+		: await nle.renderPreview(onRenderProgress);
 
 	// The NLE renders one file at a time, so the disk render waits for the preview. It runs while
 	// the preview uploads.
 	const diskRender: Promise<DiskRenderResult> | null = diskRenderOptions
-		? nle.renderToDisk(diskRenderOptions, onDiskRenderProgress).then(
-				(path) => ({ path }),
-				(err: unknown) => ({ error: errorMessage(err) }),
-			)
+		? nle
+				.renderToDisk(
+					range ? { ...diskRenderOptions, range } : diskRenderOptions,
+					onDiskRenderProgress,
+				)
+				.then(
+					(path) => ({ path }),
+					(err: unknown) => ({ error: errorMessage(err) }),
+				)
 		: null;
 
 	try {

@@ -9,7 +9,7 @@ import { framesToTickTime, ticksToFrames, toFrame, toTickTime, type Timing } fro
 const markerData = createStore<Record<string, string>>("marker-data.json", {});
 const dataKey = (sequence: Sequence, nleId: string) => `${sequence.guid.toString()}:${nleId}`;
 
-function transact(
+export function transact(
 	project: Project,
 	undoName: string,
 	build: (add: (action: Action) => void) => void,

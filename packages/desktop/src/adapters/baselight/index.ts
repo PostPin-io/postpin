@@ -471,6 +471,8 @@ export function createBaselightAdapter(): NleBridge {
 			// kept in the scene's custom data, invisible in Baselight
 			customMarkerData: true,
 			createsCategories: true,
+			seeks: true,
+			readsPlayhead: true,
 		}),
 		getProjectId: () =>
 			withObjects(async (conn, track) => {
@@ -508,6 +510,43 @@ export function createBaselightAdapter(): NleBridge {
 			await deleteMarks(() => ids);
 		},
 		clearMarkers: () => deleteMarks((present) => present),
+		// The current cursor (the timeline the user looks at) moves to the scene's timeline frame
+		seekTo: (frame) =>
+			withObjects(async (conn, track) => {
+				const scene = await currentScene(conn, track);
+				const { timing } = await sceneInfo(conn, scene);
+				const app = await conn.call<Handle | null>("Application.get");
+				if (!isHandle(app)) throw new BaselightError("Baselight didn't hand out its application");
+				const cursor = track(
+					await conn.call<Handle | null>("Application.get_current_cursor", {}, app),
+				);
+				if (!isHandle(cursor)) throw new BaselightError("Baselight has no timeline open to move");
+				await conn.call("Cursor.set_frame", { frame: frame - timing.offset }, cursor);
+			}),
+		// The current cursor's frame, in the scene's timeline frames like seekTo. Only the timing
+		// of the scene, not all of sceneInfo: the plugin asks a few times a second
+		getPlayhead: () =>
+			withObjects(async (conn, track) => {
+				const app = await conn.call<Handle | null>("Application.get");
+				if (!isHandle(app)) throw new BaselightError("Baselight didn't hand out its application");
+				const cursor = track(
+					await conn.call<Handle | null>("Application.get_current_cursor", {}, app),
+				);
+				if (!isHandle(cursor)) return null;
+				const scene = await currentScene(conn, track);
+				const [fps, start, frame] = await Promise.all([
+					conn.call<number>("Scene.get_working_frame_rate", {}, scene),
+					conn.call<number>("Scene.get_start_frame", {}, scene),
+					conn.call<number>("Cursor.get_frame", {}, cursor),
+				]);
+				const startTc = await conn.call<unknown>(
+					"Scene.get_record_timecode_for_frame",
+					{ frame_num: start },
+					scene,
+				);
+				const timing = timingOf(fps, start, isTimecode(startTc) ? startTc : null);
+				return typeof frame === "number" ? frame + timing.offset : null;
+			}),
 		ensureCategories,
 		getRenderPresets: async () => [],
 		renderPreview,
