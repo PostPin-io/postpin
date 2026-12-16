@@ -345,3 +345,58 @@ describe("closed markers (#Done in the NLE)", () => {
 		});
 	});
 });
+
+// ─── resolveMarkers ─────────────────────────────────────────────────────────
+
+describe("resolveMarkers", () => {
+	const resolve = (ids: string[], resolved: boolean, exportId = w.exp1.id) =>
+		controller.resolveMarkers(w.projectA.id, w.tl1.id, exportId, { ids, resolved });
+
+	it("closes and reopens markers, keeps their NLE link, and the browser's undo covers it", async () => {
+		await prisma.marker.update({
+			where: { id: w.marker1.id },
+			data: { nleId: "nle-1", nleTimelineId: "nle-tl", syncHash: "abc" },
+		});
+		await signInApi(w.owner.user, w.org.id);
+
+		expect(await resolve([w.marker1.id], true)).toEqual({ count: 1 });
+		expect(await prisma.marker.findUniqueOrThrow({ where: { id: w.marker1.id } })).toMatchObject({
+			resolvedById: w.owner.user.id,
+			nleId: "nle-1",
+			syncHash: "abc",
+		});
+		expect(await prisma.markerUndoStep.count()).toBe(1);
+
+		// closed already: nothing changes, who closed it stays
+		expect(await resolve([w.marker1.id], true)).toEqual({ count: 0 });
+
+		expect(await resolve([w.marker1.id], false)).toEqual({ count: 1 });
+		expect(
+			(await prisma.marker.findUniqueOrThrow({ where: { id: w.marker1.id } })).resolvedAt,
+		).toBeNull();
+	});
+
+	it("member with a grant may close others' markers", async () => {
+		await signInAs(w, MEMBER, { timelineId: w.tl1.id });
+		expect(await resolve([w.marker1.id], true)).toEqual({ count: 1 });
+	});
+
+	it("reviewer gets the plugin role error and nothing is written", async () => {
+		await signInAs(w, REVIEWER, { timelineId: w.tl1.id });
+		await expectPluginRoleError(resolve([w.marker1.id], true));
+		expect(
+			(await prisma.marker.findUniqueOrThrow({ where: { id: w.marker1.id } })).resolvedAt,
+		).toBeNull();
+	});
+
+	it("404 for a marker of another export", async () => {
+		const other = await f.createMarker(w.exp2, w.category);
+		await signInApi(w.owner.user, w.org.id);
+		await expectHttpError(resolve([other.id], true), 404);
+	});
+
+	it("401 when not signed in", async () => {
+		signOut();
+		await expectHttpError(resolve([w.marker1.id], true), 401);
+	});
+});

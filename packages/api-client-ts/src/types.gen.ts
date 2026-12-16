@@ -656,6 +656,24 @@ export type MarkerPush = {
 	nleTimelineId: string;
 };
 
+export type MarkerResolutionResult = {
+	/**
+	 * how many markers changed
+	 */
+	count: number;
+};
+
+export type MarkerResolution = {
+	/**
+	 * true closes them as done, false opens them again
+	 */
+	resolved: boolean;
+	/**
+	 * markers of this export, at most 500
+	 */
+	ids: Array<string>;
+};
+
 export type MarkerLinks = {
 	/**
 	 * ids of deleted markers that are no longer in the NLE either
@@ -1567,6 +1585,33 @@ export type SyncMarkersResponses = {
 };
 
 export type SyncMarkersResponse = SyncMarkersResponses[keyof SyncMarkersResponses];
+
+export type ResolveMarkersData = {
+	body: MarkerResolution;
+	path: {
+		projectId: string;
+		timelineId: string;
+		exportId: string;
+	};
+	query?: never;
+	url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/markers/resolve";
+};
+
+export type ResolveMarkersErrors = {
+	/**
+	 * Marker not found
+	 */
+	404: unknown;
+};
+
+export type ResolveMarkersResponses = {
+	/**
+	 * Ok
+	 */
+	200: MarkerResolutionResult;
+};
+
+export type ResolveMarkersResponse = ResolveMarkersResponses[keyof ResolveMarkersResponses];
 
 export type LinkMarkersData = {
 	body: MarkerLinks;

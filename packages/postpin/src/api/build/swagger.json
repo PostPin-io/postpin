@@ -1569,6 +1569,34 @@
 				"required": ["summary", "deleteIds", "upserts", "nleMarkers", "hostName", "nleTimelineId"],
 				"type": "object"
 			},
+			"MarkerResolutionResult": {
+				"properties": {
+					"count": {
+						"type": "number",
+						"format": "double",
+						"description": "how many markers changed"
+					}
+				},
+				"required": ["count"],
+				"type": "object"
+			},
+			"MarkerResolution": {
+				"properties": {
+					"resolved": {
+						"type": "boolean",
+						"description": "true closes them as done, false opens them again"
+					},
+					"ids": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array",
+						"description": "markers of this export, at most 500"
+					}
+				},
+				"required": ["resolved", "ids"],
+				"type": "object"
+			},
 			"MarkerLinks": {
 				"properties": {
 					"forgetDeleted": {
@@ -3494,6 +3522,68 @@
 						"application/json": {
 							"schema": {
 								"$ref": "#/components/schemas/MarkerPush"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/markers/resolve": {
+			"post": {
+				"operationId": "ResolveMarkers",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MarkerResolutionResult"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "Marker not found"
+					}
+				},
+				"description": "Closes markers as done, or opens them again, like ticking them off in the browser: the review\npage's undo covers it, and open tabs show it right away. Markers in that state already stay\nas they are. Their link to the NLE is left alone, so the next sync sees the change in PostPin.",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "projectId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "timelineId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "exportId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/MarkerResolution"
 							}
 						}
 					}

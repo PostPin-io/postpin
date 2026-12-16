@@ -67,6 +67,9 @@ import type {
 	LinkMarkersData,
 	LinkMarkersErrors,
 	LinkMarkersResponses,
+	ResolveMarkersData,
+	ResolveMarkersErrors,
+	ResolveMarkersResponses,
 	RestoreMarkerSetData,
 	RestoreMarkerSetErrors,
 	RestoreMarkerSetResponses,
@@ -622,6 +625,30 @@ export const syncMarkers = <ThrowOnError extends boolean = false>(
 			},
 		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/markers/sync",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * Closes markers as done, or opens them again, like ticking them off in the browser: the review
+ * page's undo covers it, and open tabs show it right away. Markers in that state already stay
+ * as they are. Their link to the NLE is left alone, so the next sync sees the change in PostPin.
+ */
+export const resolveMarkers = <ThrowOnError extends boolean = false>(
+	options: Options<ResolveMarkersData, ThrowOnError>,
+): RequestResult<ResolveMarkersResponses, ResolveMarkersErrors, ThrowOnError> =>
+	(options.client ?? client).post<ResolveMarkersResponses, ResolveMarkersErrors, ThrowOnError>({
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/markers/resolve",
 		...options,
 		headers: {
 			"Content-Type": "application/json",
