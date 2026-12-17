@@ -12,12 +12,22 @@
 //   not tried live yet
 // - LOOK only offers QuickTime ("lqtmov") with "h264hw"/"x264" and AAC; a new scene's first
 //   deliverable is JPEG at PAL 720x576, so previews come out at that size
+// - RenderSetup.set_frames takes scene frames with End not included (LOOK 7.0.4: 0..10 renders
+//   10 frames), like PostPin's FrameRange
+// - a deliverable's RenderColourSpace "None" renders the stack output, the scene's working space
+//   (T-Log/E-Gamut 2 by default), so the preview came out flat and tagged BT.709. The automatic
+//   QuickTime tag of "WebVideo_Rec709_2025" and the legacy tag of "Video_Full" both say BT.709.
+// - one mark per frame: Scene.add_mark on a taken frame (LOOK 7.0.4) replaces the mark there,
+//   category and note, and returns its id, so setMarkers refuses a taken frame
+// - the h264hw movies come out full range (yuvj420p, tagged pc), the picture uses it
 
 import type {
+	FrameRange,
 	NewCategory,
 	NleBridge,
 	NleMarker,
 	PaletteColor,
+	RenderRangeInfo,
 	SetMarkerResult,
 } from "@postpin-io/plugin-core/bridge";
 import { randomUUID } from "node:crypto";
@@ -38,17 +48,24 @@ import {
 	parseScenePath,
 	pickAudioCodec,
 	pickMovieType,
+	pickRenderColourSpace,
+	pickTemplate,
 	pickVideoCodec,
+	POSTPIN_DELIVERABLE,
 	pruneMarkerData,
 	sceneName,
+	selectionRange,
 	timingOf,
 	toNleMarker,
 	type CategoryInfo,
 	type CodecInfo,
+	type Deliverable,
 	type FileTypeInfo,
 	type MarkInfo,
 	type SceneInfo,
 	type ShotInfo,
+	type ShotRange,
+	type Timing,
 } from "./convert";
 
 type Track = <H extends Handle | null>(handle: H) => H;
@@ -63,6 +80,71 @@ async function currentScene(conn: Connection, track: Track): Promise<Handle> {
 	const scene = track(await conn.call<Handle | null>("Application.get_current_scene", {}, app));
 	if (!isHandle(scene)) throw new BaselightError("Open a scene in Baselight first");
 	return scene;
+}
+
+/** The current cursor (the timeline the user looks at), null when there is none */
+async function currentCursor(conn: Connection, track: Track): Promise<Handle | null> {
+	const app = await conn.call<Handle | null>("Application.get");
+	if (!isHandle(app)) throw new BaselightError("Baselight didn't hand out its application");
+	const cursor = track(await conn.call<Handle | null>("Application.get_current_cursor", {}, app));
+	return isHandle(cursor) ? cursor : null;
+}
+
+/** Only the scene's timing, not all of sceneInfo, for what the plugin asks every few seconds */
+async function sceneTiming(conn: Connection, scene: Handle): Promise<Timing> {
+	const [fps, start] = await Promise.all([
+		conn.call<number>("Scene.get_working_frame_rate", {}, scene),
+		conn.call<number>("Scene.get_start_frame", {}, scene),
+	]);
+	const startTc = await conn.call<unknown>(
+		"Scene.get_record_timecode_for_frame",
+		{ frame_num: start },
+		scene,
+	);
+	return timingOf(fps, start, isTimecode(startTc) ? startTc : null);
+}
+
+/**
+ * The scene's length and, as its In and Out points, the selected shots (Baselight has no In and
+ * Out points), in absolute frames
+ */
+async function getRenderRange(): Promise<RenderRangeInfo | null> {
+	return withObjects(async (conn, track) => {
+		const scene = await currentScene(conn, track).catch((err) => {
+			if (err instanceof BaselightError && err.message.startsWith("Open a scene")) return null;
+			throw err;
+		});
+		if (!scene) return null;
+		const [timing, start, end, cursor] = await Promise.all([
+			sceneTiming(conn, scene),
+			conn.call<number>("Scene.get_start_frame", {}, scene),
+			conn.call<number>("Scene.get_end_frame", {}, scene),
+			currentCursor(conn, track),
+		]);
+		const selected = cursor
+			? ((await conn.call<number[] | null>("Cursor.get_selected_shots", {}, cursor)) ?? [])
+			: [];
+		const selection =
+			selected.length > 0
+				? selectionRange(
+						(await conn.call<ShotRange[] | null>(
+							"Scene.get_shot_ids",
+							{ firstIndex: 0, lastIndex: -1 },
+							scene,
+						)) ?? [],
+						selected,
+					)
+				: null;
+		const absolute = (range: FrameRange) => ({
+			start: range.start + timing.offset,
+			end: range.end + timing.offset,
+		});
+		return {
+			frameRate: timing.frameRate,
+			timeline: absolute({ start, end }),
+			inOut: selection ? absolute(selection) : null,
+		};
+	});
 }
 
 async function sceneInfo(conn: Connection, scene: Handle): Promise<SceneInfo & { job: string }> {
@@ -170,7 +252,11 @@ async function setMarkers(list: NleMarker[]): Promise<SetMarkerResult[]> {
 	return withObjects(async (conn, track) => {
 		const scene = await currentScene(conn, track);
 		const info = await sceneInfo(conn, scene);
-		const existing = new Set((await readMarks(conn, scene, track)).map((mark) => mark.id));
+		const marks = await readMarks(conn, scene, track);
+		const existing = new Set(marks.map((mark) => mark.id));
+		// Baselight keeps one mark per frame: Scene.add_mark on a taken frame overwrites that mark
+		// and returns its id (LOOK 7.0.4), so a taken frame is refused instead, like After Effects
+		const taken = new Map(marks.map((mark) => [mark.frame, mark.id]));
 		const data = await readMarkerData(conn, scene);
 		const results = await inDelta(conn, scene, "PostPin markers", async () => {
 			const results: SetMarkerResult[] = [];
@@ -183,10 +269,15 @@ async function setMarkers(list: NleMarker[]): Promise<SetMarkerResult[]> {
 					}
 					// marks can't be edited: an update replaces the mark
 					const oldId = markIdOf(marker.nleId);
+					const there = taken.get(frame);
+					if (there !== undefined && there !== oldId) {
+						throw new BaselightError("Another mark in Baselight is on the same frame");
+					}
 					if (oldId !== null && existing.has(oldId)) {
 						await conn.call("Scene.delete_mark", { id: oldId }, scene);
 						existing.delete(oldId);
 						delete data[String(oldId)];
+						for (const [at, id] of taken) if (id === oldId) taken.delete(at);
 					}
 					const id = await conn.call<number>(
 						"Scene.add_mark",
@@ -199,6 +290,7 @@ async function setMarkers(list: NleMarker[]): Promise<SetMarkerResult[]> {
 					);
 					if (marker.customData) data[String(id)] = marker.customData;
 					existing.add(id);
+					taken.set(frame, id);
 					results.push({ nleId: String(id) });
 				} catch (err) {
 					results.push({ nleId: null, error: err instanceof Error ? err.message : String(err) });
@@ -236,12 +328,6 @@ async function deleteMarks(ids: (current: number[]) => number[]) {
 // Render
 // ---------------------------------------------------------------------------------------------
 
-interface Deliverable {
-	Name: string;
-	Disabled?: number;
-	[key: string]: unknown;
-}
-
 interface OpStatus {
 	Status: string;
 	Progress: number;
@@ -255,12 +341,15 @@ const FAILED = new Set(["Crashed", "Stopped", "Too New", "Failed"]);
 let rendering = false;
 
 /**
- * Renders the whole scene into an H.264 movie on the local render queue. The scene's first
- * enabled deliverable is the template (format, colour space, burn-ins), PostPin only sets file
- * type, codecs and where it goes; the scene's own deliverables stay as they are.
+ * Renders the scene, or the range of it, into an H.264 movie on the local render queue. A
+ * deliverable named "PostPin" is the template with everything but file type, codecs and where it
+ * goes, its colour space too; without one the scene's first enabled deliverable is, and PostPin
+ * picks a colour space for browsers (pickRenderColourSpace). The scene's own deliverables stay
+ * as they are.
  */
 async function renderPreview(
 	onProgress: Parameters<NleBridge["renderPreview"]>[0],
+	range?: FrameRange,
 ): Promise<string> {
 	if (rendering) throw new BaselightError("Baselight is already rendering");
 	rendering = true;
@@ -269,20 +358,19 @@ async function renderPreview(
 			const scene = await currentScene(conn, track);
 			const setup = track(await conn.call<Handle>("RenderSetup.create_from_scene", { scene }));
 			const count = await conn.call<number>("RenderSetup.get_num_deliverables", {}, setup);
-			let template: Deliverable | null = null;
-			for (let index = 0; index < count && !template; index++) {
-				const deliverable = await conn.call<Deliverable>(
-					"RenderSetup.get_deliverable",
-					{ index },
-					setup,
+			const deliverables: Deliverable[] = [];
+			for (let index = 0; index < count; index++) {
+				deliverables.push(
+					await conn.call<Deliverable>("RenderSetup.get_deliverable", { index }, setup),
 				);
-				if (!deliverable.Disabled) template = deliverable;
 			}
-			if (!template) {
+			const picked = pickTemplate(deliverables);
+			if (!picked) {
 				throw new BaselightError(
-					"Set up a deliverable in Baselight's Render view first, PostPin renders with its format and colour space.",
+					`Set up a deliverable in Baselight's Render view first, PostPin renders with its format. Name it "${POSTPIN_DELIVERABLE}" to choose the colour space too.`,
 				);
 			}
+			const { template } = picked;
 			const movieType = pickMovieType(
 				await conn.call<FileTypeInfo[]>("RenderSetup.get_movie_types"),
 			);
@@ -297,6 +385,22 @@ async function renderPreview(
 					movieType: movieType.Key,
 				}),
 			);
+			// the "PostPin" deliverable keeps its colour space and tag
+			const colour = picked.own
+				? null
+				: pickRenderColourSpace(
+						template.RenderColourSpace,
+						(await conn.call<string[] | null>(
+							"FormatSet.get_colour_space_names",
+							{},
+							track(await conn.call<Handle>("Scene.get_formats", {}, scene)),
+						)) ?? [],
+					);
+			if (!picked.own && !colour) {
+				console.warn(
+					"[Baselight] no Rec.709 colour space, the preview renders in the deliverable's",
+				);
+			}
 
 			const name = `postpin-preview-${randomUUID()}`;
 			const container = os.tmpdir();
@@ -313,6 +417,10 @@ async function renderPreview(
 						MovieCodec: codec.Key,
 						AudioCodec: audio?.Key ?? null,
 						FastStart: 1,
+						...(colour && {
+							RenderColourSpace: colour.space,
+							ColourSpaceTag: colour.tag,
+						}),
 						// Baselight LOOK 7.0.3 ignores Container for this and writes to "/" (read-only),
 						// an absolute OutputDirectory is honoured
 						Container: "",
@@ -324,7 +432,18 @@ async function renderPreview(
 				},
 				setup,
 			);
-			await conn.call("RenderSetup.select_all", {}, setup);
+			if (range) {
+				const { offset } = await sceneTiming(conn, scene);
+				await conn.call(
+					"RenderSetup.set_frames",
+					{
+						frames: [{ _type: "FrameRange", Start: range.start - offset, End: range.end - offset }],
+					},
+					setup,
+				);
+			} else {
+				await conn.call("RenderSetup.select_all", {}, setup);
+			}
 			const file = await conn.call<string>(
 				"RenderSetup.get_output_filename_for_deliverable",
 				{ index: 0, leave_container: 0, frame: -1 },
@@ -473,6 +592,8 @@ export function createBaselightAdapter(): NleBridge {
 			createsCategories: true,
 			seeks: true,
 			readsPlayhead: true,
+			// the selected shots stand in for In and Out points
+			rendersRange: true,
 		}),
 		getProjectId: () =>
 			withObjects(async (conn, track) => {
@@ -514,40 +635,26 @@ export function createBaselightAdapter(): NleBridge {
 		seekTo: (frame) =>
 			withObjects(async (conn, track) => {
 				const scene = await currentScene(conn, track);
-				const { timing } = await sceneInfo(conn, scene);
-				const app = await conn.call<Handle | null>("Application.get");
-				if (!isHandle(app)) throw new BaselightError("Baselight didn't hand out its application");
-				const cursor = track(
-					await conn.call<Handle | null>("Application.get_current_cursor", {}, app),
-				);
-				if (!isHandle(cursor)) throw new BaselightError("Baselight has no timeline open to move");
+				const timing = await sceneTiming(conn, scene);
+				const cursor = await currentCursor(conn, track);
+				if (!cursor) throw new BaselightError("Baselight has no timeline open to move");
 				await conn.call("Cursor.set_frame", { frame: frame - timing.offset }, cursor);
 			}),
-		// The current cursor's frame, in the scene's timeline frames like seekTo. Only the timing
-		// of the scene, not all of sceneInfo: the plugin asks a few times a second
+		// The current cursor's frame, in the scene's timeline frames like seekTo; the plugin asks
+		// a few times a second
 		getPlayhead: () =>
 			withObjects(async (conn, track) => {
-				const app = await conn.call<Handle | null>("Application.get");
-				if (!isHandle(app)) throw new BaselightError("Baselight didn't hand out its application");
-				const cursor = track(
-					await conn.call<Handle | null>("Application.get_current_cursor", {}, app),
-				);
-				if (!isHandle(cursor)) return null;
+				const cursor = await currentCursor(conn, track);
+				if (!cursor) return null;
 				const scene = await currentScene(conn, track);
-				const [fps, start, frame] = await Promise.all([
-					conn.call<number>("Scene.get_working_frame_rate", {}, scene),
-					conn.call<number>("Scene.get_start_frame", {}, scene),
+				const [timing, frame] = await Promise.all([
+					sceneTiming(conn, scene),
 					conn.call<number>("Cursor.get_frame", {}, cursor),
 				]);
-				const startTc = await conn.call<unknown>(
-					"Scene.get_record_timecode_for_frame",
-					{ frame_num: start },
-					scene,
-				);
-				const timing = timingOf(fps, start, isTimecode(startTc) ? startTc : null);
 				return typeof frame === "number" ? frame + timing.offset : null;
 			}),
 		ensureCategories,
+		getRenderRange,
 		getRenderPresets: async () => [],
 		renderPreview,
 		// Capabilities.renderToDisk is false, so the UI never offers it

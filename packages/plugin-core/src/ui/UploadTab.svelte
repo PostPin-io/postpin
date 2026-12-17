@@ -49,6 +49,8 @@
 		// the part of the timeline to render, null when the program can't render a part
 		range: {
 			hostLabel: string;
+			// what stands in for In and Out points there, null for In/Out (see hosts.ts)
+			inOutName: string | null;
 			// null until the program answered
 			info: RenderRangeInfo | null;
 			choice: RangeChoice;
@@ -178,7 +180,7 @@
 							disabled={busy}
 							onchange={(e) => range.onUseInOut(e.currentTarget.checked)}
 						/>
-						Use In/Out from {range.hostLabel}
+						Use {range.inOutName ?? "In/Out"} from {range.hostLabel}
 					</label>
 					<div class="flex items-center gap-2">
 						<label class="flex min-w-0 flex-1 items-center gap-1.5">

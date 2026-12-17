@@ -758,7 +758,9 @@
 		if (!rangeInfo || !resolvedRange) return null;
 		if (resolvedRange.error !== undefined) return null;
 		if (rangeChoice.useInOut && !rangeInfo.inOut) {
-			return `No In and Out points set in ${hostLabel}, the whole timeline renders.`;
+			return inOutName
+				? `Nothing selected in ${hostLabel}, the whole timeline renders.`
+				: `No In and Out points set in ${hostLabel}, the whole timeline renders.`;
 		}
 		const range = resolvedRange.range ?? rangeInfo.timeline;
 		const seconds =
@@ -779,6 +781,7 @@
 	const canOpenHistory = $derived(nleState.status === "connected" && !!historyLocation && !isBusy);
 	const hostName = $derived(capabilities?.hostName ?? null);
 	const hostLabel = $derived(hostName ? hostInfo(hostName).displayName : "your editing app");
+	const inOutName = $derived(hostName ? (hostInfo(hostName).inOutName ?? null) : null);
 	// Why Render & Upload is disabled, shown below it. Nothing while an action runs, that one has
 	// its own progress.
 	const renderHint = $derived.by(() => {
@@ -1005,6 +1008,7 @@
 					range={rendersRange
 						? {
 								hostLabel,
+								inOutName,
 								info: rangeInfo,
 								choice: rangeChoice,
 								note: rangeNote,

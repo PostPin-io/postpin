@@ -7,4 +7,4 @@
 "@postpin-io/desktop": minor
 ---
 
-Render & Upload can render a part of the timeline. Under Range, tick "Use In/Out from …" to render between the program's In and Out points (the work area in After Effects, the time selection in REAPER), or type an In and Out timecode; an empty field stands for the timeline's start or end. The disk render covers the same range. Works in DaVinci Resolve, Premiere Pro, After Effects and REAPER. The program's own In and Out points stay as they were.
+Render & Upload can render a part of the timeline. Under Range, tick "Use In/Out from …" to render between the program's In and Out points (the work area in After Effects, the time selection in REAPER, the selected shots in Baselight), or type an In and Out timecode; an empty field stands for the timeline's start or end. The disk render covers the same range. Works in DaVinci Resolve, Premiere Pro, After Effects, REAPER and Baselight. The program's own In and Out points stay as they were.

@@ -378,3 +378,89 @@ export const pickVideoCodec = (codecs: CodecInfo[]) =>
 
 export const pickAudioCodec = (codecs: CodecInfo[]) =>
 	codecs.find((codec) => /aac/i.test(`${codec.Key} ${codec.Text}`)) ?? null;
+
+/**
+ * Colour spaces for the upload, which plays in browsers: FilmLight's Web Video space (Baselight
+ * 7, Rec.709 for the ~1.96 gamma browsers and Apple devices decode with), else Rec.1886.
+ */
+const WEB_COLOUR_SPACES = ["WebVideo_Rec709_2025", "Video_Full"];
+/** Rec.709 display spaces a deliverable may already use; PostPin keeps them */
+const KEPT_COLOUR_SPACES = new Set([...WEB_COLOUR_SPACES, "sRGB", "sRGB_Display"]);
+
+/** QuickTime colour tags (RenderDeliverable.ColourSpaceTag) */
+export const NCLC_LEGACY = 0;
+export const NCLC_AUTOMATIC = 1;
+
+/**
+ * The colour space the upload renders in and its QuickTime tag. The scene's deliverable often
+ * has none ("None" renders the stack output, the working space, e.g. T-Log), or one that browsers
+ * can't show (P3 at 2.6 gamma, PQ), so only Rec.709 display spaces are taken from it. Rec.1886
+ * keeps the legacy tag: the automatic one leaves its transfer unspecified, the legacy one says
+ * BT.709 like the others. Null when Baselight has none of them.
+ */
+export function pickRenderColourSpace(
+	template: string | null | undefined,
+	available: string[],
+): { space: string; tag: number } | null {
+	const has = new Set(available);
+	const space =
+		template && KEPT_COLOUR_SPACES.has(template) && has.has(template)
+			? template
+			: WEB_COLOUR_SPACES.find((name) => has.has(name));
+	if (!space) return null;
+	return { space, tag: space === "Video_Full" ? NCLC_LEGACY : NCLC_AUTOMATIC };
+}
+
+/** FLAPI's ShotInfo, from Scene.get_shot_ids */
+export interface ShotRange {
+	ShotId: number;
+	StartFrame: number;
+	EndFrame: number;
+}
+
+/**
+ * The selected shots as one range of scene frames (end not included), from the first one's start
+ * to the last one's end; null when none is selected. Baselight has no In and Out points, the
+ * selected shots stand in for them.
+ */
+export function selectionRange(
+	shots: ShotRange[],
+	selected: number[],
+): { start: number; end: number } | null {
+	const ids = new Set(selected);
+	const chosen = shots.filter((shot) => ids.has(shot.ShotId));
+	if (chosen.length === 0) return null;
+	return {
+		start: Math.min(...chosen.map((shot) => shot.StartFrame)),
+		end: Math.max(...chosen.map((shot) => shot.EndFrame)),
+	};
+}
+
+/** FLAPI's RenderDeliverable, the parts PostPin reads */
+export interface Deliverable {
+	Name: string;
+	Disabled?: number;
+	RenderColourSpace?: string | null;
+	[key: string]: unknown;
+}
+
+/** Name of the deliverable a colourist sets up for PostPin's uploads, without case */
+export const POSTPIN_DELIVERABLE = "PostPin";
+
+/**
+ * The deliverable the upload renders with. One named "PostPin" (enabled or not: disabled, it
+ * stays out of the scene's own renders) is the colourist's choice and keeps its colour space
+ * (`own`). Else the first enabled one, whose colour space PostPin picks (pickRenderColourSpace).
+ */
+export function pickTemplate(
+	deliverables: Deliverable[],
+): { template: Deliverable; own: boolean } | null {
+	const own = deliverables.find(
+		(deliverable) =>
+			typeof deliverable.Name === "string" &&
+			deliverable.Name.trim().toLowerCase() === POSTPIN_DELIVERABLE.toLowerCase(),
+	);
+	if (own) return { template: own, own: true };
+	const first = deliverables.find((deliverable) => !deliverable.Disabled);
+	return first ? { template: first, own: false } : null;
+}
