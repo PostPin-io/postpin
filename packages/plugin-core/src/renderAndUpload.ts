@@ -27,6 +27,7 @@ import type {
 } from "./bridge";
 import { errorMessage } from "./errors";
 import { trimSnapshot } from "./renderRange";
+import { uploadReporter } from "./uploadReporter";
 
 export interface RenderAndUploadOptions {
 	nle: NleBridge;
@@ -36,6 +37,8 @@ export interface RenderAndUploadOptions {
 	timelineId: string;
 	/** the new export's name; left out, the server names it */
 	exportName?: string;
+	/** the program, e.g. "Premiere Pro": the web app shows who uploads */
+	source?: string;
 	/**
 	 * renders only this part of the timeline, the disk render too (Capabilities.rendersRange);
 	 * left out the whole timeline
@@ -110,6 +113,7 @@ export async function renderAndUpload({
 	projectId,
 	timelineId,
 	exportName,
+	source,
 	range,
 	onStep = () => {},
 	onRenderProgress = () => {},
@@ -183,6 +187,17 @@ export async function renderAndUpload({
 			throwOnError: true,
 		});
 
+		// the web app sees the upload through these reports; the parts go straight to storage
+		const encodesProxies = config.transcode.mode === "plugin" && !!host.probe && !!host.transcode;
+		const reporter = uploadReporter({
+			client,
+			path,
+			source,
+			originalBytes: fileSize,
+			encodesProxies,
+		});
+		let proxyBytes = 0;
+
 		// one progress over every file known so far
 		const progress = new Map<string, { uploaded: number; total: number }>();
 		const uploadOne = (
@@ -200,6 +215,8 @@ export async function renderAndUpload({
 					totalBytes += file.total;
 				}
 				onUploadProgress({ uploadedBytes, totalBytes });
+				if (key === "render") reporter.original(uploaded, bytes);
+				else reporter.proxies(uploadedBytes - (progress.get("render")?.uploaded ?? 0), proxyBytes);
 			};
 			progress.set(key, { uploaded: 0, total: bytes });
 			return host.uploadFile(filePath, target.partSize, target.parts, (p) =>
@@ -223,10 +240,16 @@ export async function renderAndUpload({
 				renderedPath,
 				config.transcode.renditions,
 				onStep,
-				onTranscodeProgress,
+				(fraction) => {
+					reporter.encoding(fraction);
+					onTranscodeProgress(fraction);
+				},
 			);
+			if (!encoded) reporter.noProxies();
 			if (!encoded || aborted) return null;
 			const { proxies, hasAudio } = encoded;
+			proxyBytes = proxies.reduce((sum, proxy) => sum + proxy.bytes, 0);
+			reporter.proxies(0, proxyBytes);
 			try {
 				const { data } = await initProxyUploads({
 					client,
@@ -252,6 +275,7 @@ export async function renderAndUpload({
 				}
 				return uploaded;
 			} catch (err) {
+				reporter.noProxies();
 				// complete-upload without them drops what was uploaded of them already
 				onStep(
 					`Uploading the review versions failed, PostPin encodes them instead: ${errorMessage(err)}`,
@@ -273,6 +297,7 @@ export async function renderAndUpload({
 			]);
 
 			onStep("Upload complete. Starting processing...");
+			void reporter.finishing();
 			const { data: completed } = await completeUpload({
 				client,
 				path,
@@ -289,6 +314,8 @@ export async function renderAndUpload({
 			}
 		} catch (err) {
 			aborted = true;
+			// before the abort: a report after it would show the upload again
+			reporter.stop();
 			// Discard the uploaded parts, the export stays without media
 			await abortUpload({
 				client,
@@ -303,6 +330,8 @@ export async function renderAndUpload({
 			// the encoding may still run: clean up once it's done, without making the caller wait
 			void reviewVersions.then(removeReviewVersions);
 			throw err;
+		} finally {
+			reporter.stop();
 		}
 		// the review versions are only needed for the upload
 		await removeReviewVersions();

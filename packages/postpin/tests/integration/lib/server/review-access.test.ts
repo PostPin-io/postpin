@@ -123,6 +123,21 @@ describe("getExport as guest", () => {
 		expect((await getExport({ exportId, ...as() })).location).toBeNull();
 	});
 
+	it("sees how far an upload is, but not which program uploads", async () => {
+		await prisma.media.update({
+			where: { id: mediaId },
+			data: {
+				status: "PENDING",
+				uploadProgress: { source: "Premiere Pro", original: { uploadedBytes: 1, totalBytes: 4 } },
+				uploadProgressAt: new Date(),
+			},
+		});
+		expect((await getExport({ exportId, ...as() })).media?.clientUpload).toEqual({
+			report: { original: { uploadedBytes: 1, totalBytes: 4 } },
+			silentForMs: expect.any(Number),
+		});
+	});
+
 	it("404 for another export with this link's token", async () => {
 		await expectStatus(getExport({ exportId: otherExportId, ...as() }), 404);
 	});

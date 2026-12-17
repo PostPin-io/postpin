@@ -1311,6 +1311,7 @@
 						{exportId}
 						{media}
 						processingStep={null}
+						clientUpload={media.clientUpload}
 						canUpload={exp?.canUpload ?? false}
 					/>
 				{/if}

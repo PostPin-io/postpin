@@ -2118,6 +2118,65 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"UploadedBytes": {
+				"description": "Bytes of a file, so far and in all",
+				"properties": {
+					"uploadedBytes": {
+						"type": "number",
+						"format": "double"
+					},
+					"totalBytes": {
+						"type": "number",
+						"format": "double"
+					}
+				},
+				"required": ["uploadedBytes", "totalBytes"],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"UploadProgressReport": {
+				"description": "What a plugin or PostPin Desktop reports about an upload it runs, every few seconds. The parts\ngo straight to storage, so without it the server only knows that the upload started. Each\nreport replaces the one before, and its time is the client's heartbeat.",
+				"properties": {
+					"source": {
+						"type": "string",
+						"description": "who uploads, e.g. \"Premiere Pro\" or \"PostPin Desktop\""
+					},
+					"original": {
+						"$ref": "#/components/schemas/UploadedBytes",
+						"description": "the original file"
+					},
+					"proxies": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/UploadedBytes"
+							},
+							{
+								"properties": {
+									"encoded": {
+										"type": "number",
+										"format": "double"
+									}
+								},
+								"required": ["encoded"],
+								"type": "object"
+							}
+						],
+						"description": "Only when the client encodes the proxies itself. `encoded`: 0 to 1, the bytes count once\nthey are encoded (0 until then)."
+					},
+					"bytesPerSecond": {
+						"type": "number",
+						"format": "double",
+						"description": "over every file, measured by the client over its last seconds"
+					},
+					"finishing": {
+						"type": "boolean",
+						"description": "every file is up, complete-upload runs: the storage assembles them"
+					}
+				},
+				"required": ["original"],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"ProxyRendition": {
 				"properties": {
 					"width": {
@@ -4199,6 +4258,61 @@
 								},
 								"required": ["uploadId"],
 								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/upload-progress": {
+			"put": {
+				"operationId": "ReportUploadProgress",
+				"responses": {
+					"204": {
+						"description": "No content"
+					},
+					"404": {
+						"description": "Export not found"
+					}
+				},
+				"description": "How far the upload is, every few seconds while it runs (the parts go straight to storage, so\nthe server doesn't know otherwise). The web app shows it, and a report that stops coming\nshows the upload as stalled. Ignored once the upload is complete.",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "projectId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "timelineId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "exportId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UploadProgressReport"
 							}
 						}
 					}

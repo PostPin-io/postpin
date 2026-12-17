@@ -1460,6 +1460,36 @@ const models: TsoaRoute.Models = {
 		additionalProperties: false,
 	},
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	UploadedBytes: {
+		dataType: "refObject",
+		properties: {
+			uploadedBytes: { dataType: "double", required: true },
+			totalBytes: { dataType: "double", required: true },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	UploadProgressReport: {
+		dataType: "refObject",
+		properties: {
+			source: { dataType: "string" },
+			original: { ref: "UploadedBytes", required: true },
+			proxies: {
+				dataType: "intersection",
+				subSchemas: [
+					{ ref: "UploadedBytes" },
+					{
+						dataType: "nestedObjectLiteral",
+						nestedProperties: { encoded: { dataType: "double", required: true } },
+					},
+				],
+			},
+			bytesPerSecond: { dataType: "double" },
+			finishing: { dataType: "boolean" },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	ProxyRendition: {
 		dataType: "refObject",
 		properties: {
@@ -3710,6 +3740,67 @@ export function RegisterRoutes(server: any) {
 
 				return templateService.apiHandler({
 					methodName: "resumeUpload",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsExportController_reportUploadProgress: Record<string, TsoaRoute.ParameterSchema> = {
+		projectId: { in: "path", name: "projectId", required: true, dataType: "string" },
+		timelineId: { in: "path", name: "timelineId", required: true, dataType: "string" },
+		exportId: { in: "path", name: "exportId", required: true, dataType: "string" },
+		body: { in: "body", name: "body", required: true, ref: "UploadProgressReport" },
+	};
+	server.route({
+		method: "put",
+		path: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/upload-progress",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ session: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(ExportController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(
+					ExportController.prototype.reportUploadProgress,
+				),
+			],
+			handler: function ExportController_reportUploadProgress(
+				request: Request,
+				h: ResponseToolkit,
+			) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsExportController_reportUploadProgress,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new ExportController();
+
+				return templateService.apiHandler({
+					methodName: "reportUploadProgress",
 					controller,
 					h,
 					validatedArgs,

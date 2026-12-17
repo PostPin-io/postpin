@@ -67,6 +67,9 @@ import type {
 	LinkMarkersData,
 	LinkMarkersErrors,
 	LinkMarkersResponses,
+	ReportUploadProgressData,
+	ReportUploadProgressErrors,
+	ReportUploadProgressResponses,
 	ResolveMarkersData,
 	ResolveMarkersErrors,
 	ResolveMarkersResponses,
@@ -828,6 +831,34 @@ export const resumeUpload = <ThrowOnError extends boolean = false>(
 			},
 		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/resume-upload",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
+	});
+
+/**
+ * How far the upload is, every few seconds while it runs (the parts go straight to storage, so
+ * the server doesn't know otherwise). The web app shows it, and a report that stops coming
+ * shows the upload as stalled. Ignored once the upload is complete.
+ */
+export const reportUploadProgress = <ThrowOnError extends boolean = false>(
+	options: Options<ReportUploadProgressData, ThrowOnError>,
+): RequestResult<ReportUploadProgressResponses, ReportUploadProgressErrors, ThrowOnError> =>
+	(options.client ?? client).put<
+		ReportUploadProgressResponses,
+		ReportUploadProgressErrors,
+		ThrowOnError
+	>({
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/upload-progress",
 		...options,
 		headers: {
 			"Content-Type": "application/json",

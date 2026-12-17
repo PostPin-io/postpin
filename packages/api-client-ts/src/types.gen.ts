@@ -905,6 +905,42 @@ export type ResumeUploadResponse = {
 	parts: Array<MultipartUploadPartUrl>;
 };
 
+/**
+ * Bytes of a file, so far and in all
+ */
+export type UploadedBytes = {
+	uploadedBytes: number;
+	totalBytes: number;
+};
+
+/**
+ * What a plugin or PostPin Desktop reports about an upload it runs, every few seconds. The parts
+ * go straight to storage, so without it the server only knows that the upload started. Each
+ * report replaces the one before, and its time is the client's heartbeat.
+ */
+export type UploadProgressReport = {
+	/**
+	 * who uploads, e.g. "Premiere Pro" or "PostPin Desktop"
+	 */
+	source?: string;
+	original: UploadedBytes;
+	/**
+	 * Only when the client encodes the proxies itself. `encoded`: 0 to 1, the bytes count once
+	 * they are encoded (0 until then).
+	 */
+	proxies?: UploadedBytes & {
+		encoded: number;
+	};
+	/**
+	 * over every file, measured by the client over its last seconds
+	 */
+	bytesPerSecond?: number;
+	/**
+	 * every file is up, complete-upload runs: the storage assembles them
+	 */
+	finishing?: boolean;
+};
+
 export type ProxyRendition = {
 	/**
 	 * the box the video is fitted into, keeping its aspect ratio
@@ -1915,6 +1951,34 @@ export type ResumeUploadResponses = {
 };
 
 export type ResumeUploadResponse2 = ResumeUploadResponses[keyof ResumeUploadResponses];
+
+export type ReportUploadProgressData = {
+	body: UploadProgressReport;
+	path: {
+		projectId: string;
+		timelineId: string;
+		exportId: string;
+	};
+	query?: never;
+	url: "/v1/projects/{projectId}/timelines/{timelineId}/exports/{exportId}/upload-progress";
+};
+
+export type ReportUploadProgressErrors = {
+	/**
+	 * Export not found
+	 */
+	404: unknown;
+};
+
+export type ReportUploadProgressResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type ReportUploadProgressResponse =
+	ReportUploadProgressResponses[keyof ReportUploadProgressResponses];
 
 export type AbortUploadData = {
 	body: {

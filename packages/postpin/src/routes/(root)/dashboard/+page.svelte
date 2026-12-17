@@ -2,6 +2,7 @@
 	import { matchesSearch } from "#lib/search.ts";
 	import RelativeTime from "#lib/components/layout/RelativeTime.svelte";
 	import ExportThumbnail from "#lib/components/exports/ExportThumbnail.svelte";
+	import ExportUploadStatus from "#lib/components/exports/ExportUploadStatus.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import { onMount } from "svelte";
 	import { getProjects } from "./project.remote.ts";
@@ -53,6 +54,18 @@
 	let accessDialog: AccessDialog | null = null;
 
 	let data = $derived(await getProjects());
+	// An upload or its processing shows where the picture will be: look again every few seconds
+	// meanwhile, so it turns into the thumbnail once it's done
+	const busy = $derived(
+		data.projects.some((p) =>
+			["PENDING", "PROCESSING"].includes(p.timelines[0]?.exports[0]?.media?.status ?? ""),
+		),
+	);
+	$effect(() => {
+		if (!busy) return;
+		const interval = setInterval(() => void getProjects().refresh(), 5000);
+		return () => clearInterval(interval);
+	});
 	// The access column only where there's a list they may open
 	const showAccess = $derived(data.projects.some((p) => p.access));
 
@@ -411,7 +424,7 @@
 							<tr class="[&>td]:align-middle {targetClass(project.canUpload, true)}">
 								<td class="w-44">
 									<div class="aspect-video w-36 overflow-hidden rounded-md bg-base-300">
-										{#if latest?.media}
+										{#if latest?.media?.status === "COMPLETED"}
 											<a
 												href={projectHref}
 												class="group relative block size-full"
@@ -422,6 +435,21 @@
 													src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 													alt="Thumbnail of {project.name}"
 													aspect={latest.media.aspect}
+												/>
+											</a>
+										{:else if latest?.media}
+											<a
+												href={projectHref}
+												aria-label="Open {project.name}"
+												class="block size-full"
+											>
+												<ExportUploadStatus
+													exportId={latest.id}
+													media={latest.media}
+													processingStep={null}
+													clientUpload={latest.clientUpload}
+													canUpload={false}
+													compact
 												/>
 											</a>
 										{:else}
@@ -488,13 +516,23 @@
 						class="card h-full bg-base-100 shadow-xl transition {targetClass(project.canUpload)}"
 					>
 						<figure class="group relative aspect-video overflow-hidden bg-base-300">
-							{#if latest?.media}
+							{#if latest?.media?.status === "COMPLETED"}
 								<a href={projectHref} class="block size-full" aria-label="Open {project.name}">
 									<ExportThumbnail
 										blurhash={latest.media.thumbnail?.blurhash}
 										src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 										alt="Thumbnail of {project.name}"
 										aspect={latest.media.aspect}
+									/>
+								</a>
+							{:else if latest?.media}
+								<a href={projectHref} aria-label="Open {project.name}" class="block size-full">
+									<ExportUploadStatus
+										exportId={latest.id}
+										media={latest.media}
+										processingStep={null}
+										clientUpload={latest.clientUpload}
+										canUpload={false}
 									/>
 								</a>
 							{:else}

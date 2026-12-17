@@ -447,6 +447,7 @@
 				client,
 				...ids,
 				exportName: name,
+				...(hostName && { source: hostLabel }),
 				...(range && { range }),
 				onStep: (message) => log.push(message),
 				onRenderProgress: (progress) => {
