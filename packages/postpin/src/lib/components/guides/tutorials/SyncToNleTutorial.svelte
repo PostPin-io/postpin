@@ -260,14 +260,14 @@
 						{#if program.hostName === "Pro Tools"}
 							Open PostPin Desktop next to Pro Tools, with the session you're working on.
 						{:else if program.hostName === "SoundCraft"}
-							Open PostPin Desktop and pick SoundCraft under Program, with the session you're
-							working on.
+							Open PostPin Desktop and pick SoundCraft in the program menu at the top, with the
+							session you're working on.
 						{:else if program.hostName === "Baselight"}
-							Open PostPin Desktop and pick Baselight under Program, with the scene you're working
-							on open in Baselight.
+							Open PostPin Desktop and pick Baselight in the program menu at the top, with the scene
+							you're working on open in Baselight.
 						{:else if program.plugin === "PostPin Desktop"}
-							Open PostPin Desktop and pick {program.name} under Program, with the project you're working
-							on.
+							Open PostPin Desktop and pick {program.name} in the program menu at the top, with the project
+							you're working on.
 						{:else}
 							Open the PostPin plugin in {program.name}, with the timeline you're working on.
 						{/if}

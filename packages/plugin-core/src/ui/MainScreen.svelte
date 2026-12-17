@@ -47,13 +47,14 @@
 	import RenderToDiskModal from "./RenderToDiskModal.svelte";
 	import UploadTab, { type UploadResult } from "./UploadTab.svelte";
 	import Globe from "@lucide/svelte/icons/globe";
+	import Info from "@lucide/svelte/icons/info";
 	import LogOut from "@lucide/svelte/icons/log-out";
 	import PostPinLogo from "./PostPinLogo.svelte";
 	import VersionMismatch from "./VersionMismatch.svelte";
 
 	interface Props {
-		// host app content in the program details, e.g. the program picker in PostPin Desktop
-		header?: Snippet;
+		// the programs to switch to, as menu items (<li>) in the program menu (PostPin Desktop)
+		programs?: Snippet<[{ disabled: boolean }]>;
 		// in the title bar, before the web and logout buttons; its buttons need app-region no-drag
 		toolbar?: Snippet;
 		// room for the window buttons of a hidden title bar (Electron), not needed in a host panel
@@ -64,7 +65,7 @@
 		files?: FileSource;
 	}
 
-	let { header, toolbar, titleBarInset = true, fetch, files }: Props = $props();
+	let { programs, toolbar, titleBarInset = true, fetch, files }: Props = $props();
 
 	// The traffic lights sit left on macOS; Windows and Linux put their buttons right, see the header
 	const isMac = navigator.userAgent.includes("Macintosh");
@@ -612,6 +613,7 @@
 
 	let historyModal = $state<MarkerHistoryModal | null>(null);
 	let hostDetails = $state<HostDetailsModal | null>(null);
+	let hostLine = $state<HostLine | null>(null);
 
 	// Backups and the history live in a PostPin timeline: the marker one, else the upload one
 	const historyLocation = $derived(markerTarget ?? uploadTarget);
@@ -839,13 +841,51 @@
 				<PostPinLogo class="h-5 w-auto" />
 			</button>
 
-			<HostLine
-				class={["min-w-0 flex-1", NO_DRAG].join(" ")}
-				{hostName}
-				status={nleState.status}
-				timelineName={nleTimeline?.name ?? null}
-				onclick={() => hostDetails?.open()}
-			/>
+			{#if programs}
+				<!-- PostPin Desktop: the line opens the program menu, the details are its last item -->
+				<div class={["dropdown w-96 min-w-0 shrink", NO_DRAG]}>
+					<HostLine
+						bind:this={hostLine}
+						class="w-full"
+						{hostName}
+						status={nleState.status}
+						timelineName={nleTimeline?.name ?? null}
+					/>
+					<ul
+						tabindex="-1"
+						class="dropdown-content menu z-30 mt-1 w-64 rounded-box bg-base-200 p-2 shadow"
+					>
+						<li class="menu-title">Program</li>
+						{@render programs({ disabled: !!isBusy })}
+						{#if isBusy}
+							<li class="px-3 py-1 text-xs text-base-content/60">
+								Switch programs once the {isBusy === "rendering" ? "render" : "marker action"} is done.
+							</li>
+						{/if}
+						<li class="mt-1 border-t border-base-content/10 pt-1">
+							<button
+								type="button"
+								onclick={() => {
+									closeMenus();
+									hostDetails?.open();
+								}}
+							>
+								<Info size={14} /> Timeline & markers…
+							</button>
+						</li>
+					</ul>
+				</div>
+			{:else}
+				<HostLine
+					class={["w-96 min-w-0 shrink", NO_DRAG].join(" ")}
+					{hostName}
+					status={nleState.status}
+					timelineName={nleTimeline?.name ?? null}
+					onclick={() => hostDetails?.open()}
+				/>
+			{/if}
+			<!-- free strip of the drag region, so the window can still be moved by the header -->
+			<div class="min-w-8 flex-1 self-stretch" aria-hidden="true"></div>
 
 			<button
 				type="button"
@@ -975,8 +1015,8 @@
 				<div class="flex flex-wrap items-center gap-2">
 					<span class="text-xs text-base-content/60">Retrying every few seconds.</span>
 					<button type="button" class="btn btn-xs" onclick={connectNle}>Retry now</button>
-					{#if header}
-						<button type="button" class="btn btn-ghost btn-xs" onclick={() => hostDetails?.open()}>
+					{#if programs}
+						<button type="button" class="btn btn-ghost btn-xs" onclick={() => hostLine?.focus()}>
 							Change program…
 						</button>
 					{/if}
@@ -1114,7 +1154,6 @@
 		thumbnailDataUrl={nleTimeline?.thumbnailDataUrl}
 		canClear={nleState.status === "connected" && !!nleTimeline && !isBusy}
 		onClearMarkers={deleteMarkers}
-		{header}
 	/>
 	<MarkerHistoryModal
 		bind:this={historyModal}

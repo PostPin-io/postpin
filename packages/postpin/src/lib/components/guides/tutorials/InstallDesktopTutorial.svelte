@@ -215,7 +215,7 @@
 	<h2 class="text-2xl font-bold">PostPin Desktop is connected</h2>
 	{#if craft}
 		<p class="text-base-content/70">
-			In PostPin Desktop, choose <strong>{craft.name}</strong> under <strong>Program</strong>. It
+			In PostPin Desktop, choose <strong>{craft.name}</strong> in the program menu at the top. It
 			opens {craft.name}: open {craft.open}, then upload and pull markers from there.
 		</p>
 		<details class="collapse-arrow collapse bg-base-200 text-left">
@@ -234,9 +234,8 @@
 		</details>
 	{:else if reaper}
 		<p class="text-base-content/70">
-			In PostPin Desktop, choose <strong>REAPER</strong> under <strong>Program</strong>, which sets
-			REAPER up. Then start REAPER and open your project: upload and pull markers from PostPin
-			Desktop.
+			In PostPin Desktop, choose <strong>REAPER</strong> in the program menu at the top, which sets REAPER
+			up. Then start REAPER and open your project: upload and pull markers from PostPin Desktop.
 		</p>
 		<details class="collapse-arrow collapse bg-base-200 text-left">
 			<summary class="collapse-title text-sm font-semibold"
@@ -258,9 +257,8 @@
 		</details>
 	{:else if baselight}
 		<p class="text-base-content/70">
-			In PostPin Desktop, choose <strong>Baselight</strong> under <strong>Program</strong>, which
-			sets Baselight up. Then start Baselight and open a scene: upload and pull markers from PostPin
-			Desktop.
+			In PostPin Desktop, choose <strong>Baselight</strong> in the program menu at the top, which sets
+			Baselight up. Then start Baselight and open a scene: upload and pull markers from PostPin Desktop.
 		</p>
 		<details class="collapse-arrow collapse bg-base-200 text-left">
 			<summary class="collapse-title text-sm font-semibold"

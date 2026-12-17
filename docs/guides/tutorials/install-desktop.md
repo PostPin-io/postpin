@@ -37,7 +37,7 @@ The shared install tutorial frame (see [plugin-workflow](plugin-workflow.md#inst
 full screen, "Installing on: macOS | Windows | Linux" at the top of the card, "Back" / "Next" on
 the steps outside the browser, progress stored on every step. The OS switch only offers the OSes the
 chosen program runs on (`os` in `PLUGIN_PROGRAMS`, the same as the adapter's `platforms`, which
-PostPin Desktop's own program picker filters by):
+PostPin Desktop's own program menu filters by):
 
 | Program                            | macOS | Windows | Linux |
 | ---------------------------------- | ----- | ------- | ----- |
@@ -101,13 +101,13 @@ tutorial.
    approve the code in the browser. **Done when:** the app is signed in for this user (client
    `io.postpin.desktop`).
 6. `done`: **Completion screen:** "PostPin Desktop is connected", what it can do now, a pointer to
-   PostPin Guides. REAPER: choose REAPER under Program, which sets it up, then start REAPER and
+   PostPin Guides. REAPER: choose REAPER in the program menu at the top, which sets it up, then start REAPER and
    open the project; "PostPin Desktop can't reach REAPER?" explains its three errors ("PostPin
    needs to set up REAPER once", "REAPER isn't set up on this computer yet", "REAPER doesn't
-   answer"). Baselight: choose Baselight under Program, which sets it up, then start Baselight
+   answer"). Baselight: choose Baselight in the program menu at the top, which sets it up, then start Baselight
    and open a scene; "PostPin Desktop can't reach Baselight?" explains its errors ("PostPin has
    set Baselight up" or "Baselight hasn't loaded PostPin's script": restart Baselight; "Open a
-   scene in Baselight first"). FilmCraft: choose FilmCraft under Program in PostPin Desktop, it
+   scene in Baselight first"). FilmCraft: choose FilmCraft in the program menu at the top in PostPin Desktop, it
    opens FilmCraft; "PostPin Desktop can't reach FilmCraft?" explains its two errors ("FilmCraft
    is running without remote control", "FilmCraft isn't installed"). EffectCraft the same, with
    "a composition" to open; SoundCraft the same, with the session to open. **Done when:** "Done"; the tutorial closes at

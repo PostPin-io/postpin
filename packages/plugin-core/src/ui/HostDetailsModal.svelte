@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Eraser from "@lucide/svelte/icons/eraser";
 	import X from "@lucide/svelte/icons/x";
-	import type { Snippet } from "svelte";
 	import HostLogo from "./HostLogo.svelte";
 	import { hostInfo } from "./hosts";
 
@@ -20,8 +19,6 @@
 		// clearing needs a connected program with a timeline and no other action running
 		canClear: boolean;
 		onClearMarkers: () => void;
-		// host app content, e.g. the program picker in PostPin Desktop
-		header?: Snippet;
 	}
 
 	let {
@@ -34,7 +31,6 @@
 		thumbnailDataUrl,
 		canClear,
 		onClearMarkers,
-		header,
 	}: Props = $props();
 
 	let dialog: HTMLDialogElement | null = null;
@@ -74,8 +70,6 @@
 				<X />
 			</button>
 		</div>
-
-		{@render header?.()}
 
 		{#if status === "connected"}
 			<div class="flex flex-col gap-3 sm:flex-row">

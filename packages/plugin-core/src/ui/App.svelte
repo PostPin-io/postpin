@@ -10,8 +10,9 @@
 	interface Props {
 		nle: NleBridge;
 		host: HostBridge;
-		// host app content above the main screen, e.g. the connected NLE in PostPin Desktop
-		header?: Snippet;
+		// the programs to switch to, as menu items (<li>) in the program menu of the header; switching
+		// is off while a render or marker action runs (PostPin Desktop)
+		programs?: Snippet<[{ disabled: boolean }]>;
 		// host app buttons in the title bar, before the web and logout buttons (PostPin Desktop's worker)
 		toolbar?: Snippet;
 		// room for the window buttons of a hidden title bar, off in host panels like Premiere's
@@ -22,7 +23,7 @@
 		files?: FileSource;
 	}
 
-	let { nle, host, header, toolbar, titleBarInset = true, fetch, files }: Props = $props();
+	let { nle, host, programs, toolbar, titleBarInset = true, fetch, files }: Props = $props();
 
 	// The bridges don't change during the app's lifetime
 	// svelte-ignore state_referenced_locally
@@ -93,7 +94,7 @@
 				</div>
 			{/if}
 		{/snippet}
-		<MainScreen {header} {toolbar} {titleBarInset} {fetch} {files} />
+		<MainScreen {programs} {toolbar} {titleBarInset} {fetch} {files} />
 	</svelte:boundary>
 {:else}
 	<DragBar />

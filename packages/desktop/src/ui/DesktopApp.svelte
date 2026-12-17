@@ -14,8 +14,8 @@
 </script>
 
 <App {nle} {host} {files}>
-	{#snippet header()}
-		<HostPicker />
+	{#snippet programs({ disabled }: { disabled: boolean })}
+		<HostPicker {disabled} />
 	{/snippet}
 	{#snippet toolbar()}
 		<WorkerMenu />

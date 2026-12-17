@@ -185,8 +185,10 @@ mit beiden Seiten als „Resolve ⇄ PostPin“.
   - Unten fest der Button. Während des Renders steht dort stattdessen `ProgressBars` mit dem
     aktuellen Schritt.
   - Erfolg und Fehler stehen als Meldungen im Tab. Den Toast gibt es weiter für kurze Meldungen.
-- **PostPin Desktop:** Der `header`-Snippet (Programmauswahl) zieht in die Programmdetails, wie im
-  Wireframe. Der Tab „Upload files“ zeigt `FileUploads`.
+- **PostPin Desktop:** Die Programmzeile öffnet ein Menü mit den Programmen (`programs`-Snippet,
+  Einträge aus `HostPicker`) und als letztem Eintrag „Timeline & markers…“ für die Programmdetails.
+  Während eines Renders oder einer Marker-Aktion ist der Wechsel gesperrt. Der Tab „Upload files“
+  zeigt `FileUploads`.
 - **Schmale Panels** (Premiere, 340 px): Die Lanes behalten die Spalten
   `1fr | Pfeile | 1fr`, aber die Zellen werden kompakt: Timecode und Name in je einer Zeile, Notizen
   gekürzt. Die Bahnköpfe brechen um.
