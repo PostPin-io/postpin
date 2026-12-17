@@ -2,7 +2,7 @@
 	import { resolve } from "$app/paths";
 	import { page } from "$app/state";
 	import { authClient } from "#lib/auth-client.ts";
-	import { afterNavigate, goto, refreshAll } from "$app/navigation";
+	import { afterNavigate, goto } from "$app/navigation";
 
 	import GraduationCap from "@lucide/svelte/icons/graduation-cap";
 	import Keyboard from "@lucide/svelte/icons/keyboard";
@@ -46,8 +46,10 @@
 			alert(`Could not switch organization: ${error.message}`);
 			return;
 		}
-		goto(resolve("/(root)/dashboard"), { replaceState: true });
-		refreshAll();
+		// Refreshed as part of the navigation: a separate refreshAll() would start while still on the
+		// old page and reload its queries (the breadcrumbs of the old project among them) outside the
+		// navigation, which can leave them on screen after it, see refreshAllWhenIdle
+		await goto(resolve("/(root)/dashboard"), { replaceState: true, refreshAll: true });
 	}
 
 	async function logout() {
