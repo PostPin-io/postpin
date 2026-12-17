@@ -177,8 +177,9 @@ end
 -- Markers
 ---------------------------------------------------------------------------------------------------
 
+-- native colours carry 0x1000000 when set, without it the item or track has the default colour
 local function colorHex(native)
-  if native == 0 then return json.null end
+  if native & 0x1000000 == 0 then return json.null end
   local r, g, b = reaper.ColorFromNative(native & 0xFFFFFF)
   return string.format("#%02x%02x%02x", r, g, b)
 end
@@ -325,6 +326,8 @@ local function snapshot()
   for t = 0, reaper.CountTracks(0) - 1 do
     local track = reaper.GetTrack(0, t)
     local _, name = reaper.GetTrackName(track)
+    -- items without their own colour show the track's
+    local trackColor = math.floor(reaper.GetMediaTrackInfo_Value(track, "I_CUSTOMCOLOR"))
     local items = json.arr()
     local hasVideo = false
     for i = 0, reaper.CountTrackMediaItems(track) - 1 do
@@ -349,7 +352,8 @@ local function snapshot()
           if sourceType == "VIDEO" then hasVideo = true end
         end
         local _, guid = reaper.GetSetMediaItemInfo_String(item, "GUID", "", false)
-        local color = reaper.GetMediaItemInfo_Value(item, "I_CUSTOMCOLOR")
+        local color = math.floor(reaper.GetMediaItemInfo_Value(item, "I_CUSTOMCOLOR"))
+        if color & 0x1000000 == 0 then color = trackColor end
         items[#items + 1] = {
           guid = guid,
           name = takeName,
@@ -359,7 +363,7 @@ local function snapshot()
           rate = rate,
           file = file,
           sourceType = sourceType,
-          color = colorHex(math.floor(color)),
+          color = colorHex(color),
         }
       end
     end
