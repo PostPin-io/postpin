@@ -84,7 +84,8 @@ Funktionen nur auf, damit die Lanes beide Richtungen aus **einer** Ladung bekomm
    - „← Get all“ = `selectionFor(previewPull, "add")`
    - Ist etwas in eine Richtung vorgemerkt, nennt ein Hinweis über der Apply-Leiste, was „Send all“
      / „Get all“ dort ausgelassen haben (Löschungen, Zurückholen), mit „Include n“: merkt nur diese
-     Zeilen vor, von Hand vorgemerkte bleiben. „Send all“ plus „Include“ entspricht dem
+     Zeilen vor, von Hand vorgemerkte bleiben. Hat „Send all“ / „Get all“ nichts zu nehmen,
+     steht der Hinweis gleich da (sonst bliebe nur ein Klick pro Zeile). „Send all“ plus „Include“ entspricht dem
      früheren Match. Ein Split-Menü dafür an den Buttons und das ⋯ zwischen den Bahnen wurden
      ausprobiert und wieder verworfen
    - Pro Zeile ist höchstens ein Move vorgemerkt, der letzte Klick gewinnt.

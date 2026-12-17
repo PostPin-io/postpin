@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { moveTarget, type LaneMove, type LaneRow, type LaneView } from "../lanes";
+	import { isDifferent, moveTarget, type LaneMove, type LaneRow, type LaneView } from "../lanes";
 	import HostLogo from "./HostLogo.svelte";
 	import { hostInfo } from "./hosts";
 	import PostPinLogo from "./PostPinLogo.svelte";
@@ -7,6 +7,9 @@
 	// Where each marker is on both sides, as diamonds on two tracks: the program's and PostPin's.
 	// A staged copy shows dashed where it will arrive, a staged deletion faded. A click on a diamond
 	// finds its row (and the frame in the program). Always there, empty tracks without markers.
+	// Comparing both sides, only what differs (or is staged) shows as a diamond in its color, drawn
+	// over the rest; a marker that's the same on both sides is a faint tick, so the differences stand
+	// out on a long timeline with many markers. One side alone is for reading: all diamonds again.
 	// The program's playhead runs across both as a red line, when the program tells where it is.
 	// The logos at the tracks' start show one side alone (a solo, like a track in a mixer); the other
 	// track stays, empty and faded, and its logo brings both back.
@@ -39,9 +42,26 @@
 		return { min, span: Math.max(max - min, 1) * 1.03 };
 	});
 
-	type Dot = { row: LaneRow; frame: number; color: string; arriving: boolean; leaving: boolean };
+	type Dot = {
+		row: LaneRow;
+		frame: number;
+		color: string;
+		arriving: boolean;
+		leaving: boolean;
+		/** the same on both sides: a faint tick */
+		quiet: boolean;
+	};
 
+	const quiet = (row: LaneRow) =>
+		view === "both" && !isDifferent(row) && !staged.has(row.key) && highlight !== row.key;
+
+	// The quiet ticks first, so the diamonds lie on top of them
 	function dots(side: "nle" | "pp"): Dot[] {
+		const all = sideDots(side);
+		return [...all.filter((d) => d.quiet), ...all.filter((d) => !d.quiet)];
+	}
+
+	function sideDots(side: "nle" | "pp"): Dot[] {
 		const other = side === "nle" ? "pp" : "nle";
 		return rows.flatMap((row): Dot[] => {
 			const here = row[side];
@@ -51,11 +71,29 @@
 			if (copy) {
 				const from = row[other];
 				return from
-					? [{ row, frame: from.frame, color: from.color, arriving: true, leaving: false }]
+					? [
+							{
+								row,
+								frame: from.frame,
+								color: from.color,
+								arriving: true,
+								leaving: false,
+								quiet: false,
+							},
+						]
 					: [];
 			}
 			if (!here || here.state === "deleted") return [];
-			return [{ row, frame: here.frame, color: here.color, arriving: false, leaving: changesHere }];
+			return [
+				{
+					row,
+					frame: here.frame,
+					color: here.color,
+					arriving: false,
+					leaving: changesHere,
+					quiet: quiet(row),
+				},
+			];
 		});
 	}
 
@@ -78,21 +116,39 @@
 		]}
 	>
 		{#each hidden(side) ? [] : dots(side) as dot (dot.row.key)}
-			<button
-				type="button"
-				class={[
-					"absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 cursor-pointer rounded-[1px] hover:scale-150",
-					dot.arriving && "border border-dashed border-base-content bg-transparent!",
-					dot.leaving && "opacity-25",
-					highlight === dot.row.key && "ring-2 ring-primary",
-				]}
-				style:left="{pct(dot.frame)}%"
-				style:background-color={dot.color}
-				title={(side === "nle" ? dot.row.nle : dot.row.pp)?.name ??
-					(side === "nle" ? dot.row.pp : dot.row.nle)?.name}
-				aria-label="Find this marker"
-				onclick={() => onPick(dot.row, dot.frame)}
-			></button>
+			{@const name =
+				(side === "nle" ? dot.row.nle : dot.row.pp)?.name ??
+				(side === "nle" ? dot.row.pp : dot.row.nle)?.name}
+			{#if dot.quiet}
+				<!-- a wider hit area than the tick it shows -->
+				<button
+					type="button"
+					class="group absolute inset-y-0 w-1.5 -translate-x-1/2 cursor-pointer"
+					style:left="{pct(dot.frame)}%"
+					title={name}
+					aria-label="Find this marker"
+					onclick={() => onPick(dot.row, dot.frame)}
+				>
+					<span
+						class="absolute inset-y-1 left-1/2 w-px -translate-x-1/2 bg-base-content/20 group-hover:inset-y-0 group-hover:bg-base-content/60"
+					></span>
+				</button>
+			{:else}
+				<button
+					type="button"
+					class={[
+						"absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 cursor-pointer rounded-[1px] hover:scale-150",
+						dot.arriving && "border border-dashed border-base-content bg-transparent!",
+						dot.leaving && "opacity-25",
+						highlight === dot.row.key && "ring-2 ring-primary",
+					]}
+					style:left="{pct(dot.frame)}%"
+					style:background-color={dot.color}
+					title={name}
+					aria-label="Find this marker"
+					onclick={() => onPick(dot.row, dot.frame)}
+				></button>
+			{/if}
 		{/each}
 	</div>
 {/snippet}

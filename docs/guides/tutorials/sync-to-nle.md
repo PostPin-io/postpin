@@ -271,8 +271,12 @@ version mismatch screen), so there is no case of syncs without sets.
   and changed markers of one side (the old "Add & update"). Once something is staged towards a
   side, a note above the Apply bar names what they left out there (markers deleted on the other
   side, markers this side deleted) with "Include n", which makes it the old "Match": it only adds
-  those rows, the ones the user staged stay, and ✕ dismisses it until nothing is staged. Above the lanes, always in view while the rows scroll: a mini timeline (both sides as
-  diamonds, staged ones dashed) with the follow button and "Reload" (an icon) beside it, then one
+  those rows, the ones the user staged stay, and ✕ dismisses it until nothing is staged. When
+  "Send all" / "Get all" have nothing to take (disabled, the tooltip says why), the note shows
+  right away, so deleted markers never take one click per row. Above the lanes, always in view while the rows scroll: a mini timeline (both sides; what
+  differs or is staged as diamonds over the rest, staged ones dashed, markers the same on both
+  sides only as faint ticks, so the differences stand out on a busy timeline; one side alone shows
+  all its markers as diamonds) with the follow button and "Reload" (an icon) beside it, then one
   row of segments: "Both" / <program> / PostPin (an arrow and the two logos), "All" / "Differences",
   "Any" / "Open" / "Done" (their icons with the counts), and the categories on the right (chips up
   to 8 on a row below; more go into a "Categories" dropdown with a search, only the picked ones stay

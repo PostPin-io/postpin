@@ -471,7 +471,8 @@
 
 	// What "Send all" / "Get all" leave out, in the filter and not staged yet: markers deleted on
 	// one side since the last sync (to delete on the other), and ones the target deleted (to bring
-	// back). Offered once something goes that way, right where it's applied.
+	// back). Offered once something goes that way, right where it's applied, and right away when
+	// the button has nothing to take (else they'd be one click per row).
 	const leftOut = $derived.by(() => {
 		const found = {
 			send: { deletions: [] as LaneRow[], comebacks: [] as LaneRow[] },
@@ -497,7 +498,11 @@
 		(["send", "get"] as const).filter((kind) => {
 			const { deletions, comebacks } = leftOut[kind];
 			const going = kind === "send" ? toPostPin : toNle;
-			return going > 0 && deletions.length + comebacks.length > 0 && !declined[kind];
+			return (
+				(going > 0 || (!solo && bulk[kind] === 0)) &&
+				deletions.length + comebacks.length > 0 &&
+				!declined[kind]
+			);
 		}),
 	);
 
@@ -790,14 +795,18 @@
 {/snippet}
 
 <!-- Send all / Get all: the new and changed markers of one side. What they leave out (the
-     deletions, "Match") is offered above the Apply bar once something goes that way. -->
+     deletions, "Match") is offered above the Apply bar once something goes that way, or right
+     away when they have nothing to take. -->
 {#snippet bulkButton(kind: "send" | "get")}
 	{@const send = kind === "send"}
+	{@const source = send ? host : "PostPin"}
 	<button
 		type="button"
 		class="btn btn-sm self-start"
 		data-guide={send ? "sync-to-nle/send-all" : "sync-to-nle/get-all"}
-		title="Stages every marker that's new or changed in {send ? host : 'PostPin'}"
+		title={(send ? bulk.send : bulk.get)
+			? `Stages every marker that's new or changed in ${source}`
+			: `No marker is new or changed in ${source}${offers.includes(kind) ? ": deleted ones are offered below" : ""}`}
 		disabled={!(send ? bulk.send : bulk.get) || applying}
 		onclick={() => stageAll(kind)}
 	>

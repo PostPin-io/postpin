@@ -176,6 +176,34 @@ let serverMarkers: DemoMarker[] = [
 		synced: true,
 	}),
 ];
+// ?many: hundreds of markers over the whole ten minutes, most the same on both sides, a few new on
+// one side, to see how the lanes read on a long, busy timeline
+const many = new URLSearchParams(location.search).has("many");
+const MANY = 400;
+const MANY_COLORS: Record<string, string> = { VFX: "Red", Sound: "Green", Grade: "Blue" };
+// spread out, in clumps here and there, deterministic so a reload shows the same
+const manyFrame = (i: number) => {
+	const t = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+	const clump = i % 5 === 0 ? Math.floor(i / 25) * 0.07 + Math.abs(t) * 0.004 : Math.abs(t);
+	return 90_000 + Math.floor((clump % 1) * 14_900);
+};
+const manyCategory = (i: number) => CATEGORIES[i % CATEGORIES.length]!;
+// every 61st only in the program, every 83rd only in PostPin
+const manyNleOnly = (i: number) => i % 61 === 30;
+const manyServerOnly = (i: number) => i % 83 === 40;
+if (many) {
+	for (let i = 0; i < MANY; i++) {
+		if (manyNleOnly(i)) continue;
+		const synced = !manyServerOnly(i);
+		serverMarkers.push(
+			serverMarker(`pm-many-${i}`, `Note ${i + 1}`, manyFrame(i), manyCategory(i).id, {
+				nleId: synced ? `many-${i}` : null,
+				synced,
+			}),
+		);
+	}
+}
+
 interface DeletedMarker {
 	markerId: string;
 	exportId: string;
@@ -417,6 +445,21 @@ const MARKERS: NleMarker[] = [
 		customData: pulled("pm-8"),
 	},
 ];
+
+if (many) {
+	for (let i = 0; i < MANY; i++) {
+		if (manyServerOnly(i)) continue;
+		const category = manyCategory(i).name;
+		MARKERS.push({
+			nleId: `many-${i}`,
+			title: `Note ${i + 1}`,
+			description: `#${category}`,
+			frame: manyFrame(i),
+			color: MANY_COLORS[category]!,
+			customData: manyNleOnly(i) ? null : pulled(`pm-many-${i}`),
+		});
+	}
+}
 
 const playing = new URLSearchParams(location.search).has("playing");
 
