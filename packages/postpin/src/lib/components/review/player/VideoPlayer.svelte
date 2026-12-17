@@ -198,8 +198,12 @@
 						break;
 					case E.PLAYER_PAUSE:
 						paused = true;
-						// Omakase moves to the start of the frame on screen once paused
-						if (!seeking) currentTime = instance!.player.getCurrentTime();
+						// Omakase moves to the start of the frame on screen once paused, with a seek of its own.
+						// That seek cuts off one of ours still in flight (a click on the timeline while playing
+						// seeks and pauses at once): ours then never completes, and the seek tile would stay
+						// over a video that plays on after the click. Seeking again, by frame now, lands it.
+						if (seeking) void seekTo(seekTarget);
+						else currentTime = instance!.player.getCurrentTime();
 						break;
 					case E.PLAYER_MAIN_MEDIA_LOAD_ERROR:
 						onError();
