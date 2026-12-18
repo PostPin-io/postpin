@@ -63,6 +63,25 @@ describe("resolveRange", () => {
 		);
 	});
 
+	it("keeps typed timecodes on the timeline", () => {
+		expect(resolveRange(choice("00:59:59:24", ""), info).error).toBe(
+			"In is before the timeline's start (01:00:00:00).",
+		);
+		expect(resolveRange(choice("01:10:00:00", ""), info).error).toBe(
+			"In is after the timeline's end (01:09:59:24).",
+		);
+		expect(resolveRange(choice("", "02:00:00:00"), info).error).toBe(
+			"Out is after the timeline's end (01:09:59:24).",
+		);
+		expect(resolveRange(choice("", "00:59:59:24"), info).error).toBe(
+			"Out is before the timeline's start (01:00:00:00).",
+		);
+		// the last frame is still on it
+		expect(resolveRange(choice("01:09:59:24", "01:09:59:24"), info)).toEqual({
+			range: { start: 104_999, end: 105_000 },
+		});
+	});
+
 	it("leaves out a range that is the whole timeline", () => {
 		expect(resolveRange(choice("01:00:00:00", "01:09:59:24"), info)).toEqual({ range: null });
 	});

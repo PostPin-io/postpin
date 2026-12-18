@@ -48,6 +48,16 @@ export function resolveRange(choice: RangeChoice, info: RenderRangeInfo): Resolv
 			if (parsed.error !== undefined) return { error: parsed.error };
 			end = parsed.frame + 1;
 		}
+		// the programs reject a range past the timeline or pad it with black, and the export's
+		// snapshot would say it's longer than the render
+		const first = formatTimecode(info.timeline.start, info.frameRate);
+		const last = formatTimecode(info.timeline.end - 1, info.frameRate);
+		if (start < info.timeline.start)
+			return { error: `In is before the timeline's start (${first}).` };
+		if (start >= info.timeline.end) return { error: `In is after the timeline's end (${last}).` };
+		if (end > info.timeline.end) return { error: `Out is after the timeline's end (${last}).` };
+		if (end <= info.timeline.start)
+			return { error: `Out is before the timeline's start (${first}).` };
 		range = { start, end };
 	}
 	if (range.end <= range.start) return { error: "Out has to come after In." };
