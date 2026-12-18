@@ -1,7 +1,8 @@
 import type { Prisma } from "@postpin-io/shared/db";
 import {
 	MARKER_SET_FORMAT,
-	type MarkerSetSideSummary,
+	changeCounts,
+	exportChanges,
 	type MarkerSetSummary,
 	type NleMarkerSnapshot,
 	type PostPinMarkerSnapshot,
@@ -116,6 +117,42 @@ export async function snapshotExportMarkers(
 	return { format: MARKER_SET_FORMAT, markers: markers.map(toSnapshotEntry) };
 }
 
+// Compare only the markers this transaction wrote. A later sync or an unrelated edit
+// must never supply the "after" values of a historical change.
+export async function recordExportChanges(
+	tx: Tx,
+	exportId: string,
+	before: PostPinMarkerSnapshot,
+	writtenIds: string[],
+	deletedIds: string[],
+) {
+	const after = await tx.marker.findMany({
+		where: { exportId, id: { in: writtenIds } },
+		select: {
+			id: true,
+			name: true,
+			description: true,
+			frame: true,
+			duration: true,
+			categoryId: true,
+			category: { select: { name: true, color: true } },
+			resolvedAt: true,
+			shared: true,
+		},
+	});
+	before.changes = exportChanges(
+		before.markers,
+		after.map((marker) => ({
+			...marker,
+			resolvedAt: marker.resolvedAt?.toISOString() ?? null,
+			categoryName: marker.category.name,
+			categoryColor: marker.category.color,
+		})),
+		deletedIds,
+	);
+	return changeCounts(before.changes);
+}
+
 export interface MarkerSetInput {
 	action: MarkerSetAction;
 	timelineId: string;
@@ -148,7 +185,12 @@ export async function createMarkerSet(tx: Tx, input: MarkerSetInput) {
 			hostName: input.hostName,
 			createdById: input.createdById,
 			summary: input.summary as Prisma.InputJsonValue,
-			nleMarkers: input.nleMarkers as unknown as Prisma.InputJsonValue,
+			// A new backup can accept one report of the editor's successful writes.
+			// Old backups and clears never need a report.
+			nleMarkers: {
+				...input.nleMarkers,
+				...(input.summary.nle && input.action !== "CLEAR" && { awaitingChanges: true }),
+			} as unknown as Prisma.InputJsonValue,
 			...(postpinMarkers && {
 				postpinMarkers: postpinMarkers as unknown as Prisma.InputJsonValue,
 			}),
@@ -178,21 +220,9 @@ export async function restoreExportMarkers(
 	exportId: string,
 	projectId: string,
 	snapshot: PostPinMarkerSnapshot,
-): Promise<MarkerSetSideSummary> {
-	const current = await tx.marker.findMany({
-		where: { exportId },
-		select: {
-			id: true,
-			name: true,
-			description: true,
-			frame: true,
-			duration: true,
-			categoryId: true,
-			resolvedAt: true,
-			shared: true,
-		},
-	});
-	const currentById = new Map(current.map((m) => [m.id, m]));
+	before: PostPinMarkerSnapshot,
+) {
+	const currentById = new Map(before.markers.map((m) => [m.id, m]));
 	const wanted = new Set(snapshot.markers.map((m) => m.id));
 
 	const removed = await deleteMarkersRecorded(tx, {
@@ -223,8 +253,6 @@ export async function restoreExportMarkers(
 	);
 	const user = (id: string | null) => (id && existingUsers.has(id) ? id : null);
 
-	let added = 0;
-	let updated = 0;
 	for (const m of snapshot.markers) {
 		const categoryId = await categoryOf(m);
 		const fields = {
@@ -242,7 +270,6 @@ export async function restoreExportMarkers(
 		const existing = currentById.get(m.id);
 		if (existing) {
 			const fieldsChanged = !sameFields(existing, { ...m, categoryId });
-			if (fieldsChanged) updated++;
 			const changed =
 				fieldsChanged ||
 				("resolvedAt" in fields && !!fields.resolvedAt !== !!existing.resolvedAt) ||
@@ -253,7 +280,6 @@ export async function restoreExportMarkers(
 			});
 			continue;
 		}
-		added++;
 		await tx.marker.create({
 			data: {
 				id: m.id,
@@ -281,7 +307,13 @@ export async function restoreExportMarkers(
 	// They exist again
 	await tx.deletedMarker.deleteMany({ where: { markerId: { in: [...wanted] } } });
 
-	return { added, updated, removed: removed.length };
+	return recordExportChanges(
+		tx,
+		exportId,
+		before,
+		[...wanted],
+		removed.map((m) => m.id),
+	);
 }
 
 /** The guests a snapshot's marker names: its author, who closed it, who replied */

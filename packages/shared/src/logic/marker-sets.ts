@@ -17,7 +17,36 @@ export interface NleMarkerSnapshotEntry {
 	customData: string | null;
 }
 
+/** Display fields written by an action. No replies, pointers or private sync data. */
+export interface HistoryMarker {
+	title: string;
+	description: string;
+	frame: number;
+	duration?: number;
+	color: string;
+	category?: string;
+	resolved?: boolean;
+	shared?: boolean;
+}
+
+/** Indexes refer to the immutable array of markers in the same backup. */
+export interface MarkerChanges {
+	added: HistoryMarker[];
+	updated: { index: number; after: HistoryMarker }[];
+	removed: number[];
+}
+
+export function changeCounts(changes: MarkerChanges): MarkerSetSideSummary {
+	return {
+		added: changes.added.length,
+		updated: changes.updated.length,
+		removed: changes.removed.length,
+	};
+}
+
 export interface NleMarkerSnapshot {
+	/** Absent for older backups or when this side did not report its changes. */
+	changes?: MarkerChanges;
 	format: number;
 	markers: NleMarkerSnapshotEntry[];
 }
@@ -73,8 +102,72 @@ export interface PostPinMarkerSnapshotEntry {
 }
 
 export interface PostPinMarkerSnapshot {
+	/** Absent for older backups or when this side did not report its changes. */
+	changes?: MarkerChanges;
 	format: number;
 	markers: PostPinMarkerSnapshotEntry[];
+}
+
+type ExportMarkerContent = Pick<
+	PostPinMarkerSnapshotEntry,
+	| "id"
+	| "name"
+	| "description"
+	| "frame"
+	| "duration"
+	| "categoryId"
+	| "categoryColor"
+	| "categoryName"
+	| "resolvedAt"
+	| "shared"
+>;
+
+export function postPinHistoryMarker(marker: ExportMarkerContent): HistoryMarker {
+	return {
+		title: marker.name,
+		description: marker.description ?? "",
+		frame: marker.frame,
+		duration: marker.duration,
+		color: marker.categoryColor,
+		category: marker.categoryName,
+		resolved: !!marker.resolvedAt,
+		shared: !!marker.shared,
+	};
+}
+
+/** Only user-visible changes count. Re-linking an unchanged marker isn't an edit. */
+export function exportChanges(
+	before: ExportMarkerContent[],
+	written: ExportMarkerContent[],
+	deletedIds: string[],
+): MarkerChanges {
+	const changes: MarkerChanges = { added: [], updated: [], removed: [] };
+	const indexes = new Map(before.map((marker, i) => [marker.id, i]));
+	for (const marker of written) {
+		const index = indexes.get(marker.id);
+		const after = postPinHistoryMarker(marker);
+		if (index === undefined) {
+			changes.added.push(after);
+			continue;
+		}
+		const previous = before[index]!;
+		if (
+			previous.name !== marker.name ||
+			(previous.description ?? "") !== after.description ||
+			previous.frame !== marker.frame ||
+			previous.duration !== marker.duration ||
+			previous.categoryId !== marker.categoryId ||
+			!!previous.resolvedAt !== after.resolved ||
+			!!previous.shared !== after.shared
+		) {
+			changes.updated.push({ index, after });
+		}
+	}
+	for (const id of new Set(deletedIds)) {
+		const index = indexes.get(id);
+		if (index !== undefined) changes.removed.push(index);
+	}
+	return changes;
 }
 
 /** How many markers an action added, changed and removed on one side */

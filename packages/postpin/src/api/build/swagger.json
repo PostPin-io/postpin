@@ -724,6 +724,77 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"HistoryMarker": {
+				"description": "Display fields written by an action. No replies, pointers or private sync data.",
+				"properties": {
+					"title": {
+						"type": "string"
+					},
+					"description": {
+						"type": "string"
+					},
+					"frame": {
+						"type": "number",
+						"format": "double"
+					},
+					"duration": {
+						"type": "number",
+						"format": "double"
+					},
+					"color": {
+						"type": "string"
+					},
+					"category": {
+						"type": "string"
+					},
+					"resolved": {
+						"type": "boolean"
+					},
+					"shared": {
+						"type": "boolean"
+					}
+				},
+				"required": ["title", "description", "frame", "color"],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"MarkerChanges": {
+				"description": "Indexes refer to the immutable array of markers in the same backup.",
+				"properties": {
+					"added": {
+						"items": {
+							"$ref": "#/components/schemas/HistoryMarker"
+						},
+						"type": "array"
+					},
+					"updated": {
+						"items": {
+							"properties": {
+								"after": {
+									"$ref": "#/components/schemas/HistoryMarker"
+								},
+								"index": {
+									"type": "number",
+									"format": "double"
+								}
+							},
+							"required": ["after", "index"],
+							"type": "object"
+						},
+						"type": "array"
+					},
+					"removed": {
+						"items": {
+							"type": "number",
+							"format": "double"
+						},
+						"type": "array"
+					}
+				},
+				"required": ["added", "updated", "removed"],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"NleMarkerSnapshotEntry": {
 				"description": "A marker as the NLE reported it, see plugin-core's NleMarker",
 				"properties": {
@@ -760,6 +831,10 @@
 			},
 			"NleMarkerSnapshot": {
 				"properties": {
+					"changes": {
+						"$ref": "#/components/schemas/MarkerChanges",
+						"description": "Absent for older backups or when this side did not report its changes."
+					},
 					"format": {
 						"type": "number",
 						"format": "double"
@@ -952,6 +1027,10 @@
 			},
 			"PostPinMarkerSnapshot": {
 				"properties": {
+					"changes": {
+						"$ref": "#/components/schemas/MarkerChanges",
+						"description": "Absent for older backups or when this side did not report its changes."
+					},
 					"format": {
 						"type": "number",
 						"format": "double"
@@ -3251,6 +3330,58 @@
 						}
 					}
 				]
+			}
+		},
+		"/v1/projects/{projectId}/timelines/{timelineId}/marker-sets/{markerSetId}/nle-changes": {
+			"post": {
+				"operationId": "RecordNleChanges",
+				"responses": {
+					"204": {
+						"description": "No content"
+					}
+				},
+				"description": "The editor reports successful writes once, after the backup and the host operation.\nNever change the marker array used by Restore.",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "projectId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "timelineId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"in": "path",
+						"name": "markerSetId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/MarkerChanges"
+							}
+						}
+					}
+				}
 			}
 		},
 		"/v1/projects/{projectId}/timelines/{timelineId}/marker-sets/{markerSetId}/restore": {

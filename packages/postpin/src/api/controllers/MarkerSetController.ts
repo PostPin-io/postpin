@@ -3,16 +3,21 @@ import { Body, Controller, Get, Path, Post, Query, Response, Route, Security } f
 import { HttpError } from "../HttpError.ts";
 import type { Prisma } from "@postpin-io/shared/db";
 import type {
+	MarkerChanges,
 	MarkerSetSideSummary,
 	MarkerSetSummary,
 	NleMarkerSnapshot,
 	NleMarkerSnapshotEntry,
 	PostPinMarkerSnapshot,
 } from "@postpin-io/shared/logic/marker-sets";
-import { nleSnapshot } from "@postpin-io/shared/logic/marker-sets";
+import { changeCounts, nleSnapshot } from "@postpin-io/shared/logic/marker-sets";
 import { apiAuthorize } from "../access.ts";
 import { notifyMarkers } from "#lib/server/live.ts";
-import { createMarkerSet, restoreExportMarkers } from "#lib/server/marker-sets.ts";
+import {
+	createMarkerSet,
+	restoreExportMarkers,
+	snapshotExportMarkers,
+} from "#lib/server/marker-sets.ts";
 
 const MAX_SNAPSHOT_MARKERS = 10000;
 const LIST_LIMIT = 100;
@@ -71,9 +76,10 @@ export class MarkerSetController extends Controller {
 			select: { ...listSelect, nleMarkers: true, postpinMarkers: true },
 		});
 		if (!set) throw new HttpError(404, "Marker set not found");
+		const { format, markers, changes } = set.nleMarkers as unknown as NleMarkerSnapshot;
 		return {
 			...toListItem(set),
-			nleMarkers: set.nleMarkers as unknown as NleMarkerSnapshot,
+			nleMarkers: { format, markers, ...(changes && { changes }) },
 			postpinMarkers: set.postpinMarkers as unknown as PostPinMarkerSnapshot | null,
 		};
 	}
@@ -121,6 +127,52 @@ export class MarkerSetController extends Controller {
 		});
 	}
 
+	/** The editor reports successful writes once, after the backup and the host operation.
+	 * Never change the marker array used by Restore. */
+	@Post("{markerSetId}/nle-changes")
+	public async recordNleChanges(
+		@Path() projectId: string,
+		@Path() timelineId: string,
+		@Path() markerSetId: string,
+		@Body() changes: MarkerChanges,
+	): Promise<void> {
+		const { user } = await apiAuthorize("marker", "create", { type: "timeline", id: timelineId });
+		await findTimeline(projectId, timelineId);
+		const where = { id: markerSetId, timelineId, createdById: user.id };
+		const set = await prisma.markerSet.findFirst({
+			where,
+			select: { nleMarkers: true, summary: true },
+		});
+		if (!set) throw new HttpError(404, "Marker set not found");
+		const { awaitingChanges, ...snapshot } = set.nleMarkers as unknown as NleMarkerSnapshot & {
+			awaitingChanges?: boolean;
+		};
+		const summary = set.summary as MarkerSetSummary;
+		if (!awaitingChanges || snapshot.changes || !summary.nle) {
+			throw new HttpError(409, "This backup cannot accept more changes");
+		}
+		const counts = changeCounts(changes);
+		const indexes = [...changes.removed, ...changes.updated.map((m) => m.index)];
+		if (
+			counts.added > MAX_SNAPSHOT_MARKERS ||
+			counts.added > summary.nle.added ||
+			counts.updated > summary.nle.updated ||
+			counts.removed > summary.nle.removed ||
+			new Set(indexes).size !== indexes.length ||
+			indexes.some((i) => !Number.isInteger(i) || i < 0 || i >= snapshot.markers.length)
+		) {
+			throw new HttpError(400, "Changes do not match the backup");
+		}
+		const { count } = await prisma.markerSet.updateMany({
+			where: { ...where, nleMarkers: { equals: set.nleMarkers as Prisma.InputJsonValue } },
+			data: {
+				nleMarkers: { ...snapshot, changes } as unknown as Prisma.InputJsonValue,
+				summary: { ...summary, nle: counts } as unknown as Prisma.InputJsonValue,
+			},
+		});
+		if (!count) throw new HttpError(409, "Changes already recorded");
+	}
+
 	/**
 	 * Brings the export's markers back to how they were in the set, after backing up the current
 	 * state as a RESTORE set (which can be restored in turn). The NLE side is restored by the plugin.
@@ -153,6 +205,18 @@ export class MarkerSetController extends Controller {
 		await apiAuthorize("marker", "delete", { type: "export", id: exportId });
 
 		const result = await prisma.$transaction(async (tx) => {
+			const before = await snapshotExportMarkers(tx, exportId);
+			const postpin = await restoreExportMarkers(
+				tx,
+				exportId,
+				projectId,
+				set.postpinMarkers as unknown as PostPinMarkerSnapshot,
+				before,
+			);
+			const summary: MarkerSetSummary = {
+				postpin,
+				...(body.nleSummary && { nle: body.nleSummary }),
+			};
 			const backup = await createMarkerSet(tx, {
 				action: "RESTORE",
 				timelineId,
@@ -161,23 +225,9 @@ export class MarkerSetController extends Controller {
 				nleTimelineName: body.nleTimelineName ?? null,
 				hostName: body.hostName,
 				createdById: user.id,
-				// filled in below, once the restore knows what it changed
-				summary: {},
+				postpinMarkers: before,
+				summary,
 				nleMarkers: nleSnapshot(body.nleMarkers),
-			});
-			const postpin = await restoreExportMarkers(
-				tx,
-				exportId,
-				projectId,
-				set.postpinMarkers as unknown as PostPinMarkerSnapshot,
-			);
-			const summary: MarkerSetSummary = {
-				postpin,
-				...(body.nleSummary && { nle: body.nleSummary }),
-			};
-			await tx.markerSet.update({
-				where: { id: backup.id },
-				data: { summary: summary as Prisma.InputJsonValue },
 			});
 			return { markerSetId: backup.id, summary };
 		}, RESTORE_TRANSACTION);

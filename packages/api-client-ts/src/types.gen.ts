@@ -351,6 +351,32 @@ export type MarkerSetListItem = {
 };
 
 /**
+ * Display fields written by an action. No replies, pointers or private sync data.
+ */
+export type HistoryMarker = {
+	title: string;
+	description: string;
+	frame: number;
+	duration?: number;
+	color: string;
+	category?: string;
+	resolved?: boolean;
+	shared?: boolean;
+};
+
+/**
+ * Indexes refer to the immutable array of markers in the same backup.
+ */
+export type MarkerChanges = {
+	added: Array<HistoryMarker>;
+	updated: Array<{
+		after: HistoryMarker;
+		index: number;
+	}>;
+	removed: Array<number>;
+};
+
+/**
  * A marker as the NLE reported it, see plugin-core's NleMarker
  */
 export type NleMarkerSnapshotEntry = {
@@ -367,6 +393,7 @@ export type NleMarkerSnapshotEntry = {
 };
 
 export type NleMarkerSnapshot = {
+	changes?: MarkerChanges;
 	format: number;
 	markers: Array<NleMarkerSnapshotEntry>;
 };
@@ -434,6 +461,7 @@ export type PostPinMarkerSnapshotEntry = {
 };
 
 export type PostPinMarkerSnapshot = {
+	changes?: MarkerChanges;
 	format: number;
 	markers: Array<PostPinMarkerSnapshotEntry>;
 };
@@ -1475,6 +1503,26 @@ export type GetMarkerSetResponses = {
 };
 
 export type GetMarkerSetResponse = GetMarkerSetResponses[keyof GetMarkerSetResponses];
+
+export type RecordNleChangesData = {
+	body: MarkerChanges;
+	path: {
+		projectId: string;
+		timelineId: string;
+		markerSetId: string;
+	};
+	query?: never;
+	url: "/v1/projects/{projectId}/timelines/{timelineId}/marker-sets/{markerSetId}/nle-changes";
+};
+
+export type RecordNleChangesResponses = {
+	/**
+	 * No content
+	 */
+	204: void;
+};
+
+export type RecordNleChangesResponse = RecordNleChangesResponses[keyof RecordNleChangesResponses];
 
 export type RestoreMarkerSetData = {
 	body: MarkerSetRestore;

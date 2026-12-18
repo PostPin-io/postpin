@@ -67,6 +67,8 @@ import type {
 	LinkMarkersData,
 	LinkMarkersErrors,
 	LinkMarkersResponses,
+	RecordNleChangesData,
+	RecordNleChangesResponses,
 	ReportUploadProgressData,
 	ReportUploadProgressErrors,
 	ReportUploadProgressResponses,
@@ -514,6 +516,29 @@ export const getMarkerSet = <ThrowOnError extends boolean = false>(
 		],
 		url: "/v1/projects/{projectId}/timelines/{timelineId}/marker-sets/{markerSetId}",
 		...options,
+	});
+
+/**
+ * The editor reports successful writes once, after the backup and the host operation.
+ * Never change the marker array used by Restore.
+ */
+export const recordNleChanges = <ThrowOnError extends boolean = false>(
+	options: Options<RecordNleChangesData, ThrowOnError>,
+): RequestResult<RecordNleChangesResponses, unknown, ThrowOnError> =>
+	(options.client ?? client).post<RecordNleChangesResponses, unknown, ThrowOnError>({
+		security: [
+			{
+				key: "session",
+				scheme: "bearer",
+				type: "http",
+			},
+		],
+		url: "/v1/projects/{projectId}/timelines/{timelineId}/marker-sets/{markerSetId}/nle-changes",
+		...options,
+		headers: {
+			"Content-Type": "application/json",
+			...options.headers,
+		},
 	});
 
 /**
