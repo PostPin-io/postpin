@@ -6,7 +6,7 @@ import {
 } from "@postpin-io/shared/logic/marker-sets";
 import type { MarkerSetDetail } from "@postpin-io/api-client-ts";
 import { markerContent } from "../recordChanges";
-import { restoredSides, type MarkerSetEntry } from "../history";
+import { restoredSides, type MarkerSetEntry, type HistoryUpload } from "../history";
 import { hostInfo } from "./hosts";
 
 const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -18,11 +18,29 @@ function eventTime(createdAt: string) {
 	return { createdAt, date, time: timeFormat.format(date), timestamp: fullFormat.format(date) };
 }
 
-export function historyDays(sets: MarkerSetEntry[], now = new Date()) {
-	const events = sets.map(historyEntry);
+function uploadEvent(upload: HistoryUpload) {
+	return {
+		kind: "UPLOAD",
+		id: upload.id,
+		title: upload.name,
+		url: upload.url,
+		...eventTime(upload.createdAt),
+	} as const;
+}
+
+type HistoryEvent = HistoryEntry | ReturnType<typeof uploadEvent>;
+
+// Uploads use the export creation time. Renames and later edits mustn't move them.
+export function historyDays(
+	sets: MarkerSetEntry[],
+	uploads: HistoryUpload[] = [],
+	now = new Date(),
+) {
+	const events: HistoryEvent[] = [...sets.map(historyEntry), ...uploads.map(uploadEvent)];
+	events.sort((a, b) => b.date.getTime() - a.date.getTime());
 	const today = now.toDateString();
 	const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toDateString();
-	const days = new Map<string, { label: string; entries: HistoryEntry[] }>();
+	const days = new Map<string, { label: string; entries: HistoryEvent[] }>();
 	for (const event of events) {
 		const { date } = event;
 		const key = date.toDateString();

@@ -1,11 +1,13 @@
 import {
 	createMarkerSet,
+	getExports,
 	getMarkers,
 	getMarkerSet,
 	getMarkerOrigin,
 	getMarkerSets,
 	linkMarkers,
 	restoreMarkerSet,
+	type GetExportsResponse,
 	type MarkerSetListItem,
 } from "@postpin-io/api-client-ts";
 import type { Client } from "@postpin-io/api-client-ts/client";
@@ -43,28 +45,47 @@ export interface HistoryContext {
 	expectedNleTimeline?: ExpectedTimeline;
 }
 
-/** The sets of the NLE timeline that's open, newest first */
+export type HistoryUpload = GetExportsResponse["exports"][number] & { url: string };
+
+export interface TimelineHistory {
+	sets: MarkerSetEntry[];
+	/** null if the uploads could not be loaded. Marker backups are still usable. */
+	uploads: HistoryUpload[] | null;
+}
+
+/** Marker backups belong to the open editor timeline, uploads to its PostPin destination. */
 export async function loadHistory({
 	nle,
 	client,
 	projectId,
 	timelineId,
 	expectedNleTimeline,
-}: HistoryContext) {
+}: HistoryContext): Promise<TimelineHistory> {
 	const timeline = await nle.getTimelineInfo();
-	if (!timeline) return [];
-	// the program's name only when it's needed for the message
-	if (isOtherTimeline(timeline, expectedNleTimeline)) {
+	if (timeline && isOtherTimeline(timeline, expectedNleTimeline)) {
 		const { hostName } = await nle.getCapabilities();
 		throw new TimelineChangedError(expectedNleTimeline, timeline, hostName);
 	}
-	const { data } = await getMarkerSets({
-		client,
-		path: { projectId, timelineId },
-		query: { nleTimelineId: timeline.id },
-		throwOnError: true,
-	});
-	return data;
+	const path = { projectId, timelineId };
+	const [sets, uploads] = await Promise.all([
+		timeline
+			? getMarkerSets({
+					client,
+					path,
+					query: { nleTimelineId: timeline.id },
+					throwOnError: true,
+				}).then(({ data }) => data)
+			: [],
+		getExports({ client, path, query: { uploadedOnly: true }, throwOnError: true })
+			.then(({ data }) =>
+				data.exports.map((item) => ({
+					...item,
+					url: `/projects/${projectId}/timelines/${timelineId}/exports/${item.id}`,
+				})),
+			)
+			.catch(() => null),
+	]);
+	return { sets, uploads };
 }
 
 // Read the single selected backup, never the current marker list. Older exports may

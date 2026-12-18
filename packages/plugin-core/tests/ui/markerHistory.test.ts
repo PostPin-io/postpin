@@ -33,6 +33,7 @@ describe("marker history", () => {
 				entry({ id: "third", createdAt: new Date(2025, 11, 31, 23, 59).toISOString() }),
 				entry({ id: "fourth", createdAt: older.toISOString() }),
 			],
+			[],
 			now,
 		);
 		expect(days.map((d) => d.label)).toEqual([
@@ -45,6 +46,32 @@ describe("marker history", () => {
 			["third"],
 			["fourth"],
 		]);
+	});
+
+	it("places uploads between marker actions, including days with uploads alone", () => {
+		const now = new Date(2026, 0, 1, 16);
+		const upload = {
+			id: "export",
+			name: "Reel 1 v3",
+			createdAt: new Date(2026, 0, 1, 12).toISOString(),
+			url: "/exports/export",
+		};
+		const days = historyDays(
+			[
+				entry({ id: "early", createdAt: new Date(2026, 0, 1, 9).toISOString() }),
+				entry({ id: "late", createdAt: new Date(2026, 0, 1, 14).toISOString() }),
+			],
+			[{ ...upload, id: "previous", createdAt: new Date(2025, 11, 31, 9).toISOString() }, upload],
+			now,
+		);
+		expect(days.map((d) => [d.label, ...d.entries.map((row) => row.id)])).toEqual([
+			["Today", "late", "export", "early"],
+			["Yesterday", "previous"],
+		]);
+		const event = days[0]?.entries[1];
+		expect(event).toMatchObject({ kind: "UPLOAD", title: "Reel 1 v3", url: "/exports/export" });
+		expect(event).not.toHaveProperty("set");
+		expect(event).not.toHaveProperty("counts");
 	});
 
 	it("names both endpoints of each sync using the program stored in that entry", () => {

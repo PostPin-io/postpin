@@ -816,7 +816,7 @@
 			</li>
 			<li>
 				<button type="button" disabled={!onHistory} onclick={onHistory}>
-					<HistoryIcon size={14} /> Marker history…
+					<HistoryIcon size={14} /> History…
 				</button>
 			</li>
 			<li class="mt-1 border-t border-base-content/10 pt-1">

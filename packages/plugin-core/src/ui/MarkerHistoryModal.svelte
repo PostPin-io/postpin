@@ -3,6 +3,8 @@
 	import ArrowLeftRight from "@lucide/svelte/icons/arrow-left-right";
 	import ArrowRight from "@lucide/svelte/icons/arrow-right";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
+	import ExternalLink from "@lucide/svelte/icons/external-link";
+	import Upload from "@lucide/svelte/icons/upload";
 	import History from "@lucide/svelte/icons/history";
 	import Minus from "@lucide/svelte/icons/minus";
 	import Pencil from "@lucide/svelte/icons/pencil";
@@ -13,7 +15,8 @@
 	import { tick } from "svelte";
 	import type { ColorPalette } from "../bridge";
 	import { errorMessage } from "../errors";
-	import type { HistoryDetails, MarkerSetEntry } from "../history";
+	import { getBridges } from "./context";
+	import type { HistoryDetails, MarkerSetEntry, TimelineHistory } from "../history";
 	import HistoryChanges from "./HistoryChanges.svelte";
 	import HostLogo from "./HostLogo.svelte";
 	import PostPinLogo from "./PostPinLogo.svelte";
@@ -29,13 +32,14 @@
 		timelineName: string | null;
 		hostLabel: string;
 		palette: ColorPalette;
-		load: () => Promise<MarkerSetEntry[]>;
+		load: () => Promise<TimelineHistory>;
 		loadDetails: (set: MarkerSetEntry) => Promise<HistoryDetails>;
 		onRestore: (set: MarkerSetEntry) => void;
 	}
 
 	let { timelineName, hostLabel, palette, load, loadDetails, onRestore }: Props = $props();
 
+	const { host } = getBridges();
 	const icons = {
 		PUSH: ArrowRight,
 		PULL: ArrowLeft,
@@ -56,7 +60,7 @@
 	let selected = $state<HistoryEntry | null>(null);
 	let filter = $state<HistoryFilter>("all");
 	let confirming = $state(false);
-	let entries = $state.raw<Promise<MarkerSetEntry[]>>();
+	let entries = $state.raw<Promise<TimelineHistory>>();
 	let changes = $state.raw<Promise<HistoryDetails>>();
 	let previousButton: HTMLButtonElement;
 	let scrollTop = 0;
@@ -198,7 +202,7 @@
 			{/if}
 			<div class="min-w-0 flex-1">
 				<h3 id="history-title" class="text-base font-bold">
-					{selected?.title ?? "Marker history"}
+					{selected?.title ?? "History"}
 				</h3>
 				{#if selected}
 					<p
@@ -228,7 +232,10 @@
 			{#await entries}
 				{@render loading()}
 			{:then history}
-				{#each historyDays(history ?? []) as day (day.label)}
+				{#if history?.uploads === null}
+					<p class="pt-3 text-xs text-base-content/70" role="status">Uploads couldn’t be loaded.</p>
+				{/if}
+				{#each historyDays(history?.sets ?? [], history?.uploads ?? []) as day (day.label)}
 					<h4
 						class="mt-6 mb-1 px-1 text-[11px] font-semibold tracking-widest text-base-content/65 uppercase first:mt-4 @xs/history:px-2"
 					>
@@ -236,7 +243,6 @@
 					</h4>
 					<ul class="divide-y divide-base-content/5">
 						{#each day.entries as entry (`${entry.kind}-${entry.id}`)}
-							{@const Icon = icons[entry.kind]}
 							<li
 								class="relative flex items-center gap-2 px-1 py-3 hover:bg-base-content/5 @xs/history:gap-3 @xs/history:px-2"
 							>
@@ -246,43 +252,62 @@
 									class="shrink-0 text-xs whitespace-nowrap text-base-content/65 tabular-nums"
 									>{entry.time}</time
 								>
-								{#if entry.kind === "CLEAR" || entry.kind === "RESTORE"}
-									<Icon size={16} class="shrink-0" />
+								{#if entry.kind === "UPLOAD"}
+									<Upload size={16} class="shrink-0" />
 									<button
 										type="button"
-										class="@container/title min-w-0 flex-1 cursor-pointer truncate text-left font-medium after:absolute after:inset-0"
-										title={entry.title}
-										aria-label={entry.title}
-										onclick={(e) => view(entry, "all", e.currentTarget)}
+										class="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left after:absolute after:inset-0"
+										title={`Open “${entry.title}” in browser`}
+										onclick={() => host.openInBrowser(entry.url)}
 									>
-										<span class="hidden @min-[9.5rem]/title:inline">{entry.title}</span>
-										<span class="@min-[9.5rem]/title:hidden">{shortTitles[entry.kind]}</span>
+										<span class="text-xs text-base-content/65">Upload</span>
+										<span class="truncate font-medium">{entry.title}</span>
+										<ExternalLink size={13} class="ms-auto shrink-0" />
 									</button>
 								{:else}
-									<!-- Same sides as the marker lanes, regardless of the sync direction. -->
-									<button
-										type="button"
-										class="flex flex-1 cursor-pointer items-center gap-2 after:absolute after:inset-0"
-										title={entry.direction}
-										aria-label={entry.direction}
-										onclick={(e) => view(entry, "all", e.currentTarget)}
-									>
-										<HostLogo hostName={entry.set.hostName} class="size-5 shrink-0" />
-										<Icon size={18} class="shrink-0" />
-										<PostPinLogo class="size-5 shrink-0" />
-									</button>
+									{@const Icon = icons[entry.kind]}
+									{#if entry.kind === "CLEAR" || entry.kind === "RESTORE"}
+										<Icon size={16} class="shrink-0" />
+										<button
+											type="button"
+											class="@container/title min-w-0 flex-1 cursor-pointer truncate text-left font-medium after:absolute after:inset-0"
+											title={entry.title}
+											aria-label={entry.title}
+											onclick={(e) => view(entry, "all", e.currentTarget)}
+										>
+											<span class="hidden @min-[9.5rem]/title:inline">{entry.title}</span>
+											<span class="@min-[9.5rem]/title:hidden">{shortTitles[entry.kind]}</span>
+										</button>
+									{:else}
+										<!-- Same sides as the marker lanes, regardless of the sync direction. -->
+										<button
+											type="button"
+											class="flex flex-1 cursor-pointer items-center gap-2 after:absolute after:inset-0"
+											title={entry.direction}
+											aria-label={entry.direction}
+											onclick={(e) => view(entry, "all", e.currentTarget)}
+										>
+											<HostLogo hostName={entry.set.hostName} class="size-5 shrink-0" />
+											<Icon size={18} class="shrink-0" />
+											<PostPinLogo class="size-5 shrink-0" />
+										</button>
+									{/if}
+									{#if entry.counts.length}
+										<div class="counts flex shrink-0 gap-1" data-counts={entry.counts.length}>
+											{@render chips(entry, true)}
+										</div>
+									{/if}
+									<ChevronRight size={14} class="shrink-0" />
 								{/if}
-								{#if entry.counts.length}
-									<div class="counts flex shrink-0 gap-1" data-counts={entry.counts.length}>
-										{@render chips(entry, true)}
-									</div>
-								{/if}
-								<ChevronRight size={14} class="shrink-0" />
 							</li>
 						{/each}
 					</ul>
 				{:else}
-					<p class="py-8 text-center text-base-content/60">No backups for this timeline yet.</p>
+					<p class="py-8 text-center text-base-content/60">
+						{history?.uploads === null
+							? "No marker backups for this timeline yet."
+							: "No uploads or marker actions for this timeline yet."}
+					</p>
 				{/each}
 			{:catch error}
 				<div role="alert" class="mt-4 alert alert-error">{errorMessage(error)}</div>

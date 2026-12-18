@@ -736,7 +736,7 @@
 
 	async function loadMarkerHistory() {
 		const context = historyContext();
-		if (!context) return [];
+		if (!context) return { sets: [], uploads: [] };
 		return loadHistory(context).catch((err: unknown) => {
 			// the modal says so; the plugin switches to the timeline that's open
 			if (isTimelineChanged(err)) checkTimeline();
@@ -972,7 +972,7 @@
 					programs && "@max-[23rem]/header:hidden",
 					NO_DRAG,
 				]}
-				title="History: every marker sync, with a backup to undo it"
+				title="Upload and marker history"
 				aria-label="History"
 				data-guide="sync-to-nle/history"
 				disabled={!canOpenHistory}

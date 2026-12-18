@@ -6,6 +6,7 @@ const api = vi.hoisted(() => ({
 	getMarkers: vi.fn(),
 	getMarkerSet: vi.fn(),
 	getMarkerSets: vi.fn(),
+	getExports: vi.fn(),
 	createMarkerSet: vi.fn(),
 	recordNleChanges: vi.fn(),
 	linkMarkers: vi.fn(),
@@ -13,7 +14,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@postpin-io/api-client-ts", () => api);
 
-import { planNleRestore, restoreFromHistory, restoredSides } from "../src/history.ts";
+import { loadHistory, planNleRestore, restoreFromHistory, restoredSides } from "../src/history.ts";
 import type { Client } from "@postpin-io/api-client-ts/client";
 
 const client = {} as Client;
@@ -53,6 +54,45 @@ beforeEach(() => {
 	api.getMarkers.mockResolvedValue({ data: [] });
 	api.createMarkerSet.mockResolvedValue({ data: { id: "backup" } });
 	api.linkMarkers.mockResolvedValue({ data: undefined });
+});
+
+describe("loadHistory", () => {
+	it("loads uploaded exports for the PostPin timeline even without a marker backup", async () => {
+		const upload = { id: "e2", name: "Cut 3 v2", createdAt: "2026-11-20T14:00:00Z" };
+		api.getMarkerSets.mockResolvedValue({ data: [] });
+		api.getExports.mockResolvedValue({ data: { exports: [upload] } });
+		const history = await loadHistory({ ...context, nle: fakeNle() });
+		expect(api.getExports).toHaveBeenCalledWith(
+			expect.objectContaining({
+				path: { projectId: "p1", timelineId: "t1" },
+				query: { uploadedOnly: true },
+			}),
+		);
+		expect(history.uploads).toEqual([{ ...upload, url: "/projects/p1/timelines/t1/exports/e2" }]);
+		expect(history.sets).toEqual([]);
+	});
+
+	it("keeps the marker history available when fetching uploads fails", async () => {
+		const backup = set();
+		api.getMarkerSets.mockResolvedValue({ data: [backup] });
+		api.getExports.mockRejectedValue(new Error("offline"));
+		expect(await loadHistory({ ...context, nle: fakeNle() })).toEqual({
+			sets: [backup],
+			uploads: null,
+		});
+	});
+
+	it("does not fetch either list for a different timeline", async () => {
+		await expect(
+			loadHistory({
+				...context,
+				nle: fakeNle(),
+				expectedNleTimeline: { id: "other", name: "Cut 4" },
+			}),
+		).rejects.toThrow("Cut 4");
+		expect(api.getMarkerSets).not.toHaveBeenCalled();
+		expect(api.getExports).not.toHaveBeenCalled();
+	});
 });
 
 describe("restoredSides", () => {
