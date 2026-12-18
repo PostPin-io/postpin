@@ -1,7 +1,27 @@
 import { matchesSearch } from "#lib/search.ts";
 
-export type SortField = "updatedAt" | "createdAt" | "user" | "timecode";
+export type SortField =
+	| "timecode"
+	| "title"
+	| "category"
+	| "responses"
+	| "user"
+	| "createdAt"
+	| "updatedAt"
+	| "resolvedAt";
 export type SortDirection = "asc" | "desc";
+
+/** What the list sorts by, in the order the column menu (and the phone's menu) offer it */
+export const SORT_FIELDS: readonly { field: SortField; label: string }[] = [
+	{ field: "timecode", label: "Timecode" },
+	{ field: "title", label: "Title" },
+	{ field: "category", label: "Category" },
+	{ field: "responses", label: "Responses" },
+	{ field: "user", label: "Author" },
+	{ field: "createdAt", label: "Created" },
+	{ field: "updatedAt", label: "Updated" },
+	{ field: "resolvedAt", label: "Closed" },
+];
 
 type SortableMarker = {
 	updatedAt: Date | string;
@@ -10,9 +30,27 @@ type SortableMarker = {
 	author?: { name: string } | null;
 	/** Share-link guests have no account: their name stands in for the author's */
 	guest?: { name: string | null } | null;
+	name?: string | null;
+	description?: string | null;
+	category?: { name: string } | null;
+	responses?: unknown[];
+	resolvedAt?: Date | string | null;
 };
 
-const userName = (m: SortableMarker) => m.guest?.name ?? m.author?.name ?? "";
+/**
+ * The title the list shows: the name, or without one the description's first line ("" for an
+ * untitled marker)
+ */
+export function markerTitle(m: Pick<SortableMarker, "name" | "description">): string {
+	return (
+		m.name?.trim() ||
+		(m.description
+			?.split("\n")
+			.map((line) => line.trim())
+			.find(Boolean) ??
+			"")
+	);
+}
 
 /** Who wrote a marker: the guest's name, the author's, or "Deleted User" */
 export const markerAuthorName = (m: Pick<SortableMarker, "author" | "guest">) =>
@@ -20,26 +58,51 @@ export const markerAuthorName = (m: Pick<SortableMarker, "author" | "guest">) =>
 
 export { initials } from "@postpin-io/shared/logic/user-avatar";
 
-/** Sorted copy of `list`; the input stays untouched. */
+const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+const time = (date: Date | string) => new Date(date).getTime();
+
+/**
+ * Sorted copy of `list`; the input stays untouched. Markers alike in `field` (the same category,
+ * as many responses) stay in timeline order. What has no value (an open marker by Closed, an
+ * untitled one by Title) comes last either way round.
+ */
 export function sortMarkers<T extends SortableMarker>(
 	list: T[],
 	field: SortField,
 	direction: SortDirection,
 ): T[] {
 	const dir = direction === "asc" ? 1 : -1;
-	const compare = (a: T, b: T) => {
+	/** null: no value, last in both directions */
+	const key = (m: T): number | string | null => {
 		switch (field) {
-			case "updatedAt":
-				return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
-			case "createdAt":
-				return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-			case "user":
-				return userName(a).localeCompare(userName(b));
 			case "timecode":
-				return a.frame - b.frame;
+				return m.frame;
+			case "title":
+				return markerTitle(m) || null;
+			case "category":
+				return m.category?.name ?? null;
+			case "responses":
+				return m.responses?.length ?? 0;
+			case "user":
+				// A deleted user or an unnamed guest ("Deleted User" in the list) has no name to sort by
+				return m.guest?.name || m.author?.name || null;
+			case "createdAt":
+				return time(m.createdAt);
+			case "updatedAt":
+				return time(m.updatedAt);
+			case "resolvedAt":
+				return m.resolvedAt ? time(m.resolvedAt) : null;
 		}
 	};
-	return [...list].sort((a, b) => dir * compare(a, b));
+	const compare = (a: T, b: T) => {
+		const ka = key(a);
+		const kb = key(b);
+		if (ka === null || kb === null) return ka === kb ? 0 : ka === null ? 1 : -1;
+		return (
+			dir * (typeof ka === "string" ? collator.compare(ka, kb as string) : ka - (kb as number))
+		);
+	};
+	return [...list].sort((a, b) => compare(a, b) || a.frame - b.frame);
 }
 
 /** How the marker list shows dates: short on the card, with the time in its tooltip */

@@ -11,8 +11,12 @@
 	import Lock from "@lucide/svelte/icons/lock";
 	import RangeEdgeIcon from "../timeline/RangeEdgeIcon.svelte";
 	import Avatar from "#lib/components/user/Avatar.svelte";
-	import UserInitials from "#lib/components/user/UserInitials.svelte";
-	import { markerAuthorName, markerDateFormat, markerDateTimeFormat } from "./marker-list.ts";
+	import {
+		markerAuthorName,
+		markerDateFormat,
+		markerDateTimeFormat,
+		markerTitle,
+	} from "./marker-list.ts";
 	import { getResponses } from "./markers.remote";
 	import { responsesKey } from "./marker-scope.ts";
 	import { isInternalNote, responseAuthorName } from "./reply-audience.ts";
@@ -20,10 +24,10 @@
 	import Timecode from "#lib/components/timecode/Timecode.svelte";
 	import CategoryBadge from "#lib/components/categories/CategoryBadge.svelte";
 	import type { ReviewMarker } from "./types";
-	import Pencil from "@lucide/svelte/icons/pencil";
-	import Eye from "@lucide/svelte/icons/eye";
 	import MessageSquare from "@lucide/svelte/icons/message-square";
 	import { lastFrameOf } from "@postpin-io/shared/logic/ranges";
+	import { timecodeFormat } from "#lib/components/timecode/timecode-format.svelte.ts";
+	import type { FittedColumns, MarkerColumnId, MarkerRowSize } from "./marker-columns.ts";
 
 	interface Props {
 		active?: boolean;
@@ -35,8 +39,17 @@
 		onexpand?: (expanded: boolean) => void;
 		/** The one selected marker: a click on it opens or closes it, instead of selecting it */
 		selectedAlone?: boolean;
-		/** The playhead is in this range, or this is the last marker it passed: shown in its red */
+		/** The playhead is in this range, or this is the last marker it passed: its timecode is red */
 		playing?: boolean;
+		/** The playhead's flag at the row's edge: no playhead line, or no Timecode column to turn red
+		 * and the row isn't the one at the line (that one has the line's half flag) */
+		flag?: boolean;
+		/** Every other row is a shade lighter */
+		odd?: boolean;
+		/** The list's columns, left to right ("title" is the title); its grid is --marker-columns */
+		columns?: FittedColumns["shown"];
+		/** How tall the row is; large adds a line of the description under the title, xlarge two */
+		size?: MarkerRowSize;
 		/** Jumps to the frame */
 		onselect?: (frame: number) => void;
 		/** Selects only this marker */
@@ -73,6 +86,10 @@
 		expanded = false,
 		selectedAlone = false,
 		playing = false,
+		flag = false,
+		odd = false,
+		columns = ["title"],
+		size = "medium",
 		onselect,
 		frameRate,
 		startFrame,
@@ -117,14 +134,7 @@
 	// Without a name the card still says something: the first line of the description, quieter
 	// than a name, or "Untitled"
 	const name = $derived(marker.name?.trim() ?? "");
-	const fallbackTitle = $derived(
-		name
-			? ""
-			: (marker.description
-					?.split("\n")
-					.map((line) => line.trim())
-					.find(Boolean) ?? ""),
-	);
+	const fallbackTitle = $derived(name ? "" : markerTitle(marker));
 	// Changed after it was made (its fields, closed state or pointers; not a reply), with a
 	// minute's grace for the edits right after creating it
 	const updated = $derived(
@@ -145,8 +155,6 @@
 			? `Closed by ${resolverName}${marker.canResolve ? " · click to reopen" : ""}`
 			: "Close marker (done)",
 	);
-	// Closed markers stay recognizable when shown: a green tint, faded unless selected
-	const resolvedClass = $derived(resolved ? "bg-success/10 opacity-70 hover:opacity-100" : "");
 
 	// A click selects the marker without moving the playhead, so one can look through markers
 	// while watching; a click on the selected one opens or closes it, like its arrow does for any
@@ -202,11 +210,85 @@
 	);
 
 	const altKeyLabel = isApplePlatform() ? "⌥" : "Alt";
-</script>
 
-{#snippet categoryBadge(classes: string)}
-	<CategoryBadge category={marker.category} class={classes} />
-{/snippet}
+	// The row's measures per size. The lead column keeps its width (the headings line up with it),
+	// a small row only gets a smaller circle in it
+	const SIZES = {
+		small: {
+			row: "min-h-7",
+			title: "text-xs",
+			hit: "h-7",
+			circle: "btn-xs w-8",
+			placeholder: "h-6 w-8",
+			icon: 15,
+			locate: "btn-xs",
+			stroke: "top-1 bottom-1",
+			flag: "top-2.5",
+		},
+		medium: {
+			row: "min-h-9",
+			title: "text-xs",
+			hit: "h-8",
+			circle: "btn-sm",
+			placeholder: "size-8",
+			icon: 18,
+			locate: "btn-sm",
+			stroke: "top-1.5 bottom-1.5",
+			flag: "top-3.5",
+		},
+		large: {
+			row: "min-h-12",
+			title: "text-sm",
+			hit: "h-10",
+			circle: "btn-sm",
+			placeholder: "size-8",
+			icon: 20,
+			locate: "btn-sm",
+			stroke: "top-2 bottom-2",
+			flag: "top-5",
+		},
+		xlarge: {
+			row: "min-h-16",
+			title: "text-sm",
+			hit: "h-10",
+			circle: "btn-sm",
+			placeholder: "size-8",
+			icon: 20,
+			locate: "btn-sm",
+			stroke: "top-2 bottom-2",
+			flag: "top-7",
+		},
+	} as const;
+	const sz = $derived(SIZES[size]);
+	// Large rows: the description under a closed marker's title, one line (extra large: two). Without
+	// a title it is the title already
+	const descriptionLines = $derived(size === "xlarge" ? 2 : size === "large" ? 1 : 0);
+	const descriptionPreview = $derived(
+		descriptionLines > 0 && !expanded && name
+			? (marker.description
+					?.split("\n")
+					.map((line) => line.trim())
+					.filter(Boolean)
+					.join(" ") ?? "")
+			: "",
+	);
+
+	// The columns shown in the row; what isn't, the open marker's byline says instead
+	const shownIds = $derived(
+		new Set(columns.flatMap((c) => (c === "title" ? [] : [c.id]))) as Set<MarkerColumnId>,
+	);
+	// A closed marker steps back, its circle stays clear; hovering or selecting brings it forward. A
+	// cut row is faded as a whole already
+	const fade = $derived(
+		resolved && !active && !cut ? "opacity-55 transition-opacity group-hover:opacity-90" : "",
+	);
+	// The category as a stroke at the row's left edge, dashed while cut
+	const strokeBackground = $derived(
+		cut
+			? `repeating-linear-gradient(to bottom, ${marker.category.color} 0 3px, transparent 3px 6px)`
+			: marker.category.color,
+	);
+</script>
 
 <!-- Team: shown to the guests of the share links. Closed, a shared marker only says so; sharing
 is next to Reply in the open one, both are about who reads along -->
@@ -256,8 +338,8 @@ is next to Reply in the open one, both are about who reads along -->
 	<!-- Open, the title is the card's heading: a size up, and it wraps (anywhere: a long word without
 	spaces too, instead of pushing the rest out) -->
 	<span
-		class="min-w-0 {expanded ? 'text-sm [overflow-wrap:anywhere]' : 'truncate text-xs'} {name
-			? 'font-semibold'
+		class="min-w-0 {expanded ? 'text-sm [overflow-wrap:anywhere]' : `truncate ${sz.title}`} {name
+			? `font-semibold ${active || expanded || resolved ? '' : 'text-base-content/80'}`
 			: fallbackTitle
 				? 'text-base-content/70'
 				: 'text-base-content/40 italic'} {resolved
@@ -268,15 +350,7 @@ is next to Reply in the open one, both are about who reads along -->
 	</span>
 {/snippet}
 
-<!-- Shared, whose it is, the responses and the category -->
-{#snippet details()}
-	{#if !expanded}{@render shareStatus()}{/if}
-	{@render ownerBadge()}
-	{#if !expanded}
-		<span class="flex" title={authorName}>
-			<Avatar name={authorName} hue={authorHue} variant={marker.author ? "member" : "guest"} />
-		</span>
-	{/if}
+{#snippet responseCount()}
 	{#if marker.responses.length > 0}
 		<span
 			class="flex items-center gap-1 text-xs text-base-content/60"
@@ -285,11 +359,78 @@ is next to Reply in the open one, both are about who reads along -->
 			<MessageSquare size={12} />{marker.responses.length}
 		</span>
 	{/if}
-	<!-- Only a colored border: the card's edge has the color already, and a filled badge in every
-	row would be louder than the titles -->
-	<span class="flex max-w-28 min-w-0">
-		<CategoryBadge category={marker.category} outline class="px-2 badge-sm text-base-content/80" />
-	</span>
+{/snippet}
+
+<!-- The open marker's byline, right: the responses and the category, when no column shows them -->
+{#snippet details()}
+	{#if !shownIds.has("responses")}{@render responseCount()}{/if}
+	{#if !shownIds.has("category")}
+		<!-- Only a colored border: the stroke has the color already -->
+		<span class="flex max-w-28 min-w-0">
+			<CategoryBadge
+				category={marker.category}
+				outline
+				class="px-2 badge-sm text-base-content/80"
+			/>
+		</span>
+	{/if}
+{/snippet}
+
+<!-- One column of the row -->
+{#snippet cell(id: MarkerColumnId)}
+	{#if id === "timecode"}
+		<span
+			class="font-mono text-[11px] tabular-nums {playing
+				? 'text-error'
+				: active
+					? 'text-base-content/70'
+					: 'text-base-content/50'}"
+			title={playing ? "The playhead is here" : undefined}
+		>
+			{timecodeFormat.position(marker.frame, frameRate, startFrame)}
+		</span>
+	{:else if id === "duration"}
+		<span class="font-mono text-[11px] text-base-content/50 tabular-nums">
+			{marker.duration > 0 ? timecodeFormat.length(marker.duration, frameRate) : "–"}
+		</span>
+	{:else if id === "shared"}
+		{@render shareStatus()}
+	{:else if id === "author"}
+		<span class="flex" title={authorName}>
+			<Avatar name={authorName} hue={authorHue} variant={marker.author ? "member" : "guest"} />
+		</span>
+	{:else if id === "responses"}
+		{@render responseCount()}
+	{:else if id === "category"}
+		<span class="min-w-0 truncate text-[11.5px] text-base-content/60" title={marker.category.name}>
+			{marker.category.name}
+		</span>
+	{:else if id === "createdAt"}
+		<span
+			class="truncate text-[11.5px] text-base-content/55 tabular-nums"
+			title="Created {dateTimeFormat.format(marker.createdAt)}"
+		>
+			{dateFormat.format(marker.createdAt)}
+		</span>
+	{:else if id === "updatedAt"}
+		<span
+			class="truncate text-[11.5px] text-base-content/55 tabular-nums"
+			title="Updated {dateTimeFormat.format(marker.updatedAt)}"
+		>
+			{dateFormat.format(marker.updatedAt)}
+		</span>
+	{:else if id === "resolvedAt"}
+		{#if marker.resolvedAt}
+			<span
+				class="truncate text-[11.5px] text-base-content/55 tabular-nums"
+				title="Closed by {resolverName} · {dateTimeFormat.format(marker.resolvedAt)}"
+			>
+				{dateFormat.format(marker.resolvedAt)}
+			</span>
+		{:else}
+			<span class="text-[11.5px] text-base-content/30" title="Open">–</span>
+		{/if}
+	{/if}
 {/snippet}
 
 <!-- Opens and closes the marker, whether it's selected or not. No button look: a quiet arrow at the
@@ -298,7 +439,9 @@ the title, like a to-do's. Its hit area is the row's height -->
 {#snippet chevronButton()}
 	<button
 		type="button"
-		class="-mr-1 flex h-8 w-5 shrink-0 cursor-pointer items-center justify-center rounded-field text-base-content/40 transition-opacity hover:text-base-content focus-visible:opacity-100 {chevronHidden
+		class="-mr-1 flex {mobile
+			? 'h-8'
+			: sz.hit} w-5 shrink-0 cursor-pointer items-center justify-center rounded-field text-base-content/40 transition-opacity hover:text-base-content focus-visible:opacity-100 {chevronHidden
 			? 'opacity-0 group-hover:opacity-100'
 			: ''}"
 		title={expanded ? "Close" : "Open"}
@@ -322,7 +465,7 @@ the title, like a to-do's. Its hit area is the row's height -->
 		playhead following -->
 	<button
 		type="button"
-		class="btn btn-square shrink-0 btn-ghost btn-sm {classes}"
+		class="btn btn-square shrink-0 btn-ghost {sz.locate} {classes}"
 		title="Jump to the marker ({altKeyLabel} + click on it)"
 		aria-label="Jump to the marker"
 		data-guide={active ? "first-review/jump" : undefined}
@@ -336,18 +479,20 @@ the title, like a to-do's. Its hit area is the row's height -->
 	</button>
 {/snippet}
 
-<!-- Phones get a bigger target (md); in front of the title, far from the pencil -->
+<!-- Phones get a bigger target (md); in front of the title, far from the chevron that opens it -->
 {#snippet resolveButton(size: "sm" | "md" = "sm")}
-	{@const iconSize = size === "md" ? 22 : 18}
-	{@const box = size === "md" ? "size-12" : "size-8"}
+	{@const iconSize = size === "md" ? 22 : sz.icon}
+	{@const box = size === "md" ? "size-12" : sz.placeholder}
 	{#if marker.canResolve}
 		<!-- A to-do circle that fills in when done. No aria-pressed: daisyUI would draw it as an
 		active button; the label says the state -->
 		<button
 			type="button"
-			class="btn btn-circle shrink-0 btn-ghost {size === 'md' ? 'btn-md' : 'btn-sm'} {resolved
+			class="btn btn-circle shrink-0 btn-ghost {size === 'md' ? 'btn-md' : sz.circle} {resolved
 				? 'text-success'
-				: 'text-base-content/40 hover:text-success'}"
+				: size === 'md'
+					? 'text-base-content/40 hover:text-success'
+					: 'text-base-content/30 group-hover:text-base-content/50 hover:text-success!'}"
 			title={resolveTitle}
 			aria-label={resolved ? "Reopen marker" : "Close marker"}
 			data-guide={active && !resolved ? "first-review/close" : undefined}
@@ -369,70 +514,86 @@ the title, like a to-do's. Its hit area is the row's height -->
 {/snippet}
 
 {#if mobile}
-	<!-- The circle closes it, the row jumps there, the pencil edits and responds -->
+	<!-- A row of the phone's list, like the desktop's without columns: the title and under it the
+	category and who wrote it (not when it's the user). The circle closes it, the row jumps there,
+	the chevron opens it (details, responses, editing) -->
 	<article
-		class="mx-1 flex items-center rounded-box border border-l-4 bg-base-100 shadow-sm {resolvedClass} {active
-			? 'border-primary ring-1 ring-primary'
-			: playing
-				? 'border-error/70 ring-1 ring-error/40'
-				: 'border-base-300'}"
-		style:border-left-color={marker.category.color}
+		class="relative flex min-h-14 items-center {active ? 'bg-base-content/[11%]' : ''}"
 		data-marker-id={marker.id}
 	>
+		<span
+			class="pointer-events-none absolute inset-y-2 left-1 w-[3px] rounded-full"
+			style:background={marker.category.color}
+			aria-hidden="true"
+		></span>
+		<!-- Between the rows, from the title on; the list hides it above the first -->
+		<span
+			class="pointer-events-none absolute top-0 right-0 left-13 h-px bg-base-content/8"
+			data-divider
+			aria-hidden="true"
+		></span>
+		{#if flag}
+			<span
+				class="pointer-events-none absolute top-1/2 left-0 -translate-y-1/2 border-y-[5px] border-l-[7px] border-y-transparent border-l-error"
+				aria-hidden="true"
+			></span>
+		{/if}
 		<span class="shrink-0 pl-1">{@render resolveButton("md")}</span>
 		<button
 			type="button"
-			class="flex min-w-0 flex-1 flex-col items-start gap-1 py-3 pr-3 pl-1 text-left"
+			class="flex min-w-0 flex-1 flex-col items-start gap-0.5 py-2 text-left {resolved
+				? 'opacity-55'
+				: ''}"
 			onclick={() => {
 				onchoose?.();
 				onselect?.(marker.frame);
 			}}
 		>
-			{#if marker.name?.trim()}
-				<span class="w-full truncate font-semibold">{marker.name}</span>
-			{:else}
-				{@render categoryBadge("badge-md px-3 font-semibold")}
-			{/if}
+			<span
+				class="w-full truncate text-[15px] {name
+					? `font-semibold ${active ? '' : 'text-base-content/90'}`
+					: fallbackTitle
+						? 'text-base-content/70'
+						: 'text-base-content/40 italic'} {resolved
+					? 'line-through decoration-base-content/40'
+					: ''}"
+			>
+				{name || fallbackTitle || "Untitled"}
+			</span>
+			<span class="flex max-w-full min-w-0 items-center gap-1.5 text-xs text-base-content/55">
+				<span
+					class="size-1.5 shrink-0 rounded-full"
+					style:background={marker.category.color}
+					aria-hidden="true"
+				></span>
+				<span class="min-w-0 truncate">{marker.category.name}</span>
+				{#if !marker.isOwn}
+					<span class="opacity-50" aria-hidden="true">·</span>
+					<span class="min-w-0 truncate">{authorName}</span>
+				{/if}
+			</span>
 		</button>
-
-		<div class="flex shrink-0 items-center gap-2 pr-1 text-xs font-medium text-base-content/70">
-			{@render ownerBadge()}
-			{#if !share && marker.shared}
-				<span class="text-info" title="Shared with guests">
-					<Globe size={12} aria-label="Shared with guests" />
-				</span>
-			{/if}
-			<UserInitials name={authorName} hue={authorHue} />
-			{#if marker.responses.length}
-				<span class="flex items-center gap-0.5">
-					<MessageSquare size={11} />{marker.responses.length}
-				</span>
-			{/if}
-		</div>
-
 		<button
 			type="button"
-			class="btn btn-square btn-ghost btn-lg"
-			aria-label={marker.canUpdate ? "Edit marker" : "Marker details"}
-			title={marker.canUpdate ? "Edit marker" : "Marker details"}
+			class="btn btn-square btn-ghost text-base-content/40 btn-md {resolved ? 'opacity-55' : ''}"
+			aria-label="Open marker"
+			title="Open marker"
 			onclick={() => onedit?.()}
 		>
-			{#if marker.canUpdate}<Pencil size={20} />{:else}<Eye size={20} />{/if}
+			<ChevronRight size={20} />
 		</button>
 	</article>
 {:else}
-	<!-- A click selects the marker, one more (or the arrow) opens it; the locate button (or ⌥-click)
-	jumps there -->
+	<!-- A row of the list: a click selects the marker, one more (or the arrow) opens it; the locate
+	button (or ⌥-click) jumps there. Every other row a shade lighter, the selected one lighter still,
+	no frame: the list reads like a table -->
 	<!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
 	<article
-		class="group mx-1 max-w-full cursor-pointer overflow-hidden rounded-box border border-l-4 bg-base-100 shadow-sm transition-[color,border-color,opacity] hover:border-primary/60 {cut
-			? 'opacity-50'
-			: resolvedClass} {active
-			? 'border-primary ring-1 ring-primary'
-			: playing
-				? 'border-error/70 ring-1 ring-error/40'
-				: 'border-base-300'}"
-		style:border-left-color={marker.category.color}
+		class="group relative max-w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary {active
+			? 'bg-base-content/[11%]'
+			: odd
+				? 'bg-base-content/[3.5%] hover:bg-base-content/[6.5%]'
+				: 'hover:bg-base-content/[6.5%]'} {cut ? 'opacity-50' : ''}"
 		data-marker-id={marker.id}
 		role="button"
 		tabindex="0"
@@ -449,42 +610,86 @@ the title, like a to-do's. Its hit area is the row's height -->
 		onmousedown={handleMousedown}
 		onkeydown={handleKeydown}
 	>
-		<!-- Left the arrow that opens it and what it's about (done, title), right the details
-		(responses, category; the timecode is in the open card, where it's edited too) and the jump.
-		items-start: a title over several lines keeps the rest at the top. Hidden, the arrow's place
-		reads as the card's padding -->
-		<div class="flex items-start gap-1 py-1 pr-1 pl-1">
-			{@render chevronButton()}
-			{@render resolveButton()}
-			{#if expanded}
-				<!-- Open, the whole title shows, every line ending at the same edge: the details move down
-				next to the byline, only the jump stays (where it is when closed) -->
-				<div class="min-w-0 flex-1 py-1.5 leading-5">{@render title()}</div>
-				{@render locateButton()}
-			{:else}
-				<div class="flex min-h-8 min-w-0 flex-1 items-center">
-					{@render title()}
-				</div>
-				<div class="flex min-h-8 shrink-0 items-center gap-2 pl-1">{@render details()}</div>
-				{@render locateButton()}
-			{/if}
+		<!-- The category: a stroke at the left edge, over the whole height of an open marker too -->
+		<span
+			class="pointer-events-none absolute {sz.stroke} left-1 w-[3px] rounded-full"
+			style:background={strokeBackground}
+			aria-hidden="true"
+		></span>
+		{#if flag}
+			<!-- The playhead's flag: where the list has no playhead line, or no Timecode column to turn red -->
+			<span
+				class="pointer-events-none absolute {sz.flag} left-0 border-y-4 border-l-[6px] border-y-transparent border-l-error"
+				aria-hidden="true"
+			></span>
+		{/if}
+		<!-- The columns of the header above (--marker-columns). items-start: an open title over several
+		lines keeps the rest at the top -->
+		<div
+			class="grid items-start gap-x-2 pr-1 pl-3"
+			style:grid-template-columns="var(--marker-columns)"
+		>
+			<span class="flex {sz.row} items-center">
+				{@render chevronButton()}
+				{@render resolveButton()}
+			</span>
+			{#each columns as column (column === "title" ? "title" : column.id)}
+				{#if column === "title"}
+					<div
+						class="flex {sz.row} min-w-0 items-center gap-1.5 {expanded
+							? 'py-2 leading-5'
+							: ''} {fade}"
+					>
+						{#if descriptionPreview}
+							<div class="flex min-w-0 flex-col {descriptionLines > 1 ? 'gap-0.5 py-1.5' : ''}">
+								{@render title()}
+								<span
+									class="text-xs text-base-content/55 {descriptionLines > 1
+										? 'line-clamp-2 [overflow-wrap:anywhere]'
+										: 'truncate'}"
+								>
+									{descriptionPreview}
+								</span>
+							</div>
+						{:else}
+							{@render title()}
+						{/if}
+						{@render ownerBadge()}
+					</div>
+				{:else}
+					<div
+						class="flex {sz.row} min-w-0 items-center {column.width <= 32
+							? 'justify-center'
+							: ''} {fade}"
+					>
+						{@render cell(column.id)}
+					</div>
+				{/if}
+			{/each}
+			<span class="flex {sz.row} items-center justify-center">
+				{@render locateButton(
+					active
+						? ""
+						: "opacity-30 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity",
+				)}
+			</span>
 		</div>
 
 		{#if expanded}
 			<!-- Working in the open marker (reading, replying, typing a timecode) doesn't jump again -->
-			<!-- Hangs under the title, between the circle and the jump button (pl-15: the header's padding,
-			arrow, circle and gap; pr-10: the button and the gap), so the open card has the same columns
-			as a closed one: the category and Reply stand under the other cards' categories -->
+			<!-- Starts under the title column (--marker-title-x), ends before the jump button (pr-10), so
+			it reads as the title's own -->
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 			<div
-				class="flex cursor-auto flex-col gap-3 pr-10 pb-2.5 pl-15 text-sm"
+				class="flex cursor-auto flex-col gap-3 pr-10 pb-2.5 text-sm {fade}"
+				style:padding-left="var(--marker-title-x)"
 				onclick={(e) => e.stopPropagation()}
 				onmousedown={(e) => e.stopPropagation()}
 			>
-				<!-- Who and when, right under the title like a byline, the details on its right. An edit
-				only in the date's tooltip: nearly every marker has one, the word would say nothing -->
+				<!-- Who and when, right under the title like a byline; on its right what no column shows.
+				An edit only in the date's tooltip: nearly every marker has one, the word would say nothing -->
 				<div
-					class="-mt-2 flex min-h-6 items-center justify-between gap-3 text-xs text-base-content/60"
+					class="-mt-1 flex min-h-6 items-center justify-between gap-3 text-xs text-base-content/60"
 				>
 					<p class="flex min-w-0 items-center gap-1.5">
 						<Avatar
