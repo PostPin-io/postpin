@@ -238,7 +238,7 @@
 						<span class="flex min-w-0 flex-col items-start">
 							<span class="max-w-full truncate">{item.name}</span>
 							{#if item.hint}
-								<span class="max-w-full truncate text-xs text-base-content/60">{item.hint}</span>
+								<span class="max-w-full truncate text-xs opacity-75">{item.hint}</span>
 							{/if}
 						</span>
 						{#if drillsDown}<span aria-hidden="true">›</span>{/if}
