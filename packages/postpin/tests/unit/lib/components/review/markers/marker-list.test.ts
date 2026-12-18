@@ -4,6 +4,7 @@ import {
 	initials,
 	markerAuthorName,
 	markerDateFormat,
+	markerTitle,
 	ownMarkerAt,
 	searchMarkers,
 	selectRange,
@@ -50,7 +51,9 @@ describe("sortMarkers", () => {
 		["timecode", "desc", ["a", "c", "b"]],
 		["createdAt", "asc", ["c", "a", "b"]],
 		["updatedAt", "desc", ["c", "a", "b"]],
-		["user", "asc", ["c", "b", "a"]],
+		// "c" has no author (a deleted user): last either way round
+		["user", "asc", ["b", "a", "c"]],
+		["user", "desc", ["a", "b", "c"]],
 	] as const)("%s %s", (field, dir, expected) => {
 		expect(ids(sortMarkers(list, field, dir))).toEqual(expected);
 	});
@@ -73,6 +76,58 @@ describe("sortMarkers", () => {
 		const copy = [...list];
 		sortMarkers(list, "timecode", "asc");
 		expect(list).toEqual(copy);
+	});
+
+	// Five markers listed out of timeline order, to see the timecode break ties
+	const rich = (
+		id: string,
+		frame: number,
+		o: Partial<{
+			name: string;
+			description: string | null;
+			category: { name: string };
+			responses: unknown[];
+			resolvedAt: string | null;
+		}>,
+	) => ({
+		...m(id, { frame }),
+		name: "",
+		description: null,
+		category: { name: "Color" },
+		responses: [],
+		resolvedAt: null,
+		...o,
+	});
+	const table = [
+		rich("e", 50, { name: "intro 10", category: { name: "sound" }, resolvedAt: "2026-02-03" }),
+		rich("d", 40, { description: "\n  Audio pops\nmore", responses: [1, 2] }),
+		rich("c", 30, { name: "Intro 9", category: { name: "Sound" }, responses: [1] }),
+		rich("b", 20, { resolvedAt: "2026-02-01", responses: [1, 2] }),
+		rich("a", 10, { name: "  ", resolvedAt: "2026-02-02" }),
+	];
+
+	it.each([
+		// The name, else the description's first line; numbers in order; untitled last both ways
+		["title", "asc", ["d", "c", "e", "a", "b"]],
+		["title", "desc", ["e", "c", "d", "a", "b"]],
+		// Case doesn't split a category; inside one, timeline order
+		["category", "asc", ["a", "b", "d", "c", "e"]],
+		["category", "desc", ["c", "e", "a", "b", "d"]],
+		["responses", "desc", ["b", "d", "c", "a", "e"]],
+		["responses", "asc", ["a", "e", "c", "b", "d"]],
+		// Open markers last both ways, in timeline order
+		["resolvedAt", "asc", ["b", "a", "e", "c", "d"]],
+		["resolvedAt", "desc", ["e", "a", "b", "c", "d"]],
+	] as const)("%s %s, ties in timeline order", (field, dir, expected) => {
+		expect(ids(sortMarkers(table, field, dir))).toEqual(expected);
+	});
+});
+
+describe("markerTitle", () => {
+	it("is the name, else the description's first line, else empty", () => {
+		expect(markerTitle({ name: " Fix color ", description: "x" })).toBe("Fix color");
+		expect(markerTitle({ name: "", description: "\n  Too dark \nmore" })).toBe("Too dark");
+		expect(markerTitle({ name: null, description: null })).toBe("");
 	});
 });
 

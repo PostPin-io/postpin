@@ -23,6 +23,7 @@
 		ownMarkerAt,
 		selectRange as selectRangeOf,
 		sortMarkers as sortMarkersBy,
+		SORT_FIELDS,
 		type SortField,
 	} from "./marker-list.ts";
 	import Ellipsis from "@lucide/svelte/icons/ellipsis";
@@ -48,6 +49,9 @@
 	} from "./markers.remote.ts";
 	import { useMarkerHistory } from "./marker-history.svelte.ts";
 	import BatchUpdateMarkers from "./BatchUpdateMarkers.svelte";
+	import MarkerColumnHeader from "./MarkerColumnHeader.svelte";
+	import { markerColumns } from "./marker-columns.svelte.ts";
+	import { fitMarkerColumns, markerGridTemplate, markerTitleOffset } from "./marker-columns.ts";
 	import PasteQuestion from "./PasteQuestion.svelte";
 	import type {
 		PasteFrameRateChoice,
@@ -139,15 +143,17 @@
 	const timeline = $derived({ startFrameIndex: startFrame, durationFrameCount: frameCount });
 
 	let categories = $derived(share ? [] : await getCategories(projectId));
-	const sortFields: { value: SortField; label: string }[] = [
-		{ value: "updatedAt", label: "Updated at" },
-		{ value: "createdAt", label: "Created at" },
-		{ value: "user", label: "User" },
-		{ value: "timecode", label: "Timecode" },
-	];
-
 	let sortDirection: "asc" | "desc" = $state("asc");
 	let sortField: SortField = $state("timecode");
+
+	/** A column heading: sorts by it, or the other way round when it sorts by it already */
+	function sortBy(field: SortField) {
+		if (sortField === field) sortDirection = sortDirection === "asc" ? "desc" : "asc";
+		else {
+			sortField = field;
+			sortDirection = "asc";
+		}
+	}
 
 	const sortMarkers = <T extends (typeof markers)[number]>(list: T[]) =>
 		sortMarkersBy(list, sortField, sortDirection);
@@ -351,6 +357,50 @@
 				.map((m) => m.id),
 		);
 	});
+
+	// The playhead as a thin line between the rows, after the last marker it passed: only when the
+	// list is by time, otherwise the playing rows get its flag. END: below the last row
+	const PLAYHEAD_END = "end";
+	let playheadBefore = $derived.by(() => {
+		if (sortField !== "timecode" || visibleMarkers.length === 0) return null;
+		const next =
+			sortDirection === "asc"
+				? visibleMarkers.find((m) => m.frame > currentFrame)
+				: visibleMarkers.find((m) => m.frame <= currentFrame);
+		return next?.id ?? PLAYHEAD_END;
+	});
+	// The marker the line belongs to: the last one passed, above the line by time, below it newest
+	// first. The line's flag is cut to half a triangle on its side, and the row has no flag of its
+	// own. None before the first marker: the line keeps a whole triangle
+	let playheadMarkerId = $derived.by(() => {
+		if (playheadBefore === null) return null;
+		if (sortDirection === "desc") return playheadBefore === PLAYHEAD_END ? null : playheadBefore;
+		const index =
+			playheadBefore === PLAYHEAD_END
+				? visibleMarkers.length
+				: visibleMarkers.findIndex((m) => m.id === playheadBefore);
+		return visibleMarkers[index - 1]?.id ?? null;
+	});
+
+	// The list's columns: the picked ones that fit its width (the phone list has none)
+	let listWidth = $state(0);
+	let fittedColumns = $derived(
+		fitMarkerColumns(listWidth, markerColumns.picked, { guest: !!share }),
+	);
+	// Measured on the content box, not with bind:clientWidth: that observes the border box, which a
+	// classic scrollbar coming or going doesn't change, and the columns would keep the wider width
+	$effect(() => {
+		const element = listElement;
+		if (!element) return;
+		const observer = new ResizeObserver(() => (listWidth = element.clientWidth));
+		observer.observe(element, { box: "content-box" });
+		return () => observer.disconnect();
+	});
+	// Without the Timecode column (phones have none), the other playing rows keep a flag beside the
+	// playhead line too: a range the playhead is in isn't always the row at the line
+	let timecodeShown = $derived(
+		!mobile && fittedColumns.shown.some((c) => c !== "title" && c.id === "timecode"),
+	);
 
 	// The list follows the playhead from marker to marker, unless the user scrolled it just now
 	const FOLLOW_PAUSE_MS = 4000;
@@ -671,7 +721,9 @@
 		void addAndSelectMarker();
 	}
 
-	// Phones: the marker whose title gets the cursor once the modal shows it
+	// Phones: the marker that opens in the editor instead of the view (one just added), and the
+	// one whose title gets the cursor once the modal shows it
+	let editFor = $state<string | null>(null);
 	let focusTitleFor = $state<string | null>(null);
 
 	async function addAndSelectMarker(withNote = false) {
@@ -686,9 +738,10 @@
 		// of the editor), or for a guide that goes on in it (first-review's title, marker-ranges)
 		const typing = typeMode();
 		if (typing || guideState.running) unfoldedFor = marker.id;
-		// Phones: a new marker opens straight in the modal, ready for its title
+		// Phones: a new marker opens straight in the modal's editor, ready for its title
 		if (mobile) {
 			editingMarkerId = marker.id;
+			editFor = marker.id;
 			if (withNote) focusTitleFor = marker.id;
 			return;
 		}
@@ -773,6 +826,27 @@
 	}
 </script>
 
+<!-- The playhead between two rows: a thin red line with a flag, no height of its own. The flag is
+half a triangle on the side of the marker it belongs to, a whole one when there is none -->
+{#snippet playheadLine()}
+	<div class="pointer-events-none relative z-1 h-0" data-playhead-line aria-hidden="true">
+		<div class="absolute inset-x-0 -top-px h-px bg-error/80"></div>
+		{#if playheadMarkerId === null}
+			<div
+				class="absolute -top-1 left-0 border-y-4 border-l-[6px] border-y-transparent border-l-error"
+			></div>
+		{:else if sortDirection === "desc"}
+			<div
+				class="absolute -top-px left-0 border-b-[6px] border-l-[8px] border-b-transparent border-l-error"
+			></div>
+		{:else}
+			<div
+				class="absolute -top-1.5 left-0 border-t-[6px] border-l-[8px] border-t-transparent border-l-error"
+			></div>
+		{/if}
+	</div>
+{/snippet}
+
 <div class="flex h-full min-h-0 flex-1 flex-col" bind:clientWidth={panelWidth}>
 	<div
 		class="flex max-w-full shrink-0 items-center justify-between px-2 {showFilterBar
@@ -788,21 +862,28 @@
 				aria-label="Search markers"
 				bind:value={search}
 			/>
-			<button
-				type="button"
-				class="btn btn-square btn-ghost btn-sm"
-				title={sortDirection == "asc" ? "Sorted ascending" : "Sorted descending"}
-				aria-label="Toggle sort direction"
-				onclick={() => {
-					sortDirection = sortDirection == "asc" ? "desc" : "asc";
-				}}
-			>
-				{#if sortDirection == "asc"}
-					<ChevronUp size={18} />
-				{:else}
-					<ChevronDown size={18} />
-				{/if}
-			</button>
+			<!-- Phones: no column headings, the direction is a button of its own. Sorted by anything but
+			the timecode, it says by what: the rows have no column that would show it -->
+			{#if mobile}
+				{@const sortLabel =
+					sortField === "timecode" ? "" : SORT_FIELDS.find((f) => f.field === sortField)?.label}
+				<button
+					type="button"
+					class="btn btn-ghost btn-sm {sortLabel ? 'gap-1 px-2 font-medium' : 'btn-square'}"
+					title={sortDirection == "asc" ? "Sorted ascending" : "Sorted descending"}
+					aria-label="Toggle sort direction"
+					onclick={() => {
+						sortDirection = sortDirection == "asc" ? "desc" : "asc";
+					}}
+				>
+					{#if sortLabel}<span class="text-xs">{sortLabel}</span>{/if}
+					{#if sortDirection == "asc"}
+						<ChevronUp size={18} />
+					{:else}
+						<ChevronDown size={18} />
+					{/if}
+				</button>
+			{/if}
 			<!-- Only once something is closed: before that it would show and hide nothing -->
 			{#if resolvedCount > 0}
 				<button
@@ -844,21 +925,24 @@
 				tabindex="-1"
 				class="menu dropdown-content z-1 w-52 rounded-box bg-base-100 p-2 shadow-sm"
 			>
-				<li>
-					<details>
-						<summary>Sort by</summary>
-						<ul>
-							{#each sortFields as field (field.value)}
-								<li>
-									<a
-										class={sortField === field.value ? "menu-active" : ""}
-										onclick={() => (sortField = field.value)}>{field.label}</a
-									>
-								</li>
-							{/each}
-						</ul>
-					</details>
-				</li>
+				<!-- On the desktop the column headings and their menu sort -->
+				{#if mobile}
+					<li>
+						<details>
+							<summary>Sort by</summary>
+							<ul>
+								{#each SORT_FIELDS as { field, label } (field)}
+									<li>
+										<a
+											class={sortField === field ? "menu-active" : ""}
+											onclick={() => (sortField = field)}>{label}</a
+										>
+									</li>
+								{/each}
+							</ul>
+						</details>
+					</li>
+				{/if}
 				{#if visibleMarkers.length > 0 && !mobile}
 					<li>
 						<button
@@ -904,86 +988,115 @@
 	<div class="flex min-h-0 flex-1 {sideBySide ? 'flex-row' : 'flex-col'}">
 		<Splitpanes theme="daisy-theme" horizontal={!sideBySide} class="min-h-0 min-w-0 flex-1">
 			<Pane class="overflow-auto">
-				<!-- py-1: room for the selection ring of the first and last card. Wheel and touch only note
-			that the user scrolls (the follow pauses), they're no interaction of their own -->
-				<!-- svelte-ignore a11y_no_static_element_interactions -->
+				<!-- The desktop list is a table: the headings on top, the rows in its columns. Phones keep
+				their cards. --marker-columns and --marker-title-x line the rows up with the headings -->
 				<div
-					bind:this={listElement}
-					class="flex h-full min-h-0 flex-1 flex-col gap-2 overflow-y-auto py-1 *:shrink-0"
-					onwheel={noteUserScroll}
-					ontouchmove={noteUserScroll}
+					class="flex h-full min-h-0 flex-col"
+					style:--marker-columns={markerGridTemplate(fittedColumns.shown)}
+					style:--marker-title-x="{markerTitleOffset(fittedColumns.shown)}px"
 				>
-					{#each visibleMarkers as marker (marker.id)}
-						<Marker
-							{marker}
-							active={selectedMarkerIds.includes(marker.id)}
-							cut={cutIds.has(marker.id)}
-							playing={playingIds.has(marker.id)}
-							expanded={isExpanded(marker.id)}
-							selectedAlone={selectedMarkerId === marker.id}
-							onchoose={() => {
-								selectedMarkerIds = [marker.id];
-								anchorMarkerId = marker.id;
-							}}
-							onexpand={(expanded) => setExpanded([marker.id], expanded)}
-							onrange={() => selectRange(marker.id)}
-							ontoggle={() => toggleMarkerSelection(marker.id)}
-							onselect={(frame) => {
-								onseek(frame);
-								signalGuide("first-review", "jump");
-							}}
-							onreposition={(frame) => repositionMarker(marker, frame)}
-							onresize={(duration) => resizeMarker(marker, duration)}
-							onrespond={() => respondTo(marker.id)}
-							onresolve={() => resolveMarkers([marker.id], !marker.resolvedAt)}
-							onshare={() => shareMarkers([marker.id], !marker.shared)}
-							{mobile}
-							onedit={() => (editingMarkerId = marker.id)}
-							showPointers={readOnly && !mobile}
-							{frameRate}
-							{startFrame}
-							{frameCount}
-						/>
-					{/each}
+					<!-- Wheel and touch only note that the user scrolls (the follow pauses), they're no
+					interaction of their own. The headings scroll in it, held on top: so they have the rows'
+					width beside a scrollbar too (measured here, without it). isolate: their z-index only
+					counts in here, menus of the page (the account menu) stay above them -->
+					<!-- svelte-ignore a11y_no_static_element_interactions -->
+					<div
+						bind:this={listElement}
+						class="isolate flex min-h-0 flex-1 flex-col overflow-y-auto *:shrink-0 {mobile
+							? 'pb-1 [&>article:first-of-type_[data-divider]]:hidden'
+							: 'scroll-pt-7 pb-1'}"
+						onwheel={noteUserScroll}
+						ontouchmove={noteUserScroll}
+					>
+						{#if !mobile && visibleMarkers.length > 0}
+							<MarkerColumnHeader
+								fitted={fittedColumns}
+								{sortField}
+								{sortDirection}
+								onsort={sortBy}
+								guest={!!share}
+							/>
+						{/if}
+						{#each visibleMarkers as marker, index (marker.id)}
+							{#if playheadBefore === marker.id}{@render playheadLine()}{/if}
+							<Marker
+								{marker}
+								odd={index % 2 === 1}
+								columns={fittedColumns.shown}
+								size={markerColumns.sizeFor(!!share)}
+								flag={(playheadBefore === null || !timecodeShown) &&
+									playingIds.has(marker.id) &&
+									marker.id !== playheadMarkerId}
+								active={selectedMarkerIds.includes(marker.id)}
+								cut={cutIds.has(marker.id)}
+								playing={playingIds.has(marker.id)}
+								expanded={isExpanded(marker.id)}
+								selectedAlone={selectedMarkerId === marker.id}
+								onchoose={() => {
+									selectedMarkerIds = [marker.id];
+									anchorMarkerId = marker.id;
+								}}
+								onexpand={(expanded) => setExpanded([marker.id], expanded)}
+								onrange={() => selectRange(marker.id)}
+								ontoggle={() => toggleMarkerSelection(marker.id)}
+								onselect={(frame) => {
+									onseek(frame);
+									signalGuide("first-review", "jump");
+								}}
+								onreposition={(frame) => repositionMarker(marker, frame)}
+								onresize={(duration) => resizeMarker(marker, duration)}
+								onrespond={() => respondTo(marker.id)}
+								onresolve={() => resolveMarkers([marker.id], !marker.resolvedAt)}
+								onshare={() => shareMarkers([marker.id], !marker.shared)}
+								{mobile}
+								onedit={() => (editingMarkerId = marker.id)}
+								showPointers={readOnly && !mobile}
+								{frameRate}
+								{startFrame}
+								{frameCount}
+							/>
+						{/each}
+						{#if playheadBefore === PLAYHEAD_END}{@render playheadLine()}{/if}
 
-					{#if markers.length === 0}
-						<div class="flex flex-col items-start gap-2 p-4">
-							<!-- Touch screens have no keyboard: only the button there -->
-							<p class="text-base-content/70">
-								No markers yet.
-								{#if !readOnly}
-									<span class="pointer-coarse:hidden">
-										Press <kbd class="kbd kbd-sm">M</kbd> or click
-									</span>
-									<span class="pointer-fine:hidden">Tap</span>
-									<DiamondPlus class="inline size-3.5" />
-									{addButtonPlace} to add one.
-								{/if}
-							</p>
-						</div>
-					{:else if shownMarkers.length === 0}
-						<div class="flex flex-col items-start gap-2 p-4">
-							<p class="text-base-content/70">
-								{resolvedCount === 1
-									? "The only marker is closed."
-									: `All ${resolvedCount} markers are closed.`}
-							</p>
-							<button
-								type="button"
-								class="btn btn-sm"
-								onclick={() => markerFilter.toggleResolved()}
-							>
-								<Archive size={16} /> Show closed markers
-							</button>
-						</div>
-					{:else if visibleMarkers.length === 0 && hasActiveFilters}
-						<div class="flex flex-col items-start gap-2 p-4">
-							<p class="text-base-content/70">No markers match the active filters.</p>
-							<button type="button" class="btn btn-sm" onclick={clearAllFilters}>
-								Clear all filters
-							</button>
-						</div>
-					{/if}
+						{#if markers.length === 0}
+							<div class="flex flex-col items-start gap-2 p-4">
+								<!-- Touch screens have no keyboard: only the button there -->
+								<p class="text-base-content/70">
+									No markers yet.
+									{#if !readOnly}
+										<span class="pointer-coarse:hidden">
+											Press <kbd class="kbd kbd-sm">M</kbd> or click
+										</span>
+										<span class="pointer-fine:hidden">Tap</span>
+										<DiamondPlus class="inline size-3.5" />
+										{addButtonPlace} to add one.
+									{/if}
+								</p>
+							</div>
+						{:else if shownMarkers.length === 0}
+							<div class="flex flex-col items-start gap-2 p-4">
+								<p class="text-base-content/70">
+									{resolvedCount === 1
+										? "The only marker is closed."
+										: `All ${resolvedCount} markers are closed.`}
+								</p>
+								<button
+									type="button"
+									class="btn btn-sm"
+									onclick={() => markerFilter.toggleResolved()}
+								>
+									<Archive size={16} /> Show closed markers
+								</button>
+							</div>
+						{:else if visibleMarkers.length === 0 && hasActiveFilters}
+							<div class="flex flex-col items-start gap-2 p-4">
+								<p class="text-base-content/70">No markers match the active filters.</p>
+								<button type="button" class="btn btn-sm" onclick={clearAllFilters}>
+									Clear all filters
+								</button>
+							</div>
+						{/if}
+					</div>
 				</div>
 			</Pane>
 			<!-- Default heights fit their content, the list keeps the rest; dragging still resizes -->
@@ -1152,6 +1265,8 @@
 		onresolve={(marker) => resolveMarkers([marker.id], !marker.resolvedAt)}
 		onshare={(marker) => shareMarkers([marker.id], !marker.shared)}
 		onclose={() => (editingMarkerId = null)}
+		editOf={editFor}
+		onediting={() => (editFor = null)}
 		focusTitleOf={focusTitleFor}
 		onfocused={() => (focusTitleFor = null)}
 	/>
