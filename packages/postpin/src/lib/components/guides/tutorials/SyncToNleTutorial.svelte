@@ -76,6 +76,7 @@
 	const SHOTS: Record<string, PanelProgram> = {
 		Resolve: "resolve",
 		"Premiere Pro": "premiere",
+		"After Effects": "aftereffects",
 		"Pro Tools": "protools",
 	};
 

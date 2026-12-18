@@ -63,15 +63,15 @@ What the tutorial walks through, in the order of its steps. Labels as in the plu
 A header on top, then tabs: **Render & Upload** and **Markers** (PostPin Desktop adds **Upload
 files**). The steps go through the header first, then the Render & Upload tab, then the Markers tab.
 
-| Area              | In the plugin                                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The program       | One line in the header: logo, a dot for the connection, "<program> · <timeline>". Found by itself: the plugin follows the timeline open in the program. A click opens the details, with "Clear all markers". |
-| History           | The ⟲ button in the header (also in the ⋯ menu and under the lanes): every marker sync, with undo.                                                                                                           |
-| Upload            | Render & Upload tab, "To": the PostPin project and timeline new exports go to (a project or timeline can be created right there), and "Name".                                                                |
-| Render & Upload   | The button at the bottom of the tab: renders the open timeline and uploads it as a new export. The progress takes its place while it runs.                                                                   |
-| Additional render | "Also render to disk: on/off" opens the "Render to disk" dialog (preset, folder, file name). Only for programs that can (`capabilities.renderToDisk`).                                                       |
-| Exchange markers  | Markers tab, the export picker in PostPin's lane head: the export whose markers travel.                                                                                                                      |
-| Markers           | The lanes: <program> left, PostPin right, one row per marker; arrows between them; "Send all →" and "← Get all" in the lane heads; "Apply" at the bottom.                                                    |
+| Area              | In the plugin                                                                                                                                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The program       | The header follows the open timeline and shows the connection. Desktop and Resolve also show the program name. Click the title for details or use "Info" in the account menu. Desktop has a program picker. |
+| History           | The ⟲ button in the header, the program’s ⋯ menu in Markers and the History button under the lanes open the same backups with undo.                                                                         |
+| Upload            | Render & Upload tab, "To": the PostPin project and timeline new exports go to (a project or timeline can be created right there), and "Name".                                                               |
+| Render & Upload   | The button at the bottom of the tab: renders the open timeline and uploads it as a new export. The progress takes its place while it runs.                                                                  |
+| Additional render | "Also render to disk: on/off" opens the "Render to disk" dialog (preset, folder, file name). Only for programs that can (`capabilities.renderToDisk`).                                                      |
+| Exchange markers  | Markers tab, the export picker in PostPin's lane head: the export whose markers travel.                                                                                                                     |
+| Markers           | The lanes: <program> left, PostPin right, one row per marker; arrows between them; "Send all →" and "← Get all" in the lane heads; "Apply" at the bottom.                                                   |
 
 The panel is narrow and tall like a docked one; a wider window only gives the lanes more room. The
 texts name the area ("next to PostPin", "Markers"), not a position on the screen.
@@ -300,14 +300,15 @@ version mismatch screen), so there is no case of syncs without sets.
   review page's undo covers it). Apply reads both sides again first: when a staged marker changed since,
   it writes nothing and says so. The tutorial only uses "Get all", "Send all" and "Apply"; it
   doesn't teach deleting, conflicts or the filter, the lanes show them where they happen.
-- **Clear all markers** (in the program details, behind the header's program line) isn't part of the tutorial: it deletes
-  the user's markers in the program (backed up first, the History can undo it).
+- **Clear all timeline markers…** is in the ⋯ menu beside the program name in the Markers tab.
+  This action is outside the tutorial. It backs up and deletes all markers in the open timeline,
+  including filtered-out markers. PostPin comments stay unchanged. History can undo the deletion.
 - **The History** (`MarkerHistoryModal`): one row per action (an Apply, "<program> ⇄ PostPin" when
   it changed both sides, clear all, restore) with what changed on each side; "Undo" asks "Really undo?" once and restores the side
   the action changed. Undoing creates a backup itself, so an undo can be undone. `history` only
   explains it: undoing the tutorial's own sync would take the user's new marker away again.
 - **Screenshots of the panel** (`PluginPanelShot`): one per program (DaVinci Resolve, Premiere
-  Pro, Pro Tools) and tab (Render & Upload, Markers with "← Get all" staged), made from the real
+  Pro, After Effects, Pro Tools) and tab (Render & Upload, Markers with "← Get all" staged), made from the real
   panel with demo data, so they can't drift from it. Each step names its tab and area (`AREAS` in
   `SyncToNleTutorial`). The areas are marked in the panel with `data-guide="sync-to-nle/<area>"`
   and measured when the screenshots are taken (`plugin-panel.json`, in percent of the image, per

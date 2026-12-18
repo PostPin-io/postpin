@@ -13,7 +13,7 @@ import { createServer } from "vite";
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 const postpin = here("../../postpin/");
 const areasFile = `${postpin}src/lib/components/guides/tutorials/plugin-panel.json`;
-const PROGRAMS = ["resolve", "premiere", "protools"];
+const PROGRAMS = ["resolve", "premiere", "aftereffects", "protools"];
 
 const server = await createServer({
 	configFile: here("../preview/vite.config.ts"),
