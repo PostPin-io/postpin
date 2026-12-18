@@ -32,15 +32,16 @@ const resolve = {
 
 export const PROGRAMS = {
 	resolve,
-	aftereffects: { ...resolve, hostName: "After Effects" },
+	aftereffects: { ...resolve, hostName: "After Effects", mediaEncoderDisk: true },
 	premiere: {
 		hostName: "Premiere Pro",
 		palette: [
 			{ id: "0", hex: "#00FF00", name: "Green" },
 			{ id: "1", hex: "#FF0000", name: "Red" },
 		],
-		renderPresets: false,
-		renderToDisk: false,
+		renderPresets: true,
+		renderPresetFile: "epr",
+		renderToDisk: true,
 		snapshotClips: false,
 		customMarkerData: false,
 		seeks: true,
@@ -523,6 +524,7 @@ export function demoNle(program: ProgramId): NleBridge {
 			inOut: { start: 90_250, end: 92_000 },
 		}),
 		getRenderPresets: async () => ["H.264 Master", "ProRes 422 HQ"],
+		pickRenderPreset: async () => "/Presets/ProRes 422 HQ.epr",
 		renderPreview: () => new Promise(() => {}),
 		renderToDisk: () => new Promise(() => {}),
 		buildTimelineSnapshot: async () => null,

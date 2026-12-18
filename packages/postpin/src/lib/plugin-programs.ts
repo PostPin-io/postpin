@@ -62,7 +62,7 @@ export const PLUGIN_PROGRAMS: readonly PluginProgram[] = [
 		clientId: "io.postpin.plugin.premiere",
 		plugin: "the PostPin plugin",
 		marker: { one: "marker", many: "markers" },
-		renderToDisk: false,
+		renderToDisk: true,
 		productName: "Adobe Premiere Pro",
 		icon: "premiere-pro",
 		docs: "/plugins/premiere",

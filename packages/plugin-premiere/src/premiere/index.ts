@@ -2,7 +2,8 @@ import type { NleBridge } from "@postpin-io/plugin-core/bridge";
 import { getActive } from "./active";
 import * as markers from "./markers";
 import { PALETTE } from "./palette";
-import { getRenderRange, renderPreview } from "./render";
+import { pickRenderPreset } from "@postpin-io/plugin-uxp/exportPreset";
+import { createRenderer, getRenderRange } from "./render";
 import { buildTimelineSnapshot } from "./snapshot";
 import { getTiming, toFrame, toTickTime } from "./time";
 
@@ -11,8 +12,9 @@ export function createPremiereBridge(): NleBridge {
 		getCapabilities: async () => ({
 			hostName: "Premiere Pro",
 			palette: PALETTE,
-			renderPresets: false,
-			renderToDisk: false,
+			renderPresets: true,
+			renderPresetFile: "epr",
+			renderToDisk: true,
 			snapshotClips: true,
 			customMarkerData: false,
 			seeks: true,
@@ -73,14 +75,8 @@ export function createPremiereBridge(): NleBridge {
 			}
 		},
 		getRenderPresets: async () => [],
-		renderPreview: async (onProgress, range) => {
-			const { project, sequence } = await getActive();
-			return renderPreview(project, sequence, onProgress, range);
-		},
-		// Capabilities.renderToDisk is false, so the UI never offers it
-		renderToDisk: async () => {
-			throw new Error("Premiere Pro can't render to disk from PostPin yet");
-		},
+		pickRenderPreset,
+		...createRenderer(),
 		buildTimelineSnapshot: async () => {
 			const { sequence } = await getActive();
 			return buildTimelineSnapshot(sequence, await getTiming(sequence));

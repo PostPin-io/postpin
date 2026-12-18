@@ -1,9 +1,16 @@
 import type { Project, Sequence, TickTime } from "@adobe/premierepro";
-import type { FrameRange, RenderProgress, RenderRangeInfo } from "@postpin-io/plugin-core/bridge";
+import type {
+	DiskRenderOptions,
+	FrameRange,
+	NleBridge,
+	RenderProgress,
+	RenderRangeInfo,
+} from "@postpin-io/plugin-core/bridge";
 import { outputFolder } from "@postpin-io/plugin-uxp/output";
 import { settingsStore } from "@postpin-io/plugin-uxp/settings";
-import { sep, uxp } from "@postpin-io/plugin-uxp/host";
+import { fs, sep, uxp } from "@postpin-io/plugin-uxp/host";
 import { ppro } from "../host";
+import { getActive } from "./active";
 import { transact } from "./markers";
 import { getTiming, toFrame, toTickTime, type Timing } from "./time";
 
@@ -135,23 +142,86 @@ async function markRange(project: Project, sequence: Sequence, range: FrameRange
 	};
 }
 
+async function diskOutput(sequence: Sequence, { preset, targetDir, filename }: DiskRenderOptions) {
+	if (!/\.epr$/i.test(preset)) throw new Error("Choose an Adobe export preset (.epr).");
+	if (!targetDir) throw new Error("Choose a folder for the disk render.");
+	if (/[\\/:*?"<>|]/.test(filename)) throw new Error("Invalid file name for the disk render.");
+
+	// Premiere determines the extension from the preset, e.g. mov, mp4 or mxf.
+	let extension: string;
+	try {
+		await fs.lstat(preset);
+		extension = (await ppro.EncoderManager.getExportFileExtension(sequence, preset)).replace(
+			/^\./,
+			"",
+		);
+	} catch {
+		throw new Error("Premiere Pro couldn't read the preset. Choose the .epr file again.");
+	}
+	if (!/^[a-z0-9]+$/i.test(extension)) {
+		throw new Error("Premiere Pro couldn't determine the file extension for this preset.");
+	}
+	const name = filename.trim() || sequence.name.replace(/[\\/:*?"<>|]/g, "_").trim() || "Sequence";
+	const suffix = `.${extension}`;
+	const base = name.toLowerCase().endsWith(suffix.toLowerCase())
+		? name.slice(0, -suffix.length)
+		: name;
+	// Never ask the encoder to overwrite an existing master on the next upload.
+	const entries: string[] = await fs.readdir(targetDir);
+	const taken = new Set(entries.map((entry) => entry.toLowerCase()));
+	let file = base + suffix;
+	for (let n = 2; taken.has(file.toLowerCase()); n++) file = `${base} (${n})${suffix}`;
+	return { preset, outPath: `${targetDir.replace(/[\\/]$/, "")}${sep}${file}` };
+}
+
+async function renderSource() {
+	const { project, sequence } = await getActive();
+	const { useMediaEncoder } = await settingsStore.read();
+	return { project, sequence, useMediaEncoder };
+}
+
+type Source = Awaited<ReturnType<typeof renderSource>>;
+
+export function createRenderer(): Pick<NleBridge, "renderPreview" | "renderToDisk"> {
+	// The user can switch sequences in Premiere while Media Encoder renders the review.
+	// Keep the source of the successful preview for its follow-up render.
+	let preview: Source | undefined;
+	return {
+		renderPreview: async (onProgress, range) => {
+			preview = undefined;
+			const source = await renderSource();
+			const path = await render(source, onProgress, range);
+			preview = source;
+			return path;
+		},
+		renderToDisk: async (options, onProgress) => {
+			const source = preview ?? (await renderSource());
+			preview = undefined;
+			return render(source, onProgress, options.range, options);
+		},
+	};
+}
+
 let rendering = false;
 
-export async function renderPreview(
-	project: Project,
-	sequence: Sequence,
+async function render(
+	{ project, sequence, useMediaEncoder }: Source,
 	onProgress: (progress: RenderProgress) => void,
 	range?: FrameRange,
+	disk?: DiskRenderOptions,
 ): Promise<string> {
 	if (rendering) throw new Error("Premiere Pro is already rendering");
 	rendering = true;
 	let restore = async () => {};
 	try {
+		const { outPath, preset } = disk
+			? await diskOutput(sequence, disk)
+			: {
+					outPath: `${await outputFolder()}${sep}postpin-preview-${Date.now()}.mp4`,
+					preset: await presetPath(),
+				};
 		if (range) restore = await markRange(project, sequence, range);
 		const encoder = ppro.EncoderManager.getManager();
-		const { useMediaEncoder } = await settingsStore.read();
-		const outPath = `${await outputFolder()}${sep}postpin-preview-${Date.now()}.mp4`;
-		const preset = await presetPath();
 
 		onProgress({ percent: 0, estimatedTimeRemainingMs: 0 });
 		// between the In and Out points, which markRange set
@@ -168,6 +238,9 @@ export async function renderPreview(
 				exportFull,
 			);
 			if (!ok) throw new Error("Premiere Pro couldn't export the sequence");
+		}
+		if (disk && !(await fs.lstat(outPath).catch(() => null))?.size) {
+			throw new Error(`Premiere Pro didn't write the disk render to ${outPath}`);
 		}
 		onProgress({ percent: 100, estimatedTimeRemainingMs: 0 });
 		return outPath;

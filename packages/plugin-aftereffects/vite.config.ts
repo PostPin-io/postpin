@@ -21,6 +21,6 @@ export default defineConfig(({ mode }) => ({
 		sourcemap: mode === "development" ? "inline" : false,
 		lib: { entry: "src/main.ts", formats: ["cjs"], fileName: () => "main.js" },
 		// provided by UXP at runtime
-		rolldownOptions: { external: ["aftereffects", "uxp", "fs", "os"] },
+		rolldownOptions: { external: ["aftereffects", "mediaencoder", "uxp", "fs", "os"] },
 	},
 }));

@@ -103,9 +103,10 @@ program it is about. <program> is the program of the connected plugin (see Notes
    to PostPin for review." **Done when:** "Next". Explained, not done: an upload isn't needed for
    the rest of the tutorial (see Notes, plugin-workflow). Naming the export is left out: the
    plugin names it by itself.
-5. `render-to-disk`: **Title:** "Also a file for you". **Text:** "With Also render to disk, the
-   same render also lands in a folder of your choice." **Done when:** "Next". Only for
-   DaVinci Resolve, left out for the others (see Notes).
+5. `render-to-disk`: **Title:** "Also a file for you". **Text:** "Turn on Also render to disk
+   to save a second file while the review uploads. Choose a render preset and a folder." In
+   Premiere Pro the second sentence reads "Choose an Adobe export preset (.epr) and a folder."
+   **Done when:** "Next". Only for programs that support it (see Notes).
 6. `exchange-with`: **Title:** "Choose the export for markers". **Text:** "In Markers, choose the
    export whose markers you want next to PostPin, for now: <project> › <timeline> › <export>. The
    plugin remembers it for this timeline." Names the export the tutorial chose (the latest one with
@@ -222,8 +223,8 @@ version mismatch screen), so there is no case of syncs without sets.
   "Premiere Pro", "Pro Tools"); the tutorial shows the display name like the plugin does
   (`plugin-core/src/ui/hosts.ts`: "Resolve" → "DaVinci Resolve").
 - **Render to disk** (`render-to-disk`): only some plugins can (`capabilities.renderToDisk` is
-  `true` in the Resolve and After Effects plugins and for EffectCraft, `false` in Premiere Pro and
-  Pro Tools). The web app has no
+  `true` in the Resolve, Premiere Pro and After Effects plugins and for EffectCraft, `false`
+  in Pro Tools). The web app has no
   `capabilities`, so it is a flag per program in `PLUGIN_PROGRAMS` (`lib/plugin-programs.ts`,
   also the display names and "memory location" for Pro Tools); whoever enables render to disk in
   another plugin sets it there too.
