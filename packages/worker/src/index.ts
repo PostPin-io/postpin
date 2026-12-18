@@ -1,3 +1,4 @@
+import { createSentry } from "@postpin-io/shared/logic/sentry";
 import { Queues, getQueue } from "@postpin-io/shared/queue";
 import { queues } from "./lib/config.ts";
 import { env } from "./lib/env.ts";
@@ -22,6 +23,17 @@ export const maintenanceWorker = createWorker(
 	env,
 	queues[Queues.maintenance],
 );
+
+declare const __POSTPIN_VERSION__: string | undefined;
+const sentry = createSentry(process.env.SENTRY_DSN?.trim());
+if (sentry) {
+	const release =
+		process.env.POSTPIN_VERSION ||
+		(typeof __POSTPIN_VERSION__ === "string" ? __POSTPIN_VERSION__ : "dev");
+	for (const worker of [heavyWorker, lightWorker, maintenanceWorker]) {
+		worker.on("failed", (_job, error) => sentry.capture(error, "worker", release));
+	}
+}
 
 lightWorker.on("failed", async (job) => {
 	if (job?.name !== "setMediaProcessingDone") return;

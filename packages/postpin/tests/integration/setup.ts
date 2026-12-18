@@ -35,6 +35,8 @@ vi.mock("$app/env/private", () => ({
 	SCREENING_MAX_GUESTS: 100,
 	// self-hosted defaults: no landing page, noindex everywhere
 	LANDING_PAGE: false,
+	SENTRY_DSN: undefined,
+	CLIENT_STACK_REPORTS: false,
 	SEO_INDEXING: false,
 	// no SSO / social providers configured
 	GOOGLE_CLIENT_ID: undefined,

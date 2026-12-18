@@ -136,6 +136,7 @@ export interface UploadProgress {
 }
 
 export interface Settings {
+	disableStackReports?: boolean;
 	renderToDisk: boolean;
 	outputPath: string;
 	filename: string;

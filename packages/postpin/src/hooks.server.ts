@@ -1,7 +1,8 @@
+import { stackHandler, reportServerError } from "#lib/server/stack-reports.ts";
 import { auth } from "#lib/server/auth.ts";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 import { building } from "$app/env";
-import { sequence, type Handle } from "@sveltejs/kit/hooks";
+import { sequence, type Handle, type HandleServerError } from "@sveltejs/kit/hooks";
 import { handleApiRequest } from "./api";
 import { prisma } from "#lib/server/database.ts";
 import { healthHandler } from "#lib/server/health.ts";
@@ -117,4 +118,18 @@ async function syncActiveOrganization(
 	}
 }
 
-export const handle = sequence(healthHandler, seoHandler, authHandler, sessionHandler, apiHandler);
+export const handle = sequence(
+	healthHandler,
+	stackHandler,
+	seoHandler,
+	authHandler,
+	sessionHandler,
+	apiHandler,
+);
+
+export const handleError: HandleServerError = ({ kind, error }) => {
+	if (kind === "unknown") {
+		console.error(error);
+		reportServerError(error);
+	}
+};
