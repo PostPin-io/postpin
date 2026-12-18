@@ -677,6 +677,7 @@
 	}
 
 	let historyModal = $state<MarkerHistoryModal | null>(null);
+	let clearDialog = $state<HTMLDialogElement>();
 	let hostDetails = $state<HostDetailsModal | null>(null);
 	let hostLine = $state<HostLine | null>(null);
 
@@ -685,17 +686,8 @@
 
 	async function deleteMarkers() {
 		const location = historyLocation;
-		if (!location) {
-			markerNotice = {
-				message: null,
-				warnings: [],
-				error:
-					"Choose a PostPin timeline first. The markers are backed up there before they're deleted.",
-				markerSetId: null,
-			};
-			tab = "markers";
-			return;
-		}
+		if (!location || !expectedNleTimeline || isBusy) return;
+		clearDialog?.close();
 		await runMarkerAction(
 			"deletingMarkers",
 			() =>
@@ -1173,7 +1165,9 @@
 					onCreateTimeline={createNewTimeline}
 					onApply={applyMoves}
 					onUndo={restore}
-					onHistory={() => historyModal?.open()}
+					onHistory={canOpenHistory ? () => historyModal?.open() : undefined}
+					onDetails={() => hostDetails?.open()}
+					onClearMarkers={() => clearDialog?.showModal()}
 					onSeek={capabilities?.seeks && nle.seekTo ? seekTo : undefined}
 					onReadPlayhead={capabilities?.readsPlayhead && nle.getPlayhead ? readPlayhead : undefined}
 					onOpenMarker={openMarker}
@@ -1233,9 +1227,42 @@
 		timelineName={nleTimeline?.name ?? null}
 		projectName={nleTimeline?.projectName ?? null}
 		thumbnailDataUrl={nleTimeline?.thumbnailDataUrl}
-		canClear={nleState.status === "connected" && !!nleTimeline && !isBusy}
-		onClearMarkers={deleteMarkers}
 	/>
+	<!-- Switching timelines dismisses the confirmation for the previous one. -->
+	{#key expectedNleId}
+		<dialog class="modal" bind:this={clearDialog} aria-labelledby="clear-markers-title">
+			<div class="modal-box flex max-w-md flex-col gap-3 text-sm">
+				<h3 id="clear-markers-title" class="text-lg font-bold">
+					Clear all markers in {hostLabel}?
+				</h3>
+				<p class="break-words">
+					This deletes every marker in <strong>“{expectedNleName}”</strong>, including markers
+					hidden by filters. PostPin comments stay unchanged.
+				</p>
+				{#if historyLocation}
+					<p>A backup will be saved first. You can restore the markers from History.</p>
+				{:else}
+					<p class="text-warning">
+						Choose a PostPin timeline first so the markers can be backed up.
+					</p>
+				{/if}
+				<div class="modal-action mt-1 flex-wrap gap-2">
+					<button type="button" class="btn btn-sm" onclick={() => clearDialog?.close()}>
+						Cancel
+					</button>
+					<button
+						type="button"
+						class="btn btn-sm btn-error"
+						disabled={!canOpenHistory || !nleTimeline}
+						onclick={deleteMarkers}
+					>
+						Clear all markers
+					</button>
+				</div>
+			</div>
+			<form method="dialog" class="modal-backdrop"><button>close</button></form>
+		</dialog>
+	{/key}
 	<MarkerHistoryModal
 		bind:this={historyModal}
 		load={loadMarkerHistory}

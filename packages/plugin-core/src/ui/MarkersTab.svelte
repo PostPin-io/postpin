@@ -26,6 +26,8 @@
 	import Circle from "@lucide/svelte/icons/circle";
 	import Check from "@lucide/svelte/icons/check";
 	import CircleCheckBig from "@lucide/svelte/icons/circle-check-big";
+	import Ellipsis from "@lucide/svelte/icons/ellipsis";
+	import Eraser from "@lucide/svelte/icons/eraser";
 	import ExternalLink from "@lucide/svelte/icons/external-link";
 	import HistoryIcon from "@lucide/svelte/icons/history";
 	import Info from "@lucide/svelte/icons/info";
@@ -102,7 +104,9 @@
 		/** runs the apply like the other actions; null when it failed (the notice says why) */
 		onApply: (staged: StagedMove[]) => Promise<LanesResult | null>;
 		onUndo: (markerSetId: string) => void;
-		onHistory: () => void;
+		onHistory?: () => void;
+		onDetails: () => void;
+		onClearMarkers: () => void;
 		/** moves the program's playhead to the frame; missing when the program can't */
 		onSeek?: (frame: number) => void;
 		/** where the program's playhead is (null: no timeline); missing when the program can't tell */
@@ -136,6 +140,8 @@
 		onApply,
 		onUndo,
 		onHistory,
+		onDetails,
+		onClearMarkers,
 		onSeek,
 		onReadPlayhead,
 		onOpenMarker,
@@ -786,6 +792,42 @@
 	</div>
 {/snippet}
 
+<!-- A popover keeps the menu outside the scrollable marker list, even in a short panel. -->
+{#snippet programHeading()}
+	<div class="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+		{#if hostName}<HostLogo {hostName} class="size-4 shrink-0" />{/if}
+		<span class="truncate">{host}</span>
+		<button
+			type="button"
+			class="btn btn-ghost btn-xs btn-square shrink-0"
+			title="Timeline and marker actions in {host}"
+			aria-label="Timeline and marker actions in {host}"
+			popovertarget="program-actions"
+		>
+			<Ellipsis size={16} />
+		</button>
+	</div>
+	<div id="program-actions" popover="auto" class="rounded-box bg-base-200 text-base-content shadow">
+		<ul class="menu w-64 max-w-[calc(100vw-2rem)] p-2">
+			<li>
+				<button type="button" onclick={onDetails}>
+					<Info size={14} /> Timeline details…
+				</button>
+			</li>
+			<li>
+				<button type="button" disabled={!onHistory} onclick={onHistory}>
+					<HistoryIcon size={14} /> Marker history…
+				</button>
+			</li>
+			<li class="mt-1 border-t border-base-content/10 pt-1">
+				<button type="button" class="text-error" disabled={busy} onclick={onClearMarkers}>
+					<Eraser size={14} /> Clear all timeline markers…
+				</button>
+			</li>
+		</ul>
+	</div>
+{/snippet}
+
 <!-- The export picker in PostPin's lane head: the export whose markers show -->
 {#snippet exportPicker()}
 	<div class="min-w-0" data-guide="sync-to-nle/exchange-with">
@@ -1263,10 +1305,7 @@
 					{#if solo === "pp"}
 						{@render exportPicker()}
 					{:else}
-						<div class="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
-							{#if hostName}<HostLogo {hostName} class="size-4 shrink-0" />{/if}
-							<span class="truncate">{host}</span>
-						</div>
+						{@render programHeading()}
 					{/if}
 				</div>
 			{:else}
@@ -1277,10 +1316,7 @@
 					]}
 				>
 					<div class="flex min-w-0 flex-col gap-1">
-						<div class="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
-							{#if hostName}<HostLogo {hostName} class="size-4 shrink-0" />{/if}
-							<span class="truncate">{host}</span>
-						</div>
+						{@render programHeading()}
 						{@render bulkButton("send")}
 					</div>
 					<div aria-hidden="true"></div>
@@ -1455,9 +1491,25 @@
 					Click an arrow to move a marker across. Nothing changes until you apply.
 				</p>
 			{/if}
-			<button type="button" class="btn btn-ghost btn-xs text-base-content/60" onclick={onHistory}>
+			<button
+				type="button"
+				class="btn btn-ghost btn-xs text-base-content/60"
+				disabled={!onHistory}
+				onclick={onHistory}
+			>
 				<HistoryIcon size={12} /> History
 			</button>
 		</div>
 	{/if}
 </div>
+
+<style>
+	@supports (top: anchor(bottom)) {
+		#program-actions {
+			position-anchor: auto;
+			inset: anchor(bottom) auto auto 1rem;
+			margin: 0.25rem 0;
+			position-try-fallbacks: flip-block;
+		}
+	}
+</style>

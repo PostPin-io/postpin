@@ -1,11 +1,8 @@
 <script lang="ts">
-	import Eraser from "@lucide/svelte/icons/eraser";
 	import X from "@lucide/svelte/icons/x";
 	import HostLogo from "./HostLogo.svelte";
 	import { hostInfo } from "./hosts";
 
-	// What the header's program line is short for: the connection, the open timeline and project,
-	// and the actions on the program's markers as a whole
 	interface Props {
 		// Capabilities.hostName, null until the program has answered once
 		hostName: string | null;
@@ -16,39 +13,14 @@
 		timelineName: string | null;
 		projectName: string | null;
 		thumbnailDataUrl?: string;
-		// clearing needs a connected program with a timeline and no other action running
-		canClear: boolean;
-		onClearMarkers: () => void;
 	}
 
-	let {
-		hostName,
-		status,
-		error,
-		onRetry,
-		timelineName,
-		projectName,
-		thumbnailDataUrl,
-		canClear,
-		onClearMarkers,
-	}: Props = $props();
+	let { hostName, status, error, onRetry, timelineName, projectName, thumbnailDataUrl }: Props =
+		$props();
 
 	let dialog: HTMLDialogElement | null = null;
-	// clearing waits for a second click
-	let confirming = $state(false);
-
 	export function open() {
-		confirming = false;
 		dialog?.showModal();
-	}
-
-	function clear() {
-		if (!confirming) {
-			confirming = true;
-			return;
-		}
-		dialog?.close();
-		onClearMarkers();
 	}
 
 	const displayName = $derived(hostName ? hostInfo(hostName).displayName : "Program");
@@ -90,21 +62,6 @@
 						<div class="font-bold break-words">{projectName ?? "No project open"}</div>
 					</div>
 				</div>
-			</div>
-			<div class="flex flex-col gap-1 border-t border-base-content/10 pt-3">
-				<button
-					type="button"
-					class={["btn btn-sm self-start", confirming ? "btn-error" : "btn-outline btn-error"]}
-					disabled={!canClear}
-					onclick={clear}
-				>
-					<Eraser size={14} />
-					{confirming ? "Really delete all markers?" : "Clear all markers in this timeline"}
-				</button>
-				<p class="text-xs text-base-content/60">
-					Deletes the markers in {displayName} only. They're backed up first, the history can bring them
-					back.
-				</p>
 			</div>
 		{:else if status === "connecting"}
 			<div class="flex items-center gap-2 text-base-content/60">
