@@ -87,9 +87,9 @@
 		{#snippet failed(error: unknown, reset: () => void)}
 			<DragBar />
 			{#if isPluginRoleError(error)}
-				<!-- A reviewer: not an error to report, but a role to ask for -->
+				<!-- Reviewer or Viewer access only: not an error to report, but access to ask for -->
 				<div class="flex flex-col gap-3 p-4 pt-10">
-					<h2 class="font-semibold">The plugin needs the Member role</h2>
+					<h2 class="font-semibold">The plugin needs Editor access</h2>
 					<p class="text-sm">{errorMessage(error)}</p>
 					<div class="flex gap-2">
 						<button class="btn btn-sm" onclick={reset}>Check again</button>
