@@ -48,7 +48,6 @@
 	import RenderToDiskModal from "./RenderToDiskModal.svelte";
 	import UploadTab, { type UploadResult } from "./UploadTab.svelte";
 	import Globe from "@lucide/svelte/icons/globe";
-	import Info from "@lucide/svelte/icons/info";
 	import LogOut from "@lucide/svelte/icons/log-out";
 	import PostPinLogo from "./PostPinLogo.svelte";
 	import VersionMismatch from "./VersionMismatch.svelte";
@@ -914,7 +913,7 @@
 			</button>
 
 			{#if programs}
-				<!-- PostPin Desktop: the line opens the program menu, the details are its last item -->
+				<!-- PostPin Desktop: the line switches programs -->
 				<div class={["dropdown w-96 min-w-0 shrink", NO_DRAG]}>
 					<HostLine
 						bind:this={hostLine}
@@ -934,26 +933,15 @@
 								Switch programs once the {isBusy === "rendering" ? "render" : "marker action"} is done.
 							</li>
 						{/if}
-						<li class="mt-1 border-t border-base-content/10 pt-1">
-							<button
-								type="button"
-								onclick={() => {
-									closeMenus();
-									hostDetails?.open();
-								}}
-							>
-								<Info size={14} /> Timeline & markers…
-							</button>
-						</li>
 					</ul>
 				</div>
 			{:else}
 				<HostLine
-					class={["w-96 min-w-0 shrink", NO_DRAG].join(" ")}
+					class={NO_DRAG}
 					{hostName}
 					status={nleState.status}
 					timelineName={nleTimeline?.name ?? null}
-					onclick={() => hostDetails?.open()}
+					onDetails={() => hostDetails?.open()}
 				/>
 			{/if}
 			<!-- free strip of the drag region, so the window can still be moved by the header -->

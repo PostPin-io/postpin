@@ -3,19 +3,18 @@
 	import HostLogo from "./HostLogo.svelte";
 	import { hostInfo } from "./hosts";
 
-	// The program in one line of the header: logo, connection and the open timeline. A click opens
-	// the details (HostDetailsModal), or in PostPin Desktop the program menu around it.
+	// Only Desktop switches programs. In the plugins the title opens the current timeline's details.
 	interface Props {
 		// Capabilities.hostName, null until the program has answered once
 		hostName: string | null;
 		status: "connecting" | "connected" | "disconnected";
 		timelineName: string | null;
 		// none inside a dropdown, which opens on focus
-		onclick?: () => void;
+		onDetails?: () => void;
 		class?: string;
 	}
 
-	let { hostName, status, timelineName, onclick, class: className = "" }: Props = $props();
+	let { hostName, status, timelineName, onDetails, class: className = "" }: Props = $props();
 
 	let button = $state<HTMLButtonElement>();
 
@@ -24,6 +23,9 @@
 		button?.focus();
 	}
 
+	// Resolve has a separate window. Adobe panels already sit inside the named program.
+	const showProgram = $derived(!onDetails || hostName === "Resolve");
+	const program = $derived(showProgram && hostName ? hostInfo(hostName).displayName : null);
 	const what = $derived(
 		status === "connecting"
 			? "Connecting…"
@@ -37,14 +39,19 @@
 	bind:this={button}
 	type="button"
 	class={[
-		"btn btn-ghost btn-sm min-w-0 justify-start gap-2 border-base-content/15 px-2 font-normal",
+		"min-w-0 gap-2 px-2",
+		onDetails
+			? "flex h-8 cursor-pointer items-center rounded-sm text-left font-medium hover:underline underline-offset-4"
+			: "btn btn-ghost btn-sm justify-start border-base-content/15 font-normal",
 		className,
 	]}
-	title="The program and its open timeline"
+	title={onDetails
+		? `Timeline details · ${what}`
+		: ["Change program", program, what].filter(Boolean).join(" · ")}
 	data-guide="sync-to-nle/program"
-	{onclick}
+	onclick={onDetails}
 >
-	{#if hostName}
+	{#if showProgram && hostName}
 		<HostLogo {hostName} class="size-5 shrink-0" />
 	{/if}
 	<span
@@ -59,10 +66,12 @@
 		aria-hidden="true"
 	></span>
 	<span class="min-w-0 truncate">
-		{#if hostName}<strong>{hostInfo(hostName).displayName}</strong> ·{/if}
+		{#if program}<strong>{program}</strong> ·{/if}
 		<span class={[status !== "connected" || !timelineName ? "text-base-content/60" : ""]}>
 			{what}
 		</span>
 	</span>
-	<ChevronDown class="ms-auto size-3.5 shrink-0 text-base-content/50" />
+	{#if !onDetails}
+		<ChevronDown class="ms-auto size-3.5 shrink-0 text-base-content/50" />
+	{/if}
 </button>
