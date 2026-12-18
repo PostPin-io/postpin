@@ -296,8 +296,13 @@
 				{:else if step === "render-to-disk"}
 					<h2 class="text-2xl font-bold">Also a file for you</h2>
 					<p class="text-base-content/70">
-						With <strong>Also render to disk</strong>, the same render also lands in a folder of
-						your choice.
+						Turn on <strong>Also render to disk</strong> to save a second file while the review
+						uploads.
+						{#if program.hostName === "Premiere Pro"}
+							Choose an Adobe export preset (.epr) and a folder.
+						{:else}
+							Choose a render preset and a folder.
+						{/if}
 					</p>
 					{@render nav()}
 				{:else if step === "exchange-with"}

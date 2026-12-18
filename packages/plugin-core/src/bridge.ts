@@ -24,6 +24,10 @@ export interface Capabilities {
 	 */
 	palette: ColorPalette;
 	renderPresets: boolean;
+	/** When set, pick a preset file instead of listing the editor's templates. */
+	renderPresetFile?: "epr";
+	/** After Effects can also hand the disk render to the Media Encoder panel. */
+	mediaEncoderDisk?: boolean;
 	renderToDisk: boolean;
 	snapshotClips: boolean;
 	/**
@@ -141,6 +145,10 @@ export interface Settings {
 	filename: string;
 	/** render preset for the disk render, empty when none is chosen yet */
 	renderPreset: string;
+	/** Keep the AE template and the Media Encoder preset independent. */
+	diskRenderer?: "native" | "ame";
+	mediaEncoderPreset?: string;
+	mediaEncoderFilename?: string;
 	/** the destinations chosen per NLE timeline, as JSON (see ui/targets.ts) */
 	targets?: string;
 	/** render between the program's In and Out points instead of the typed ones */
@@ -149,10 +157,12 @@ export interface Settings {
 
 /** An extra render into a folder of the user's choice, next to the upload */
 export interface DiskRenderOptions {
-	/** one of getRenderPresets() */
+	/** one of getRenderPresets(), or the path returned by pickRenderPreset() */
 	preset: string;
 	targetDir: string;
-	/** without extension; empty keeps the name from the preset */
+	/** The Media Encoder panel requires the full output name, including extension. */
+	mediaEncoder?: boolean;
+	/** Without extension for native renders. Empty uses the editor's default. */
 	filename: string;
 	/** renders only this part of the timeline (Capabilities.rendersRange), left out the whole */
 	range?: FrameRange;
@@ -218,6 +228,8 @@ export interface NleBridge {
 	 */
 	getRenderRange?(): Promise<RenderRangeInfo | null>;
 	getRenderPresets(): Promise<string[]>;
+	/** Native path, or an empty string on cancel. For editors with file-based presets. */
+	pickRenderPreset?(): Promise<string>;
 	/**
 	 * renders the current timeline for the upload and returns the file's path. With a range
 	 * (only when Capabilities.rendersRange is set) only that part, the program's own In and Out

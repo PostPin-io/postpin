@@ -1,5 +1,5 @@
 // Rendering through After Effects' Render Queue, or Media Encoder for the preview (the panel menu's
-// "Render with Media Encoder", as in Premiere). PostPin adds an item of its own and removes it
+// "Render review with Media Encoder"). PostPin adds an item of its own and removes it
 // again; the user's queued items stay in the queue but don't render along: their Render checkboxes
 // are off meanwhile and come back afterwards.
 import type {
@@ -12,6 +12,7 @@ import { frameAt, secondsAt } from "@postpin-io/plugin-core/comp";
 import { fs, sep } from "@postpin-io/plugin-uxp/host";
 import { outputFolder } from "@postpin-io/plugin-uxp/output";
 import { settingsStore } from "@postpin-io/plugin-uxp/settings";
+import { sendToMediaEncoder } from "../ame/channel";
 import { AfterEffectsError, type Active } from "./comp";
 import { ae, scripting, undoGroup } from "./host";
 import { isCompleteMp4 } from "./mp4";
@@ -257,7 +258,7 @@ async function renderInMediaEncoder(job: Job, path: string) {
 		}
 		if (size === null && now - start > AME_START_MS) {
 			throw new AfterEffectsError(
-				"Media Encoder didn't get the render. Turn off “Render with Media Encoder” in the panel menu to render in After Effects.",
+				"Media Encoder didn't get the render. Turn off “Render review with Media Encoder” in the panel menu to render in After Effects.",
 			);
 		}
 		if (size !== null && now - lastChange > AME_STALL_MS) {
@@ -276,6 +277,15 @@ async function exclusive<T>(run: () => Promise<T>): Promise<T> {
 	}
 }
 
+// Adding a temporary render queue item can itself mark the AE project dirty.
+// Check for unsaved edits before that and keep the preview's composition for both jobs.
+interface Preview {
+	active: Active;
+	project: string | null;
+	compId?: string;
+}
+let preview: Preview | undefined;
+
 export function renderPreview(
 	active: Active,
 	onProgress: (progress: RenderProgress) => void,
@@ -283,7 +293,21 @@ export function renderPreview(
 ) {
 	const { comp } = active;
 	return exclusive(async () => {
-		const { useMediaEncoder } = await settingsStore.read();
+		preview = undefined;
+		const { useMediaEncoder, settings } = await settingsStore.read();
+		const source: Preview = { active, project: ae.project.file };
+		if (settings.renderToDisk && settings.diskRenderer === "ame") {
+			if (!source.project || ae.project.dirty) {
+				throw new AfterEffectsError(
+					"Save the After Effects project before rendering with Media Encoder.",
+				);
+			}
+			source.compId = comp.dynamicLinkGUID;
+			if (!source.compId)
+				throw new AfterEffectsError(
+					"After Effects didn't provide a Dynamic Link ID for the composition.",
+				);
+		}
 		const path = `${await outputFolder()}${sep}postpin-preview-${Date.now()}.mp4`;
 		// neither After Effects nor Media Encoder report progress to PostPin: 0 until it's done
 		onProgress({ percent: 0, estimatedTimeRemainingMs: 0 });
@@ -300,20 +324,41 @@ export function renderPreview(
 		} finally {
 			cleanUp(job);
 		}
+		if (settings.renderToDisk) preview = source;
 		onProgress({ percent: 100, estimatedTimeRemainingMs: 0 });
 		return path;
 	});
 }
 
-/** Always in After Effects: Media Encoder doesn't take every output module */
 export function renderToDisk(
-	active: Active,
 	options: DiskRenderOptions,
 	onProgress: (progress: RenderProgress) => void,
 ) {
-	const { comp } = active;
 	return exclusive(async () => {
+		const source = preview;
+		preview = undefined;
+		if (!source || !source.project || source.project !== ae.project.file)
+			throw new AfterEffectsError("The After Effects project changed. Render the review again.");
+		const { active, project } = source;
+		const { comp } = active;
 		onProgress({ percent: 0, estimatedTimeRemainingMs: 0 });
+		if (options.mediaEncoder) {
+			if (!source.compId)
+				throw new AfterEffectsError("The render settings changed. Render the review again.");
+			const path = await sendToMediaEncoder(
+				{
+					project,
+					compId: source.compId,
+					preset: options.preset,
+					targetDir: options.targetDir,
+					filename: options.filename,
+					...(options.range && { span: timeSpan(active, options.range) }),
+				},
+				(percent) => onProgress({ percent, estimatedTimeRemainingMs: 0 }),
+			);
+			onProgress({ percent: 100, estimatedTimeRemainingMs: 0 });
+			return path;
+		}
 		const job = addJob(comp, timeSpan(active, options.range), (output) => {
 			if (!output.templates.includes(options.preset)) {
 				throw new AfterEffectsError(`After Effects has no output module “${options.preset}”`);

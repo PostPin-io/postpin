@@ -2,6 +2,7 @@
 // its comp markers, its layers the clips of the timeline view.
 import type { NleBridge } from "@postpin-io/plugin-core/bridge";
 import { buildSnapshot, frameAt, secondsAt } from "@postpin-io/plugin-core/comp";
+import { pickRenderPreset } from "@postpin-io/plugin-uxp/exportPreset";
 import { activeComp, projectId, projectName } from "./comp";
 import { ae, createMarkerValue, scripting, undoGroup } from "./host";
 import { labelPalette } from "./labels";
@@ -18,6 +19,7 @@ export function createAfterEffectsBridge(): NleBridge {
 			hostName: "After Effects",
 			palette: palette(),
 			renderPresets: true,
+			mediaEncoderDisk: true,
 			renderToDisk: true,
 			snapshotClips: true,
 			// in the markers' cue point parameters
@@ -89,9 +91,10 @@ export function createAfterEffectsBridge(): NleBridge {
 				return null;
 			}
 		},
+		pickRenderPreset,
 		getRenderPresets: async () => renderPresets(activeComp().comp),
 		renderPreview: (onProgress, range) => renderPreview(activeComp(), onProgress, range),
-		renderToDisk: (options, onProgress) => renderToDisk(activeComp(), options, onProgress),
+		renderToDisk,
 		buildTimelineSnapshot: async () => {
 			const { comp, rate, startFrame } = activeComp();
 			return buildSnapshot(

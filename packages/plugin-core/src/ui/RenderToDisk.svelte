@@ -13,12 +13,24 @@
 
 	const { nle, host } = getBridges();
 
+	const ameDisk = $derived(capabilities.mediaEncoderDisk && settings.diskRenderer === "ame");
+	const filePreset = $derived(
+		ameDisk ? (settings.mediaEncoderPreset ?? "") : settings.renderPreset,
+	);
+
 	// null while loading
 	let presets = $state<string[] | null>(null);
 	let presetsError = $state<string | null>(null);
 
 	$effect(() => {
-		if (!capabilities.renderPresets || !settings.renderToDisk || presets) return;
+		if (
+			!capabilities.renderPresets ||
+			capabilities.renderPresetFile ||
+			ameDisk ||
+			!settings.renderToDisk ||
+			presets
+		)
+			return;
 		nle
 			.getRenderPresets()
 			.then((list) => {
@@ -28,6 +40,18 @@
 			})
 			.catch((err: unknown) => (presetsError = errorMessage(err)));
 	});
+
+	async function pickPreset() {
+		presetsError = null;
+		try {
+			const path = await nle.pickRenderPreset?.();
+			if (!path) return;
+			if (ameDisk) settings.mediaEncoderPreset = path;
+			else settings.renderPreset = path;
+		} catch (err) {
+			presetsError = errorMessage(err);
+		}
+	}
 
 	async function pickFolder() {
 		const folder = await host.pickDirectory();
@@ -46,7 +70,55 @@
 	</p>
 
 	{#if settings.renderToDisk}
-		{#if capabilities.renderPresets}
+		{#if capabilities.mediaEncoderDisk}
+			<label class="flex flex-col gap-1">
+				<span class="text-xs font-semibold">Render with</span>
+				<select
+					class="select w-full"
+					value={settings.diskRenderer ?? "native"}
+					onchange={(event) => {
+						settings.diskRenderer = event.currentTarget.value === "ame" ? "ame" : "native";
+						presetsError = null;
+					}}
+				>
+					<option value="native">After Effects</option>
+					<option value="ame">Adobe Media Encoder</option>
+				</select>
+			</label>
+			{#if ameDisk}
+				<p class="text-xs text-base-content/70">
+					Save the project before rendering. Keep the PostPin panel open in Media Encoder 27 or
+					later.
+				</p>
+			{/if}
+		{/if}
+		{#if capabilities.renderPresetFile || ameDisk}
+			<div class="flex flex-col gap-1">
+				<label for="disk-render-preset" class="text-xs font-semibold">Render preset (.epr)</label>
+				<div class="join w-full">
+					<input
+						id="disk-render-preset"
+						type="text"
+						readonly
+						value={filePreset.split(/[\\/]/).pop()}
+						title={filePreset}
+						placeholder="Choose a preset"
+						class="input join-item min-w-0 flex-1 truncate"
+					/>
+					<button
+						type="button"
+						class="btn join-item"
+						aria-label="Browse for a render preset"
+						onclick={pickPreset}
+					>
+						<FolderOpen size={16} /> Browse…
+					</button>
+				</div>
+				{#if presetsError}
+					<span class="text-xs text-error" role="alert">{presetsError}</span>
+				{/if}
+			</div>
+		{:else if capabilities.renderPresets}
 			<label class="flex flex-col gap-1">
 				<span class="text-xs font-semibold">Render preset</span>
 				{#if presetsError}
@@ -84,13 +156,23 @@
 		</div>
 
 		<label class="flex flex-col gap-1">
-			<span class="text-xs font-semibold">File name</span>
-			<input
-				type="text"
-				bind:value={settings.filename}
-				placeholder="Name from the preset"
-				class="input w-full"
-			/>
+			<span class="text-xs font-semibold">{ameDisk ? "File name with extension" : "File name"}</span
+			>
+			{#if ameDisk}
+				<input
+					type="text"
+					bind:value={settings.mediaEncoderFilename}
+					placeholder="Master.mov"
+					class="input w-full"
+				/>
+			{:else}
+				<input
+					type="text"
+					bind:value={settings.filename}
+					placeholder={capabilities.renderPresetFile ? "Sequence name" : "Name from the preset"}
+					class="input w-full"
+				/>
+			{/if}
 		</label>
 	{/if}
 </fieldset>
