@@ -1,7 +1,8 @@
 <script lang="ts">
 	// docs/guides/tutorials/sync-to-nle.md: keep both in step.
 	// The plugin's panel, from the program to PostPin, and markers there and back once. It all
-	// happens in the plugin, so most steps go on with "Next" and a sketch of the panel shows where.
+	// happens in the plugin, so most steps go on with "Next" and a screenshot of the panel's tab
+	// shows where.
 	// The two syncs leave a marker set on the server: those steps wait for it (getPluginTutorial).
 	import { untrack } from "svelte";
 	import { goto } from "$app/navigation";
@@ -15,7 +16,11 @@
 	import TutorialShell from "../TutorialShell.svelte";
 	import { showGuideFeedback } from "../guide-feedback.svelte.ts";
 	import { getPluginTutorial, type GuideProgressEntry } from "../guides.remote.ts";
-	import PluginPanelShot, { type PanelArea, type PanelProgram } from "./PluginPanelShot.svelte";
+	import PluginPanelShot, {
+		type PanelArea,
+		type PanelProgram,
+		type PanelShot,
+	} from "./PluginPanelShot.svelte";
 
 	const STEPS = [
 		"open-plugin",
@@ -40,7 +45,7 @@
 		"upload-to": "Upload to",
 		"render-upload": "Render & Upload",
 		"render-to-disk": "Render to disk",
-		"exchange-with": "Exchange markers with",
+		"exchange-with": "The export",
 		markers: "Markers",
 		"to-program": "Bring them over",
 		"see-markers": "On the timeline",
@@ -50,27 +55,28 @@
 		done: "Done",
 	};
 
-	/** Where each step is in the panel */
-	const AREAS: Record<Step, PanelArea | null> = {
-		"open-plugin": null,
-		program: "program",
-		"upload-to": "upload-to",
-		"render-upload": "render-upload",
-		"render-to-disk": "render-to-disk",
-		"exchange-with": "exchange-with",
-		markers: "markers",
-		"to-program": "to-program",
-		"see-markers": "program",
-		"add-marker": "program",
-		"to-postpin": "to-postpin",
-		history: "history",
-		done: null,
+	/** Where each step is in the panel: the tab and the area in it */
+	const AREAS: Record<Step, { shot: PanelShot; area: PanelArea | null }> = {
+		"open-plugin": { shot: "upload", area: null },
+		program: { shot: "upload", area: "program" },
+		"upload-to": { shot: "upload", area: "upload-to" },
+		"render-upload": { shot: "upload", area: "render-upload" },
+		"render-to-disk": { shot: "upload", area: "render-to-disk" },
+		"exchange-with": { shot: "markers", area: "exchange-with" },
+		markers: { shot: "markers", area: "markers-tab" },
+		"to-program": { shot: "markers", area: "get-all" },
+		"see-markers": { shot: "markers", area: "program" },
+		"add-marker": { shot: "markers", area: "program" },
+		"to-postpin": { shot: "markers", area: "send-all" },
+		history: { shot: "markers", area: "history" },
+		done: { shot: "upload", area: null },
 	};
 
 	/** The screenshot per program (plugin-core: run screenshots) */
 	const SHOTS: Record<string, PanelProgram> = {
 		Resolve: "resolve",
 		"Premiere Pro": "premiere",
+		"After Effects": "aftereffects",
 		"Pro Tools": "protools",
 	};
 
@@ -238,127 +244,138 @@
 			</button>
 		</div>
 	{:else}
-		<PluginPanelShot
-			program={SHOTS[program.hostName] ?? "resolve"}
-			programName={program.name}
-			highlight={AREAS[step]}
-		/>
-
-		{#if step === "open-plugin"}
-			<h2 class="text-2xl font-bold">Open the plugin</h2>
-			<p class="text-base-content/70">
-				{#if program.hostName === "Pro Tools"}
-					Open PostPin Desktop next to Pro Tools, with the session you're working on.
-				{:else if program.hostName === "SoundCraft"}
-					Open PostPin Desktop and pick SoundCraft under Program, with the session you're working
-					on.
-				{:else if program.hostName === "Baselight"}
-					Open PostPin Desktop and pick Baselight under Program, with the scene you're working on
-					open in Baselight.
-				{:else if program.plugin === "PostPin Desktop"}
-					Open PostPin Desktop and pick {program.name} under Program, with the project you're working
-					on.
-				{:else}
-					Open the PostPin plugin in {program.name}, with the timeline you're working on.
+		<!-- The panel is narrow and tall like a docked one: beside the text when there's room -->
+		<div class="flex flex-col gap-6 md:flex-row md:items-start">
+			<div class="mx-auto w-full max-w-xs shrink-0 md:mx-0 md:w-80">
+				<PluginPanelShot
+					program={SHOTS[program.hostName] ?? "resolve"}
+					programName={program.name}
+					shot={AREAS[step].shot}
+					highlight={AREAS[step].area}
+				/>
+			</div>
+			<div class="flex min-w-0 flex-1 flex-col gap-4">
+				{#if step === "open-plugin"}
+					<h2 class="text-2xl font-bold">Open the plugin</h2>
+					<p class="text-base-content/70">
+						{#if program.hostName === "Pro Tools"}
+							Open PostPin Desktop next to Pro Tools, with the session you're working on.
+						{:else if program.hostName === "SoundCraft"}
+							Open PostPin Desktop and pick SoundCraft in the program menu at the top, with the
+							session you're working on.
+						{:else if program.hostName === "Baselight"}
+							Open PostPin Desktop and pick Baselight in the program menu at the top, with the scene
+							you're working on open in Baselight.
+						{:else if program.plugin === "PostPin Desktop"}
+							Open PostPin Desktop and pick {program.name} in the program menu at the top, with the project
+							you're working on.
+						{:else}
+							Open the PostPin plugin in {program.name}, with the timeline you're working on.
+						{/if}
+					</p>
+					{@render nav()}
+				{:else if step === "program"}
+					<h2 class="text-2xl font-bold">{capitalized(program.name)}</h2>
+					<p class="text-base-content/70">
+						The plugin automatically picks the timeline that's open in {program.name}.
+					</p>
+					{@render nav()}
+				{:else if step === "upload-to"}
+					<h2 class="text-2xl font-bold">Where exports go</h2>
+					<p class="text-base-content/70">
+						In <strong>Render & Upload</strong>, choose the PostPin timeline for your exports under
+						<strong>To</strong>.
+					</p>
+					{@render nav()}
+				{:else if step === "render-upload"}
+					<h2 class="text-2xl font-bold">Render & Upload</h2>
+					<p class="text-base-content/70">
+						Renders your timeline and uploads it to PostPin for review.
+					</p>
+					{@render nav()}
+				{:else if step === "render-to-disk"}
+					<h2 class="text-2xl font-bold">Also a file for you</h2>
+					<p class="text-base-content/70">
+						With <strong>Also render to disk</strong>, the same render also lands in a folder of
+						your choice.
+					</p>
+					{@render nav()}
+				{:else if step === "exchange-with"}
+					<h2 class="text-2xl font-bold">Choose the export for {m.many}</h2>
+					<p class="text-base-content/70">
+						In <strong>Markers</strong>, choose the export whose {m.many} you want next to PostPin, for
+						now: <strong class="break-words">{exportPath}</strong>. The plugin remembers it for this
+						timeline.
+					</p>
+					{@render nav()}
+				{:else if step === "markers"}
+					<h2 class="text-2xl font-bold">{capitalized(m.many)} go both ways</h2>
+					<p class="text-base-content/70">
+						<strong>Markers</strong> shows the {m.many} of {program.name} and of PostPin side by side.
+						The arrows between them move a {m.one} across; nothing changes until you click
+						<strong>Apply</strong>.
+					</p>
+					{@render nav()}
+				{:else if step === "to-program"}
+					<h2 class="text-2xl font-bold">Bring the {m.many} over</h2>
+					<p class="text-base-content/70">
+						Click <strong>Get all</strong> next to PostPin. What comes into {program.name} shows dashed;
+						click <strong>Apply</strong>.
+					</p>
+					{@render waiting(`Waiting for the ${m.many} to arrive in ${program.name}…`)}
+					<div class="flex flex-wrap items-center justify-between gap-3">
+						<button type="button" class="btn btn-ghost" onclick={() => moveTo(offset(-1))}>
+							<ArrowLeft size={18} />
+							Back
+						</button>
+						<!-- the markers are there already: nothing changes, so no trace on the server -->
+						<button type="button" class="link text-sm link-hover" onclick={() => moveTo(offset(1))}>
+							There's nothing to get, both sides are the same
+						</button>
+					</div>
+				{:else if step === "see-markers"}
+					<h2 class="text-2xl font-bold">Your {m.many} are on the timeline</h2>
+					<p class="text-base-content/70">
+						A {m.one}'s category comes along as its color, and its name as a #tag in the
+						description. Keep the tag, it keeps the category when the {m.one} goes back.
+					</p>
+					{@render nav()}
+				{:else if step === "add-marker"}
+					<h2 class="text-2xl font-bold">Add a {m.one}</h2>
+					<p class="text-base-content/70">
+						Add a {m.one} on the timeline in {program.name}, or change one. {capitalized(m.many)} without
+						a #tag get a category named after their color.
+					</p>
+					{@render nav()}
+				{:else if step === "to-postpin"}
+					<h2 class="text-2xl font-bold">Send it back</h2>
+					<p class="text-base-content/70">
+						Back in the plugin, click <strong>Send all</strong> next to {program.name}, and click
+						<strong>Apply</strong>.
+					</p>
+					{@render waiting(`Waiting for your ${m.one} to arrive in PostPin…`)}
+					<div class="flex flex-wrap items-center justify-between gap-3">
+						<button type="button" class="btn btn-ghost" onclick={() => moveTo(offset(-1))}>
+							<ArrowLeft size={18} />
+							Back
+						</button>
+						<button type="button" class="link text-sm link-hover" onclick={() => moveTo(offset(1))}>
+							I did it
+						</button>
+					</div>
+				{:else if step === "history"}
+					<h2 class="text-2xl font-bold">Every sync can be undone</h2>
+					<p class="text-base-content/70">
+						<span class="inline-flex items-center gap-1 align-middle font-semibold"
+							><HistoryIcon class="size-4" />History</span
+						>
+						at the top of the plugin lists every sync, with a backup taken before it. Undo brings the
+						{m.many}
+						back as they were; right after a sync, it's also under its message.
+					</p>
+					{@render nav()}
 				{/if}
-			</p>
-			{@render nav()}
-		{:else if step === "program"}
-			<h2 class="text-2xl font-bold">{capitalized(program.name)}</h2>
-			<p class="text-base-content/70">
-				The plugin automatically picks the timeline that's open in {program.name}.
-			</p>
-			{@render nav()}
-		{:else if step === "upload-to"}
-			<h2 class="text-2xl font-bold">Where exports go</h2>
-			<p class="text-base-content/70">
-				Under <strong>Upload to</strong>, choose the PostPin timeline for your exports.
-			</p>
-			{@render nav()}
-		{:else if step === "render-upload"}
-			<h2 class="text-2xl font-bold">Render & Upload</h2>
-			<p class="text-base-content/70">
-				Renders your timeline and uploads it to PostPin for review.
-			</p>
-			{@render nav()}
-		{:else if step === "render-to-disk"}
-			<h2 class="text-2xl font-bold">Also a file for you</h2>
-			<p class="text-base-content/70">
-				With the settings button next to it, the same render also lands in a folder of your choice.
-			</p>
-			{@render nav()}
-		{:else if step === "exchange-with"}
-			<h2 class="text-2xl font-bold">Choose the export for {m.many}</h2>
-			<p class="text-base-content/70">
-				Under <strong>Exchange markers with</strong>, choose the export whose {m.many} you want, for now:
-				<strong class="break-words">{exportPath}</strong>. The plugin remembers it for this
-				timeline.
-			</p>
-			{@render nav()}
-		{:else if step === "markers"}
-			<h2 class="text-2xl font-bold">{capitalized(m.many)} go both ways</h2>
-			<p class="text-base-content/70">
-				The arrow on each button in <strong>Markers</strong> shows where the {m.many} go. Before anything
-				changes, the plugin shows a preview of what will change.
-			</p>
-			{@render nav()}
-		{:else if step === "to-program"}
-			<h2 class="text-2xl font-bold">Bring the {m.many} over</h2>
-			<p class="text-base-content/70">
-				Click the button with the arrow from PostPin to {program.name}. The preview lists what comes
-				in; click <strong>Apply</strong>.
-			</p>
-			{@render waiting(`Waiting for the ${m.many} to arrive in ${program.name}…`)}
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<button type="button" class="btn btn-ghost" onclick={() => moveTo(offset(-1))}>
-					<ArrowLeft size={18} />
-					Back
-				</button>
-				<!-- the markers are there already: nothing changes, so no trace on the server -->
-				<button type="button" class="link text-sm link-hover" onclick={() => moveTo(offset(1))}>
-					The plugin says Nothing to sync
-				</button>
 			</div>
-		{:else if step === "see-markers"}
-			<h2 class="text-2xl font-bold">Your {m.many} are on the timeline</h2>
-			<p class="text-base-content/70">
-				A {m.one}'s category comes along as its color, and its name as a #tag in the description.
-				Keep the tag, it keeps the category when the {m.one} goes back.
-			</p>
-			{@render nav()}
-		{:else if step === "add-marker"}
-			<h2 class="text-2xl font-bold">Add a {m.one}</h2>
-			<p class="text-base-content/70">
-				Add a {m.one} on the timeline in {program.name}, or change one. {capitalized(m.many)} without
-				a #tag get a category named after their color.
-			</p>
-			{@render nav()}
-		{:else if step === "to-postpin"}
-			<h2 class="text-2xl font-bold">Send it back</h2>
-			<p class="text-base-content/70">
-				Click the button with the arrow from {program.name} to PostPin, and click
-				<strong>Apply</strong>.
-			</p>
-			{@render waiting(`Waiting for your ${m.one} to arrive in PostPin…`)}
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<button type="button" class="btn btn-ghost" onclick={() => moveTo(offset(-1))}>
-					<ArrowLeft size={18} />
-					Back
-				</button>
-				<button type="button" class="link text-sm link-hover" onclick={() => moveTo(offset(1))}>
-					I did it
-				</button>
-			</div>
-		{:else if step === "history"}
-			<h2 class="text-2xl font-bold">Every sync can be undone</h2>
-			<p class="text-base-content/70">
-				<span class="inline-flex items-center gap-1 align-middle font-semibold"
-					><HistoryIcon class="size-4" />History</span
-				>
-				under the marker buttons lists every sync, with a backup taken before it. Undo brings the {m.many}
-				back as they were.
-			</p>
-			{@render nav()}
-		{/if}
+		</div>
 	{/if}
 </TutorialShell>

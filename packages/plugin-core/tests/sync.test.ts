@@ -656,6 +656,22 @@ describe("clearMarkers", () => {
 		expect(nle.clearMarkers).not.toHaveBeenCalled();
 	});
 
+	it("deletes nothing when another timeline is open than the one shown", async () => {
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [nleMarker({})]);
+		await expect(
+			clearMarkers({
+				nle,
+				client,
+				projectId: "p1",
+				timelineId: "t1",
+				exportId: null,
+				expectedNleTimeline: { id: "other-timeline", name: "Cut 2" },
+			}),
+		).rejects.toThrow('"Cut 3" is open in Resolve now, not "Cut 2"');
+		expect(api.createMarkerSet).not.toHaveBeenCalled();
+		expect(nle.clearMarkers).not.toHaveBeenCalled();
+	});
+
 	it("takes no backup without markers", async () => {
 		const nle = fakeNle();
 		await clearMarkers({ nle, client, projectId: "p1", timelineId: "t1", exportId: null });

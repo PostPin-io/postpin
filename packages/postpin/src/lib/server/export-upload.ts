@@ -18,9 +18,14 @@ import {
 	QuotaExceededError,
 	userQuota,
 } from "#lib/server/storage-usage.ts";
-import type { Prisma } from "@postpin-io/shared/db";
+import { Prisma } from "@postpin-io/shared/db";
 import { formatByteSize } from "@postpin-io/shared/logic/bytes";
 import { checkCutList, CutListError, type CutList } from "@postpin-io/shared/logic/cut-list";
+import {
+	sanitizeUploadProgress,
+	type ClientUpload,
+	type UploadProgressReport,
+} from "@postpin-io/shared/logic/upload-progress";
 import {
 	applyProbe,
 	webUploadSnapshot,
@@ -355,12 +360,16 @@ async function getPendingMedia(exportId: string, path?: ExportPath) {
 	return pendingMediaOf(await findExport(exportId, path));
 }
 
+/** Clears what the client reported, once its upload is done or given up */
+const NO_UPLOAD_PROGRESS = { uploadProgress: Prisma.DbNull, uploadProgressAt: null };
+
 /**
  * Gives the reservation back after an upload had to be thrown away; the export stays PENDING,
  * so the upload can be started again (resume-upload answers "cancelled").
  */
-async function releaseReservation(media: { originalId: string }) {
+async function releaseReservation(media: { id: string; originalId: string }) {
 	await prisma.mediaFile.update({ where: { id: media.originalId }, data: { size: 0n } });
+	await prisma.media.update({ where: { id: media.id }, data: NO_UPLOAD_PROGRESS });
 }
 
 /**
@@ -438,7 +447,7 @@ export async function completeUpload(a: {
 	// still running, and S3 may answer both. Only one of them starts the processing.
 	const claimed = await prisma.media.updateMany({
 		where: { id: media.id, status: "PENDING" },
-		data: { status: "PROCESSING" },
+		data: { status: "PROCESSING", ...NO_UPLOAD_PROGRESS },
 	});
 	if (claimed.count === 0) error(409, "Export media is already processing");
 
@@ -473,7 +482,7 @@ export async function completeUpload(a: {
 async function completeLateOriginal(mediaId: string): Promise<CompleteUploadResponse> {
 	const claimed = await prisma.media.updateMany({
 		where: { id: mediaId, originalPending: true },
-		data: { originalPending: false, reservedUntil: null },
+		data: { originalPending: false, reservedUntil: null, ...NO_UPLOAD_PROGRESS },
 	});
 	if (claimed.count === 0) error(409, "Export media is already processing");
 	await probeLateOriginal(mediaId);
@@ -625,6 +634,55 @@ export async function attachCutList(a: { exportId: string; cutList: CutList }): 
 		where: { id: a.exportId },
 		data: { cutListKey: key, cutListError: null },
 	});
+}
+
+/**
+ * Stores what the plugin or PostPin Desktop reports about the upload it runs, with the time as
+ * its heartbeat; each report replaces the one before. A report after complete-upload or
+ * abort-upload (one that was on its way meanwhile) is ignored: the export is no longer uploading.
+ * So is one for a late original: the export is reviewable already and shows no upload.
+ */
+export async function reportUploadProgress(a: {
+	exportId: string;
+	path?: ExportPath;
+	report: UploadProgressReport;
+}): Promise<void> {
+	await authorize("export", "upload", { type: "export", id: a.exportId });
+	const exp = await findExport(a.exportId, a.path);
+	if (!exp.media) error(404, "Export not found");
+	await prisma.media.updateMany({
+		where: {
+			id: exp.media.id,
+			// only while the export is uploading: the lists show these reports for a PENDING export
+			// only, so a late original (originalPending, the review already runs on its proxies)
+			// isn't stored for nothing
+			status: "PENDING",
+			// abort-upload set the reservation to 0: a report still on its way mustn't revive it
+			original: { size: { gt: 0 } },
+		},
+		data: {
+			uploadProgress: sanitizeUploadProgress(a.report) as unknown as Prisma.InputJsonObject,
+			uploadProgressAt: new Date(),
+		},
+	});
+}
+
+/**
+ * The upload the plugin or PostPin Desktop runs, as far as it reported; null without reports
+ * (a browser upload, an older plugin) or once complete. Guests don't learn which program uploads.
+ */
+export function clientUploadOf(
+	media: { status: string; uploadProgress: unknown; uploadProgressAt: Date | null },
+	{ guest = false } = {},
+): ClientUpload | null {
+	if (media.status !== "PENDING" || !media.uploadProgress || !media.uploadProgressAt) return null;
+	const { source, ...report } = sanitizeUploadProgress(
+		media.uploadProgress as UploadProgressReport,
+	);
+	return {
+		report: guest || !source ? report : { source, ...report },
+		silentForMs: Math.max(0, Date.now() - media.uploadProgressAt.getTime()),
+	};
 }
 
 /** Discards an unfinished multipart upload, so its parts don't linger in storage. */

@@ -139,6 +139,19 @@ describe("restoreFromHistory", () => {
 		expect(report.message).toBe("Restored: PostPin 3 removed.");
 	});
 
+	it("restores nothing when another timeline is open than the one shown", async () => {
+		api.getMarkerSet.mockResolvedValue({ data: set({ action: "PUSH" }) });
+		const nle = fakeNle(RESOLVE_CAPABILITIES, [marker({})]);
+		await expect(
+			restoreFromHistory(
+				{ ...context, nle, expectedNleTimeline: { id: "other-timeline", name: "Cut 2" } },
+				"s1",
+			),
+		).rejects.toThrow('"Cut 3" is open in Resolve now, not "Cut 2"');
+		expect(api.restoreMarkerSet).not.toHaveBeenCalled();
+		expect(api.createMarkerSet).not.toHaveBeenCalled();
+	});
+
 	it("refuses to restore the NLE side into another timeline", async () => {
 		api.getMarkerSet.mockResolvedValue({ data: set({ nleTimelineId: "other" }) });
 		await expect(restoreFromHistory({ ...context, nle: fakeNle() }, "s1")).rejects.toThrow(

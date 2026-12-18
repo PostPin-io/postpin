@@ -122,6 +122,24 @@ describe("getExportList", () => {
 			again.exports.filter((e) => e.id !== exp.id).every((e) => e.processingStep === null),
 		).toBe(true);
 	});
+
+	it("shows how far the plugin's upload is and how long it was silent, until it is complete", async () => {
+		const exp = await storedExport(w.tl2, { original: 10, status: "PENDING" });
+		const report = { source: "Premiere Pro", original: { uploadedBytes: 4, totalBytes: 10 } };
+		await prisma.media.update({
+			where: { id: exp.mediaId! },
+			data: { uploadProgress: report, uploadProgressAt: new Date(Date.now() - 5000) },
+		});
+		signIn(w.owner.user, w.org.id);
+
+		const upload = (await getExportList(w.tl2.id)).exports.find((e) => e.id === exp.id)!;
+		expect(upload.clientUpload?.report).toEqual(report);
+		expect(upload.clientUpload?.silentForMs).toBeGreaterThanOrEqual(5000);
+
+		await prisma.media.update({ where: { id: exp.mediaId! }, data: { status: "PROCESSING" } });
+		const done = (await getExportList(w.tl2.id)).exports.find((e) => e.id === exp.id)!;
+		expect(done.clientUpload).toBeNull();
+	});
 });
 
 describe("getExportList: the faces on the access button", () => {

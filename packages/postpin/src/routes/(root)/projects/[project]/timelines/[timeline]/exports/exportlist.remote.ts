@@ -6,6 +6,7 @@ import { displayAspect, renditionQuality } from "@postpin-io/shared/media/hls";
 import { PICTURE_SIZE } from "#lib/server/export-aspect.ts";
 import { exportActivity, withActivity } from "#lib/server/activity.ts";
 import { accessPreviews } from "#lib/server/access-preview.ts";
+import { clientUploadOf } from "#lib/server/export-upload.ts";
 
 import * as valibot from "valibot";
 
@@ -75,6 +76,8 @@ export const getExportList = query(valibot.string(), async (timelineId) => {
 					},
 					storage: media && storageOf(media),
 					processingStep: media?.status === "PROCESSING" ? await processingStep(media.id) : null,
+					/** the plugin's or PostPin Desktop's upload, as far as it reported */
+					clientUpload: media && clientUploadOf(media),
 					canRename: allowed("export", "rename", at),
 					canDelete: allowed("export", "delete", at),
 					canShare: allowed("shareLink", "create", at),

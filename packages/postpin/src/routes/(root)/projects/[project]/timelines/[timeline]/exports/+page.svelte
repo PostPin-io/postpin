@@ -464,6 +464,7 @@
 												exportId={singleExport.id}
 												media={singleExport.media}
 												processingStep={singleExport.processingStep}
+												clientUpload={singleExport.clientUpload}
 												canUpload={exportList.canUpload}
 												compact
 											/>
@@ -539,6 +540,7 @@
 									exportId={singleExport.id}
 									media={singleExport.media}
 									processingStep={singleExport.processingStep}
+									clientUpload={singleExport.clientUpload}
 									canUpload={exportList.canUpload}
 								/>
 							{/if}

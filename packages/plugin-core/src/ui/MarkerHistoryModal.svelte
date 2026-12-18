@@ -47,9 +47,11 @@
 
 	function title(set: MarkerSetEntry) {
 		const host = hostLabel(set);
+		const sides = restoredSides(set);
 		switch (set.action) {
 			case "PUSH":
-				return `${host} → PostPin`;
+				// the lanes apply both directions in one action, backed up as a push
+				return sides.nle && sides.postpin ? `${host} ⇄ PostPin` : `${host} → PostPin`;
 			case "PULL":
 				return `PostPin → ${host}`;
 			case "CLEAR":

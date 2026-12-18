@@ -2,6 +2,7 @@
 	import { matchesSearch } from "#lib/search.ts";
 	import RelativeTime from "#lib/components/layout/RelativeTime.svelte";
 	import ExportThumbnail from "#lib/components/exports/ExportThumbnail.svelte";
+	import ExportUploadStatus from "#lib/components/exports/ExportUploadStatus.svelte";
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
 	import { page } from "$app/state";
 	import { onMount } from "svelte";
@@ -52,6 +53,19 @@
 	let shareLinksDialog: ShareLinksDialog | null = null;
 
 	let data = $derived(await getTimelines(page.params.project || ""));
+	// An upload or its processing shows where the picture will be: look again every few seconds
+	// meanwhile, so it turns into the thumbnail once it's done
+	const busy = $derived(
+		data.timelines.some((t) =>
+			["PENDING", "PROCESSING"].includes(t.exports[0]?.media?.status ?? ""),
+		),
+	);
+	$effect(() => {
+		if (!busy) return;
+		const project = page.params.project || "";
+		const interval = setInterval(() => void getTimelines(project).refresh(), 3000);
+		return () => clearInterval(interval);
+	});
 	// The access column only where there's a list they may open
 	const showAccess = $derived(data.timelines.some((t) => t.access));
 
@@ -414,7 +428,7 @@
 							<tr class="group/target [&>td]:align-middle {targetClass(timeline.canUpload, true)}">
 								<td class="w-44">
 									<div class="aspect-video w-36 overflow-hidden rounded-md bg-base-300">
-										{#if latest?.media}
+										{#if latest?.media?.status === "COMPLETED"}
 											<a
 												href={exportListHref}
 												class="group relative block size-full"
@@ -425,6 +439,21 @@
 													src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 													alt="Thumbnail of {timeline.name}"
 													aspect={latest.media.aspect}
+												/>
+											</a>
+										{:else if latest?.media}
+											<a
+												href={exportListHref}
+												aria-label={uploadHere ? "Upload here" : `Exports of ${timeline.name}`}
+												class="block size-full"
+											>
+												<ExportUploadStatus
+													exportId={latest.id}
+													media={latest.media}
+													processingStep={null}
+													clientUpload={latest.clientUpload}
+													canUpload={false}
+													compact
 												/>
 											</a>
 										{:else}
@@ -503,7 +532,7 @@
 						)}"
 					>
 						<figure class="group relative aspect-video overflow-hidden bg-base-300">
-							{#if latest?.media}
+							{#if latest?.media?.status === "COMPLETED"}
 								<a
 									href={exportListHref}
 									class="block size-full"
@@ -514,6 +543,20 @@
 										src={await getUrl({ mediaId: latest.media.id, type: "thumbnail" })}
 										alt="Thumbnail of {timeline.name}"
 										aspect={latest.media.aspect}
+									/>
+								</a>
+							{:else if latest?.media}
+								<a
+									href={exportListHref}
+									aria-label={uploadHere ? "Upload here" : `Exports of ${timeline.name}`}
+									class="block size-full"
+								>
+									<ExportUploadStatus
+										exportId={latest.id}
+										media={latest.media}
+										processingStep={null}
+										clientUpload={latest.clientUpload}
+										canUpload={false}
 									/>
 								</a>
 							{:else}

@@ -5,6 +5,7 @@ import { query } from "$app/server";
 import { s3PresignClient } from "#lib/server/storage.ts";
 import { prisma } from "#lib/server/database.ts";
 import { getMediaJobs } from "#lib/server/media.ts";
+import { clientUploadOf } from "#lib/server/export-upload.ts";
 import { accessChecker, requireMediaAccess } from "#lib/server/org-access.ts";
 import { readExport, readMedia, requireTimeline, urlLifetime } from "#lib/server/review-access.ts";
 import * as v from "valibot";
@@ -71,8 +72,18 @@ export const getExport = query(
 		});
 		if (!exp) error(404, "Not found");
 
-		const withoutScores = ({ sceneScores, ...fields }: NonNullable<typeof exp.media>) => ({
+		const withoutScores = ({
+			sceneScores,
+			uploadProgress,
+			uploadProgressAt,
+			...fields
+		}: NonNullable<typeof exp.media>) => ({
 			...fields,
+			/** the plugin's or PostPin Desktop's upload, as far as it reported */
+			clientUpload: clientUploadOf(
+				{ status: fields.status, uploadProgress, uploadProgressAt },
+				{ guest: reader.kind === "guest" },
+			),
 			// the byte ranges are only for the playlist routes; the page polls this every second while processing
 			proxies: fields.proxies.map(({ hls, ...proxy }) => ({ ...proxy, hasHls: hls !== null })),
 			/** Web uploads: the cut sensitivity can be changed (setCutSensitivity) */

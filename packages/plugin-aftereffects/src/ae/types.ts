@@ -50,6 +50,11 @@ export interface CompItem extends Item {
 	duration: number;
 	/** the Start Timecode, in seconds */
 	displayStartTime: number;
+	/** the current-time indicator, seconds from the comp's start; setting it moves it */
+	time: number;
+	/** the work area, seconds from the comp's start; left out by After Effects versions without it */
+	workAreaStart?: number;
+	workAreaDuration?: number;
 	dropFrame: boolean;
 	numLayers: number;
 	/** the comp markers */

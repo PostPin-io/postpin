@@ -9,7 +9,9 @@ import type {
 import { nleSnapshot } from "@postpin-io/shared/logic/marker-sets";
 import { isWebUpload } from "@postpin-io/shared/logic/web-upload";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
-import { apiAuthorize } from "../access.ts";
+import { apiAuthorize, apiCall, apiPluginCall } from "../access.ts";
+import { authorizeMarkers } from "#lib/server/org-access.ts";
+import { recordStep } from "#lib/server/marker-history.ts";
 import { notifyMarkers } from "#lib/server/live.ts";
 import { createMarkerSet } from "#lib/server/marker-sets.ts";
 import { markerChanged, touchExports } from "#lib/server/activity.ts";
@@ -265,6 +267,61 @@ export class MarkerController extends Controller {
 	}
 
 	/**
+	 * Closes markers as done, or opens them again, like ticking them off in the browser: the review
+	 * page's undo covers it, and open tabs show it right away. Markers in that state already stay
+	 * as they are. Their link to the NLE is left alone, so the next sync sees the change in PostPin.
+	 */
+	@Post("resolve")
+	@Response(404, "Marker not found")
+	public async resolveMarkers(
+		@Path() projectId: string,
+		@Path() timelineId: string,
+		@Path() exportId: string,
+		@Body() body: MarkerResolution,
+	): Promise<MarkerResolutionResult> {
+		const target = { type: "export", id: exportId } as const;
+		// the plugin right first, then who may close which marker, as in the browser
+		await apiAuthorize("export", "read", target);
+		await findExport(projectId, timelineId, exportId);
+		const { user, markers } = await apiPluginCall(
+			target,
+			authorizeMarkers("resolve", exportId, body.ids),
+		);
+
+		const unchanged = { resolvedAt: body.resolved ? null : { not: null } };
+		const count = await apiCall(
+			prisma.$transaction(async (tx) => {
+				const changing = await tx.marker.findMany({
+					where: { id: { in: body.ids }, exportId, ...unchanged },
+					select: { id: true },
+				});
+				const ids = changing.map((m) => m.id);
+				if (ids.length === 0) return 0;
+				const { count } = await recordStep(
+					tx,
+					{ userId: user.id },
+					{ action: body.resolved ? "RESOLVE" : "REOPEN", ids },
+					() =>
+						tx.marker.updateMany({
+							where: { id: { in: ids }, ...unchanged },
+							data: body.resolved
+								? { resolvedAt: new Date(), resolvedById: user.id, resolvedByGuestId: null }
+								: { resolvedAt: null, resolvedById: null, resolvedByGuestId: null },
+						}),
+				);
+				return count;
+			}, SYNC_TRANSACTION),
+		);
+		if (count > 0) {
+			void notifyMarkers(
+				exportId,
+				markers.map((m) => m.guestId),
+			);
+		}
+		return { count };
+	}
+
+	/**
 	 * After a pull: which NLE marker each PostPin marker is now, with the state both sides agree on
 	 * (syncHash). forgetDeleted are deleted markers the pull removed from the NLE.
 	 */
@@ -366,6 +423,18 @@ type MarkerOrigin = {
 	frameRate: { fpsNumerator: number; fpsDenominator: number; dropFrame: boolean } | null;
 	/** uploaded in the browser, not rendered by a plugin from the NLE timeline */
 	webUpload: boolean;
+};
+
+type MarkerResolution = {
+	/** markers of this export, at most 500 */
+	ids: string[];
+	/** true closes them as done, false opens them again */
+	resolved: boolean;
+};
+
+type MarkerResolutionResult = {
+	/** how many markers changed */
+	count: number;
 };
 
 type MarkerPushResult = {

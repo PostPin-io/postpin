@@ -632,6 +632,135 @@ describe("abortUpload", () => {
 	});
 });
 
+// ─── reportUploadProgress ───────────────────────────────────────────────────
+
+describe("reportUploadProgress", () => {
+	const report = {
+		source: "Premiere Pro",
+		original: { uploadedBytes: 10 * MiB, totalBytes: 40 * MiB },
+		proxies: { encoded: 0.5, uploadedBytes: 0, totalBytes: 0 },
+		bytesPerSecond: 5 * MiB,
+	};
+	/** An export whose upload of 40 MiB is reserved */
+	async function uploadingExport() {
+		const exp = await exportWithMedia("PENDING");
+		await prisma.mediaFile.updateMany({
+			where: { originalOf: { id: exp.mediaId! } },
+			data: { size: BigInt(40 * MiB) },
+		});
+		return exp;
+	}
+	const stored = (exp: { mediaId: string | null }) =>
+		prisma.media.findUniqueOrThrow({
+			where: { id: exp.mediaId! },
+			select: { uploadProgress: true, uploadProgressAt: true },
+		});
+
+	it("stores the report with its time, and the next one replaces it", async () => {
+		const exp = await uploadingExport();
+		await signInAs(w, MEMBER, { timelineId: w.tl1.id });
+		await controller.reportUploadProgress(w.projectA.id, w.tl1.id, exp.id, report);
+		const first = await stored(exp);
+		expect(first.uploadProgress).toEqual(report);
+		expect(first.uploadProgressAt).toBeInstanceOf(Date);
+
+		const next = { ...report, original: { uploadedBytes: 20 * MiB, totalBytes: 40 * MiB } };
+		await controller.reportUploadProgress(w.projectA.id, w.tl1.id, exp.id, next);
+		expect((await stored(exp)).uploadProgress).toEqual(next);
+	});
+
+	it("keeps numbers in range and drops what it doesn't know", async () => {
+		const exp = await uploadingExport();
+		await signInAs(w, OWNER);
+		await controller.reportUploadProgress(w.projectA.id, w.tl1.id, exp.id, {
+			original: { uploadedBytes: 50 * MiB, totalBytes: 40 * MiB },
+			bytesPerSecond: -1,
+			secret: "x",
+		} as never);
+		expect((await stored(exp)).uploadProgress).toEqual({
+			original: { uploadedBytes: 40 * MiB, totalBytes: 40 * MiB },
+		});
+	});
+
+	it("ignores a report after complete-upload claimed the media", async () => {
+		const exp = await exportWithMedia("PROCESSING");
+		await signInAs(w, OWNER);
+		await controller.reportUploadProgress(w.projectA.id, w.tl1.id, exp.id, report);
+		expect(await stored(exp)).toEqual({ uploadProgress: null, uploadProgressAt: null });
+	});
+
+	it("ignores a report for a late original: the export shows no upload then", async () => {
+		const exp = await exportWithMedia("PROCESSING");
+		await prisma.media.update({ where: { id: exp.mediaId! }, data: { originalPending: true } });
+		await prisma.mediaFile.updateMany({
+			where: { originalOf: { id: exp.mediaId! } },
+			data: { size: BigInt(40 * MiB) },
+		});
+		await signInAs(w, OWNER);
+		await controller.reportUploadProgress(w.projectA.id, w.tl1.id, exp.id, report);
+		expect(await stored(exp)).toEqual({ uploadProgress: null, uploadProgressAt: null });
+	});
+
+	it("complete-upload clears the report", async () => {
+		const exp = await uploadingExport();
+		const bucket = fakeMultipart();
+		bucket.put(1, 32 * MiB, '"a"');
+		bucket.put(2, 8 * MiB, '"b"');
+		await signInAs(w, OWNER);
+		await controller.reportUploadProgress(w.projectA.id, w.tl1.id, exp.id, report);
+		await controller.completeUpload(w.projectA.id, w.tl1.id, exp.id, {
+			uploadId: "upload-1",
+			parts: [
+				{ partNumber: 1, etag: '"a"' },
+				{ partNumber: 2, etag: '"b"' },
+			],
+			timelineSnapshot: snapshot,
+		});
+		expect(await stored(exp)).toEqual({ uploadProgress: null, uploadProgressAt: null });
+	});
+
+	it("abort-upload clears the report, and one still on its way doesn't bring it back", async () => {
+		const exp = await uploadingExport();
+		await signInAs(w, OWNER);
+		await controller.reportUploadProgress(w.projectA.id, w.tl1.id, exp.id, report);
+		await controller.abortUpload(w.projectA.id, w.tl1.id, exp.id, { uploadId: "upload-1" });
+		expect(await stored(exp)).toEqual({ uploadProgress: null, uploadProgressAt: null });
+
+		await controller.reportUploadProgress(w.projectA.id, w.tl1.id, exp.id, report);
+		expect(await stored(exp)).toEqual({ uploadProgress: null, uploadProgressAt: null });
+	});
+
+	it("404 for an export without media", async () => {
+		await signInAs(w, OWNER);
+		await expectHttpError(
+			controller.reportUploadProgress(w.projectA.id, w.tl1.id, w.exp1.id, report),
+			404,
+		);
+	});
+
+	it("404 for another org's export", async () => {
+		await signInApi(w.owner.user, w.org.id);
+		await expectHttpError(
+			controller.reportUploadProgress(
+				w.otherProject.id,
+				w.otherTimeline.id,
+				w.otherExport.id,
+				report,
+			),
+			404,
+		);
+	});
+
+	it("reviewer gets the plugin role error", async () => {
+		const exp = await uploadingExport();
+		await signInAs(w, REVIEWER, { projectId: w.projectA.id });
+		await expectPluginRoleError(
+			controller.reportUploadProgress(w.projectA.id, w.tl1.id, exp.id, report),
+		);
+		expect(await stored(exp)).toEqual({ uploadProgress: null, uploadProgressAt: null });
+	});
+});
+
 // ─── proxies uploaded by the plugin ─────────────────────────────────────────
 
 describe("proxy uploads", () => {

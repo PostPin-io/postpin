@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
 	abortUpload: vi.fn(),
 	getConfig: vi.fn(),
 	initProxyUploads: vi.fn(),
+	reportUploadProgress: vi.fn(),
 }));
 vi.mock("@postpin-io/api-client-ts", () => api);
 
@@ -51,6 +52,7 @@ beforeEach(() => {
 	});
 	api.completeUpload.mockResolvedValue({ data: undefined });
 	api.abortUpload.mockResolvedValue({ data: undefined });
+	api.reportUploadProgress.mockResolvedValue({ response: { status: 204 } });
 	api.getConfig.mockResolvedValue({
 		data: {
 			apiVersion: 1,
@@ -176,6 +178,35 @@ describe("renderAndUpload", () => {
 		await expect(run()).rejects.toThrow("No timeline found");
 		expect(nle.renderPreview).not.toHaveBeenCalled();
 		expect(api.createExport).not.toHaveBeenCalled();
+	});
+
+	it("fails before rendering when another timeline is open than the destination was chosen for", async () => {
+		const result = renderAndUpload({
+			nle,
+			host: host as unknown as HostBridge,
+			client,
+			projectId: "p1",
+			timelineId: "t1",
+			source: "DaVinci Resolve",
+			expectedNleTimeline: { id: "other-timeline", name: "Cut 2" },
+			onStep,
+		});
+		await expect(result).rejects.toThrow('"Cut 3" is open in DaVinci Resolve now, not "Cut 2"');
+		expect(nle.renderPreview).not.toHaveBeenCalled();
+		expect(api.createExport).not.toHaveBeenCalled();
+	});
+
+	it("renders when the expected timeline is open", async () => {
+		await renderAndUpload({
+			nle,
+			host: host as unknown as HostBridge,
+			client,
+			projectId: "p1",
+			timelineId: "t1",
+			expectedNleTimeline: { id: "nle-timeline", name: "Cut 3" },
+			onStep,
+		});
+		expect(api.createExport).toHaveBeenCalled();
 	});
 
 	it("creates no export when rendering fails", async () => {
@@ -377,6 +408,36 @@ describe("renderAndUpload with review versions encoded by the plugin", () => {
 		]);
 	});
 
+	it("tells the server how far the upload is, finishing last, and stops once it's complete", async () => {
+		vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+		try {
+			await runWith({ source: "Premiere Pro" });
+			const calls = api.reportUploadProgress.mock.calls.map(([call]) => call);
+			expect(calls[0]).toMatchObject({
+				path: exportPath,
+				body: {
+					source: "Premiere Pro",
+					original: { uploadedBytes: 0, totalBytes: 100 * MiB },
+					proxies: { encoded: 0, uploadedBytes: 0, totalBytes: 0 },
+				},
+			});
+			// complete-upload doesn't wait for the report that says so
+			expect(api.completeUpload).toHaveBeenCalled();
+
+			const sent = calls.length;
+			vi.advanceTimersByTime(60_000);
+			expect(api.reportUploadProgress).toHaveBeenCalledTimes(sent);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("uploads all the same when the reports fail", async () => {
+		api.reportUploadProgress.mockRejectedValue(new Error("offline"));
+		await expect(runWith()).resolves.toEqual({ exportId: "exp-1" });
+		expect(api.completeUpload).toHaveBeenCalled();
+	});
+
 	it("uploads without review versions when encoding fails, the server encodes", async () => {
 		encHost.transcode.mockRejectedValue(new Error("ffmpeg exited with code 1"));
 		await expect(runWith()).resolves.toEqual({ exportId: "exp-1" });
@@ -543,5 +604,42 @@ describe("renderAndUpload with a disk render", () => {
 		nle.renderPreview.mockRejectedValue(new Error("Render failed"));
 		await expect(runWithDisk()).rejects.toThrow("Render failed");
 		expect(nle.renderToDisk).not.toHaveBeenCalled();
+	});
+});
+
+describe("renderAndUpload with a range", () => {
+	const range = { start: 90_250, end: 91_000 };
+	const diskRender = { preset: "ProRes Master", targetDir: "/masters", filename: "cut3" };
+	const snapshot = {
+		id: "nle-timeline",
+		name: "Edit",
+		frameRate: { fpsNumerator: 25, fpsDenominator: 1, dropFrame: false },
+		startFrameIndex: 90_000,
+		durationFrameCount: 15_000,
+		tracks: [],
+		mediaItems: [],
+		metadata: {},
+	};
+
+	it("renders the range, for the upload and to disk, and uploads a snapshot of it", async () => {
+		nle.buildTimelineSnapshot.mockResolvedValue(snapshot as never);
+		const result = await renderAndUpload({
+			nle,
+			host: host as unknown as HostBridge,
+			client,
+			projectId: "p1",
+			timelineId: "t1",
+			onStep,
+			range,
+			diskRender,
+		});
+		await result.diskRender;
+
+		expect(nle.renderPreview).toHaveBeenCalledWith(expect.any(Function), range);
+		expect(nle.renderToDisk).toHaveBeenCalledWith({ ...diskRender, range }, expect.any(Function));
+		expect(api.completeUpload.mock.calls[0]![0].body.timelineSnapshot).toMatchObject({
+			startFrameIndex: 90_250,
+			durationFrameCount: 750,
+		});
 	});
 });

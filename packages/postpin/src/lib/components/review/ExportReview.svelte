@@ -110,6 +110,7 @@
 		stopScreening,
 	} from "#lib/components/screening/screening.svelte.ts";
 	import { beforeNavigate, goto } from "$app/navigation";
+	import { page } from "$app/state";
 	import { markersKey } from "./markers/marker-scope.ts";
 	import { liveMarkers } from "./markers/live-markers.svelte.ts";
 
@@ -556,6 +557,22 @@
 		};
 	});
 	let videoPlaybackRate = $state(1);
+
+	// A link to one marker (?marker=<id>, e.g. the plugin's "Open in the browser"): selects it and
+	// pauses on it, once per marker, after the saved playhead position was loaded
+	let linkedMarker: string | null = null;
+	$effect(() => {
+		const id = page.url.searchParams.get("marker");
+		if (!id || id === linkedMarker || !snapshot) return;
+		const marker = allMarkers.find((m) => m.id === id);
+		if (!marker) return;
+		linkedMarker = id;
+		untrack(() => {
+			selectedMarkerIds = [id];
+			videoPaused = true;
+			seekToFrame(marker.frame);
+		});
+	});
 
 	// ─── Screening ──────────────────────────────────────────────────────────
 	// While a screening of this export runs, the video plays in the presentation window and
@@ -1294,6 +1311,7 @@
 						{exportId}
 						{media}
 						processingStep={null}
+						clientUpload={media.clientUpload}
 						canUpload={exp?.canUpload ?? false}
 					/>
 				{/if}

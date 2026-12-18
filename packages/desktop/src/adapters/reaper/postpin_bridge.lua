@@ -157,6 +157,7 @@ end
 local function projectInfo()
   local _, path = reaper.EnumProjects(-1)
   local fps, dropFrame = reaper.TimeMap_curFrameRate(0)
+  local selectionStart, selectionEnd = reaper.GetSet_LoopTimeRange2(0, false, false, 0, 0, false)
   return {
     id = projectId(),
     path = path or "",
@@ -166,6 +167,9 @@ local function projectInfo()
     -- seconds: the project's time 0 shows as this time
     offset = reaper.GetProjectTimeOffset(0, false),
     length = reaper.GetProjectLength(0),
+    -- the time selection in project seconds, equal when there is none
+    selectionStart = selectionStart,
+    selectionEnd = selectionEnd,
   }
 end
 
@@ -173,8 +177,9 @@ end
 -- Markers
 ---------------------------------------------------------------------------------------------------
 
+-- native colours carry 0x1000000 when set, without it the item or track has the default colour
 local function colorHex(native)
-  if native == 0 then return json.null end
+  if native & 0x1000000 == 0 then return json.null end
   local r, g, b = reaper.ColorFromNative(native & 0xFFFFFF)
   return string.format("#%02x%02x%02x", r, g, b)
 end
@@ -321,6 +326,8 @@ local function snapshot()
   for t = 0, reaper.CountTracks(0) - 1 do
     local track = reaper.GetTrack(0, t)
     local _, name = reaper.GetTrackName(track)
+    -- items without their own colour show the track's
+    local trackColor = math.floor(reaper.GetMediaTrackInfo_Value(track, "I_CUSTOMCOLOR"))
     local items = json.arr()
     local hasVideo = false
     for i = 0, reaper.CountTrackMediaItems(track) - 1 do
@@ -345,7 +352,8 @@ local function snapshot()
           if sourceType == "VIDEO" then hasVideo = true end
         end
         local _, guid = reaper.GetSetMediaItemInfo_String(item, "GUID", "", false)
-        local color = reaper.GetMediaItemInfo_Value(item, "I_CUSTOMCOLOR")
+        local color = math.floor(reaper.GetMediaItemInfo_Value(item, "I_CUSTOMCOLOR"))
+        if color & 0x1000000 == 0 then color = trackColor end
         items[#items + 1] = {
           guid = guid,
           name = takeName,
@@ -355,7 +363,7 @@ local function snapshot()
           rate = rate,
           file = file,
           sourceType = sourceType,
-          color = colorHex(math.floor(color)),
+          color = colorHex(color),
         }
       end
     end
@@ -372,8 +380,8 @@ end
 local RENDER_STRINGS = { "RENDER_FILE", "RENDER_PATTERN", "RENDER_FORMAT", "RENDER_FORMAT2" }
 local RENDER_VALUES = { "RENDER_SETTINGS", "RENDER_BOUNDSFLAG", "RENDER_STARTPOS", "RENDER_ENDPOS", "RENDER_TAILFLAG", "RENDER_ADDTOPROJ", "RENDER_DITHER", "RENDER_SRATE", "RENDER_CHANNELS" }
 
--- Renders the whole project into folder/name with the given sink configuration (base64), then puts
--- the user's render settings back. REAPER is busy meanwhile: the HTTP request returns when done.
+-- Renders the whole project, or from params.start to params.stop (project seconds), into
+-- folder/name with the given sink configuration (base64), then puts the user's render settings back. REAPER is busy meanwhile: the HTTP request returns when done.
 local function render(params)
   local saved = {}
   for _, key in ipairs(RENDER_STRINGS) do
@@ -388,7 +396,13 @@ local function render(params)
     reaper.GetSetProjectInfo_String(0, "RENDER_FORMAT", params.format, true)
     reaper.GetSetProjectInfo_String(0, "RENDER_FORMAT2", "", true)
     reaper.GetSetProjectInfo(0, "RENDER_SETTINGS", 0, true) -- master mix
-    reaper.GetSetProjectInfo(0, "RENDER_BOUNDSFLAG", 1, true) -- entire project
+    if params.start and params.stop then
+      reaper.GetSetProjectInfo(0, "RENDER_BOUNDSFLAG", 0, true) -- custom time bounds
+      reaper.GetSetProjectInfo(0, "RENDER_STARTPOS", params.start, true)
+      reaper.GetSetProjectInfo(0, "RENDER_ENDPOS", params.stop, true)
+    else
+      reaper.GetSetProjectInfo(0, "RENDER_BOUNDSFLAG", 1, true) -- entire project
+    end
     reaper.GetSetProjectInfo(0, "RENDER_TAILFLAG", 0, true)
     reaper.GetSetProjectInfo(0, "RENDER_ADDTOPROJ", 0, true)
     reaper.GetSetProjectInfo(0, "RENDER_SRATE", 48000, true)
@@ -408,6 +422,26 @@ end
 -- Request
 ---------------------------------------------------------------------------------------------------
 
+-- Moves the edit cursor to a project time in seconds and scrolls the arrange view to it; playback
+-- jumps along when it runs
+local function seek(seconds)
+  reaper.SetEditCurPos(seconds, true, true)
+  return true
+end
+
+-- Where playback is while it runs (or records), else the edit cursor, in project seconds; with the
+-- frame rate and offset to turn it into a frame, so one request does
+local function playhead()
+  local fps, dropFrame = reaper.TimeMap_curFrameRate(0)
+  local moving = reaper.GetPlayState() & 5 ~= 0
+  return {
+    position = moving and reaper.GetPlayPosition() or reaper.GetCursorPosition(),
+    frameRate = fps,
+    dropFrame = dropFrame,
+    offset = reaper.GetProjectTimeOffset(0, false),
+  }
+end
+
 local commands = {
   ping = function() return { version = reaper.GetAppVersion(), bridge = 1 } end,
   project = projectInfo,
@@ -415,6 +449,8 @@ local commands = {
   setMarkers = setMarkers,
   removeMarkers = removeMarkers,
   clearMarkers = clearMarkers,
+  seek = seek,
+  playhead = playhead,
   snapshot = snapshot,
   render = render,
 }

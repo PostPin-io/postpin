@@ -13,9 +13,12 @@ import {
 	parseScenePath,
 	pickAudioCodec,
 	pickMovieType,
+	pickRenderColourSpace,
+	pickTemplate,
 	pickVideoCodec,
 	pruneMarkerData,
 	rgbaToHex,
+	selectionRange,
 	splitNote,
 	timingOf,
 	toNleMarker,
@@ -297,5 +300,65 @@ describe("render picks", () => {
 			])?.Key,
 		).toBe("aac");
 		expect(pickAudioCodec([{ Key: "pcm", Text: "PCM" }])).toBeNull();
+	});
+});
+
+describe("pickRenderColourSpace", () => {
+	const spaces = ["FilmLight_TLog_EGamut2", "P3", "Video_Full", "WebVideo_Rec709_2025", "sRGB"];
+
+	it("renders the stack output and other spaces for the web", () => {
+		for (const template of ["None", "Input", "P3", "DolbyPQ", null, undefined]) {
+			expect(pickRenderColourSpace(template, spaces)).toEqual({
+				space: "WebVideo_Rec709_2025",
+				tag: 1,
+			});
+		}
+	});
+
+	it("keeps a Rec.709 display space of the deliverable", () => {
+		expect(pickRenderColourSpace("sRGB", spaces)).toEqual({ space: "sRGB", tag: 1 });
+		expect(pickRenderColourSpace("Video_Full", spaces)).toEqual({ space: "Video_Full", tag: 0 });
+	});
+
+	it("falls back to Rec.1886 with the legacy tag, or to nothing", () => {
+		expect(pickRenderColourSpace("None", ["P3", "Video_Full"])).toEqual({
+			space: "Video_Full",
+			tag: 0,
+		});
+		expect(pickRenderColourSpace("None", ["P3"])).toBeNull();
+	});
+});
+
+describe("selectionRange", () => {
+	const shots = [
+		{ ShotId: 1, StartFrame: 0, EndFrame: 50 },
+		{ ShotId: 2, StartFrame: 50, EndFrame: 120 },
+		{ ShotId: 3, StartFrame: 120, EndFrame: 200 },
+	];
+
+	it("spans the selected shots", () => {
+		expect(selectionRange(shots, [2])).toEqual({ start: 50, end: 120 });
+		expect(selectionRange(shots, [3, 1])).toEqual({ start: 0, end: 200 });
+	});
+
+	it("is null without a selection", () => {
+		expect(selectionRange(shots, [])).toBeNull();
+		expect(selectionRange(shots, [9])).toBeNull();
+	});
+});
+
+describe("pickTemplate", () => {
+	const scene = { Name: "Untitled", RenderColourSpace: "None" };
+	const dcp = { Name: "DCP", Disabled: 1, RenderColourSpace: "P3" };
+
+	it("takes the deliverable named PostPin, enabled or not", () => {
+		const own = { Name: " postpin ", Disabled: 1, RenderColourSpace: "P3" };
+		expect(pickTemplate([scene, own])).toEqual({ template: own, own: true });
+	});
+
+	it("else the first enabled one", () => {
+		expect(pickTemplate([dcp, scene])).toEqual({ template: scene, own: false });
+		expect(pickTemplate([dcp])).toBeNull();
+		expect(pickTemplate([])).toBeNull();
 	});
 });

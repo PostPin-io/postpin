@@ -5,6 +5,9 @@ export * from "../common/PostPin.js";
 import {
 	PaletteColor,
 	Capabilities,
+	FrameRange,
+	FrameRate,
+	RenderRangeInfo,
 	NewCategory,
 	NleMarker,
 	SetMarkerResult,
@@ -32,6 +35,9 @@ import {
 import {
 	$eipc_validator$_PaletteColor,
 	$eipc_validator$_Capabilities,
+	$eipc_validator$_FrameRange,
+	$eipc_validator$_FrameRate,
+	$eipc_validator$_RenderRangeInfo,
 	$eipc_validator$_NewCategory,
 	$eipc_validator$_NleMarker,
 	$eipc_validator$_SetMarkerResult,
@@ -52,7 +58,7 @@ import {
 	$eipc_validator$_EncodedProxy,
 	$eipc_validator$_TimelineInfo,
 } from "../common-runtime/PostPin.js";
-const $$ipcPrefix$$ = "$eipc_message$_6741a9c935c7367806aca4625372fcb6_$_PostPin_$_";
+const $$ipcPrefix$$ = "$eipc_message$_9f295aded63a5977f6ff48d21a73ac89_$_PostPin_$_";
 import { webFrame } from "electron/renderer";
 function $eipc_event_validator$_App() {
 	if (
@@ -178,11 +184,20 @@ export const NleAPI: Partial<INleAPIRenderer> = {
 	ensureCategories(categories: NewCategory[]) {
 		return ipcRenderer.invoke($$ipcPrefix$$ + "NleAPI_$_ensureCategories", categories);
 	},
+	seekTo(frame: number) {
+		return ipcRenderer.invoke($$ipcPrefix$$ + "NleAPI_$_seekTo", frame);
+	},
+	getPlayhead() {
+		return ipcRenderer.invoke($$ipcPrefix$$ + "NleAPI_$_getPlayhead");
+	},
+	getRenderRange() {
+		return ipcRenderer.invoke($$ipcPrefix$$ + "NleAPI_$_getRenderRange");
+	},
 	getRenderPresets() {
 		return ipcRenderer.invoke($$ipcPrefix$$ + "NleAPI_$_getRenderPresets");
 	},
-	renderPreview() {
-		return ipcRenderer.invoke($$ipcPrefix$$ + "NleAPI_$_renderPreview");
+	renderPreview(range: FrameRange | null) {
+		return ipcRenderer.invoke($$ipcPrefix$$ + "NleAPI_$_renderPreview", range);
 	},
 	onRenderProgress(fn: (progress: RenderProgress) => void) {
 		const handler = (e: unknown, progress: RenderProgress) => fn(progress);

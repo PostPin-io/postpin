@@ -47,6 +47,28 @@ const setEditSelection = (inTime: number, outTime: number) =>
 		locationType: TimelineLocationType.TLType_Samples,
 	});
 
+/**
+ * Moves the edit cursor to the frame: PTSL has no playhead of its own to set, an empty edit
+ * selection there puts the cursor on it
+ */
+export async function moveCursorTo(frame: number, timing: SessionTiming) {
+	const samples = await frameToSamples(frame, timing);
+	await send("SetTimelineSelection", {
+		inTime: samples,
+		outTime: samples,
+		locationType: TimelineLocationType.TLType_Samples,
+	});
+}
+
+/**
+ * Where the edit cursor is (the start of the edit selection). PTSL can't read the position of
+ * playback, so while it plays this stays where it started.
+ */
+export async function getCursorFrame(timing: SessionTiming): Promise<number> {
+	const { inTime } = await getEditSelection(TimelineLocationType.TLType_TimeCode);
+	return parseProToolsTimecode(inTime, timing.frameRate);
+}
+
 // The range from the first to the last clip on the audio and video tracks, in samples. PTSL can't
 // list clip positions, but selecting all clips on a track shows their range in the edit selection.
 async function getClipRange(): Promise<{ start: number; end: number } | null> {

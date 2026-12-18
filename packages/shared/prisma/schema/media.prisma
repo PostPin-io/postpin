@@ -10,6 +10,12 @@ model Media {
   /// original is still uploading. Until complete-upload, the jobs read the largest proxy and the
   /// original's row holds what the client probed. See completeProxyUploads
   originalPending          Boolean         @default(false)
+  /// What the plugin or PostPin Desktop last reported about its upload (UploadProgressReport):
+  /// the parts go straight to storage, so the server knows nothing else about it. Cleared once
+  /// the upload is complete or aborted
+  uploadProgress           Json?
+  /// When that report came: the client's heartbeat, which tells a running upload from a stalled one
+  uploadProgressAt         DateTime?
   original                 MediaFile       @relation("MediaOriginal", fields: [originalId], references: [id], onDelete: Cascade)
   originalId               String          @unique
   proxies                  MediaFile[]     @relation("MediaProxies")

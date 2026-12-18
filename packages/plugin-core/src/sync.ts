@@ -27,6 +27,7 @@ import type {
 import { parseMarkerTags, withMarkerTags } from "./categoryTag";
 import { closestColor, colorToHex, DEFAULT_MARKER_HEX } from "./colors";
 import { parsePostPinData, stringifyPostPinData } from "./customData";
+import { expectOpenTimeline, type ExpectedTimeline } from "./openTimeline";
 import { syncHash, type SyncState } from "./syncHash";
 
 // Syncing runs in four steps: plan (load both sides and compare them with the state of the last
@@ -53,11 +54,13 @@ export interface SyncContext {
 	projectId: string;
 	timelineId: string;
 	exportId: string;
+	/** the program's timeline the export was chosen for: another one open stops it, see openTimeline.ts */
+	expectedNleTimeline?: ExpectedTimeline;
 }
 
 export type ServerMarker = MarkerWithResponses;
 
-interface Loaded {
+export interface Loaded {
 	capabilities: Capabilities;
 	timeline: TimelineInfo;
 	/** NLE frame minus PostPin frame, see frameOffset */
@@ -70,7 +73,7 @@ interface Loaded {
 	categories: Category[];
 }
 
-interface Pair {
+export interface Pair {
 	nle: NleMarker;
 	server: ServerMarker;
 }
@@ -115,12 +118,14 @@ export interface SyncReport {
 
 // ─── Loading and mapping ─────────────────────────────────────────────────────
 
-async function load({
+/** Both sides and what's needed to compare them; reads the NLE once */
+export async function load({
 	nle,
 	client,
 	projectId,
 	timelineId,
 	exportId,
+	expectedNleTimeline,
 }: SyncContext): Promise<Loaded> {
 	const path = { projectId, timelineId, exportId };
 	const [nleMarkers, capabilities, timeline, server, deleted, categories, origin] =
@@ -134,6 +139,7 @@ async function load({
 			getMarkerOrigin({ client, path, throwOnError: true }),
 		]);
 	if (!timeline) throw new Error(`No timeline open in ${capabilities.hostName}`);
+	expectOpenTimeline(timeline, expectedNleTimeline, capabilities.hostName);
 	return {
 		capabilities,
 		timeline,
@@ -161,7 +167,7 @@ export function frameOffset(
 	return timeline.startFrame - origin.startFrameIndex;
 }
 
-interface NleState extends SyncState {
+export interface NleState extends SyncState {
 	/** the category's name as the project spells it, or a new one's */
 	categoryName: string;
 	/** the NLE's color, for a new category */
@@ -177,7 +183,7 @@ function findCategory(categories: Category[], name: string) {
  * An NLE marker in PostPin's terms: its "#Category" tag, else a category named after its color,
  * and closed when it carries "#Done"
  */
-function nleState(m: NleMarker, loaded: Loaded, fallbackDuration = 0): NleState {
+export function nleState(m: NleMarker, loaded: Loaded, fallbackDuration = 0): NleState {
 	const { hostName, palette } = loaded.capabilities;
 	const parsed = parseMarkerTags(
 		m.description,
@@ -195,7 +201,7 @@ function nleState(m: NleMarker, loaded: Loaded, fallbackDuration = 0): NleState 
 	};
 }
 
-function serverState(m: ServerMarker, loaded: Loaded): SyncState {
+export function serverState(m: ServerMarker, loaded: Loaded): SyncState {
 	return {
 		name: m.name,
 		description: m.description,
@@ -280,7 +286,7 @@ function missingHostCategories(servers: ServerMarker[], loaded: Loaded): NewCate
  * Pairs NLE markers with PostPin markers: by the PostPin id in the custom data (markers pulled
  * before), else by the NLE id PostPin knows. Each marker pairs once at most.
  */
-function pairMarkers(nleMarkers: NleMarker[], serverMarkers: ServerMarker[]) {
+export function pairMarkers(nleMarkers: NleMarker[], serverMarkers: ServerMarker[]) {
 	const byId = new Map(serverMarkers.map((m) => [m.id, m]));
 	const byNleId = new Map(serverMarkers.flatMap((m) => (m.nleId ? [[m.nleId, m]] : [])));
 	const used = new Set<ServerMarker>();
@@ -321,14 +327,19 @@ export function toSnapshot(markers: NleMarker[]): NleMarkerSnapshotEntry[] {
 	}));
 }
 
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-const withNote = (message: string, note: string | null) => (note ? `${message} ${note}` : message);
+export const withNote = (message: string, note: string | null) =>
+	note ? `${message} ${note}` : message;
 
 // ─── Push: NLE → PostPin ─────────────────────────────────────────────────────
 
 export async function planPush(context: SyncContext): Promise<PushPlan> {
-	const loaded = await load(context);
+	return classifyPush(await load(context));
+}
+
+/** What a push would do with the loaded markers, see planPush */
+export function classifyPush(loaded: Loaded): PushPlan {
 	const { pairs, nleOnly, serverOnly } = pairMarkers(loaded.nleMarkers, loaded.serverMarkers);
 	const plan: PushPlan = {
 		...loaded,
@@ -389,6 +400,78 @@ export async function applyPush(
 	fullPlan: PushPlan,
 	{ selected: chosen, previewed = false, scope = ALL_MARKERS }: SyncChoices,
 ): Promise<SyncReport> {
+	const { plan, deleteIds, note } = selectPush(fullPlan, chosen, scope);
+	const { client, projectId, timelineId, exportId } = context;
+	const { upserts, closing } = await pushUpserts(client, projectId, plan);
+
+	if (upserts.length === 0 && deleteIds.length === 0) {
+		return { ...pushReport(plan, 0, 0, previewed, note), markerSetId: null };
+	}
+	const { data } = await syncMarkers({
+		client,
+		path: { projectId, timelineId, exportId },
+		body: {
+			nleTimelineId: plan.timeline.id,
+			nleTimelineName: plan.timeline.name,
+			hostName: plan.capabilities.hostName,
+			nleMarkers: toSnapshot(plan.nleMarkers),
+			upserts,
+			deleteIds,
+			summary: {
+				postpin: pushSummary(plan, deleteIds),
+				// The backup holds the NLE's markers, so an undo brings the taken out ones back
+				...(closing.length > 0 && {
+					nle: { added: 0, updated: 0, removed: closing.length },
+				}),
+			},
+		},
+		throwOnError: true,
+	});
+	const takenOut = await takeOutDone(
+		context,
+		plan.timeline.id,
+		closedIds(closing, upserts, data.markers),
+	);
+	const report = pushReport(plan, deleteIds.length, takenOut.count, previewed, note);
+	if (takenOut.error) report.warnings.push(takenOut.error);
+	return { ...report, markerSetId: data.markerSetId };
+}
+
+export const pushSummary = (plan: PushPlan, deleteIds: string[]) => ({
+	added: plan.create.length,
+	updated: plan.update.length,
+	removed: deleteIds.length,
+});
+
+/** The markers a push closed with their PostPin ids, new ones from the server's answer */
+export function closedIds(
+	closing: Closing[],
+	upserts: SyncMarker[],
+	written: { id: string }[],
+): { id: string; nleId: string; syncHash: string }[] {
+	return closing.flatMap(({ index, nleId, syncHash }) => {
+		const id = upserts[index]?.id ?? written[index]?.id;
+		return id ? [{ id, nleId, syncHash }] : [];
+	});
+}
+
+/** A marker a push closes ("#Done" in the NLE), by its upsert: it leaves the NLE afterwards */
+export interface Closing {
+	index: number;
+	nleId: string;
+	syncHash: string;
+}
+
+/**
+ * The push plan with only the chosen rows (DiffRow.key, see previewPush) in the filter: new and
+ * changed markers not in it are skipped, markers gone from the NLE in it are deleted in PostPin
+ * (deleteIds), markers deleted in PostPin in it come back.
+ */
+export function selectPush(
+	fullPlan: PushPlan,
+	chosen: ReadonlySet<string>,
+	scope: SyncScope = ALL_MARKERS,
+): { plan: PushPlan; deleteIds: string[]; note: string | null } {
 	const preview = previewPush(fullPlan);
 	const selected = scopedSelection(preview, chosen, scope);
 	const pick = <T>(items: T[], prefix: RowPrefix) =>
@@ -411,15 +494,22 @@ export async function applyPush(
 		),
 		deletedInNle: fullPlan.deletedInNle.filter((m) => inScope([serverState(m, fullPlan)], scope)),
 	};
-	const deleteIds = pick(fullPlan.deletedInNle, "gone").map((m) => m.id);
-	const note = outsideNote(preview, scope);
-	const { client, projectId, timelineId, exportId } = context;
-	const hostName = plan.capabilities.hostName;
+	return {
+		plan,
+		deleteIds: pick(fullPlan.deletedInNle, "gone").map((m) => m.id),
+		note: outsideNote(preview, scope),
+	};
+}
 
+/**
+ * The upserts of a push: its new and changed markers, and the links to refresh. Creates the
+ * categories they need.
+ */
+export async function pushUpserts(client: Client, projectId: string, plan: PushPlan) {
 	const categoryIdOf = categoryResolver(client, projectId, plan);
 	const upserts: SyncMarker[] = [];
 	// The markers this push closes, by their upsert: they leave the NLE afterwards
-	const closing: { index: number; nleId: string; syncHash: string }[] = [];
+	const closing: Closing[] = [];
 	const upsert = async (nle: NleMarker, state: NleState, id: string | null) => {
 		if (state.resolved && nle.nleId) {
 			closing.push({ index: upserts.length, nleId: nle.nleId, syncHash: syncHash(state) });
@@ -440,52 +530,14 @@ export async function applyPush(
 			syncHash,
 		});
 	}
-
-	if (upserts.length === 0 && deleteIds.length === 0) {
-		return { ...pushReport(plan, 0, 0, previewed, note), markerSetId: null };
-	}
-	const { data } = await syncMarkers({
-		client,
-		path: { projectId, timelineId, exportId },
-		body: {
-			nleTimelineId: plan.timeline.id,
-			nleTimelineName: plan.timeline.name,
-			hostName,
-			nleMarkers: toSnapshot(plan.nleMarkers),
-			upserts,
-			deleteIds,
-			summary: {
-				postpin: {
-					added: plan.create.length,
-					updated: plan.update.length,
-					removed: deleteIds.length,
-				},
-				// The backup holds the NLE's markers, so an undo brings the taken out ones back
-				...(closing.length > 0 && {
-					nle: { added: 0, updated: 0, removed: closing.length },
-				}),
-			},
-		},
-		throwOnError: true,
-	});
-	const takenOut = await takeOutDone(
-		context,
-		plan.timeline.id,
-		closing.flatMap(({ index, nleId, syncHash }) => {
-			const id = upserts[index]?.id ?? data.markers[index]?.id;
-			return id ? [{ id, nleId, syncHash }] : [];
-		}),
-	);
-	const report = pushReport(plan, deleteIds.length, takenOut.count, previewed, note);
-	if (takenOut.error) report.warnings.push(takenOut.error);
-	return { ...report, markerSetId: data.markerSetId };
+	return { upserts, closing };
 }
 
 /**
  * Takes markers a push closed out of the NLE and unlinks them, so PostPin no longer counts them as
  * in the NLE timeline. When the NLE can't remove them they stay linked: the next pull offers it again.
  */
-async function takeOutDone(
+export async function takeOutDone(
 	{ nle, client, projectId, timelineId, exportId }: SyncContext,
 	nleTimelineId: string,
 	done: { id: string; nleId: string; syncHash: string }[],
@@ -645,8 +697,8 @@ export function previewCategories(preview: SyncPreview) {
 }
 
 // A preview row's key names the plan list and the index in it
-type RowPrefix = "new" | "changed" | "gone" | "back" | "done";
-const rowKey = (prefix: RowPrefix, index: number) => `${prefix}:${index}`;
+export type RowPrefix = "new" | "changed" | "gone" | "back" | "done";
+export const rowKey = (prefix: RowPrefix, index: number) => `${prefix}:${index}`;
 
 // previewed: the preview showed what's kept or left out, the report only says what happened.
 // outside: the note about markers the filter left out, see outsideNote
@@ -705,7 +757,11 @@ function pushReport(
 // ─── Pull: PostPin → NLE ─────────────────────────────────────────────────────
 
 export async function planPull(context: SyncContext): Promise<PullPlan> {
-	const loaded = await load(context);
+	return classifyPull(await load(context));
+}
+
+/** What a pull would do with the loaded markers, see planPull */
+export function classifyPull(loaded: Loaded): PullPlan {
 	const { pairs, nleOnly, serverOnly } = pairMarkers(loaded.nleMarkers, loaded.serverMarkers);
 	const plan: PullPlan = {
 		...loaded,
@@ -781,6 +837,66 @@ export async function applyPull(
 	fullPlan: PullPlan,
 	{ selected: chosen, previewed = false, scope = ALL_MARKERS }: SyncChoices,
 ): Promise<SyncReport> {
+	const { plan, toRemove, takeOut, note } = selectPull(fullPlan, chosen, scope);
+	const { client, projectId, timelineId, exportId } = context;
+	const writes = plan.add.length + plan.update.length;
+	if (writes === 0 && toRemove.length === 0 && takeOut.length === 0 && plan.link.length === 0) {
+		return {
+			...pullReport(
+				plan,
+				{ added: 0, updated: 0 },
+				[],
+				{ removed: 0, takenOut: 0 },
+				previewed,
+				note,
+			),
+			markerSetId: null,
+		};
+	}
+
+	let markerSetId: string | null = null;
+	if (writes > 0 || toRemove.length > 0 || takeOut.length > 0) {
+		({
+			data: { id: markerSetId },
+		} = await createMarkerSet({
+			client,
+			path: { projectId, timelineId },
+			body: {
+				action: "PULL",
+				exportId,
+				nleTimelineId: plan.timeline.id,
+				nleTimelineName: plan.timeline.name,
+				hostName: plan.capabilities.hostName,
+				nleMarkers: toSnapshot(plan.nleMarkers),
+				summary: { nle: pullSummary(plan, toRemove, takeOut) },
+			},
+			throwOnError: true,
+		}));
+	}
+
+	const result = await writeToNle(context, plan, toRemove, takeOut);
+	const report = pullReport(plan, result.written, result.failures, result.removed, previewed, note);
+	report.warnings.push(...result.warnings);
+	return { ...report, markerSetId };
+}
+
+export const pullSummary = (plan: PullPlan, toRemove: unknown[], takeOut: unknown[]) => ({
+	added: plan.add.length,
+	updated: plan.update.length,
+	removed: toRemove.length + takeOut.length,
+});
+
+/**
+ * The pull plan with only the chosen rows (DiffRow.key, see previewPull) in the filter: new and
+ * changed markers not in it are skipped, markers deleted in PostPin in it are deleted in the NLE
+ * (toRemove), markers deleted in the NLE in it come back, done markers in it are taken out of the
+ * NLE (takeOut).
+ */
+export function selectPull(
+	fullPlan: PullPlan,
+	chosen: ReadonlySet<string>,
+	scope: SyncScope = ALL_MARKERS,
+) {
 	const preview = previewPull(fullPlan);
 	const selected = scopedSelection(preview, chosen, scope);
 	const pick = <T>(items: T[], prefix: RowPrefix) =>
@@ -807,72 +923,59 @@ export async function applyPull(
 		),
 		done: pick(fullPlan.done, "done"),
 	};
-	const toRemove = pick(fullPlan.deletedInPostPin, "gone");
-	const takeOut = plan.done.filter(({ nle }) => nle.nleId);
-	const note = outsideNote(preview, scope);
-	const { nle, client, projectId, timelineId, exportId } = context;
-	let writes = [...plan.add, ...plan.update];
-	if (
-		writes.length === 0 &&
-		toRemove.length === 0 &&
-		takeOut.length === 0 &&
-		plan.link.length === 0
-	) {
-		return {
-			...pullReport(
-				plan,
-				{ added: 0, updated: 0 },
-				[],
-				{ removed: 0, takenOut: 0 },
-				previewed,
-				note,
-			),
-			markerSetId: null,
-		};
+	return {
+		plan,
+		toRemove: pick(fullPlan.deletedInPostPin, "gone"),
+		takeOut: plan.done.filter(({ nle }) => nle.nleId),
+		note: outsideNote(preview, scope),
+	};
+}
+
+/**
+ * Writes a pull's markers into the NLE, removes the ones to delete or take out, and links them in
+ * PostPin. closed: markers a push in the same action closed, they leave the NLE too. Takes no
+ * backup, the caller did.
+ */
+export async function writeToNle(
+	{ nle, client, projectId, timelineId, exportId }: SyncContext,
+	plan: PullPlan,
+	toRemove: PullPlan["deletedInPostPin"],
+	takeOut: Pair[],
+	closed: { id: string; nleId: string; syncHash: string }[] = [],
+) {
+	const warnings: string[] = [];
+	const links: { id: string; nleId: string | null; syncHash: string | null }[] = [];
+
+	// Removing first frees the frames, Resolve takes one marker per frame
+	let removeError: string | null = null;
+	const removeIds = [
+		...[...toRemove, ...takeOut].flatMap(({ nle }) => (nle.nleId ? [nle.nleId] : [])),
+		...closed.map((c) => c.nleId),
+	];
+	if (removeIds.length > 0) {
+		try {
+			await nle.removeMarkers(removeIds);
+		} catch (err) {
+			removeError = err instanceof Error ? err.message : String(err);
+		}
 	}
 
-	let markerSetId: string | null = null;
-	if (writes.length > 0 || toRemove.length > 0 || takeOut.length > 0) {
-		({
-			data: { id: markerSetId },
-		} = await createMarkerSet({
-			client,
-			path: { projectId, timelineId },
-			body: {
-				action: "PULL",
-				exportId,
-				nleTimelineId: plan.timeline.id,
-				nleTimelineName: plan.timeline.name,
-				hostName: plan.capabilities.hostName,
-				nleMarkers: toSnapshot(plan.nleMarkers),
-				summary: {
-					nle: {
-						added: plan.add.length,
-						updated: plan.update.length,
-						removed: toRemove.length + takeOut.length,
-					},
-				},
-			},
-			throwOnError: true,
-		}));
-	}
-
-	const categories = await addHostCategories(nle, plan, writes);
-	writes = categories.writes;
+	const categories = await addHostCategories(nle, plan, [...plan.add, ...plan.update]);
+	const writes = categories.writes;
+	if (categories.warning) warnings.push(categories.warning);
 
 	const results = writes.length > 0 ? await nle.setMarkers(writes.map((w) => w.marker)) : [];
 	const failures: Failure[] = [];
 	// What really got written, the plan's counts are only what was tried
-	const done = { added: 0, updated: 0 };
-	const links: { id: string; nleId: string | null; syncHash: string | null }[] = [];
+	const written = { added: 0, updated: 0 };
 	writes.forEach(({ server }, i) => {
 		const result = results[i];
 		if (result?.error || !result?.nleId) {
 			failures.push({ name: server.name, error: result?.error ?? "not written" });
 		}
 		if (!result?.nleId) return;
-		if (i < plan.add.length) done.added++;
-		else done.updated++;
+		if (i < plan.add.length) written.added++;
+		else written.updated++;
 		links.push({
 			id: server.id,
 			nleId: result.nleId,
@@ -883,16 +986,6 @@ export async function applyPull(
 		links.push({ id: server.id, nleId: nleMarker.nleId, syncHash });
 	}
 
-	let removeError: string | null = null;
-	const removeIds = [...toRemove, ...takeOut].flatMap(({ nle }) => (nle.nleId ? [nle.nleId] : []));
-	if (removeIds.length > 0) {
-		try {
-			await nle.removeMarkers(removeIds);
-		} catch (err) {
-			removeError = err instanceof Error ? err.message : String(err);
-		}
-	}
-
 	// Taken out, a done marker is in the NLE no more: unlinked, the next push doesn't miss it and an
 	// NLE id given again later can't pair with it. Still linked when the NLE couldn't remove it, so
 	// the next pull offers it again.
@@ -900,6 +993,7 @@ export async function applyPull(
 		for (const { server } of takeOut) {
 			links.push({ id: server.id, nleId: null, syncHash: syncHash(serverState(server, plan)) });
 		}
+		for (const { id, syncHash } of closed) links.push({ id, nleId: null, syncHash });
 	}
 
 	// Links even when some markers failed, so the next pull updates the written ones instead of
@@ -913,15 +1007,17 @@ export async function applyPull(
 			throwOnError: true,
 		});
 	}
-
-	const removed = {
-		removed: removeError ? 0 : toRemove.length,
-		takenOut: removeError ? 0 : takeOut.length,
+	if (removeError) warnings.push(`Some markers couldn't be deleted: ${removeError}`);
+	return {
+		written,
+		failures,
+		removed: {
+			removed: removeError ? 0 : toRemove.length,
+			takenOut: removeError ? 0 : takeOut.length,
+		},
+		closedOut: removeError ? 0 : closed.length,
+		warnings,
 	};
-	const report = pullReport(plan, done, failures, removed, previewed, note);
-	if (categories.warning) report.warnings.push(categories.warning);
-	if (removeError) report.warnings.push(`Some markers couldn't be deleted: ${removeError}`);
-	return { ...report, markerSetId };
 }
 
 /**
@@ -980,13 +1076,13 @@ function dedupeNleIds<T extends { nleId: string | null }>(links: T[]) {
 	});
 }
 
-interface Failure {
+export interface Failure {
 	name: string;
 	error: string;
 }
 
 // One line per reason, naming a few of its markers
-function describeFailures(failures: Failure[]) {
+export function describeFailures(failures: Failure[]) {
 	const byError = new Map<string, string[]>();
 	for (const { name, error } of failures) {
 		byError.set(error, [...(byError.get(error) ?? []), `"${name || "Untitled"}"`]);
@@ -1080,6 +1176,8 @@ export interface ClearContext {
 	projectId: string;
 	timelineId: string;
 	exportId: string | null;
+	/** see SyncContext */
+	expectedNleTimeline?: ExpectedTimeline;
 }
 
 /** Deletes all of the NLE timeline's markers, after a backup */
@@ -1089,6 +1187,7 @@ export async function clearMarkers({
 	projectId,
 	timelineId,
 	exportId,
+	expectedNleTimeline,
 }: ClearContext): Promise<SyncReport> {
 	const [markers, capabilities, timeline] = await Promise.all([
 		nle.getMarkers(),
@@ -1096,6 +1195,7 @@ export async function clearMarkers({
 		nle.getTimelineInfo(),
 	]);
 	if (!timeline) throw new Error(`No timeline open in ${capabilities.hostName}`);
+	expectOpenTimeline(timeline, expectedNleTimeline, capabilities.hostName);
 	if (markers.length === 0) {
 		return { message: "There are no markers to delete.", warnings: [], markerSetId: null };
 	}
@@ -1166,14 +1266,14 @@ const allRows = (preview: SyncPreview) => [
 	...preview.restores,
 ];
 
-const categoryColors = (loaded: Loaded) =>
+export const categoryColors = (loaded: Loaded) =>
 	Object.fromEntries(loaded.categories.map((c) => [c.name.toLowerCase(), c.color]));
 
 export const previewHasChanges = (preview: SyncPreview) =>
 	preview.rows.length + preview.removals.length + preview.restores.length > 0;
 
 // What differs between two states, in words. Frames and lengths count on the target side.
-function describeChanges(before: SyncState, after: SyncState) {
+export function describeChanges(before: SyncState, after: SyncState) {
 	const changes: string[] = [];
 	if (before.name !== after.name) changes.push(`Name: "${before.name}" → "${after.name}"`);
 	if ((before.description ?? "") !== (after.description ?? "")) changes.push("Note changed");

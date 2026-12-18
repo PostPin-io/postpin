@@ -3,7 +3,12 @@
 // ranges; REAPER markers only have a name, so the description and custom data go into the
 // project (ExtState per marker GUID), where they stay invisible but survive saving.
 
-import type { NleBridge, SetMarkerResult } from "@postpin-io/plugin-core/bridge";
+import type {
+	FrameRange,
+	NleBridge,
+	RenderRangeInfo,
+	SetMarkerResult,
+} from "@postpin-io/plugin-core/bridge";
 import { randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
@@ -18,6 +23,7 @@ import {
 	videoRenderFormat,
 	type BridgeMarker,
 	type BridgeSnapshot,
+	type PlayheadInfo,
 	type ProjectInfo,
 } from "./convert";
 
@@ -27,9 +33,23 @@ const getProject = () => execute<ProjectInfo>("project");
 const folderName = (project: ProjectInfo) =>
 	project.path ? path.basename(path.dirname(project.path)) : displayName(project);
 
-async function renderPreview(onProgress: Parameters<NleBridge["renderPreview"]>[0]) {
+/** The project's length and its time selection as In/Out points */
+async function getRenderRange(): Promise<RenderRangeInfo> {
 	const project = await getProject();
-	const { frameRate } = timingOf(project);
+	const timing = timingOf(project);
+	const timeline = { start: timing.startFrame, end: timing.frameAt(project.length) };
+	const start = timing.frameAt(project.selectionStart);
+	const end = timing.frameAt(project.selectionEnd);
+	return { frameRate: timing.frameRate, timeline, inOut: end > start ? { start, end } : null };
+}
+
+async function renderPreview(
+	onProgress: Parameters<NleBridge["renderPreview"]>[0],
+	range?: FrameRange,
+) {
+	const project = await getProject();
+	const timing = timingOf(project);
+	const { frameRate } = timing;
 	const folder = os.tmpdir();
 	const name = `postpin-preview-${randomUUID()}`;
 	// REAPER can't report progress while it renders: 0 until it's done
@@ -38,6 +58,7 @@ async function renderPreview(onProgress: Parameters<NleBridge["renderPreview"]>[
 		folder,
 		name,
 		format: videoRenderFormat(fpsOf(frameRate)),
+		...(range && { start: timing.secondsAt(range.start), stop: timing.secondsAt(range.end) }),
 	});
 	const file = targets.split(";")[0] || path.join(folder, `${name}.mp4`);
 	onProgress({ percent: 100, estimatedTimeRemainingMs: 0 });
@@ -54,6 +75,9 @@ export function createReaperAdapter(): NleBridge {
 			snapshotClips: true,
 			// stored in the project, invisible in REAPER
 			customMarkerData: true,
+			seeks: true,
+			readsPlayhead: true,
+			rendersRange: true,
 		}),
 		getProjectId: async () => (await getProject()).id,
 		getTimelineInfo: async () => {
@@ -93,9 +117,17 @@ export function createReaperAdapter(): NleBridge {
 		removeMarkers: async (nleIds) => {
 			await execute("removeMarkers", nleIds);
 		},
+		seekTo: async (frame) => {
+			await execute("seek", timingOf(await getProject()).secondsAt(frame));
+		},
+		getPlayhead: async () => {
+			const playhead = await execute<PlayheadInfo>("playhead");
+			return timingOf(playhead).frameAt(playhead.position);
+		},
 		clearMarkers: async () => {
 			await execute("clearMarkers");
 		},
+		getRenderRange,
 		getRenderPresets: async () => [],
 		renderPreview,
 		// Capabilities.renderToDisk is false, so the UI never offers it

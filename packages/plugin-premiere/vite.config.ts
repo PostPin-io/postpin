@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => ({
 		),
 	},
 	build: {
+		license: { fileName: "licenses.json" },
 		outDir: "dist",
 		// dist/ui comes from vite.ui.config.ts and must survive panel rebuilds
 		emptyOutDir: false,
