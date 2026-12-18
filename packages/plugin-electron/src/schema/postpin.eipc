@@ -164,6 +164,7 @@ interface CommonAPI {
   getSession() -> unknown
   getToken() -> string?
   login(config: LoginConfig) -> boolean
+  cancelLogin() -> boolean
   logout() -> boolean
   [Event]
   loginCode(code: LoginCode)

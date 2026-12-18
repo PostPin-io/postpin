@@ -59,7 +59,7 @@ import {
 	$eipc_validator$_TimelineInfo,
 } from "../common-runtime/PostPin.js";
 import * as $eipc$ from "../browser-runtime.js";
-const $$ipcPrefix$$ = "$eipc_message$_9f295aded63a5977f6ff48d21a73ac89_$_PostPin_$_";
+const $$ipcPrefix$$ = "$eipc_message$_d133527e0cbaf93dd63b0d711e9bf53b_$_PostPin_$_";
 // Interfaces are declared as data and wired up by ../browser-runtime.ts:
 //   methods: [name, [[argName, validator], ...], resultValidator?]  ([Sync] methods append null|validator, 'sync')
 //   stores:  [name, stateValidator]
@@ -85,6 +85,7 @@ export const CommonAPI = /*#__PURE__*/ $eipc$.defineInterface<
 		["getSession", [], $eipc$.unknown],
 		["getToken", [], $eipc$.nullable($eipc$.string)],
 		["login", [["config", $eipc_validator$_LoginConfig]], $eipc$.boolean],
+		["cancelLogin", [], $eipc$.boolean],
 		["logout", [], $eipc$.boolean],
 		["getSettings", [], $eipc_validator$_Settings],
 		["saveSettings", [["settings", $eipc_validator$_Settings]], $eipc$.boolean],

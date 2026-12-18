@@ -1,3 +1,5 @@
+import type { LoginCode } from "@postpin-io/plugin-core/bridge";
+import { createDeviceLogin } from "@postpin-io/plugin-core/deviceLogin";
 import { createAuthClient } from "better-auth/client";
 import { deviceAuthorizationClient } from "better-auth/client/plugins";
 import { shell } from "electron";
@@ -24,73 +26,66 @@ export function createAuth({ clientId, defaultServerUrl }: AuthOptions) {
 
 	const getServerUrl = () => store.get("serverUrl") ?? defaultServerUrl;
 
-	function setServerUrl(url: string) {
-		const serverUrl = url.trim().replace(/\/+$/, "") || defaultServerUrl;
+	function setServerUrl(serverUrl: string) {
 		// clear token on server change
 		if (serverUrl !== getServerUrl()) store.delete("token");
 		if (serverUrl === defaultServerUrl) store.delete("serverUrl");
 		else store.set("serverUrl", serverUrl);
 	}
 
-	const getAuthClient = () =>
+	const getAuthClient = (baseURL = getServerUrl()) =>
 		createAuthClient({
-			baseURL: getServerUrl(),
+			baseURL,
 			plugins: [deviceAuthorizationClient()],
 			fetchOptions: {
-				auth: { type: "Bearer", token: () => store.get("token") ?? "" },
+				auth: {
+					type: "Bearer",
+					token: () => (baseURL === getServerUrl() ? (store.get("token") ?? "") : ""),
+				},
 			},
 		});
 
-	async function login(onCode: (code: string, url: string) => void) {
-		const authClient = getAuthClient();
-		const { data, error } = await authClient.device.code(
-			{ client_id: clientId },
-			{ headers: deviceHeaders() },
-		);
-		// a plain object would reach the UI as "[object Object]"
-		if (error) {
-			const { error_description, message, statusText, status } = error as {
-				error_description?: string;
-				message?: string;
-				status: number;
-				statusText: string;
-			};
-			throw new Error(error_description || message || `${status} ${statusText}`);
-		}
+	const device = createDeviceLogin();
 
-		onCode(data.user_code, data.verification_uri); // show code in plugin UI
-		await shell.openExternal(data.verification_uri_complete);
-
-		let interval = (data.interval ?? 5) * 1000;
-		const deadline = Date.now() + (data.expires_in ?? 1800) * 1000;
-
-		while (Date.now() < deadline) {
-			await new Promise((r) => setTimeout(r, interval));
-			const res = await authClient.device.token(
-				{
-					grant_type: "urn:ietf:params:oauth:grant-type:device_code",
-					device_code: data.device_code,
-					client_id: clientId,
-				},
-				{ headers: deviceHeaders() },
-			);
-			if (res.data?.access_token) {
-				store.set("token", res.data.access_token);
-				return;
-			}
-			switch (res.error?.error) {
-				case "authorization_pending":
-					continue;
-				case "slow_down":
-					interval += 5000;
-					continue;
-				case "access_denied":
-					throw new Error("Denied in browser");
-				default:
-					throw new Error(res.error?.error_description ?? "Login failed");
-			}
-		}
-		throw new Error("Code expired");
+	async function login(url: string, onCode: (code: LoginCode) => void) {
+		const serverUrl = url.trim().replace(/\/+$/, "") || defaultServerUrl;
+		const authClient = getAuthClient(serverUrl);
+		const token = await device.login({
+			onCode,
+			openBrowser: (url) => shell.openExternal(url),
+			requestCode: async (signal) => {
+				const { data, error } = await authClient.device.code(
+					{ client_id: clientId },
+					{ headers: deviceHeaders(), signal },
+				);
+				// a plain object would reach the UI as "[object Object]"
+				if (error) {
+					const { error_description, message, statusText, status } = error as {
+						error_description?: string;
+						message?: string;
+						status: number;
+						statusText: string;
+					};
+					throw new Error(error_description || message || `${status} ${statusText}`);
+				}
+				return data;
+			},
+			requestToken: async (deviceCode, signal) => {
+				const res = await authClient.device.token(
+					{
+						grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+						device_code: deviceCode,
+						client_id: clientId,
+					},
+					{ headers: deviceHeaders(), signal },
+				);
+				return res.data ?? res.error;
+			},
+		});
+		if (!token) return false;
+		setServerUrl(serverUrl);
+		store.set("token", token);
+		return true;
 	}
 
 	const getSession = async () =>
@@ -111,8 +106,8 @@ export function createAuth({ clientId, defaultServerUrl }: AuthOptions) {
 	return {
 		getDefaultServerUrl: () => defaultServerUrl,
 		getServerUrl,
-		setServerUrl,
 		login,
+		cancelLogin: device.cancelLogin,
 		getSession,
 		getToken,
 		logout,

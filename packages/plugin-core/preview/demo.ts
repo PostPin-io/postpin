@@ -595,7 +595,8 @@ export function demoHost(): HostBridge {
 		getSession: async () => ({
 			user: { id: "user-1", name: "Alex Morgan", email: "alex@example.com" },
 		}),
-		login: nothing,
+		login: async () => false,
+		cancelLogin: nothing,
 		logout: nothing,
 		onSessionChanged: () => () => {},
 		getSettings: async () => settings,
