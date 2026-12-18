@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
 	import type { FileSource, HostBridge, NleBridge } from "../bridge";
-	import { setBridges } from "./context";
+	import { setBridges, setBuild, type PluginBuild } from "./context";
 	import Login from "./Login.svelte";
 	import { sessionAccount, type Account } from "./account";
 	import MainScreen from "./MainScreen.svelte";
@@ -9,6 +9,7 @@
 	import { errorMessage, isPluginRoleError } from "../errors";
 
 	interface Props {
+		build: PluginBuild;
 		nle: NleBridge;
 		host: HostBridge;
 		// the programs to switch to, as menu items (<li>) in the program menu of the header; switching
@@ -24,11 +25,13 @@
 		files?: FileSource;
 	}
 
-	let { nle, host, programs, toolbar, titleBarInset = true, fetch, files }: Props = $props();
+	let { build, nle, host, programs, toolbar, titleBarInset = true, fetch, files }: Props = $props();
 
 	// The bridges don't change during the app's lifetime
 	// svelte-ignore state_referenced_locally
 	setBridges({ nle, host });
+	// svelte-ignore state_referenced_locally
+	setBuild(build);
 
 	let loading = $state(true);
 	let account = $state<Account | null>(null);

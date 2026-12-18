@@ -1180,6 +1180,8 @@
 	{/if}
 	<HostDetailsModal
 		bind:this={hostDetails}
+		{account}
+		{serverUrl}
 		{hostName}
 		status={nleState.status}
 		error={nleState.status === "disconnected" ? nleState.error : null}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { FileSource, HostBridge, NleBridge } from "@postpin-io/plugin-core/bridge";
 	import App from "@postpin-io/plugin-core/ui/App.svelte";
+	import { productName, version } from "../../package.json";
 	import HostPicker from "./HostPicker.svelte";
 	import WorkerMenu from "./WorkerMenu.svelte";
 
@@ -13,7 +14,7 @@
 	let { nle, host, files }: Props = $props();
 </script>
 
-<App {nle} {host} {files}>
+<App build={{ product: productName, version }} {nle} {host} {files}>
 	{#snippet programs({ disabled }: { disabled: boolean })}
 		<HostPicker {disabled} />
 	{/snippet}

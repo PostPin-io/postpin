@@ -13,23 +13,26 @@ import type {
 } from "../src/bridge";
 import { syncHash } from "../src/syncHash";
 
+const resolve = {
+	hostName: "Resolve",
+	palette: [
+		{ id: "Blue", hex: "#0000FF" },
+		{ id: "Red", hex: "#FF0000" },
+		{ id: "Green", hex: "#00FF00" },
+		{ id: "Yellow", hex: "#FFFF00" },
+	],
+	renderPresets: true,
+	renderToDisk: true,
+	snapshotClips: true,
+	customMarkerData: true,
+	seeks: true,
+	readsPlayhead: true,
+	rendersRange: true,
+} satisfies Capabilities;
+
 export const PROGRAMS = {
-	resolve: {
-		hostName: "Resolve",
-		palette: [
-			{ id: "Blue", hex: "#0000FF" },
-			{ id: "Red", hex: "#FF0000" },
-			{ id: "Green", hex: "#00FF00" },
-			{ id: "Yellow", hex: "#FFFF00" },
-		],
-		renderPresets: true,
-		renderToDisk: true,
-		snapshotClips: true,
-		customMarkerData: true,
-		seeks: true,
-		readsPlayhead: true,
-		rendersRange: true,
-	},
+	resolve,
+	aftereffects: { ...resolve, hostName: "After Effects" },
 	premiere: {
 		hostName: "Premiere Pro",
 		palette: [
@@ -532,7 +535,9 @@ export function demoHost(): HostBridge {
 	return {
 		getServerUrl: async () => "https://app.postpin.io",
 		getDefaultServerUrl: async () => "https://app.postpin.io",
-		getSession: async () => ({ user: { name: "Demo" } }),
+		getSession: async () => ({
+			user: { id: "user-1", name: "Alex Morgan", email: "alex@example.com" },
+		}),
 		login: nothing,
 		logout: nothing,
 		onSessionChanged: () => () => {},
