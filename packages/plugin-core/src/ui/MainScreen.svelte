@@ -47,6 +47,7 @@
 	import RenderToDiskModal from "./RenderToDiskModal.svelte";
 	import UploadTab, { type UploadResult } from "./UploadTab.svelte";
 	import Globe from "@lucide/svelte/icons/globe";
+	import SettingsModal from "./SettingsModal.svelte";
 	import AccountMenu from "./AccountMenu.svelte";
 	import type { Account } from "./account";
 	import PostPinLogo from "./PostPinLogo.svelte";
@@ -56,8 +57,8 @@
 		account: Account;
 		// the programs to switch to, as menu items (<li>) in the program menu (PostPin Desktop)
 		programs?: Snippet<[{ disabled: boolean }]>;
-		// in the title bar, before the web and logout buttons; its buttons need app-region no-drag
-		toolbar?: Snippet;
+		// Extra sections in the account settings, such as Desktop’s worker.
+		settingsSections?: Snippet;
 		// room for the window buttons of a hidden title bar (Electron), not needed in a host panel
 		titleBarInset?: boolean;
 		// fetch for the API client, for hosts whose UI can't reach the server directly
@@ -66,7 +67,7 @@
 		files?: FileSource;
 	}
 
-	let { account, programs, toolbar, titleBarInset = true, fetch, files }: Props = $props();
+	let { account, programs, settingsSections, titleBarInset = true, fetch, files }: Props = $props();
 
 	// The traffic lights sit left on macOS; Windows and Linux put their buttons right, see the header
 	const isMac = navigator.userAgent.includes("Macintosh");
@@ -677,6 +678,7 @@
 	}
 
 	let accountMenuOpen = $state(false);
+	let settingsOpen = $state(false);
 	let historyModal = $state<MarkerHistoryModal | null>(null);
 	let clearDialog = $state<HTMLDialogElement>();
 	let hostDetails = $state<HostDetailsModal | null>(null);
@@ -983,7 +985,6 @@
 					<span class="@max-[32rem]/header:sr-only">Update {readyUpdate.version}</span>
 				</button>
 			{/if}
-			{@render toolbar?.()}
 			<button
 				type="button"
 				class={[
@@ -997,7 +998,12 @@
 			>
 				<Globe size={16} />
 			</button>
-			<AccountMenu bind:expanded={accountMenuOpen} {account} onInfo={() => hostDetails?.open()} />
+			<AccountMenu
+				bind:expanded={accountMenuOpen}
+				{account}
+				onSettings={settingsSections ? () => (settingsOpen = true) : undefined}
+				onInfo={() => hostDetails?.open()}
+			/>
 		</header>
 
 		<div
@@ -1177,6 +1183,11 @@
 			problem={diskRenderProblem}
 			onClose={saveRenderSettings}
 		/>
+	{/if}
+	{#if settingsOpen && settingsSections}
+		<SettingsModal onClose={() => (settingsOpen = false)}>
+			{@render settingsSections()}
+		</SettingsModal>
 	{/if}
 	<HostDetailsModal
 		bind:this={hostDetails}

@@ -472,10 +472,10 @@ There are three kinds of remote workers:
   | `--diagnose`    |                              | Show what it finds on this machine, encode a test clip, exit. No server.    |
   |                 | `POSTPIN_WORKER_DIR`         | Where the worker keeps its id, so it stays the same worker after a restart. |
 
-- **PostPin Desktop.** Any member can offer their computer to their organizations from the
-  worker button in Desktop's title bar, with an upload limit and a pause while the laptop runs on
-  battery. It only gets uploads the member can see. Owners and admins turn this off for their
-  organization under _Settings → Workers_.
+- **PostPin Desktop.** Any member can offer their computer to their organizations from
+  _Profile → Settings → Worker_, with an upload limit and a pause while the laptop runs on battery.
+  It only gets uploads the member can see. Owners and admins turn this off for their organization
+  under _Settings → Workers_.
 
 ### Worker keys
 

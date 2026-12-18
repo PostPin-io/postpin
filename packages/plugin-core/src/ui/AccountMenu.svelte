@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Settings from "@lucide/svelte/icons/settings";
 	import Globe from "@lucide/svelte/icons/globe";
 	import Info from "@lucide/svelte/icons/info";
 	import LogOut from "@lucide/svelte/icons/log-out";
@@ -10,10 +11,11 @@
 	interface Props {
 		account: Account;
 		expanded: boolean;
+		onSettings?: () => void;
 		onInfo: () => void;
 	}
 
-	let { account, expanded = $bindable(), onInfo }: Props = $props();
+	let { account, expanded = $bindable(), onSettings, onInfo }: Props = $props();
 	let root: HTMLDivElement;
 	let trigger: HTMLButtonElement;
 	const { host } = getBridges();
@@ -91,6 +93,13 @@
 					<Globe size={15} /> Open in Browser
 				</button>
 			</li>
+			{#if onSettings}
+				<li>
+					<button type="button" onclick={() => select(onSettings)}>
+						<Settings size={15} /> Settings
+					</button>
+				</li>
+			{/if}
 			<li><button type="button" onclick={() => select(onInfo)}><Info size={15} /> Info</button></li>
 			<li class="mt-1 border-t border-base-content/10 pt-1">
 				<button type="button" onclick={() => select(() => host.logout())}
