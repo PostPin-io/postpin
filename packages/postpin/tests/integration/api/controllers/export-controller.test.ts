@@ -46,6 +46,33 @@ describe("getExports", () => {
 		expect(Object.keys(exports[0]!).sort()).toEqual(["createdAt", "id", "name"]);
 	});
 
+	it("shows only uploaded originals in history, including those still processing", async () => {
+		await signInApi(w.owner.user, w.org.id);
+		const uploaded = await exportWithMedia("COMPLETED");
+		const processing = await exportWithMedia("PROCESSING");
+		const proxiesOnly = await exportWithMedia("COMPLETED");
+		await prisma.media.update({
+			where: { id: proxiesOnly.mediaId! },
+			data: { originalPending: true },
+		});
+		await exportWithMedia("PENDING");
+		const other = await f.createExport(w.tl2, { media: true });
+		await prisma.media.update({ where: { id: other.mediaId! }, data: { status: "COMPLETED" } });
+
+		const { exports } = await controller.getExports(w.projectA.id, w.tl1.id, true);
+		expect(exports).toHaveLength(2);
+		expect(exports).toContainEqual({
+			id: uploaded.id,
+			name: uploaded.name,
+			createdAt: uploaded.createdAt,
+		});
+		expect(exports).toContainEqual({
+			id: processing.id,
+			name: processing.name,
+			createdAt: processing.createdAt,
+		});
+	});
+
 	it("reviewer gets the plugin role error, even with a timeline grant", async () => {
 		await signInAs(w, REVIEWER, { timelineId: w.tl1.id });
 		await expectPluginRoleError(controller.getExports(w.projectA.id, w.tl1.id));

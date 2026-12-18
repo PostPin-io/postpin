@@ -1730,7 +1730,12 @@ export type GetExportsData = {
 		projectId: string;
 		timelineId: string;
 	};
-	query?: never;
+	query?: {
+		/**
+		 * History shows uploads of originals, not empty exports or transfers still in progress.
+		 */
+		uploadedOnly?: boolean;
+	};
 	url: "/v1/projects/{projectId}/timelines/{timelineId}/exports";
 };
 

@@ -3381,6 +3381,7 @@ export function RegisterRoutes(server: any) {
 	const argsExportController_getExports: Record<string, TsoaRoute.ParameterSchema> = {
 		projectId: { in: "path", name: "projectId", required: true, dataType: "string" },
 		timelineId: { in: "path", name: "timelineId", required: true, dataType: "string" },
+		uploadedOnly: { in: "query", name: "uploadedOnly", dataType: "boolean" },
 	};
 	server.route({
 		method: "get",

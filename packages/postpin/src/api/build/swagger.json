@@ -3893,6 +3893,15 @@
 						"schema": {
 							"type": "string"
 						}
+					},
+					{
+						"description": "History shows uploads of originals, not empty exports or transfers still in progress.",
+						"in": "query",
+						"name": "uploadedOnly",
+						"required": false,
+						"schema": {
+							"type": "boolean"
+						}
 					}
 				]
 			},

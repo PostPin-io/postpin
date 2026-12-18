@@ -20,9 +20,20 @@ import type { UploadedPart } from "@postpin-io/shared/storage";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import { isWebUpload, type CutLevel } from "@postpin-io/shared/logic/web-upload";
 import type { UploadProgressReport } from "@postpin-io/shared/logic/upload-progress";
-import { Body, Controller, Get, Path, Post, Put, Response, Route, Security } from "@tsoa/runtime";
+import {
+	Body,
+	Controller,
+	Get,
+	Path,
+	Post,
+	Put,
+	Query,
+	Response,
+	Route,
+	Security,
+} from "@tsoa/runtime";
 import { HttpError } from "../HttpError.ts";
-import { apiAuthorize, apiCall, apiPluginCall } from "../access.ts";
+import { apiAuthorize, apiPluginCall } from "../access.ts";
 
 /** A web upload's snapshot is refined by the worker, an editing program's is the real timeline */
 const processingOf = (snapshot: TimelineSnapshot) =>
@@ -40,6 +51,8 @@ export class ExportController extends Controller {
 	public async getExports(
 		@Path() projectId: string,
 		@Path() timelineId: string,
+		/** History shows uploads of originals, not empty exports or transfers still in progress. */
+		@Query() uploadedOnly?: boolean,
 	): Promise<{ exports: { id: string; createdAt: Date; name: string }[] }> {
 		await apiAuthorize("timeline", "read", { type: "timeline", id: timelineId });
 
@@ -47,6 +60,9 @@ export class ExportController extends Controller {
 			where: { id: timelineId, projectId },
 			select: {
 				exports: {
+					...(uploadedOnly && {
+						where: { media: { originalPending: false, status: { not: "PENDING" } } },
+					}),
 					select: { id: true, createdAt: true, name: true },
 					orderBy: { createdAt: "desc" },
 				},
