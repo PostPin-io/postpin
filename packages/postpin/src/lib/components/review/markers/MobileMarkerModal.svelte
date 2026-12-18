@@ -23,6 +23,10 @@
 		onresolve: (marker: ReviewMarker) => void;
 		/** Shows a marker to the guests of the share links, or stops it */
 		onshare: (marker: ReviewMarker) => void;
+		/** This marker opens in the editor instead of the view (a marker just added) */
+		editOf?: string | null;
+		/** The editor is open for editOf: it is used up */
+		onediting?: () => void;
 		/** Once this marker is shown, the cursor goes into its title (a marker added to write in) */
 		focusTitleOf?: string | null;
 		/** The title has the cursor: focusTitleOf is used up */
@@ -40,6 +44,8 @@
 		onnavigate,
 		onresolve,
 		onshare,
+		editOf = null,
+		onediting,
 		focusTitleOf = null,
 		onfocused,
 	}: Props = $props();
@@ -66,16 +72,50 @@
 		else if (!marker && dialog.open) dialog.close();
 	});
 
-	// After showModal, which focuses the first button: the card only binds once it rendered
+	// A marker opens to be read; Edit switches its card to the editor. Kept by id, so swiping to
+	// another marker (only possible from the view) shows that one to be read as well
+	let editingId = $state<string | null>(null);
+	const editing = $derived(!!marker && editingId === marker.id);
+
+	$effect(() => {
+		const id = editOf;
+		if (!id || marker?.id !== id) return;
+		editingId = id;
+		onediting?.();
+	});
+
+	// The editor loads on demand (its categories first): it puts the cursor into the title itself
+	// once it has rendered, instead of a guess at how long that takes
+	let focusTitleId = $state<string | null>(null);
+
+	/** Into the editor, the cursor in the title when it was the title that was tapped */
+	function edit(id: string, focusTitle: boolean) {
+		editingId = id;
+		focusTitleId = focusTitle ? id : null;
+	}
+
 	$effect(() => {
 		const id = focusTitleOf;
 		if (!id || marker?.id !== id) return;
-		const timer = setTimeout(() => {
-			cards[id]?.focusTitle();
-			onfocused?.();
-		}, 50);
-		return () => clearTimeout(timer);
+		edit(id, true);
+		onfocused?.();
 	});
+
+	/** Out of the editor like Done: saved first, so the view doesn't show the old text for a moment */
+	function leaveEditor() {
+		if (!marker) return;
+		focusTitleId = null;
+		const card = cards[marker.id];
+		if (card) void card.done();
+		else editingId = null;
+	}
+
+	// Escape (a keyboard on a tablet) leaves the editor first, like Done
+	function oncancel(event: Event) {
+		if (!editing) return;
+		event.preventDefault();
+		leaveEditor();
+	}
 
 	// ── Swipe: cards side by side, the finger drags them 1:1 ──
 	const GAP = 12; // px between two cards
@@ -106,7 +146,10 @@
 						x: touch.clientX,
 						y: touch.clientY,
 						time: event.timeStamp,
-						fromTop: (target.closest("[data-scroller]")?.scrollTop ?? 0) <= 0,
+						// Not from the reply field's footer: closing would throw away the reply being typed
+						fromTop:
+							!target.closest("[data-no-swipe-close]") &&
+							(target.closest("[data-scroller]")?.scrollTop ?? 0) <= 0,
 						axis: null,
 					}
 				: null;
@@ -123,6 +166,8 @@
 			gesture.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
 		}
 		if (gesture.axis === "x") {
+			// The editor stays on its marker: Done first, then swipe
+			if (editing) return;
 			if (event.cancelable) event.preventDefault();
 			// Rubber band at the first and last marker
 			const blocked = (dx < 0 && !next) || (dx > 0 && !previous);
@@ -142,10 +187,12 @@
 		if (dragY) {
 			const shouldClose = dragY >= CLOSE_DISTANCE && event.type === "touchend";
 			dragY = 0;
-			if (shouldClose) dialog?.close();
+			// Out of the editor it goes back to the view, not out of the modal
+			if (shouldClose && editing) leaveEditor();
+			else if (shouldClose) dialog?.close();
 			return;
 		}
-		if (g.axis !== "x") return;
+		if (g.axis !== "x" || editing) return;
 
 		const speed = dragX / Math.max(event.timeStamp - g.time, 1);
 		const far = Math.abs(dragX) >= trackWidth * NAVIGATE_SHARE || Math.abs(speed) >= FLICK_SPEED;
@@ -207,8 +254,19 @@
 	}
 </script>
 
-<!-- Fullscreen on the phone: the editor, the conversation and the reply field in one place -->
-<dialog bind:this={dialog} class="modal" {onclose}>
+<!-- Fullscreen on the phone: the marker to read, the conversation and the reply field in one place;
+     Edit turns the card into the editor -->
+<!-- Closed in the editor, the marker opens to be read again next time -->
+<dialog
+	bind:this={dialog}
+	class="modal"
+	onclose={() => {
+		editingId = null;
+		focusTitleId = null;
+		onclose();
+	}}
+	{oncancel}
+>
 	<div
 		class="fixed inset-0 bg-base-300 px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))]"
 	>
@@ -243,6 +301,11 @@
 						onchangeposition={() => positionModal?.open(slot.marker.frame)}
 						onresolve={() => onresolve(slot.marker)}
 						onshare={() => onshare(slot.marker)}
+						editing={editingId === slot.marker.id}
+						onedit={(focusTitle) => edit(slot.marker.id, focusTitle)}
+						ondone={() => (editingId = null)}
+						autofocusTitle={focusTitleId === slot.marker.id}
+						onautofocused={() => (focusTitleId = null)}
 					/>
 				</div>
 			{/each}

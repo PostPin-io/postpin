@@ -36,6 +36,8 @@
 		foldsSideways = false,
 		mobile = false,
 		mobileHeaderAction,
+		autofocusTitle = false,
+		onautofocused,
 	}: Props = $props();
 	let titleInputField = $state<HTMLInputElement | null>(null);
 	let titleFocusToggled = $state(false);
@@ -54,6 +56,10 @@
 		/** Inside the phone's marker modal: no card, no close button (the modal has one) */
 		mobile?: boolean;
 		mobileHeaderAction?: Snippet;
+		/** The cursor goes into the title as soon as the editor has rendered */
+		autofocusTitle?: boolean;
+		/** The title has the cursor: autofocusTitle is used up */
+		onautofocused?: () => void;
 	}
 	const getShare = useShare();
 	const share = $derived(getShare());
@@ -147,8 +153,10 @@
 		categoryId: marker.categoryId,
 	};
 	let timer: ReturnType<typeof setTimeout> | undefined;
-	let queued = false;
 	let removed = false;
+	// The save on its way, and the one more round asked for meanwhile (shared by all who ask)
+	let inflight: Promise<void> | null = null;
+	let followUp: Promise<void> | null = null;
 	onMount(() => {
 		titleFocusToggled = localStorage.getItem("UpdateMarkerFocused") === "true";
 	});
@@ -160,14 +168,27 @@
 		timer = setTimeout(persist, delay);
 	}
 
-	async function persist() {
+	/** Resolves once everything typed until now is saved, also when a save was already on its way */
+	function persist(): Promise<void> {
 		clearTimeout(timer);
+		if (inflight) {
+			followUp ??= inflight
+				.catch(() => {})
+				.then(() => {
+					followUp = null;
+					return persist();
+				});
+			return followUp;
+		}
+		inflight = persistNow().finally(() => {
+			inflight = null;
+		});
+		return inflight;
+	}
+
+	async function persistNow() {
 		if (!marker.canUpdate) return;
 		if (removed) return;
-		if (saving) {
-			queued = true;
-			return;
-		}
 		const next = {
 			name: name.trim(),
 			description: description.trim(),
@@ -225,10 +246,6 @@
 			if (changedDuration === duration) changedDuration = null;
 		} finally {
 			saving = false;
-		}
-		if (queued) {
-			queued = false;
-			void persist();
 		}
 	}
 
@@ -289,6 +306,11 @@
 		void persist();
 	}
 
+	/** Sends what's typed now instead of after the autosave delay, e.g. before the editor goes away */
+	export function save() {
+		return persist();
+	}
+
 	async function openEditCategoriesModal() {
 		editCategoriesModal?.open(page.params.project ?? "");
 	}
@@ -334,6 +356,12 @@
 		void persist();
 		signalGuide("first-review", "title");
 	}
+
+	$effect(() => {
+		if (!autofocusTitle || !titleInputField) return;
+		titleInputField.focus();
+		onautofocused?.();
+	});
 
 	export function focusTitleInputField() {
 		titleInputField?.focus();
