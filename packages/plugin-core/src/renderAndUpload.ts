@@ -26,6 +26,7 @@ import type {
 	UploadProgress,
 } from "./bridge";
 import { errorMessage } from "./errors";
+import { expectOpenTimeline, type ExpectedTimeline } from "./openTimeline";
 import { trimSnapshot } from "./renderRange";
 import { uploadReporter } from "./uploadReporter";
 
@@ -44,6 +45,11 @@ export interface RenderAndUploadOptions {
 	 * left out the whole timeline
 	 */
 	range?: FrameRange;
+	/**
+	 * the program's timeline the destination was chosen for: another one open stops it before the
+	 * render, see openTimeline.ts
+	 */
+	expectedNleTimeline?: ExpectedTimeline;
 	// human readable progress, one line per step
 	onStep?: (message: string) => void;
 	onRenderProgress?: (progress: RenderProgress) => void;
@@ -115,6 +121,7 @@ export async function renderAndUpload({
 	exportName,
 	source,
 	range,
+	expectedNleTimeline,
 	onStep = () => {},
 	onRenderProgress = () => {},
 	onTranscodeProgress = () => {},
@@ -137,6 +144,7 @@ export async function renderAndUpload({
 	if (!nleTimelineInfo) {
 		throw new Error("No timeline found");
 	}
+	expectOpenTimeline(nleTimelineInfo, expectedNleTimeline, source ?? "the program");
 
 	onStep("Rendering preview...");
 	const fullSnapshot = await nle.buildTimelineSnapshot();

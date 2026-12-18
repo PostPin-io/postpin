@@ -23,6 +23,7 @@ import {
 	type LanesPlan,
 	type StagedMove,
 } from "../src/lanes.ts";
+import { TimelineChangedError } from "../src/openTimeline.ts";
 import { syncHash } from "../src/syncHash.ts";
 import type { Client } from "@postpin-io/api-client-ts/client";
 
@@ -344,6 +345,26 @@ describe("applyLanes", () => {
 		if (result.status !== "stale") return;
 		expect(result.changed).toEqual(["m2"]);
 		expect(row(result.lanes, "m2").nle?.frame).toBe(270);
+		expect(api.syncMarkers).not.toHaveBeenCalled();
+		expect(api.createMarkerSet).not.toHaveBeenCalled();
+		expect(nle.setMarkers).not.toHaveBeenCalled();
+	});
+
+	it("writes nothing when another timeline is open in the program than the one shown", async () => {
+		const nle = mixed();
+		const lanes = await planLanes(context(nle));
+		const staged = [stage(row(lanes, "m2"), "toPP"), stage(row(lanes, "m5"), "toNle")];
+		nle.getTimelineInfo.mockResolvedValue({
+			name: "Cut 4",
+			id: "other-timeline",
+			projectId: "nle-project",
+			projectName: "Feature",
+		});
+
+		const expectedNleTimeline = { id: NLE_TIMELINE, name: "Cut 3" };
+		const result = applyLanes({ ...context(nle), expectedNleTimeline }, staged);
+		await expect(result).rejects.toBeInstanceOf(TimelineChangedError);
+		await expect(result).rejects.toThrow('"Cut 4" is open in Resolve now, not "Cut 3"');
 		expect(api.syncMarkers).not.toHaveBeenCalled();
 		expect(api.createMarkerSet).not.toHaveBeenCalled();
 		expect(nle.setMarkers).not.toHaveBeenCalled();

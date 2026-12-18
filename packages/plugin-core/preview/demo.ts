@@ -463,6 +463,15 @@ if (many) {
 
 const playing = new URLSearchParams(location.search).has("playing");
 
+// The timeline open in the demo program. From the console, `openDemoTimeline("Reel 2")` opens
+// another one, like switching timelines in the program: the panel follows once it gets the focus.
+let openTimeline = { name: "Reel 1", id: "nle-reel-1" };
+Object.assign(window, {
+	openDemoTimeline: (name: string, id = `nle-${name.toLowerCase().replaceAll(" ", "-")}`) => {
+		openTimeline = { name, id };
+	},
+});
+
 export function demoNle(program: ProgramId): NleBridge {
 	let playhead = { frame: 90_600, since: performance.now() };
 	let markers = MARKERS.map((m) => ({ ...m }));
@@ -470,8 +479,7 @@ export function demoNle(program: ProgramId): NleBridge {
 		getCapabilities: async () => PROGRAMS[program],
 		getProjectId: async () => "nle-project",
 		getTimelineInfo: async () => ({
-			name: "Reel 1",
-			id: "nle-reel-1",
+			...openTimeline,
 			projectId: "nle-project",
 			projectName: "Harbor Lights",
 			thumbnailDataUrl: thumbnail(),

@@ -180,6 +180,35 @@ describe("renderAndUpload", () => {
 		expect(api.createExport).not.toHaveBeenCalled();
 	});
 
+	it("fails before rendering when another timeline is open than the destination was chosen for", async () => {
+		const result = renderAndUpload({
+			nle,
+			host: host as unknown as HostBridge,
+			client,
+			projectId: "p1",
+			timelineId: "t1",
+			source: "DaVinci Resolve",
+			expectedNleTimeline: { id: "other-timeline", name: "Cut 2" },
+			onStep,
+		});
+		await expect(result).rejects.toThrow('"Cut 3" is open in DaVinci Resolve now, not "Cut 2"');
+		expect(nle.renderPreview).not.toHaveBeenCalled();
+		expect(api.createExport).not.toHaveBeenCalled();
+	});
+
+	it("renders when the expected timeline is open", async () => {
+		await renderAndUpload({
+			nle,
+			host: host as unknown as HostBridge,
+			client,
+			projectId: "p1",
+			timelineId: "t1",
+			expectedNleTimeline: { id: "nle-timeline", name: "Cut 3" },
+			onStep,
+		});
+		expect(api.createExport).toHaveBeenCalled();
+	});
+
 	it("creates no export when rendering fails", async () => {
 		nle.renderPreview.mockRejectedValue(new Error("Render failed"));
 		await expect(run()).rejects.toThrow("Render failed");

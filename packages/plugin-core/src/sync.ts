@@ -27,6 +27,7 @@ import type {
 import { parseMarkerTags, withMarkerTags } from "./categoryTag";
 import { closestColor, colorToHex, DEFAULT_MARKER_HEX } from "./colors";
 import { parsePostPinData, stringifyPostPinData } from "./customData";
+import { expectOpenTimeline, type ExpectedTimeline } from "./openTimeline";
 import { syncHash, type SyncState } from "./syncHash";
 
 // Syncing runs in four steps: plan (load both sides and compare them with the state of the last
@@ -53,6 +54,8 @@ export interface SyncContext {
 	projectId: string;
 	timelineId: string;
 	exportId: string;
+	/** the program's timeline the export was chosen for: another one open stops it, see openTimeline.ts */
+	expectedNleTimeline?: ExpectedTimeline;
 }
 
 export type ServerMarker = MarkerWithResponses;
@@ -122,6 +125,7 @@ export async function load({
 	projectId,
 	timelineId,
 	exportId,
+	expectedNleTimeline,
 }: SyncContext): Promise<Loaded> {
 	const path = { projectId, timelineId, exportId };
 	const [nleMarkers, capabilities, timeline, server, deleted, categories, origin] =
@@ -135,6 +139,7 @@ export async function load({
 			getMarkerOrigin({ client, path, throwOnError: true }),
 		]);
 	if (!timeline) throw new Error(`No timeline open in ${capabilities.hostName}`);
+	expectOpenTimeline(timeline, expectedNleTimeline, capabilities.hostName);
 	return {
 		capabilities,
 		timeline,
@@ -1171,6 +1176,8 @@ export interface ClearContext {
 	projectId: string;
 	timelineId: string;
 	exportId: string | null;
+	/** see SyncContext */
+	expectedNleTimeline?: ExpectedTimeline;
 }
 
 /** Deletes all of the NLE timeline's markers, after a backup */
@@ -1180,6 +1187,7 @@ export async function clearMarkers({
 	projectId,
 	timelineId,
 	exportId,
+	expectedNleTimeline,
 }: ClearContext): Promise<SyncReport> {
 	const [markers, capabilities, timeline] = await Promise.all([
 		nle.getMarkers(),
@@ -1187,6 +1195,7 @@ export async function clearMarkers({
 		nle.getTimelineInfo(),
 	]);
 	if (!timeline) throw new Error(`No timeline open in ${capabilities.hostName}`);
+	expectOpenTimeline(timeline, expectedNleTimeline, capabilities.hostName);
 	if (markers.length === 0) {
 		return { message: "There are no markers to delete.", warnings: [], markerSetId: null };
 	}

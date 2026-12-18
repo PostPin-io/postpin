@@ -39,9 +39,10 @@
 	import Tags from "@lucide/svelte/icons/tags";
 	import X from "@lucide/svelte/icons/x";
 	import { formatTimecode } from "@postpin-io/shared/logic/timecode";
-	import { untrack, type ComponentProps, type Snippet } from "svelte";
+	import { tick, untrack, type ComponentProps, type Snippet } from "svelte";
 	import { SvelteMap, SvelteSet } from "svelte/reactivity";
 	import { errorMessage } from "../errors";
+	import { isTimelineChanged } from "../openTimeline";
 	import {
 		bulkMoves,
 		isDifferent,
@@ -110,6 +111,8 @@
 		onOpenMarker: (markerId: string) => void;
 		/** closes a PostPin marker as done or opens it again; the lanes load again after */
 		onResolve: (markerId: string, done: boolean) => Promise<void>;
+		/** a load found another timeline open in the program than the one shown */
+		onTimelineChanged: () => void;
 		notice: MarkerNotice | null;
 		onDismissNotice: () => void;
 	}
@@ -137,6 +140,7 @@
 		onReadPlayhead,
 		onOpenMarker,
 		onResolve,
+		onTimelineChanged,
 		notice,
 		onDismissNotice,
 	}: Props = $props();
@@ -183,7 +187,11 @@
 			show(next, key);
 			loadError = null;
 		} catch (err) {
-			if (id === loadId) loadError = errorMessage(err);
+			if (id !== loadId) return;
+			// says so until the lanes load again: the switch below may have to wait for an action
+			loadError = errorMessage(err);
+			// the plugin switches to the open timeline, then the lanes start over with its destination
+			if (isTimelineChanged(err)) onTimelineChanged();
 		} finally {
 			if (id === loadId) loading = false;
 		}
@@ -222,6 +230,7 @@
 			if (loadedFor !== contextKey) {
 				lanes = null;
 				stagedNote = null;
+				loadError = null;
 			}
 			void reload();
 		});
@@ -388,6 +397,17 @@
 		lastFollow = follow;
 	});
 	let scroller = $state<HTMLElement>();
+	// the picker in PostPin's lane head, also opened from the empty list
+	let exportPickerRef = $state<DestinationPicker>();
+	// The picker sits in PostPin's lane head, which the program's side alone doesn't show: without an
+	// export there's nothing to read there anyway, so both sides come back for it
+	async function chooseExport() {
+		if (solo === "nle") {
+			view = "both";
+			await tick();
+		}
+		exportPickerRef?.open();
+	}
 	// where the line was when it was last followed
 	let followedTo: string | null = null;
 	// the frame a click in the plugin moved the playhead to: the row is in view already, the
@@ -768,29 +788,29 @@
 
 <!-- The export picker in PostPin's lane head: the export whose markers show -->
 {#snippet exportPicker()}
-	<div class="flex min-w-0 items-center gap-1" data-guide="sync-to-nle/exchange-with">
-		<PostPinLogo class="h-3.5 w-4 shrink-0" />
-		<div class="min-w-0 flex-1">
-			<DestinationPicker
-				mode="export"
-				ghost
-				label={target?.export?.name}
-				placeholder="Choose an export…"
-				highlight={!target?.export}
-				disabled={applying}
-				browserUrl={target?.export
-					? `/projects/${target.project.id}/timelines/${target.timeline.id}/exports/${target.export.id}`
-					: undefined}
-				{projects}
-				selectedProjectId={target?.project.id}
-				selectedTimelineId={target?.timeline.id}
-				selectedExportId={target?.export?.id}
-				{onSelect}
-				{onBeforeChoose}
-				{onCreateProject}
-				{onCreateTimeline}
-			/>
-		</div>
+	<div class="min-w-0" data-guide="sync-to-nle/exchange-with">
+		<DestinationPicker
+			bind:this={exportPickerRef}
+			mode="export"
+			ghost
+			label={target?.export?.name}
+			placeholder="Choose an export"
+			highlight={!target?.export}
+			disabled={applying}
+			browserUrl={target?.export
+				? `/projects/${target.project.id}/timelines/${target.timeline.id}/exports/${target.export.id}`
+				: undefined}
+			{projects}
+			selectedProjectId={target?.project.id}
+			selectedTimelineId={target?.timeline.id}
+			selectedExportId={target?.export?.id}
+			{onSelect}
+			{onBeforeChoose}
+			{onCreateProject}
+			{onCreateTimeline}
+		>
+			{#snippet icon()}<PostPinLogo class="size-4 shrink-0" />{/snippet}
+		</DestinationPicker>
 	</div>
 {/snippet}
 
@@ -1067,10 +1087,11 @@
 							<span class="hidden opacity-60 @md:inline">{statusCount("resolved")}</span>
 						</button>
 					</div>
-					<span class="flex-1"></span>
 					{#if manyCategories}
-						<!-- Stays open while the focus is inside, so several can be picked in a row -->
-						<div class="dropdown dropdown-end">
+						<!-- Stays open while the focus is inside, so several can be picked in a row. Kept at
+						     the right edge even when it wraps onto a line of its own, so the menu, opening
+						     leftwards from it, stays inside the panel -->
+						<div class="dropdown dropdown-end ml-auto">
 							<div
 								tabindex="0"
 								role="button"
@@ -1086,7 +1107,7 @@
 							</div>
 							<ul
 								tabindex="-1"
-								class="dropdown-content menu z-30 max-h-80 w-64 flex-nowrap overflow-y-auto rounded-box bg-base-200 p-2 text-sm shadow"
+								class="dropdown-content menu z-30 max-h-80 w-64 max-w-[calc(100vw-2rem)] flex-nowrap overflow-y-auto rounded-box bg-base-200 p-2 text-sm shadow"
 							>
 								<li class="menu-title p-0 pb-1">
 									<input
@@ -1271,11 +1292,27 @@
 			{/if}
 			<div class={[solo ? "grid grid-cols-1" : GRID, "auto-rows-min gap-y-1"]}>
 				{#if !context}
-					<p class="col-span-full py-6 text-center text-sm text-base-content/60">{emptyText}</p>
-				{:else if !lanes}
-					<div class="col-span-full flex justify-center py-8">
-						<span class="loading loading-spinner"></span>
+					<div class="col-span-full flex flex-col items-center gap-3 py-6">
+						<p class="text-center text-sm text-base-content/60">{emptyText}</p>
+						<!-- The way in while nothing is chosen: the head's picker alone is easy to miss -->
+						{#if !target?.export}
+							<button
+								type="button"
+								class="btn btn-primary btn-sm"
+								disabled={applying}
+								onclick={chooseExport}
+							>
+								Choose an export
+							</button>
+						{/if}
 					</div>
+				{:else if !lanes}
+					<!-- a failed first load says so above, with its Try again -->
+					{#if loading || !loadError}
+						<div class="col-span-full flex justify-center py-8">
+							<span class="loading loading-spinner"></span>
+						</div>
+					{/if}
 				{:else if rows.length === 0}
 					<p class="col-span-full py-6 text-center text-sm text-base-content/60">
 						No markers yet, neither in {host} nor in this export.

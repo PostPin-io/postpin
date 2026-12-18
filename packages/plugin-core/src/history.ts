@@ -17,6 +17,12 @@ import {
 
 import type { NleBridge, NleMarker } from "./bridge";
 import { parsePostPinData } from "./customData";
+import {
+	expectOpenTimeline,
+	isOtherTimeline,
+	TimelineChangedError,
+	type ExpectedTimeline,
+} from "./openTimeline";
 import { toSnapshot } from "./sync";
 
 // The history of marker sets: backups taken before every push, pull, delete all and restore.
@@ -30,12 +36,25 @@ export interface HistoryContext {
 	client: Client;
 	projectId: string;
 	timelineId: string;
+	/** the program's timeline the PostPin timeline was chosen for, see SyncContext */
+	expectedNleTimeline?: ExpectedTimeline;
 }
 
 /** The sets of the NLE timeline that's open, newest first */
-export async function loadHistory({ nle, client, projectId, timelineId }: HistoryContext) {
+export async function loadHistory({
+	nle,
+	client,
+	projectId,
+	timelineId,
+	expectedNleTimeline,
+}: HistoryContext) {
 	const timeline = await nle.getTimelineInfo();
 	if (!timeline) return [];
+	// the program's name only when it's needed for the message
+	if (isOtherTimeline(timeline, expectedNleTimeline)) {
+		const { hostName } = await nle.getCapabilities();
+		throw new TimelineChangedError(expectedNleTimeline, timeline, hostName);
+	}
 	const { data } = await getMarkerSets({
 		client,
 		path: { projectId, timelineId },
@@ -59,7 +78,7 @@ export interface RestoreReport {
 }
 
 export async function restoreFromHistory(
-	{ nle, client, projectId, timelineId }: HistoryContext,
+	{ nle, client, projectId, timelineId, expectedNleTimeline }: HistoryContext,
 	markerSetId: string,
 ): Promise<RestoreReport> {
 	const [{ data: set }, current, capabilities, timeline] = await Promise.all([
@@ -69,6 +88,7 @@ export async function restoreFromHistory(
 		nle.getTimelineInfo(),
 	]);
 	if (!timeline) throw new Error(`No timeline open in ${capabilities.hostName}`);
+	expectOpenTimeline(timeline, expectedNleTimeline, capabilities.hostName);
 	const sides = restoredSides(set);
 	if (sides.nle && set.nleTimelineId !== timeline.id) {
 		throw new Error(

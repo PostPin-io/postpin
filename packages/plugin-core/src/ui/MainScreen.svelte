@@ -10,7 +10,7 @@
 	} from "@postpin-io/api-client-ts";
 	import { createClient } from "@postpin-io/api-client-ts/client";
 	import { API_VERSION_HEADER, POSTPIN_API_VERSION } from "@postpin-io/shared/api-version";
-	import { onMount, type Snippet } from "svelte";
+	import { onMount, untrack, type Snippet } from "svelte";
 	import type {
 		Capabilities,
 		FileSource,
@@ -22,6 +22,7 @@
 		UploadProgress,
 	} from "../bridge";
 	import { apiResponseError, errorMessage } from "../errors";
+	import { isTimelineChanged } from "../openTimeline";
 	import { loadProjectsWithTimelines } from "../projects";
 	import { renderAndUpload as runRenderAndUpload } from "../renderAndUpload";
 	import { formatRange, resolveRange } from "../renderRange";
@@ -184,6 +185,8 @@
 			} finally {
 				connecting = null;
 			}
+			// the timeline may have changed since it was read (a focus meanwhile)
+			if (checkAgain) checkTimeline();
 			// A failing PostPin request isn't an NLE problem, so it doesn't change nleState
 			await applyLinked(timeline).catch(() => {});
 		})();
@@ -192,6 +195,59 @@
 
 	const capabilities = $derived(nleState.status === "connected" ? nleState.capabilities : null);
 	const nleTimeline = $derived(nleState.status === "connected" ? nleState.timeline : null);
+	// what the actions expect open in the program: another timeline open stops them (openTimeline.ts).
+	// From its id and name, so reading the same timeline again (connectNle) keeps the object and the
+	// lanes don't load again for it.
+	const expectedNleId = $derived(nleTimeline?.id);
+	const expectedNleName = $derived(nleTimeline?.name ?? "");
+	const expectedNleTimeline = $derived(
+		expectedNleId === undefined ? undefined : { id: expectedNleId, name: expectedNleName },
+	);
+
+	// The programs don't say when the user opens another timeline. The panel reads it again when it
+	// gets the focus back (the user was in the program) and when the lanes find another one open;
+	// another timeline gets its own destinations (applyLinked). Not while an action runs, some
+	// programs don't answer then: a check asked for meanwhile runs once the action, the connecting
+	// or the check before it is done, so a focus or a load that found another timeline isn't lost.
+	let checking: Promise<void> | null = null;
+	let checkAgain = false;
+	function checkTimeline() {
+		if (nleState.status !== "connected") return;
+		if (isBusy || connecting || checking) {
+			checkAgain = true;
+			return;
+		}
+		checkAgain = false;
+		checking = (async () => {
+			let timeline: TimelineInfo | null;
+			try {
+				timeline = await nle.getTimelineInfo();
+			} catch {
+				// not reachable, or nothing open: connecting says which and tries again
+				void connectNle();
+				return;
+			}
+			if (nleState.status !== "connected") return;
+			if (isBusy) {
+				// an action started meanwhile: read again after it
+				checkAgain = true;
+				return;
+			}
+			const shown = nleState.timeline;
+			if (timeline?.id === shown?.id && timeline?.name === shown?.name) return;
+			nleState = { ...nleState, timeline };
+			await applyLinked(timeline).catch(() => {});
+		})().finally(() => {
+			checking = null;
+			if (checkAgain) checkTimeline();
+		});
+	}
+	$effect(() => {
+		if (!isBusy && checkAgain) untrack(checkTimeline);
+	});
+	function onVisibilityChange() {
+		if (document.visibilityState === "visible") checkTimeline();
+	}
 
 	// An update downloaded in the background, ready to install (self-updating hosts only)
 	let readyUpdate = $state<AvailableUpdate | null>(null);
@@ -269,6 +325,8 @@
 			const location = (chosen && findLocation(chosen.projectId, chosen.timelineId)) || linked;
 			if (!location) return;
 			const exports = await refreshExports(location);
+			// another timeline was opened meanwhile: its own applyLinked fills in its targets
+			if (targetsFor !== timeline.id) return;
 			// a remembered export that's gone falls back to the newest
 			const exp =
 				chosen?.timelineId === location.timeline.id && chosen.exportId
@@ -449,6 +507,7 @@
 				exportName: name,
 				...(hostName && { source: hostLabel }),
 				...(range && { range }),
+				...(expectedNleTimeline && { expectedNleTimeline }),
 				onStep: (message) => log.push(message),
 				onRenderProgress: (progress) => {
 					renderProgress = progress;
@@ -496,11 +555,12 @@
 			}
 		} catch (err) {
 			uploadError = errorMessage(err);
-			connectNle();
 		} finally {
 			isBusy = null;
 			lanesReload++;
 		}
+		// read the program again, e.g. another timeline was open: only now, busy it would wait
+		if (uploadError) connectNle();
 	}
 
 	// What the export is called when the name field is left empty: the NLE timeline and the time
@@ -533,6 +593,7 @@
 					projectId: markerTarget.project.id,
 					timelineId: markerTarget.timeline.id,
 					exportId: markerTarget.export.id,
+					expectedNleTimeline,
 				}
 			: null,
 	);
@@ -546,6 +607,7 @@
 	): Promise<T | null> {
 		isBusy = type;
 		markerNotice = null;
+		let failed = false;
 		try {
 			const result = await action();
 			markerNotice = notice(result);
@@ -554,10 +616,12 @@
 		} catch (err) {
 			markerNotice = { message: null, warnings: [], error: errorMessage(err), markerSetId: null };
 			if (tab !== "markers") showToast(markerNotice.error!);
-			connectNle();
+			failed = true;
 			return null;
 		} finally {
 			isBusy = null;
+			// read the program again, e.g. another timeline was open: only now, busy it would wait
+			if (failed) connectNle();
 		}
 	}
 
@@ -644,6 +708,7 @@
 						markerTarget?.timeline.id === location.timeline.id
 							? (markerTarget.export?.id ?? null)
 							: null,
+					expectedNleTimeline,
 				}),
 			(report) => ({ ...report, error: null }),
 		);
@@ -653,13 +718,24 @@
 	function historyContext() {
 		const location = historyLocation;
 		return location
-			? { nle, client, projectId: location.project.id, timelineId: location.timeline.id }
+			? {
+					nle,
+					client,
+					projectId: location.project.id,
+					timelineId: location.timeline.id,
+					expectedNleTimeline,
+				}
 			: null;
 	}
 
 	async function loadMarkerHistory() {
 		const context = historyContext();
-		return context ? loadHistory(context) : [];
+		if (!context) return [];
+		return loadHistory(context).catch((err: unknown) => {
+			// the modal says so; the plugin switches to the timeline that's open
+			if (isTimelineChanged(err)) checkTimeline();
+			throw err;
+		});
 	}
 
 	// Undo: brings back the sides the backup's action changed
@@ -818,6 +894,9 @@
 	// Buttons in a drag region need no-drag, otherwise the window swallows their clicks
 	const NO_DRAG = "[-webkit-app-region:no-drag] [app-region:no-drag]";
 </script>
+
+<svelte:window onfocus={checkTimeline} />
+<svelte:document onvisibilitychange={onVisibilityChange} />
 
 {#if versionMismatch}
 	<VersionMismatch {...versionMismatch} />
@@ -1099,6 +1178,7 @@
 					onReadPlayhead={capabilities?.readsPlayhead && nle.getPlayhead ? readPlayhead : undefined}
 					onOpenMarker={openMarker}
 					onResolve={resolveMarker}
+					onTimelineChanged={checkTimeline}
 					notice={markerNotice}
 					onDismissNotice={() => (markerNotice = null)}
 				/>
