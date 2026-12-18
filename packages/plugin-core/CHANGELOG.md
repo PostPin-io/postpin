@@ -1,5 +1,25 @@
 # @postpin-io/plugin-core
 
+## 0.13.0
+
+### Minor Changes
+
+- History now shows uploads alongside marker actions. Select an upload to open its export in the browser. Open an action to see all its markers or click a count to see just the new, changed or deleted ones. Changed fields show their previous and new values. Older backups still show their counts when individual changes aren't available. Restoring a backup always covers the entire affected side or sides, even with a filter active.
+- Render & Upload can render a part of the timeline. Under Range, tick "Use In/Out from …" to render between the program's In and Out points (the work area in After Effects, the time selection in REAPER, the selected shots in Baselight), or type an In and Out timecode; an empty field stands for the timeline's start or end, and a timecode outside the timeline is refused with where it starts or ends. The disk render covers the same range. Works in DaVinci Resolve, Premiere Pro, After Effects, REAPER and Baselight. The program's own In and Out points stay as they were.
+- The plugins have a new layout made for a docked panel: the program and its open timeline sit in one line at the top, Render & Upload and Markers are tabs (PostPin Desktop adds Upload files), and the main button stays at the bottom. The marker history opens from the ⟲ button at the top.
+
+  Markers shows both sides at once: your editing program on the left, PostPin on the right, one row per marker by timecode, with what's new, changed, done or deleted on each side. The arrows between them stage what moves across, the target shows the result dashed, and nothing changes until Apply. Send all and Get all take the new and changed markers of one side, a note below offers the deletions they left out, and the filter limits both. One Apply writes both directions with one backup, so the Undo right under its message takes it all back. The mini timeline and the filter stay in view while the rows scroll. A click on a marker moves the playhead there in DaVinci Resolve, Premiere Pro, After Effects, Pro Tools, REAPER and Baselight, and a PostPin marker can be opened in the browser or ticked off right in the plugin. The plugin tutorial in the web app shows the new panel.
+
+  A link to a review page with `?marker=<id>` selects that marker and pauses on it.
+
+- An upload from a plugin or PostPin Desktop shows on the website while it runs, instead of "Upload incomplete": the export list and the review say what holds it up (uploading, encoding proxies, uploading proxies, finishing), how far it is, the size and speed, and which program uploads. When the program goes quiet for a minute, the upload shows as stalled, with how long it has been silent. Guests see the progress, but not the program. The plugins report to the new `PUT …/exports/{exportId}/upload-progress` every two seconds; an older server without it is simply not asked again.
+
+### Patch Changes
+
+- Click Cancel or press Escape while waiting for a sign-in code or browser approval to return to the login screen. Your server selection stays in place, and approving the old code later won't sign you in.
+- Press Enter to sign in from the server URL field, select a timeline or export, toggle the highlighted category, or confirm the folder and file name in Render to disk. In Render & Upload, Enter finishes editing the name or a timecode. Press Cmd+Enter or Ctrl+Enter to start the render and upload when the button is enabled.
+- The plugins follow the timeline open in the program: when another one is opened there, the panel switches to it as soon as it gets the focus back, with that timeline's destinations, instead of showing the old one until it was restarted. Render & Upload, the marker sync, Delete all markers and Undo check the open timeline first: if it isn't the one the panel shows, they stop before reading or writing anything, say which timeline is open now, and the panel switches to it. Before, they could send the markers or the render of the newly opened timeline to the old timeline's export.
+
 ## 0.12.1
 
 ### Patch Changes
