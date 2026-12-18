@@ -17,7 +17,9 @@
 	let loginCode = $state<LoginCode | null>(null);
 	let errorMessage = $state<string | null>(null);
 
-	async function login() {
+	async function login(event: SubmitEvent) {
+		event.preventDefault();
+		if (loading) return;
 		loading = true;
 		errorMessage = null;
 		try {
@@ -54,7 +56,10 @@
 	</main>
 {:else}
 	<main class="w-screen h-screen flex items-center justify-center select-none">
-		<div class="w-96 bg-base-100 text-center flex flex-col gap-4 p-8 rounded-lg shadow-lg">
+		<form
+			class="w-96 bg-base-100 text-center flex flex-col gap-4 p-8 rounded-lg shadow-lg"
+			onsubmit={login}
+		>
 			<h2 class="font-bold">Login to PostPin</h2>
 			<p class="text-sm text-base-content/70 mb-2">Welcome to PostPin!</p>
 
@@ -69,6 +74,9 @@
 				</p>
 				<input
 					type="text"
+					inputmode="url"
+					enterkeyhint="go"
+					aria-label="PostPin Server URL"
 					placeholder="PostPin Server URL"
 					class="input input-bordered w-full"
 					bind:value={serverBaseUrl}
@@ -79,7 +87,7 @@
 				<div class="alert alert-error text-sm select-text" role="alert">{errorMessage}</div>
 			{/if}
 
-			<button class="btn btn-block btn-primary" onclick={login}>Login</button>
-		</div>
+			<button type="submit" class="btn btn-block btn-primary">Login</button>
+		</form>
 	</main>
 {/if}

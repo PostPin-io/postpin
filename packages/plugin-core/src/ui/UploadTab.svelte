@@ -121,6 +121,21 @@
 	const inPlaceholder = $derived(range?.info ? timecode(range.info.timeline.start) : "Start");
 	const outPlaceholder = $derived(range?.info ? timecode(range.info.timeline.end - 1) : "End");
 
+	// Edits are live. Plain Enter finishes the field without starting a render.
+	function finishField(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
+		if (
+			event.key !== "Enter" ||
+			event.isComposing ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.altKey ||
+			event.shiftKey
+		)
+			return;
+		event.preventDefault();
+		if (event.currentTarget.getAttribute("aria-invalid") !== "true") event.currentTarget.blur();
+	}
+
 	const heading = "text-xs font-semibold uppercase tracking-wide text-base-content/50";
 </script>
 
@@ -161,6 +176,7 @@
 						placeholder={namePlaceholder}
 						disabled={busy}
 						bind:value={exportName}
+						onkeydown={finishField}
 					/>
 				</div>
 			</section>
@@ -198,6 +214,7 @@
 										: ""
 									: range.choice.inText}
 								oninput={(e) => range.onField("inText", e.currentTarget.value)}
+								onkeydown={finishField}
 							/>
 						</label>
 						<label class="flex min-w-0 flex-1 items-center gap-1.5">
@@ -215,6 +232,7 @@
 										: ""
 									: range.choice.outText}
 								oninput={(e) => range.onField("outText", e.currentTarget.value)}
+								onkeydown={finishField}
 							/>
 						</label>
 					</div>
@@ -302,6 +320,8 @@
 				type="button"
 				class="btn btn-primary btn-block"
 				data-guide="sync-to-nle/render-upload"
+				aria-keyshortcuts="Control+Enter Meta+Enter"
+				title="Render & Upload (Ctrl+Enter / ⌘+Enter)"
 				disabled={!canRender}
 				onclick={onRender}
 			>

@@ -193,8 +193,11 @@
 							bind:value={newName}
 							use:focus
 							onkeydown={(e) => {
-								if (e.key === "Enter") create();
-								else if (e.key === "Escape") {
+								if (e.isComposing) return;
+								if (e.key === "Enter") {
+									e.preventDefault();
+									if (!e.repeat) void create();
+								} else if (e.key === "Escape") {
 									// Escape would otherwise close the whole dialog
 									e.preventDefault();
 									e.stopPropagation();
@@ -234,6 +237,13 @@
 						class={["justify-between", item.id === activeId && "menu-active"]}
 						onclick={() => onPick(item.id)}
 						ondblclick={() => !drillsDown && confirm()}
+						onkeydown={(event) => {
+							if (drillsDown || event.key !== "Enter" || event.isComposing) return;
+							event.preventDefault();
+							if (event.repeat || isCreating) return;
+							onPick(item.id);
+							confirm();
+						}}
 					>
 						<span class="flex min-w-0 flex-col items-start">
 							<span class="max-w-full truncate">{item.name}</span>

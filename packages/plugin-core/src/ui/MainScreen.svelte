@@ -893,11 +893,34 @@
 			: "This timeline has no export yet. Render & Upload one first.";
 	});
 
+	// Also works after Enter has returned focus to the panel. Never intercept a dialog or menu.
+	function renderShortcut(event: KeyboardEvent) {
+		if (
+			event.key !== "Enter" ||
+			tab !== "upload" ||
+			versionMismatch ||
+			!(event.metaKey || event.ctrlKey) ||
+			event.altKey ||
+			event.shiftKey ||
+			event.isComposing ||
+			event.defaultPrevented
+		)
+			return;
+		if (
+			accountMenuOpen ||
+			document.querySelector("dialog[open]") ||
+			(event.target instanceof Element && event.target.closest("header"))
+		)
+			return;
+		event.preventDefault();
+		if (canRender && !event.repeat) void renderAndUpload();
+	}
+
 	// Buttons in a drag region need no-drag, otherwise the window swallows their clicks
 	const NO_DRAG = "[-webkit-app-region:no-drag] [app-region:no-drag]";
 </script>
 
-<svelte:window onfocus={checkTimeline} />
+<svelte:window onfocus={checkTimeline} onkeydown={renderShortcut} />
 <svelte:document onvisibilitychange={onVisibilityChange} />
 
 {#if versionMismatch}

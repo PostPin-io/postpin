@@ -33,7 +33,7 @@
 		onClose();
 	}}
 >
-	<div class="modal-box max-w-lg">
+	<form method="dialog" class="modal-box max-w-lg">
 		<div class="flex items-center justify-between pb-2">
 			<h3 class="text-lg font-bold">Render to disk</h3>
 			<button
@@ -52,8 +52,8 @@
 			<p class="pt-2 text-sm text-warning">{problem}</p>
 		{/if}
 		<div class="modal-action">
-			<button type="button" class="btn btn-primary" onclick={() => dialog?.close()}>Done</button>
+			<button type="submit" class="btn btn-primary">Done</button>
 		</div>
-	</div>
+	</form>
 	<form method="dialog" class="modal-backdrop"><button>close</button></form>
 </dialog>
