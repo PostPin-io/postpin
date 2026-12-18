@@ -493,6 +493,7 @@
 		uploadResult = null;
 		uploadError = null;
 		uploadWarning = null;
+		toast = null;
 		log = [];
 		isBusy = "rendering";
 		try {
@@ -559,6 +560,9 @@
 		} finally {
 			isBusy = null;
 			lanesReload++;
+			// Only a finished upload can announce its result. Marker actions share isBusy.
+			const message = uploadError ?? uploadWarning ?? log.at(-1);
+			if (message) showToast(message, "upload");
 		}
 		// read the program again, e.g. another timeline was open: only now, busy it would wait
 		if (uploadError) connectNle();
@@ -573,16 +577,17 @@
 
 	// The outcome of an action shows as a toast for a few seconds, when its tab isn't the one shown
 	const TOAST_MS = 5000;
-	let toast = $state<string | null>(null);
-	let toastTimer: ReturnType<typeof setTimeout> | null = null;
-	function showToast(message: string) {
-		toast = message;
-		if (toastTimer) clearTimeout(toastTimer);
-		toastTimer = setTimeout(() => (toast = null), TOAST_MS);
+	let toast = $state<{ message: string; source?: Tab } | null>(null);
+	function showToast(message: string, source?: Tab) {
+		if (source !== tab) toast = { message, source };
 	}
 	$effect(() => {
-		const message = isBusy ? undefined : log.at(-1);
-		if (message) showToast(message);
+		if (toast?.source === tab) toast = null;
+	});
+	$effect(() => {
+		if (!toast) return;
+		const timer = setTimeout(() => (toast = null), TOAST_MS);
+		return () => clearTimeout(timer);
 	});
 
 	// The lanes load from the chosen export
@@ -607,16 +612,17 @@
 		notice: (result: T) => MarkerNotice | null,
 	): Promise<T | null> {
 		isBusy = type;
+		toast = null;
 		markerNotice = null;
 		let failed = false;
 		try {
 			const result = await action();
 			markerNotice = notice(result);
-			if (markerNotice?.message && tab !== "markers") showToast(markerNotice.message);
+			if (markerNotice?.message) showToast(markerNotice.message, "markers");
 			return result;
 		} catch (err) {
 			markerNotice = { message: null, warnings: [], error: errorMessage(err), markerSetId: null };
-			if (tab !== "markers") showToast(markerNotice.error!);
+			showToast(markerNotice.error!, "markers");
 			failed = true;
 			return null;
 		} finally {
@@ -1171,7 +1177,7 @@
 				title="Dismiss"
 				onclick={() => (toast = null)}
 			>
-				{toast}
+				{toast.message}
 			</button>
 		</div>
 	{/if}
