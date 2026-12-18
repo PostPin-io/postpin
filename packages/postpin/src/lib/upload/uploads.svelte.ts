@@ -415,8 +415,9 @@ export const uploads = new UploadManager(
 	xhrPutPart,
 	browserStorage,
 	async () => {
-		const { refreshAll } = await import("$app/navigation");
-		await refreshAll();
+		// Uploads change state whenever they like, also in the middle of a navigation
+		const { refreshAllWhenIdle } = await import("#lib/refresh.ts");
+		await refreshAllWhenIdle();
 	},
 );
 

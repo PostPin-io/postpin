@@ -399,7 +399,14 @@ describe("guests", () => {
 			shareToken,
 		});
 		// someone else's marker is skipped
-		expect(res).toEqual({ count: 1, skipped: 1 });
+		expect(res).toEqual({
+			status: "done",
+			count: 1,
+			deleted: 1,
+			leftOut: 0,
+			fitted: 0,
+			trimmed: 0,
+		});
 		const copies = await prisma.marker.findMany({ where: { guestId: guest.id, frame: 40 } });
 		expect(copies).toHaveLength(1);
 	});

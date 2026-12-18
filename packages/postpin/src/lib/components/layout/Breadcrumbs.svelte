@@ -50,17 +50,27 @@
 		if (namesQuery?.error) void namesQuery.refresh().catch(() => {});
 	});
 
-	// Sibling lists load only once their dropdown has been opened
-	let opened = $state<Record<Level, boolean>>({ project: false, timeline: false, export: false });
+	/** What each level's sibling list belongs to: the project, or the timeline for its exports */
+	const parentOf = (level: Level) => (level === "export" ? timelineId : projectId);
+
+	// Sibling lists load only once their dropdown has been opened, and only for the parent it was
+	// opened on: otherwise every later navigation would load the new parent's list right away,
+	// while it is still pending, and read through `.current` that can stay stale (see `names`)
+	let openedFor = $state<Record<Level, string | undefined>>({
+		project: undefined,
+		timeline: undefined,
+		export: undefined,
+	});
+	const isOpened = (level: Level) => !!parentOf(level) && openedFor[level] === parentOf(level);
 
 	const projectSiblings = $derived(
-		opened.project && projectId ? getProjectSiblings(projectId) : undefined,
+		isOpened("project") && projectId ? getProjectSiblings(projectId) : undefined,
 	);
 	const timelineSiblings = $derived(
-		opened.timeline && projectId ? getTimelineSiblings(projectId) : undefined,
+		isOpened("timeline") && projectId ? getTimelineSiblings(projectId) : undefined,
 	);
 	const exportSiblings = $derived(
-		opened.export && timelineId ? getExportSiblings(timelineId) : undefined,
+		isOpened("export") && timelineId ? getExportSiblings(timelineId) : undefined,
 	);
 	/** The other items on each level, for the dropdown behind the chevron */
 	const siblingQueries = $derived({
@@ -72,8 +82,8 @@
 	// Reload on every open: items created, renamed or deleted elsewhere would otherwise
 	// be missing from the cached list. The stale list stays visible while it reloads.
 	function openMenu(level: Level) {
-		if (opened[level]) refreshSiblings(level);
-		else opened[level] = true;
+		if (isOpened(level)) refreshSiblings(level);
+		else openedFor[level] = parentOf(level);
 	}
 
 	function refreshSiblings(level: Level) {
@@ -94,6 +104,11 @@
 	const crumbs = $derived.by((): Crumb[] => {
 		if (!names) return [];
 		const { project, timeline, export: exp } = names;
+		// Names of another page, e.g. a refresh of the previous page's query that landed after the
+		// navigation away from it: better no breadcrumbs than the wrong ones
+		if (project.id !== projectId || timeline?.id !== timelineId || exp?.id !== exportId) {
+			return [];
+		}
 
 		const result: Crumb[] = [
 			{

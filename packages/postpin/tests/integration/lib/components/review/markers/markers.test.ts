@@ -568,7 +568,14 @@ describe("pasteMarkers", () => {
 		const me = await signInAs(w.org, REVIEWER, [tl1Grant()]);
 
 		const res = await paste({ markerIds: [a.id, b.id] });
-		expect(res).toEqual({ count: 2, skipped: 0 });
+		expect(res).toEqual({
+			status: "done",
+			count: 2,
+			deleted: 0,
+			leftOut: 0,
+			fitted: 0,
+			trimmed: 0,
+		});
 
 		const pasted = await prisma.marker.findMany({
 			where: { exportId: w.exp1b.id },
@@ -689,7 +696,14 @@ describe("pasteMarkers", () => {
 		const foreign = await f.createMarker(w.otherExp, w.otherCat);
 		signIn(w.owner.user, w.org.id);
 		const res = await paste({ markerIds: [a.id, elsewhere.id, foreign.id, "gone"] });
-		expect(res).toEqual({ count: 1, skipped: 3 });
+		expect(res).toEqual({
+			status: "done",
+			count: 1,
+			deleted: 3,
+			leftOut: 0,
+			fitted: 0,
+			trimmed: 0,
+		});
 		expect(await prisma.marker.count({ where: { exportId: w.exp1b.id } })).toBe(1);
 	});
 

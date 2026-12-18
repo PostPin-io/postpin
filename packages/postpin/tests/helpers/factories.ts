@@ -65,7 +65,11 @@ export async function createExport(
 		name?: string;
 		media?: boolean;
 		/** Only the parts of a timeline snapshot the tests need, e.g. the frame range */
-		snapshot?: { startFrameIndex: number; durationFrameCount: number };
+		snapshot?: {
+			startFrameIndex: number;
+			durationFrameCount: number;
+			frameRate?: { fpsNumerator: number; fpsDenominator: number; dropFrame: boolean };
+		};
 	} = {},
 ) {
 	let mediaId: string | null = null;
