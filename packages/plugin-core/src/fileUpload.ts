@@ -21,6 +21,7 @@ import type {
 	UploadProgress,
 } from "./bridge";
 import { errorMessage } from "./errors";
+import { uploadReporter, type UploadReporter } from "./uploadReporter";
 
 /**
  * A video file uploaded from this machine (PostPin Desktop), without an editing program's
@@ -174,6 +175,8 @@ export async function runFileUpload(
 		originalTarget = { partSize: data.partSize, parts: data.parts, uploaded: [] };
 	}
 
+	// the web app sees the upload through these reports; the parts go straight to storage
+	let reporter: UploadReporter | null = null;
 	// one progress over every file known so far
 	const progress = new Map<string, { uploaded: number; total: number }>();
 	const report = (key: string, uploaded: number, total: number) => {
@@ -185,6 +188,11 @@ export async function runFileUpload(
 			totalBytes += file.total;
 		}
 		onUploadProgress({ uploadedBytes, totalBytes });
+		if (key === "original") reporter?.original(uploaded, total);
+		else {
+			const proxyBytes = (upload.proxies ?? []).reduce((sum, p) => sum + p.bytes, 0);
+			reporter?.proxies(uploadedBytes - (progress.get("original")?.uploaded ?? 0), proxyBytes);
+		}
 	};
 	/** uploads what S3 doesn't have yet; `uploaded` counts as done */
 	const uploadParts = async (key: string, filePath: string, bytes: number, target: Target) => {
@@ -213,6 +221,7 @@ export async function runFileUpload(
 	const toServer = (message: string) => {
 		onStep(`${message}, PostPin encodes the review versions instead`);
 		update({ serverEncodes: true });
+		reporter?.noProxies();
 	};
 
 	// the part URLs of the review versions created in this run, by index; a later run asks again
@@ -295,69 +304,79 @@ export async function runFileUpload(
 		config.transcode.mode === "plugin" &&
 		!!upload.probe &&
 		!!host.transcode;
-	if (wantsProxies) {
-		if (!upload.proxies) {
-			let encoded: EncodedProxy[] = [];
-			try {
-				const probe = upload.probe!;
-				const selected = selectRenditions(displaySize(probe), config.transcode.renditions);
-				onStep(
-					`Encoding review versions (${selected.map((r) => `${renditionQuality(r)}p`).join(", ")})...`,
-				);
-				encoded = await host.transcode!(
-					upload.filePath,
-					selected,
-					probe.hasAudio,
-					onTranscodeProgress,
-				);
-				if (encoded.length !== selected.length) {
-					throw new Error(`expected ${selected.length} review versions, got ${encoded.length}`);
-				}
-				const { data } = await initProxyUploads({
-					client,
-					path,
-					body: {
-						proxies: encoded.map((proxy, i) => ({ ...selected[i]!, fileSize: proxy.bytes })),
-					},
-					throwOnError: true,
-				});
-				update({
-					hasAudio: probe.hasAudio,
-					proxies: encoded.map((proxy, i) => ({
-						...proxy,
-						proxyId: data.proxies[i]!.proxyId,
-						uploadId: data.proxies[i]!.uploadId,
-					})),
-				});
-				// the fresh URLs, so the first run doesn't need to ask again
-				for (const [i, target] of data.proxies.entries()) {
-					freshProxyTargets.set(i, { ...target, uploaded: [] });
-				}
-			} catch (err) {
-				await Promise.all(encoded.map((p) => host.removeFile?.(p.path).catch(() => {})));
-				toServer(`Encoding failed (${errorMessage(err)})`);
-			}
-		}
-		if (!upload.serverEncodes) await uploadProxies();
-	}
-
-	if (!originalTarget) originalTarget = await resumeOriginal();
-	onStep(`Uploading the original (${(fileSize / 1024 / 1024).toFixed(0)} MB)...`);
-	const parts = await uploadParts("original", upload.filePath, fileSize, originalTarget);
-
-	onStep("Upload complete. Starting processing...");
-	await completeUpload({
+	reporter = uploadReporter({
 		client,
 		path,
-		body: {
-			uploadId: upload.uploadId!,
-			parts,
-			timelineSnapshot: snapshotOf({ ...upload, exportId }),
-		},
-		throwOnError: true,
+		source: "PostPin Desktop",
+		originalBytes: fileSize,
+		encodesProxies: wantsProxies,
 	});
-	await removeProxies();
-	return { exportId };
+	try {
+		if (wantsProxies) {
+			if (!upload.proxies) {
+				let encoded: EncodedProxy[] = [];
+				try {
+					const probe = upload.probe!;
+					const selected = selectRenditions(displaySize(probe), config.transcode.renditions);
+					onStep(
+						`Encoding review versions (${selected.map((r) => `${renditionQuality(r)}p`).join(", ")})...`,
+					);
+					encoded = await host.transcode!(upload.filePath, selected, probe.hasAudio, (fraction) => {
+						reporter?.encoding(fraction);
+						onTranscodeProgress(fraction);
+					});
+					if (encoded.length !== selected.length) {
+						throw new Error(`expected ${selected.length} review versions, got ${encoded.length}`);
+					}
+					const { data } = await initProxyUploads({
+						client,
+						path,
+						body: {
+							proxies: encoded.map((proxy, i) => ({ ...selected[i]!, fileSize: proxy.bytes })),
+						},
+						throwOnError: true,
+					});
+					update({
+						hasAudio: probe.hasAudio,
+						proxies: encoded.map((proxy, i) => ({
+							...proxy,
+							proxyId: data.proxies[i]!.proxyId,
+							uploadId: data.proxies[i]!.uploadId,
+						})),
+					});
+					// the fresh URLs, so the first run doesn't need to ask again
+					for (const [i, target] of data.proxies.entries()) {
+						freshProxyTargets.set(i, { ...target, uploaded: [] });
+					}
+				} catch (err) {
+					await Promise.all(encoded.map((p) => host.removeFile?.(p.path).catch(() => {})));
+					toServer(`Encoding failed (${errorMessage(err)})`);
+				}
+			}
+			if (!upload.serverEncodes) await uploadProxies();
+		}
+
+		if (!originalTarget) originalTarget = await resumeOriginal();
+		onStep(`Uploading the original (${(fileSize / 1024 / 1024).toFixed(0)} MB)...`);
+		const parts = await uploadParts("original", upload.filePath, fileSize, originalTarget);
+
+		onStep("Upload complete. Starting processing...");
+		void reporter.finishing();
+		await completeUpload({
+			client,
+			path,
+			body: {
+				uploadId: upload.uploadId!,
+				parts,
+				timelineSnapshot: snapshotOf({ ...upload, exportId }),
+			},
+			throwOnError: true,
+		});
+		await removeProxies();
+		return { exportId };
+	} finally {
+		reporter.stop();
+	}
 }
 
 /**

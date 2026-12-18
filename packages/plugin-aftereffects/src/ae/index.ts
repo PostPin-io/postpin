@@ -1,13 +1,13 @@
 // After Effects over its UXP API. The timeline is the active composition, PostPin's markers are
 // its comp markers, its layers the clips of the timeline view.
 import type { NleBridge } from "@postpin-io/plugin-core/bridge";
-import { buildSnapshot } from "@postpin-io/plugin-core/comp";
+import { buildSnapshot, frameAt, secondsAt } from "@postpin-io/plugin-core/comp";
 import { activeComp, projectId, projectName } from "./comp";
 import { ae, createMarkerValue, scripting, undoGroup } from "./host";
 import { labelPalette } from "./labels";
 import { listLayers } from "./layers";
 import * as markers from "./markers";
-import { renderPresets, renderPreview, renderToDisk } from "./render";
+import { getRenderRange, renderPresets, renderPreview, renderToDisk } from "./render";
 
 const palette = () =>
 	labelPalette(ae.preferences, scripting.PREFType?.PREF_Type_MACHINE_INDEPENDENT);
@@ -22,6 +22,9 @@ export function createAfterEffectsBridge(): NleBridge {
 			snapshotClips: true,
 			// in the markers' cue point parameters
 			customMarkerData: true,
+			seeks: true,
+			readsPlayhead: true,
+			rendersRange: true,
 		}),
 		getProjectId: async () => projectId(),
 		getTimelineInfo: async () => {
@@ -67,9 +70,28 @@ export function createAfterEffectsBridge(): NleBridge {
 			const { comp } = activeComp();
 			undoGroup("PostPin: Delete markers", () => markers.clearMarkers(comp.markerProperty));
 		},
+		// The current-time indicator counts from the comp's start, bridge frames from its Start Timecode
+		seekTo: async (frame) => {
+			const { comp, rate, startFrame } = activeComp();
+			if (typeof comp.time !== "number") {
+				throw new Error("This After Effects can't move the current time from a plugin");
+			}
+			comp.time = Math.max(0, secondsAt(frame - startFrame, rate));
+		},
+		getPlayhead: async () => {
+			const { comp, rate, startFrame } = activeComp();
+			return typeof comp.time === "number" ? startFrame + frameAt(comp.time, rate) : null;
+		},
+		getRenderRange: async () => {
+			try {
+				return getRenderRange(activeComp());
+			} catch {
+				return null;
+			}
+		},
 		getRenderPresets: async () => renderPresets(activeComp().comp),
-		renderPreview: (onProgress) => renderPreview(activeComp().comp, onProgress),
-		renderToDisk: (options, onProgress) => renderToDisk(activeComp().comp, options, onProgress),
+		renderPreview: (onProgress, range) => renderPreview(activeComp(), onProgress, range),
+		renderToDisk: (options, onProgress) => renderToDisk(activeComp(), options, onProgress),
 		buildTimelineSnapshot: async () => {
 			const { comp, rate, startFrame } = activeComp();
 			return buildSnapshot(

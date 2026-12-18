@@ -610,6 +610,34 @@ describe("plugin tutorial", () => {
 			},
 		});
 	});
+
+	it("counts an apply of the plugin's lanes that wrote into the program as a pull too", async () => {
+		const { timeline, me } = await setup(OrgRole.OWNER);
+		const exp = await f.createExport(timeline);
+		const base = { timelineId: timeline.id, exportId: exp.id, userId: me.user.id };
+
+		// a push that only took done markers out of the program: no marker came into it
+		await markerSet({
+			...base,
+			action: "PUSH",
+			summary: {
+				postpin: { added: 1, updated: 0, removed: 0 },
+				nle: { added: 0, updated: 0, removed: 1 },
+			},
+		});
+		expect(await getPluginTutorial()).toMatchObject({ pullId: null });
+
+		// both ways in one apply: backed up as a push, with what came into the program
+		const both = await markerSet({
+			...base,
+			action: "PUSH",
+			summary: {
+				postpin: { added: 0, updated: 1, removed: 0 },
+				nle: { added: 2, updated: 0, removed: 0 },
+			},
+		});
+		expect(await getPluginTutorial()).toMatchObject({ pullId: both.id, push: { id: both.id } });
+	});
 });
 
 describe("guides on an export", () => {

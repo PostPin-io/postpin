@@ -105,8 +105,27 @@ export function createSwitchBridge(): NleBridge {
 				if (!bridge.ensureCategories) throw new Error("This program can't add categories");
 				return bridge.ensureCategories(categories);
 			}),
+		seekTo: async (frame) => {
+			const bridge = current();
+			if (!bridge.seekTo) throw new Error("This program can't move its playhead");
+			await bridge.seekTo(frame);
+		},
+		getPlayhead: async () => {
+			const bridge = current();
+			if (!bridge.getPlayhead) throw new Error("This program can't tell where its playhead is");
+			return bridge.getPlayhead();
+		},
+		getRenderRange: async () => {
+			const bridge = current();
+			if (!bridge.getRenderRange)
+				throw new Error("This program can't render a part of the timeline");
+			return bridge.getRenderRange();
+		},
 		getRenderPresets: async () => current().getRenderPresets(),
-		renderPreview: (onProgress) => busy(() => current().renderPreview(onProgress)),
+		renderPreview: (onProgress, range) =>
+			busy(() =>
+				range ? current().renderPreview(onProgress, range) : current().renderPreview(onProgress),
+			),
 		renderToDisk: (options, onProgress) => busy(() => current().renderToDisk(options, onProgress)),
 		buildTimelineSnapshot: async () => current().buildTimelineSnapshot(),
 	};

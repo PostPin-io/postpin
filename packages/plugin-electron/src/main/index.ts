@@ -1,7 +1,7 @@
 // NOTE: Follow the security guide while implementing plugin app https://www.electronjs.org/docs/tutorial/security
 // Runs inside Resolve's Electron 36 as well, so don't use APIs newer than that.
 
-import type { NleBridge } from "@postpin-io/plugin-core/bridge";
+import type { NleBridge, RenderProgress } from "@postpin-io/plugin-core/bridge";
 import { BrowserWindow, dialog, nativeTheme, shell } from "electron";
 import { stat } from "node:fs/promises";
 import { CommonAPI, NleAPI } from "../ipc/browser/PostPin";
@@ -216,9 +216,28 @@ export function exposeNleBridge(win: BrowserWindow, bridge: NleBridge) {
 			if (!bridge.ensureCategories) throw new Error("This program can't add categories");
 			return bridge.ensureCategories(categories);
 		},
+		seekTo: async (frame) => {
+			if (!bridge.seekTo) throw new Error("This program can't move its playhead");
+			await bridge.seekTo(frame);
+			return true;
+		},
+		getPlayhead: async () => {
+			if (!bridge.getPlayhead) throw new Error("This program can't tell where its playhead is");
+			return bridge.getPlayhead();
+		},
+		getRenderRange: async () => {
+			if (!bridge.getRenderRange)
+				throw new Error("This program can't render a part of the timeline");
+			const info = await bridge.getRenderRange();
+			if (!info) return null;
+			const { inOut, ...rest } = info;
+			return inOut ? { ...rest, inOut } : rest;
+		},
 		getRenderPresets: () => bridge.getRenderPresets(),
-		renderPreview: () =>
-			bridge.renderPreview((progress) => dispatcher.dispatchRenderProgress(progress)),
+		renderPreview: (range) => {
+			const onProgress = (progress: RenderProgress) => dispatcher.dispatchRenderProgress(progress);
+			return range ? bridge.renderPreview(onProgress, range) : bridge.renderPreview(onProgress);
+		},
 		renderToDisk: (options) =>
 			bridge.renderToDisk(options, (progress) => dispatcher.dispatchDiskRenderProgress(progress)),
 		buildTimelineSnapshot: () => bridge.buildTimelineSnapshot(),

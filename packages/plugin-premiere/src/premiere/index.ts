@@ -2,9 +2,9 @@ import type { NleBridge } from "@postpin-io/plugin-core/bridge";
 import { getActive } from "./active";
 import * as markers from "./markers";
 import { PALETTE } from "./palette";
-import { renderPreview } from "./render";
+import { getRenderRange, renderPreview } from "./render";
 import { buildTimelineSnapshot } from "./snapshot";
-import { getTiming } from "./time";
+import { getTiming, toFrame, toTickTime } from "./time";
 
 export function createPremiereBridge(): NleBridge {
 	return {
@@ -15,6 +15,9 @@ export function createPremiereBridge(): NleBridge {
 			renderToDisk: false,
 			snapshotClips: true,
 			customMarkerData: false,
+			seeks: true,
+			readsPlayhead: true,
+			rendersRange: true,
 		}),
 		getProjectId: async () => (await getActive()).project.guid.toString(),
 		// No thumbnail: Exporter.exportSequenceFrame makes Premiere show a message every time
@@ -48,8 +51,32 @@ export function createPremiereBridge(): NleBridge {
 			const { project, sequence } = await getActive();
 			await markers.clearMarkers(project, sequence);
 		},
+		seekTo: async (frame) => {
+			const { sequence } = await getActive();
+			const moved = await sequence.setPlayerPosition(toTickTime(frame, await getTiming(sequence)));
+			if (!moved) throw new Error("Premiere Pro couldn't move its playhead there");
+		},
+		getPlayhead: async () => {
+			const { sequence } = await getActive();
+			const [position, timing] = await Promise.all([
+				sequence.getPlayerPosition(),
+				getTiming(sequence),
+			]);
+			return toFrame(position, timing);
+		},
+		getRenderRange: async () => {
+			try {
+				const { sequence } = await getActive();
+				return await getRenderRange(sequence, await getTiming(sequence));
+			} catch {
+				return null;
+			}
+		},
 		getRenderPresets: async () => [],
-		renderPreview: async (onProgress) => renderPreview((await getActive()).sequence, onProgress),
+		renderPreview: async (onProgress, range) => {
+			const { project, sequence } = await getActive();
+			return renderPreview(project, sequence, onProgress, range);
+		},
 		// Capabilities.renderToDisk is false, so the UI never offers it
 		renderToDisk: async () => {
 			throw new Error("Premiere Pro can't render to disk from PostPin yet");

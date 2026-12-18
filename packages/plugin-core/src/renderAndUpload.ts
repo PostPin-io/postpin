@@ -18,6 +18,7 @@ import {
 import type {
 	DiskRenderOptions,
 	EncodedProxy,
+	FrameRange,
 	HostBridge,
 	NleBridge,
 	RenderProgress,
@@ -25,6 +26,9 @@ import type {
 	UploadProgress,
 } from "./bridge";
 import { errorMessage } from "./errors";
+import { expectOpenTimeline, type ExpectedTimeline } from "./openTimeline";
+import { trimSnapshot } from "./renderRange";
+import { uploadReporter } from "./uploadReporter";
 
 export interface RenderAndUploadOptions {
 	nle: NleBridge;
@@ -34,6 +38,18 @@ export interface RenderAndUploadOptions {
 	timelineId: string;
 	/** the new export's name; left out, the server names it */
 	exportName?: string;
+	/** the program, e.g. "Premiere Pro": the web app shows who uploads */
+	source?: string;
+	/**
+	 * renders only this part of the timeline, the disk render too (Capabilities.rendersRange);
+	 * left out the whole timeline
+	 */
+	range?: FrameRange;
+	/**
+	 * the program's timeline the destination was chosen for: another one open stops it before the
+	 * render, see openTimeline.ts
+	 */
+	expectedNleTimeline?: ExpectedTimeline;
 	// human readable progress, one line per step
 	onStep?: (message: string) => void;
 	onRenderProgress?: (progress: RenderProgress) => void;
@@ -103,6 +119,9 @@ export async function renderAndUpload({
 	projectId,
 	timelineId,
 	exportName,
+	source,
+	range,
+	expectedNleTimeline,
 	onStep = () => {},
 	onRenderProgress = () => {},
 	onTranscodeProgress = () => {},
@@ -125,21 +144,31 @@ export async function renderAndUpload({
 	if (!nleTimelineInfo) {
 		throw new Error("No timeline found");
 	}
+	expectOpenTimeline(nleTimelineInfo, expectedNleTimeline, source ?? "the program");
 
 	onStep("Rendering preview...");
-	const timelineSnapshot = await nle.buildTimelineSnapshot();
-	if (!timelineSnapshot) {
+	const fullSnapshot = await nle.buildTimelineSnapshot();
+	if (!fullSnapshot) {
 		throw new Error("Failed to build timeline snapshot");
 	}
-	const renderedPath = await nle.renderPreview(onRenderProgress);
+	// the export starts at the range's first frame, so its markers stay on the timeline's frames
+	const timelineSnapshot = range ? trimSnapshot(fullSnapshot, range) : fullSnapshot;
+	const renderedPath = range
+		? await nle.renderPreview(onRenderProgress, range)
+		: await nle.renderPreview(onRenderProgress);
 
 	// The NLE renders one file at a time, so the disk render waits for the preview. It runs while
 	// the preview uploads.
 	const diskRender: Promise<DiskRenderResult> | null = diskRenderOptions
-		? nle.renderToDisk(diskRenderOptions, onDiskRenderProgress).then(
-				(path) => ({ path }),
-				(err: unknown) => ({ error: errorMessage(err) }),
-			)
+		? nle
+				.renderToDisk(
+					range ? { ...diskRenderOptions, range } : diskRenderOptions,
+					onDiskRenderProgress,
+				)
+				.then(
+					(path) => ({ path }),
+					(err: unknown) => ({ error: errorMessage(err) }),
+				)
 		: null;
 
 	try {
@@ -166,6 +195,17 @@ export async function renderAndUpload({
 			throwOnError: true,
 		});
 
+		// the web app sees the upload through these reports; the parts go straight to storage
+		const encodesProxies = config.transcode.mode === "plugin" && !!host.probe && !!host.transcode;
+		const reporter = uploadReporter({
+			client,
+			path,
+			source,
+			originalBytes: fileSize,
+			encodesProxies,
+		});
+		let proxyBytes = 0;
+
 		// one progress over every file known so far
 		const progress = new Map<string, { uploaded: number; total: number }>();
 		const uploadOne = (
@@ -183,6 +223,8 @@ export async function renderAndUpload({
 					totalBytes += file.total;
 				}
 				onUploadProgress({ uploadedBytes, totalBytes });
+				if (key === "render") reporter.original(uploaded, bytes);
+				else reporter.proxies(uploadedBytes - (progress.get("render")?.uploaded ?? 0), proxyBytes);
 			};
 			progress.set(key, { uploaded: 0, total: bytes });
 			return host.uploadFile(filePath, target.partSize, target.parts, (p) =>
@@ -206,10 +248,16 @@ export async function renderAndUpload({
 				renderedPath,
 				config.transcode.renditions,
 				onStep,
-				onTranscodeProgress,
+				(fraction) => {
+					reporter.encoding(fraction);
+					onTranscodeProgress(fraction);
+				},
 			);
+			if (!encoded) reporter.noProxies();
 			if (!encoded || aborted) return null;
 			const { proxies, hasAudio } = encoded;
+			proxyBytes = proxies.reduce((sum, proxy) => sum + proxy.bytes, 0);
+			reporter.proxies(0, proxyBytes);
 			try {
 				const { data } = await initProxyUploads({
 					client,
@@ -235,6 +283,7 @@ export async function renderAndUpload({
 				}
 				return uploaded;
 			} catch (err) {
+				reporter.noProxies();
 				// complete-upload without them drops what was uploaded of them already
 				onStep(
 					`Uploading the review versions failed, PostPin encodes them instead: ${errorMessage(err)}`,
@@ -256,6 +305,7 @@ export async function renderAndUpload({
 			]);
 
 			onStep("Upload complete. Starting processing...");
+			void reporter.finishing();
 			const { data: completed } = await completeUpload({
 				client,
 				path,
@@ -272,6 +322,8 @@ export async function renderAndUpload({
 			}
 		} catch (err) {
 			aborted = true;
+			// before the abort: a report after it would show the upload again
+			reporter.stop();
 			// Discard the uploaded parts, the export stays without media
 			await abortUpload({
 				client,
@@ -286,6 +338,8 @@ export async function renderAndUpload({
 			// the encoding may still run: clean up once it's done, without making the caller wait
 			void reviewVersions.then(removeReviewVersions);
 			throw err;
+		} finally {
+			reporter.stop();
 		}
 		// the review versions are only needed for the upload
 		await removeReviewVersions();

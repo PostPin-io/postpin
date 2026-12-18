@@ -5,6 +5,9 @@ export * from "../common/PostPin.js";
 import {
 	PaletteColor,
 	Capabilities,
+	FrameRange,
+	FrameRate,
+	RenderRangeInfo,
 	NewCategory,
 	NleMarker,
 	SetMarkerResult,
@@ -32,6 +35,9 @@ import {
 import {
 	$eipc_validator$_PaletteColor,
 	$eipc_validator$_Capabilities,
+	$eipc_validator$_FrameRange,
+	$eipc_validator$_FrameRate,
+	$eipc_validator$_RenderRangeInfo,
 	$eipc_validator$_NewCategory,
 	$eipc_validator$_NleMarker,
 	$eipc_validator$_SetMarkerResult,
@@ -53,7 +59,7 @@ import {
 	$eipc_validator$_TimelineInfo,
 } from "../common-runtime/PostPin.js";
 import * as $eipc$ from "../browser-runtime.js";
-const $$ipcPrefix$$ = "$eipc_message$_6741a9c935c7367806aca4625372fcb6_$_PostPin_$_";
+const $$ipcPrefix$$ = "$eipc_message$_9f295aded63a5977f6ff48d21a73ac89_$_PostPin_$_";
 // Interfaces are declared as data and wired up by ../browser-runtime.ts:
 //   methods: [name, [[argName, validator], ...], resultValidator?]  ([Sync] methods append null|validator, 'sync')
 //   stores:  [name, stateValidator]
@@ -141,8 +147,11 @@ export const NleAPI = /*#__PURE__*/ $eipc$.defineInterface<
 			[["categories", $eipc$.arrayOf($eipc_validator$_NewCategory)]],
 			$eipc$.arrayOf($eipc_validator$_PaletteColor),
 		],
+		["seekTo", [["frame", $eipc$.number]], $eipc$.boolean],
+		["getPlayhead", [], $eipc$.nullable($eipc$.number)],
+		["getRenderRange", [], $eipc$.nullable($eipc_validator$_RenderRangeInfo)],
 		["getRenderPresets", [], $eipc$.arrayOf($eipc$.string)],
-		["renderPreview", [], $eipc$.string],
+		["renderPreview", [["range", $eipc$.nullable($eipc_validator$_FrameRange)]], $eipc$.string],
 		["renderToDisk", [["options", $eipc_validator$_DiskRenderOptions]], $eipc$.string],
 		["buildTimelineSnapshot", [], $eipc$.unknown],
 	],

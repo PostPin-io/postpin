@@ -1,3 +1,4 @@
+import { writeElectronNotices } from "../plugin-core/scripts/plugin-info.ts";
 import esbuild from "esbuild";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -122,7 +123,12 @@ if (watch) {
 		await ctx.watch();
 	}
 } else {
-	for (const options of builds) await esbuild.build(options);
+	const outputs = [];
+	for (const options of builds) {
+		const { metafile } = await esbuild.build({ ...options, metafile: true });
+		outputs.push(...Object.values(metafile.outputs));
+	}
+	writeElectronNotices(outputs);
 	if (install) await installDist();
 }
 

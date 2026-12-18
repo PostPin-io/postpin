@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
 	resumeUpload: vi.fn(),
 	abortUpload: vi.fn(),
 	getConfig: vi.fn(),
+	reportUploadProgress: vi.fn(),
 }));
 vi.mock("@postpin-io/api-client-ts", () => api);
 

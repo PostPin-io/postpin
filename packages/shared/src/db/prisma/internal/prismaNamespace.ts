@@ -3642,6 +3642,8 @@ export const MediaScalarFieldEnum = {
 	status: "status",
 	reservedUntil: "reservedUntil",
 	originalPending: "originalPending",
+	uploadProgress: "uploadProgress",
+	uploadProgressAt: "uploadProgressAt",
 	originalId: "originalId",
 	seekSprites: "seekSprites",
 	shotThumbnails: "shotThumbnails",

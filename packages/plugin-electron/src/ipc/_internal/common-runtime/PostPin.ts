@@ -47,6 +47,59 @@ export function $eipc_validator$_Capabilities(value: any): boolean {
 	if (typeof value.createsCategories !== "undefined") {
 		if (!(typeof value.createsCategories === "boolean")) return false;
 	}
+
+	// Capabilities.seeks
+	if (typeof value.seeks !== "undefined") {
+		if (!(typeof value.seeks === "boolean")) return false;
+	}
+
+	// Capabilities.readsPlayhead
+	if (typeof value.readsPlayhead !== "undefined") {
+		if (!(typeof value.readsPlayhead === "boolean")) return false;
+	}
+
+	// Capabilities.rendersRange
+	if (typeof value.rendersRange !== "undefined") {
+		if (!(typeof value.rendersRange === "boolean")) return false;
+	}
+	return true;
+}
+export function $eipc_validator$_FrameRange(value: any): boolean {
+	if (!value || typeof value !== "object") return false;
+
+	// FrameRange.start
+	if (!(typeof value.start === "number")) return false;
+
+	// FrameRange.end
+	if (!(typeof value.end === "number")) return false;
+	return true;
+}
+export function $eipc_validator$_FrameRate(value: any): boolean {
+	if (!value || typeof value !== "object") return false;
+
+	// FrameRate.fpsNumerator
+	if (!(typeof value.fpsNumerator === "number")) return false;
+
+	// FrameRate.fpsDenominator
+	if (!(typeof value.fpsDenominator === "number")) return false;
+
+	// FrameRate.dropFrame
+	if (!(typeof value.dropFrame === "boolean")) return false;
+	return true;
+}
+export function $eipc_validator$_RenderRangeInfo(value: any): boolean {
+	if (!value || typeof value !== "object") return false;
+
+	// RenderRangeInfo.frameRate
+	if (!$eipc_validator$_FrameRate(value.frameRate)) return false;
+
+	// RenderRangeInfo.timeline
+	if (!$eipc_validator$_FrameRange(value.timeline)) return false;
+
+	// RenderRangeInfo.inOut
+	if (typeof value.inOut !== "undefined") {
+		if (!$eipc_validator$_FrameRange(value.inOut)) return false;
+	}
 	return true;
 }
 export function $eipc_validator$_NewCategory(value: any): boolean {
@@ -163,6 +216,11 @@ export function $eipc_validator$_Settings(value: any): boolean {
 	if (typeof value.targets !== "undefined") {
 		if (!(typeof value.targets === "string")) return false;
 	}
+
+	// Settings.useInOut
+	if (typeof value.useInOut !== "undefined") {
+		if (!(typeof value.useInOut === "boolean")) return false;
+	}
 	return true;
 }
 export function $eipc_validator$_DiskRenderOptions(value: any): boolean {
@@ -176,6 +234,11 @@ export function $eipc_validator$_DiskRenderOptions(value: any): boolean {
 
 	// DiskRenderOptions.filename
 	if (!(typeof value.filename === "string")) return false;
+
+	// DiskRenderOptions.range
+	if (typeof value.range !== "undefined") {
+		if (!$eipc_validator$_FrameRange(value.range)) return false;
+	}
 	return true;
 }
 export function $eipc_validator$_LoginConfig(value: any): boolean {

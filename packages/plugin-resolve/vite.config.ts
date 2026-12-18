@@ -1,3 +1,4 @@
+import { pluginLicenses } from "../plugin-core/scripts/plugin-info.ts";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
@@ -7,6 +8,7 @@ export default defineConfig({
 	root: "src/ui",
 	base: "./",
 	plugins: [
+		pluginLicenses(import.meta.dirname),
 		tailwindcss(),
 		// root is src/ui, so point at the package-root config (svelte-check reads it from there too)
 		svelte({

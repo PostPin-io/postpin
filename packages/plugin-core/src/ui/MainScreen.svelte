@@ -10,59 +10,55 @@
 	} from "@postpin-io/api-client-ts";
 	import { createClient } from "@postpin-io/api-client-ts/client";
 	import { API_VERSION_HEADER, POSTPIN_API_VERSION } from "@postpin-io/shared/api-version";
-	import { onMount, type Snippet } from "svelte";
+	import { onMount, untrack, type Snippet } from "svelte";
 	import type {
 		Capabilities,
 		FileSource,
+		FrameRange,
 		RenderProgress,
+		RenderRangeInfo,
 		Settings,
 		TimelineInfo,
 		UploadProgress,
 	} from "../bridge";
 	import { apiResponseError, errorMessage } from "../errors";
+	import { isTimelineChanged } from "../openTimeline";
 	import { loadProjectsWithTimelines } from "../projects";
 	import { renderAndUpload as runRenderAndUpload } from "../renderAndUpload";
+	import { formatRange, resolveRange } from "../renderRange";
 	import { prepareCompatibleUpdate } from "../autoUpdate";
 	import type { AvailableUpdate } from "../bridge";
 	import RefreshCw from "@lucide/svelte/icons/refresh-cw";
-	import {
-		applyPull,
-		applyPush,
-		clearMarkers,
-		planPull,
-		planPush,
-		previewHasChanges,
-		previewPull,
-		previewPush,
-		type SyncChoices,
-		type SyncPreview,
-		type SyncReport,
-	} from "../sync";
+	import { clearMarkers } from "../sync";
+	import { applyLanes, setMarkerDone, type StagedMove } from "../lanes";
 	import { loadHistory, restoreFromHistory, type MarkerSetEntry } from "../history";
-	import SyncPreviewModal, { rememberedScope } from "./SyncPreviewModal.svelte";
 	import { parseTargets, rememberTargets, targetsKey } from "./targets";
 	import MarkerHistoryModal from "./MarkerHistoryModal.svelte";
 	import HistoryIcon from "@lucide/svelte/icons/history";
+	import FileUp from "@lucide/svelte/icons/file-up";
+	import Upload from "@lucide/svelte/icons/upload";
 	import { getBridges } from "./context";
-	import Destination from "./Destination.svelte";
-	import DisabledHint from "./DisabledHint.svelte";
 	import FileUploads from "./FileUploads.svelte";
-	import FlowArrow from "./FlowArrow.svelte";
-	import HostNode from "./HostNode.svelte";
+	import HostDetailsModal from "./HostDetailsModal.svelte";
+	import HostLine from "./HostLine.svelte";
+	import { hostInfo } from "./hosts";
 	import MarkerHeads from "./MarkerHeads.svelte";
-	import MarkerSyncButton from "./MarkerSyncButton.svelte";
-	import ProgressBars from "./ProgressBars.svelte";
+	import MarkersTab, { type MarkerNotice } from "./MarkersTab.svelte";
 	import RenderToDiskModal from "./RenderToDiskModal.svelte";
-	import SettingsIcon from "@lucide/svelte/icons/settings";
+	import UploadTab, { type UploadResult } from "./UploadTab.svelte";
 	import Globe from "@lucide/svelte/icons/globe";
-	import LogOut from "@lucide/svelte/icons/log-out";
+	import SettingsModal from "./SettingsModal.svelte";
+	import AccountMenu from "./AccountMenu.svelte";
+	import type { Account } from "./account";
 	import PostPinLogo from "./PostPinLogo.svelte";
 	import VersionMismatch from "./VersionMismatch.svelte";
 
 	interface Props {
-		header?: Snippet;
-		// in the title bar, before the web and logout buttons; its buttons need app-region no-drag
-		toolbar?: Snippet;
+		account: Account;
+		// the programs to switch to, as menu items (<li>) in the program menu (PostPin Desktop)
+		programs?: Snippet<[{ disabled: boolean }]>;
+		// Extra sections in the account settings, such as Desktop’s worker.
+		settingsSections?: Snippet;
 		// room for the window buttons of a hidden title bar (Electron), not needed in a host panel
 		titleBarInset?: boolean;
 		// fetch for the API client, for hosts whose UI can't reach the server directly
@@ -71,7 +67,7 @@
 		files?: FileSource;
 	}
 
-	let { header, toolbar, titleBarInset = true, fetch, files }: Props = $props();
+	let { account, programs, settingsSections, titleBarInset = true, fetch, files }: Props = $props();
 
 	// The traffic lights sit left on macOS; Windows and Linux put their buttons right, see the header
 	const isMac = navigator.userAgent.includes("Macintosh");
@@ -190,6 +186,8 @@
 			} finally {
 				connecting = null;
 			}
+			// the timeline may have changed since it was read (a focus meanwhile)
+			if (checkAgain) checkTimeline();
 			// A failing PostPin request isn't an NLE problem, so it doesn't change nleState
 			await applyLinked(timeline).catch(() => {});
 		})();
@@ -198,6 +196,59 @@
 
 	const capabilities = $derived(nleState.status === "connected" ? nleState.capabilities : null);
 	const nleTimeline = $derived(nleState.status === "connected" ? nleState.timeline : null);
+	// what the actions expect open in the program: another timeline open stops them (openTimeline.ts).
+	// From its id and name, so reading the same timeline again (connectNle) keeps the object and the
+	// lanes don't load again for it.
+	const expectedNleId = $derived(nleTimeline?.id);
+	const expectedNleName = $derived(nleTimeline?.name ?? "");
+	const expectedNleTimeline = $derived(
+		expectedNleId === undefined ? undefined : { id: expectedNleId, name: expectedNleName },
+	);
+
+	// The programs don't say when the user opens another timeline. The panel reads it again when it
+	// gets the focus back (the user was in the program) and when the lanes find another one open;
+	// another timeline gets its own destinations (applyLinked). Not while an action runs, some
+	// programs don't answer then: a check asked for meanwhile runs once the action, the connecting
+	// or the check before it is done, so a focus or a load that found another timeline isn't lost.
+	let checking: Promise<void> | null = null;
+	let checkAgain = false;
+	function checkTimeline() {
+		if (nleState.status !== "connected") return;
+		if (isBusy || connecting || checking) {
+			checkAgain = true;
+			return;
+		}
+		checkAgain = false;
+		checking = (async () => {
+			let timeline: TimelineInfo | null;
+			try {
+				timeline = await nle.getTimelineInfo();
+			} catch {
+				// not reachable, or nothing open: connecting says which and tries again
+				void connectNle();
+				return;
+			}
+			if (nleState.status !== "connected") return;
+			if (isBusy) {
+				// an action started meanwhile: read again after it
+				checkAgain = true;
+				return;
+			}
+			const shown = nleState.timeline;
+			if (timeline?.id === shown?.id && timeline?.name === shown?.name) return;
+			nleState = { ...nleState, timeline };
+			await applyLinked(timeline).catch(() => {});
+		})().finally(() => {
+			checking = null;
+			if (checkAgain) checkTimeline();
+		});
+	}
+	$effect(() => {
+		if (!isBusy && checkAgain) untrack(checkTimeline);
+	});
+	function onVisibilityChange() {
+		if (document.visibilityState === "visible") checkTimeline();
+	}
 
 	// An update downloaded in the background, ready to install (self-updating hosts only)
 	let readyUpdate = $state<AvailableUpdate | null>(null);
@@ -275,6 +326,8 @@
 			const location = (chosen && findLocation(chosen.projectId, chosen.timelineId)) || linked;
 			if (!location) return;
 			const exports = await refreshExports(location);
+			// another timeline was opened meanwhile: its own applyLinked fills in its targets
+			if (targetsFor !== timeline.id) return;
 			// a remembered export that's gone falls back to the newest
 			const exp =
 				chosen?.timelineId === location.timeline.id && chosen.exportId
@@ -394,58 +447,27 @@
 		saveTargets();
 	}
 
+	// The tasks are tabs; files only where the host uploads files without a program
+	type Tab = "upload" | "markers" | "files";
+	let tab = $state<Tab>("upload");
+
 	let log: string[] = $state([]);
-	let isBusy:
-		| "syncingMarkersUp"
-		| "syncingMarkersDown"
-		| "deletingMarkers"
-		| "restoringMarkers"
-		| "rendering"
-		| null = $state(null);
+	let isBusy: "syncingMarkers" | "deletingMarkers" | "restoringMarkers" | "rendering" | null =
+		$state(null);
 	let renderProgress = $state<RenderProgress | null>(null);
 	let uploadProgress = $state<UploadProgress | null>(null);
 	// encoding the review versions, 0 to 1
 	let transcodeProgress = $state<number | null>(null);
 	let diskRenderProgress = $state<RenderProgress | null>(null);
-	let error = $state<string | null>(null);
-	// something went wrong that didn't stop the action, e.g. the disk render next to an upload
-	let warning = $state<string | null>(null);
-
-	// Runs a button action, showing its error and blocking the other buttons meanwhile
-	async function runLong(action: () => Promise<void>) {
-		isBusy = "rendering";
-		error = null;
-		warning = null;
-		try {
-			await action();
-		} catch (err) {
-			error = errorMessage(err);
-			connectNle();
-		} finally {
-			isBusy = null;
-		}
-	}
-	// The marker actions report what they did, and what the user should know about (warnings)
-	async function runShort(
-		type: typeof isBusy,
-		action: () => Promise<{ message: string; warnings: string[] } | void>,
-	) {
-		isBusy = type;
-		error = null;
-		warning = null;
-		log = [];
-		await new Promise((resolve) => setTimeout(resolve, 1000));
-		try {
-			const report = await action();
-			log = [report?.message ?? "Done"];
-			if (report?.warnings.length) warning = report.warnings.join("\n");
-		} catch (err) {
-			error = errorMessage(err);
-			connectNle();
-		} finally {
-			isBusy = null;
-		}
-	}
+	// The outcome of the last Render & Upload, in its tab
+	let uploadResult = $state<UploadResult | null>(null);
+	let uploadError = $state<string | null>(null);
+	// something went wrong that didn't stop the upload, e.g. the disk render next to it
+	let uploadWarning = $state<string | null>(null);
+	// The outcome of the last marker action, in the markers tab, with its undo
+	let markerNotice = $state<MarkerNotice | null>(null);
+	// Bumped when markers changed outside the lanes' own apply: they load again
+	let lanesReload = $state(0);
 
 	// Dock / taskbar progress for the whole run: rendering up to 45 %, uploading the rest. Encoding
 	// the review versions runs alongside the upload and has only its own bar.
@@ -458,25 +480,35 @@
 		host.setProgress(percent === null ? null : percent / 100);
 	}
 
-	function renderAndUpload() {
+	async function renderAndUpload() {
 		if (!uploadTarget) return;
 		const target = uploadTarget;
 		const ids = { projectId: target.project.id, timelineId: target.timeline.id };
+		const name = exportName.trim() || defaultExportName();
 
 		renderProgress = null;
 		transcodeProgress = null;
 		uploadProgress = null;
 		diskRenderProgress = null;
+		uploadResult = null;
+		uploadError = null;
+		uploadWarning = null;
 		log = [];
-		return runLong(async () => {
+		isBusy = "rendering";
+		try {
 			await host.saveSettings($state.snapshot(settings));
+			// read again: the In and Out points may have moved since the last look
+			const range = await currentRange();
 
 			const { exportId, diskRender } = await runRenderAndUpload({
 				nle,
 				host,
 				client,
 				...ids,
-				exportName: exportName.trim() || defaultExportName(),
+				exportName: name,
+				...(hostName && { source: hostLabel }),
+				...(range && { range }),
+				...(expectedNleTimeline && { expectedNleTimeline }),
 				onStep: (message) => log.push(message),
 				onRenderProgress: (progress) => {
 					renderProgress = progress;
@@ -504,24 +536,32 @@
 
 			// the next upload gets a name of its own
 			exportName = "";
+			const url = `/projects/${ids.projectId}/timelines/${ids.timelineId}/exports/${exportId}`;
+			uploadResult = { exportName: name, url, diskPath: null };
 			log.push("Processing started, opening export in browser...");
-			await host.openInBrowser(
-				`/projects/${ids.projectId}/timelines/${ids.timelineId}/exports/${exportId}`,
-			);
+			await host.openInBrowser(url);
 			if (!diskRender) {
-				log.push("Done");
+				log.push("Uploaded. Markers now sync with the new export.");
 				return;
 			}
 			// the upload is done, the NLE may still render the disk file
 			log.push("Uploaded. Still rendering to disk...");
 			const result = await diskRender;
 			if ("error" in result) {
-				warning = `The export is uploaded, but the disk render failed: ${result.error}`;
-				log.push("Done");
+				uploadWarning = `The export is uploaded, but the disk render failed: ${result.error}`;
+				log.push("Uploaded.");
 			} else {
-				log.push(`Done. Rendered to ${result.path}`);
+				uploadResult = { ...uploadResult, diskPath: result.path };
+				log.push(`Uploaded and rendered to ${result.path}`);
 			}
-		});
+		} catch (err) {
+			uploadError = errorMessage(err);
+		} finally {
+			isBusy = null;
+			lanesReload++;
+		}
+		// read the program again, e.g. another timeline was open: only now, busy it would wait
+		if (uploadError) connectNle();
 	}
 
 	// What the export is called when the name field is left empty: the NLE timeline and the time
@@ -531,107 +571,182 @@
 		return nleTimeline ? `${nleTimeline.name} ${when}` : "";
 	}
 
-	// The outcome of an action (the last log line) shows as a toast for a few seconds; warnings and
-	// errors stay on screen as alerts
+	// The outcome of an action shows as a toast for a few seconds, when its tab isn't the one shown
 	const TOAST_MS = 5000;
 	let toast = $state<string | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout> | null = null;
-	$effect(() => {
-		const message = isBusy ? undefined : log.at(-1);
-		if (!message) return;
+	function showToast(message: string) {
 		toast = message;
 		if (toastTimer) clearTimeout(toastTimer);
 		toastTimer = setTimeout(() => (toast = null), TOAST_MS);
+	}
+	$effect(() => {
+		const message = isBusy ? undefined : log.at(-1);
+		if (message) showToast(message);
 	});
 
-	function syncContext() {
-		if (!markerTarget?.export) return null;
-		return {
-			nle,
-			client,
-			projectId: markerTarget.project.id,
-			timelineId: markerTarget.timeline.id,
-			exportId: markerTarget.export.id,
-		};
+	// The lanes load from the chosen export
+	const markerContext = $derived(
+		markerTarget?.export
+			? {
+					nle,
+					client,
+					projectId: markerTarget.project.id,
+					timelineId: markerTarget.timeline.id,
+					exportId: markerTarget.export.id,
+					expectedNleTimeline,
+				}
+			: null,
+	);
+	const markerContextKey = $derived(`${nleTimeline?.id ?? ""}|${markerTarget?.export?.id ?? ""}`);
+
+	// Runs a marker action, blocking the other buttons meanwhile; its outcome goes to the markers tab
+	async function runMarkerAction<T>(
+		type: NonNullable<typeof isBusy>,
+		action: () => Promise<T>,
+		notice: (result: T) => MarkerNotice | null,
+	): Promise<T | null> {
+		isBusy = type;
+		markerNotice = null;
+		let failed = false;
+		try {
+			const result = await action();
+			markerNotice = notice(result);
+			if (markerNotice?.message && tab !== "markers") showToast(markerNotice.message);
+			return result;
+		} catch (err) {
+			markerNotice = { message: null, warnings: [], error: errorMessage(err), markerSetId: null };
+			if (tab !== "markers") showToast(markerNotice.error!);
+			failed = true;
+			return null;
+		} finally {
+			isBusy = null;
+			// read the program again, e.g. another timeline was open: only now, busy it would wait
+			if (failed) connectNle();
+		}
 	}
 
-	let syncPreview = $state<SyncPreviewModal | null>(null);
+	// The lanes' staged moves, both directions in one action (see lanes.ts)
+	function applyMoves(staged: StagedMove[]) {
+		const context = markerContext;
+		if (!context) return Promise.resolve(null);
+		return runMarkerAction(
+			"syncingMarkers",
+			() => applyLanes(context, staged),
+			(result) =>
+				result.status === "applied"
+					? {
+							message: result.report.message,
+							warnings: result.report.warnings,
+							error: null,
+							markerSetId: result.report.markerSetId,
+						}
+					: null,
+		);
+	}
+
+	// A marker clicked in the lanes: the program's playhead goes there. Not while it renders, some
+	// programs don't answer then.
+	function seekTo(frame: number) {
+		if (isBusy === "rendering") return;
+		nle.seekTo?.(frame).catch((err: unknown) => showToast(errorMessage(err)));
+	}
+
+	// Where the program's playhead is, for the marker lanes; they don't ask while an action runs
+	const readPlayhead = () => nle.getPlayhead?.() ?? Promise.resolve(null);
+
+	// A PostPin marker on the review page, selected there
+	function openMarker(markerId: string) {
+		const context = markerContext;
+		if (!context) return;
+		const { projectId, timelineId, exportId } = context;
+		void host.openInBrowser(
+			`/projects/${projectId}/timelines/${timelineId}/exports/${exportId}?marker=${encodeURIComponent(markerId)}`,
+		);
+	}
+
+	// Ticks a PostPin marker off, or opens it again, like in the browser; the lanes load again
+	async function resolveMarker(markerId: string, done: boolean) {
+		const context = markerContext;
+		if (!context) return;
+		try {
+			await setMarkerDone(context, markerId, done);
+		} catch (err) {
+			markerNotice = { message: null, warnings: [], error: errorMessage(err), markerSetId: null };
+		}
+		lanesReload++;
+	}
+
+	let accountMenuOpen = $state(false);
+	let settingsOpen = $state(false);
 	let historyModal = $state<MarkerHistoryModal | null>(null);
-	const CANCELLED: SyncReport = { message: "Cancelled.", warnings: [], markerSetId: null };
-
-	// Each sync shows what it changes first; the user picks there what's applied (see
-	// SyncPreviewModal: add & update, or match, plus single markers).
-	function syncUp() {
-		const context = syncContext();
-		if (!context) return;
-		return runShort("syncingMarkersUp", async () => {
-			const plan = await planPush(context);
-			const choices = await choose(previewPush(plan));
-			return choices ? applyPush(context, plan, choices) : CANCELLED;
-		});
-	}
-
-	function syncDown() {
-		const context = syncContext();
-		if (!context) return;
-		return runShort("syncingMarkersDown", async () => {
-			const plan = await planPull(context);
-			const choices = await choose(previewPull(plan));
-			return choices ? applyPull(context, plan, choices) : CANCELLED;
-		});
-	}
-
-	// The user's pick in the preview, null when cancelled. Without anything to show (only links to
-	// refresh) there's nothing to pick, but the filter set last still holds: markers outside it keep
-	// their links and sync state.
-	async function choose(preview: SyncPreview): Promise<SyncChoices | null> {
-		if (!previewHasChanges(preview)) return { selected: new Set(), scope: rememberedScope() };
-		const answer = await syncPreview!.show(preview);
-		return answer.apply
-			? { selected: answer.selected, previewed: true, scope: answer.scope }
-			: null;
-	}
+	let clearDialog = $state<HTMLDialogElement>();
+	let hostDetails = $state<HostDetailsModal | null>(null);
+	let hostLine = $state<HostLine | null>(null);
 
 	// Backups and the history live in a PostPin timeline: the marker one, else the upload one
 	const historyLocation = $derived(markerTarget ?? uploadTarget);
 
-	function deleteMarkers() {
+	async function deleteMarkers() {
 		const location = historyLocation;
-		if (!location) {
-			error =
-				"Choose a PostPin timeline first. The markers are backed up there before they're deleted.";
-			return;
-		}
-		return runShort("deletingMarkers", () =>
-			clearMarkers({
-				nle,
-				client,
-				projectId: location.project.id,
-				timelineId: location.timeline.id,
-				exportId:
-					markerTarget?.timeline.id === location.timeline.id
-						? (markerTarget.export?.id ?? null)
-						: null,
-			}),
+		if (!location || !expectedNleTimeline || isBusy) return;
+		clearDialog?.close();
+		await runMarkerAction(
+			"deletingMarkers",
+			() =>
+				clearMarkers({
+					nle,
+					client,
+					projectId: location.project.id,
+					timelineId: location.timeline.id,
+					exportId:
+						markerTarget?.timeline.id === location.timeline.id
+							? (markerTarget.export?.id ?? null)
+							: null,
+					expectedNleTimeline,
+				}),
+			(report) => ({ ...report, error: null }),
 		);
+		lanesReload++;
 	}
 
 	function historyContext() {
 		const location = historyLocation;
 		return location
-			? { nle, client, projectId: location.project.id, timelineId: location.timeline.id }
+			? {
+					nle,
+					client,
+					projectId: location.project.id,
+					timelineId: location.timeline.id,
+					expectedNleTimeline,
+				}
 			: null;
 	}
 
 	async function loadMarkerHistory() {
 		const context = historyContext();
-		return context ? loadHistory(context) : [];
+		if (!context) return [];
+		return loadHistory(context).catch((err: unknown) => {
+			// the modal says so; the plugin switches to the timeline that's open
+			if (isTimelineChanged(err)) checkTimeline();
+			throw err;
+		});
+	}
+
+	// Undo: brings back the sides the backup's action changed
+	async function restore(markerSetId: string) {
+		const context = historyContext();
+		if (!context) return;
+		await runMarkerAction(
+			"restoringMarkers",
+			() => restoreFromHistory(context, markerSetId),
+			(report) => ({ ...report, error: null, markerSetId: null }),
+		);
+		lanesReload++;
 	}
 
 	function restoreMarkers(set: MarkerSetEntry) {
-		const context = historyContext();
-		if (!context) return;
-		return runShort("restoringMarkers", () => restoreFromHistory(context, set.id));
+		return restore(set.id);
 	}
 
 	// What the disk render needs, null when it's off or this NLE can't do it
@@ -653,337 +768,401 @@
 		if (!diskRenderOptions.targetDir) return "Choose a folder for the disk render.";
 		return null;
 	});
+	const diskSummary = $derived(
+		diskRenderOptions
+			? [diskRenderOptions.preset, diskRenderOptions.targetDir].filter(Boolean).join(" → ")
+			: null,
+	);
+	// The part of the timeline to render (Capabilities.rendersRange): the program's In and Out
+	// points, or timecodes typed per NLE timeline. The program doesn't tell when its In and Out
+	// points move, so they are read every few seconds while the Upload tab shows.
+	const RANGE_POLL_MS = 2000;
+	const rendersRange = $derived(!!capabilities?.rendersRange && !!nle.getRenderRange);
+	let rangeInfo = $state<RenderRangeInfo | null>(null);
+	let rangeFields = $state<Record<string, { inText: string; outText: string }>>({});
+	const rangeKey = $derived(nleTimeline?.id ?? "");
+	const rangeChoice = $derived({
+		useInOut: settings.useInOut ?? false,
+		inText: rangeFields[rangeKey]?.inText ?? "",
+		outText: rangeFields[rangeKey]?.outText ?? "",
+	});
+	const resolvedRange = $derived(rangeInfo ? resolveRange(rangeChoice, rangeInfo) : null);
+	$effect(() => {
+		const read = nle.getRenderRange?.bind(nle);
+		if (!read || !rendersRange || tab !== "upload" || !rangeKey) {
+			rangeInfo = null;
+			return;
+		}
+		if (isBusy) return;
+		let stopped = false;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const poll = async () => {
+			if (document.visibilityState === "visible") {
+				const info = await read().catch(() => null);
+				if (stopped) return;
+				rangeInfo = info;
+			}
+			if (!stopped) timer = setTimeout(poll, RANGE_POLL_MS);
+		};
+		void poll();
+		return () => {
+			stopped = true;
+			clearTimeout(timer);
+		};
+	});
+	function setRangeField(field: "inText" | "outText", text: string) {
+		rangeFields[rangeKey] = { ...rangeChoice, [field]: text };
+	}
+	function setUseInOut(on: boolean) {
+		settings.useInOut = on;
+		saveRenderSettings();
+	}
+	// What renders, read from the program right before the render
+	async function currentRange(): Promise<FrameRange | null> {
+		if (!rendersRange || !nle.getRenderRange) return null;
+		const info = await nle.getRenderRange();
+		if (!info) throw new Error(`No timeline open in ${hostLabel}`);
+		rangeInfo = info;
+		const resolved = resolveRange(rangeChoice, info);
+		if (resolved.error !== undefined) throw new Error(resolved.error);
+		return resolved.range;
+	}
+	// what the range line says below the fields
+	const rangeNote = $derived.by(() => {
+		if (!rangeInfo || !resolvedRange) return null;
+		if (resolvedRange.error !== undefined) return null;
+		if (rangeChoice.useInOut && !rangeInfo.inOut) {
+			return inOutName
+				? `Nothing selected in ${hostLabel}, the whole timeline renders.`
+				: `No In and Out points set in ${hostLabel}, the whole timeline renders.`;
+		}
+		const range = resolvedRange.range ?? rangeInfo.timeline;
+		const seconds =
+			((range.end - range.start) * rangeInfo.frameRate.fpsDenominator) /
+			rangeInfo.frameRate.fpsNumerator;
+		const length = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+		return `${resolvedRange.range ? "Renders" : "Renders the whole timeline,"} ${formatRange(range, rangeInfo)} (${length})`;
+	});
+
 	// the disk render settings stay reachable when they are what blocks the render
 	const canEditRenderSettings = $derived(
 		nleState.status === "connected" && !!uploadTarget && !isBusy,
 	);
-	const canRender = $derived(canEditRenderSettings && !diskRenderProblem);
-	const canSync = $derived(nleState.status === "connected" && !!markerTarget?.export && !isBusy);
+	const rangeProblem = $derived(resolvedRange?.error ?? null);
+	const canRender = $derived(
+		canEditRenderSettings && !!nleTimeline && !diskRenderProblem && !rangeProblem,
+	);
 	const canOpenHistory = $derived(nleState.status === "connected" && !!historyLocation && !isBusy);
-	// The running sync stays bright, so its animation doesn't look disabled
-	const isSyncing = $derived(isBusy === "syncingMarkersUp" || isBusy === "syncingMarkersDown");
-	// Why Render & Upload and the marker buttons are disabled, shown below them. Nothing while
-	// another action runs, that one has its own progress.
+	const hostName = $derived(capabilities?.hostName ?? null);
+	const hostLabel = $derived(hostName ? hostInfo(hostName).displayName : "your editing app");
+	const inOutName = $derived(hostName ? (hostInfo(hostName).inOutName ?? null) : null);
+	// Why Render & Upload is disabled, shown below it. Nothing while an action runs, that one has
+	// its own progress.
 	const renderHint = $derived.by(() => {
 		if (isBusy) return null;
 		if (nleState.status !== "connected") return "Waiting for the connection to your editing app.";
+		if (!nleTimeline) return `Open a timeline in ${hostLabel} first.`;
 		if (!uploadTarget) return "Choose a destination timeline.";
-		return diskRenderProblem;
+		return rangeProblem ?? diskRenderProblem;
 	});
-	const syncHint = $derived.by(() => {
-		if (isBusy) return null;
-		if (nleState.status !== "connected") return "Waiting for the connection to your editing app.";
-		if (!markerTarget) return "Choose an export to exchange markers with.";
-		if (!markerTarget.export) {
-			// a timeline can be picked without one of its exports
-			return exportsByTimeline[markerTarget.timeline.id]?.length
-				? "Choose an export to exchange markers with."
-				: "This timeline has no export yet. Render & Upload one first.";
-		}
+	// Why the lanes can't load
+	const markersUnavailable = $derived.by(() => {
+		if (nleState.status === "connecting") return "Connecting to your editing app…";
+		if (nleState.status === "disconnected")
+			return "Waiting for the connection to your editing app.";
+		if (!nleTimeline) return `The markers show once a timeline is open in ${hostLabel}.`;
+		if (isBusy === "rendering") return "The markers load again once the render is done.";
 		return null;
 	});
+	// Why there's no export to show in the PostPin lane
+	const markersEmpty = $derived.by(() => {
+		if (!markerTarget) return "Choose an export to exchange markers with.";
+		return exportsByTimeline[markerTarget.timeline.id]?.length
+			? "Choose an export to exchange markers with."
+			: "This timeline has no export yet. Render & Upload one first.";
+	});
+
+	// Buttons in a drag region need no-drag, otherwise the window swallows their clicks
+	const NO_DRAG = "[-webkit-app-region:no-drag] [app-region:no-drag]";
 </script>
 
-<!-- The label arrow points at PostPin: up when stacked, right when PostPin is on the right -->
-{#snippet toPostPin()}<span class="@3xl:hidden">↑</span><span class="hidden @3xl:inline">→</span
-	>{/snippet}
+<svelte:window onfocus={checkTimeline} />
+<svelte:document onvisibilitychange={onVisibilityChange} />
 
 {#if versionMismatch}
 	<VersionMismatch {...versionMismatch} />
 {:else}
-	<!-- Fills the window: the header stays put, only the content below it scrolls -->
+	<!-- Fills the window: the header and the tabs stay put, only the content below them scrolls -->
 	<main class="@container flex h-screen flex-col">
 		<!-- h-12 matches the window buttons' overlay on Windows (TITLE_BAR_HEIGHT in plugin-electron),
 		     the end padding keeps our buttons out from under it (the env() falls back to 0 on macOS) -->
 		<header
 			class={[
-				"flex h-12 shrink-0 items-center border-t border-base-content/20 px-4 py-2 text-sm select-none [-webkit-app-region:drag] [app-region:drag]",
+				"@container/header flex h-12 shrink-0 items-center gap-1 border-t border-base-content/20 px-2 text-sm select-none",
+				// Electron swallows pointer events in drag regions. Let a click here dismiss the menu.
+				titleBarInset && !accountMenuOpen && "[-webkit-app-region:drag] [app-region:drag]",
 				titleBarInset && isMac && "ms-16",
 			]}
-			style="padding-inline-end: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 1rem)"
+			style="padding-inline-end: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.5rem)"
 		>
+			<!-- Leave room for the picker beside native window controls. -->
 			<button
 				type="button"
-				class="cursor-pointer
-			 items-center flex [-webkit-app-region:no-drag] [app-region:no-drag] text-white"
+				class={[
+					"btn btn-ghost btn-sm btn-square shrink-0",
+					programs && "@max-[19rem]/header:hidden",
+					NO_DRAG,
+				]}
+				title="Open in Browser"
 				onclick={() => host.openInBrowser("/")}
 			>
-				<PostPinLogo class="h-5 w-auto me-3" />
-				<span class="text-base-content/60 text-xl no-underline"> PostPin </span>
+				<PostPinLogo class="h-5 w-auto" />
 			</button>
 
-			<span class="flex-1"></span>
-			<!-- Buttons in a drag region need no-drag, otherwise the window swallows their clicks -->
+			{#if programs}
+				<!-- PostPin Desktop: the line switches programs -->
+				<div class={["dropdown w-96 min-w-0 shrink", NO_DRAG]}>
+					<HostLine
+						bind:this={hostLine}
+						class="w-full @max-[23rem]/header:gap-1 @max-[23rem]/header:px-1"
+						{hostName}
+						status={nleState.status}
+						timelineName={nleTimeline?.name ?? null}
+					/>
+					<ul
+						tabindex="-1"
+						class="dropdown-content menu z-30 mt-1 w-64 rounded-box bg-base-200 p-2 shadow"
+					>
+						<li class="menu-title">Program</li>
+						{@render programs({ disabled: !!isBusy })}
+						{#if isBusy}
+							<li class="px-3 py-1 text-xs text-base-content/60">
+								Switch programs once the {isBusy === "rendering" ? "render" : "marker action"} is done.
+							</li>
+						{/if}
+					</ul>
+				</div>
+			{:else}
+				<HostLine
+					class={NO_DRAG}
+					{hostName}
+					status={nleState.status}
+					timelineName={nleTimeline?.name ?? null}
+					onDetails={() => hostDetails?.open()}
+				/>
+			{/if}
+			<!-- free strip of the drag region, so the window can still be moved by the header -->
+			<div class="min-w-8 flex-1 self-stretch" aria-hidden="true"></div>
+
+			<button
+				type="button"
+				class={[
+					"btn btn-ghost btn-sm btn-square shrink-0",
+					programs && "@max-[23rem]/header:hidden",
+					NO_DRAG,
+				]}
+				title="History: every marker sync, with a backup to undo it"
+				aria-label="History"
+				data-guide="sync-to-nle/history"
+				disabled={!canOpenHistory}
+				onclick={() => historyModal?.open()}
+			>
+				<HistoryIcon size={16} />
+			</button>
 			{#if readyUpdate}
 				<!-- installs on quit anyway; restarting now would cut off a running render or upload -->
 				<button
 					type="button"
-					class="btn btn-ghost btn-sm text-primary [-webkit-app-region:no-drag] [app-region:no-drag]"
+					class={[
+						"btn btn-ghost btn-sm shrink-0 text-primary @max-[32rem]/header:btn-square",
+						NO_DRAG,
+					]}
 					title="Restart PostPin to install the update"
 					disabled={!!isBusy}
 					onclick={() => host.updater?.install()}
 				>
-					<RefreshCw size={14} /> Update {readyUpdate.version}
+					<RefreshCw size={14} />
+					<span class="@max-[32rem]/header:sr-only">Update {readyUpdate.version}</span>
 				</button>
 			{/if}
-			{@render toolbar?.()}
 			<button
 				type="button"
-				class="btn btn-link btn-sm [-webkit-app-region:no-drag] [app-region:no-drag]"
+				class={[
+					"btn btn-ghost btn-sm btn-square shrink-0",
+					programs && "@max-[28rem]/header:hidden",
+					NO_DRAG,
+				]}
+				title="Open in Browser"
+				aria-label="Open in Browser"
 				onclick={() => host.openInBrowser("/")}
 			>
-				<Globe size={14} />
+				<Globe size={16} />
+			</button>
+			<AccountMenu
+				bind:expanded={accountMenuOpen}
+				{account}
+				onSettings={settingsSections ? () => (settingsOpen = true) : undefined}
+				onInfo={() => hostDetails?.open()}
+			/>
+		</header>
+
+		<div
+			role="tablist"
+			class="tabs tabs-border shrink-0 flex-nowrap border-b border-base-content/10 px-2 text-sm"
+		>
+			<button
+				type="button"
+				role="tab"
+				class={["tab gap-1.5 px-3", tab === "upload" && "tab-active"]}
+				aria-selected={tab === "upload"}
+				data-guide="sync-to-nle/upload-tab"
+				onclick={() => (tab = "upload")}
+			>
+				<Upload size={14} /> Render & Upload
+				{#if isBusy === "rendering"}<span class="loading loading-spinner loading-xs"></span>{/if}
 			</button>
 			<button
 				type="button"
-				class="btn btn-link btn-sm [-webkit-app-region:no-drag] [app-region:no-drag]"
-				onclick={() => host.logout()}
+				role="tab"
+				class={["tab gap-1.5 px-3", tab === "markers" && "tab-active"]}
+				aria-selected={tab === "markers"}
+				data-guide="sync-to-nle/markers-tab"
+				onclick={() => (tab = "markers")}
 			>
-				<LogOut size={14} />
+				<MarkerHeads /> Markers
 			</button>
-		</header>
+			{#if files}
+				<button
+					type="button"
+					role="tab"
+					class={["tab gap-1.5 px-3", tab === "files" && "tab-active"]}
+					aria-selected={tab === "files"}
+					onclick={() => (tab = "files")}
+				>
+					<FileUp size={14} /> Upload files
+				</button>
+			{/if}
+		</div>
 
-		<div class="min-h-0 flex-1 overflow-y-auto">
-			<!-- Stacked: PostPin on top, the actions, the program at the bottom, joined by vertical arrows.
-		     @md: PostPin's two parts side by side, each action right below its part.
-		     @3xl: the program left, the actions in the middle, PostPin right, joined by horizontal arrows.
-		     PostPin's parts line up with the actions through subgrid. Below @3xl the rows have no gap,
-		     so the arrows reach the boxes. -->
+		{#if nleState.status === "disconnected" && tab !== "files"}
 			<div
-				class="grid grid-cols-1 p-4 @md:grid-cols-2 @md:gap-x-4 @3xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.2fr)] @3xl:gap-x-0 @3xl:gap-y-4"
+				role="alert"
+				class="flex shrink-0 flex-col gap-1 border-b border-base-content/10 bg-error/10 px-4 py-2 text-sm"
 			>
-				<section
-					class="grid min-w-0 rounded-box border-2 border-base-content/50 @md:col-span-2 @md:grid-cols-subgrid @md:gap-x-0 @3xl:col-span-1 @3xl:col-start-3 @3xl:row-span-2 @3xl:row-start-1 @3xl:grid-cols-1 @3xl:grid-rows-subgrid @3xl:gap-y-0"
-				>
-					<!-- data-guide: the areas the web app's plugin tutorial points at, on its screenshots -->
-					<div class="min-w-0 p-4" data-guide="sync-to-nle/upload-to">
-						<Destination
-							framed={false}
-							title="Upload to"
-							path={uploadTarget?.project.name}
-							name={uploadTarget?.timeline.name}
-							mode="timeline"
-							projects={projectsWithTimelines}
-							selectedProjectId={uploadTarget?.project.id}
-							selectedTimelineId={uploadTarget?.timeline.id}
-							onSelect={selectUploadTarget}
-							onBeforeChoose={refreshProjects}
-							onCreateProject={createNewProject}
-							onCreateTimeline={createNewTimeline}
-							emptyText="No PostPin timeline chosen for the export yet."
-							highlightChoose={!uploadTarget}
-							browserUrl={uploadTarget
-								? `/projects/${uploadTarget.project.id}/timelines/${uploadTarget.timeline.id}/exports`
-								: undefined}
-						>
-							<label class="mt-2 flex flex-col gap-1">
-								<span class="text-xs text-base-content/60">Name of the new export</span>
-								<input
-									type="text"
-									class="input input-sm w-full"
-									maxlength={100}
-									placeholder={nleTimeline ? `${nleTimeline.name}, date and time` : "Export name"}
-									disabled={!!isBusy}
-									bind:value={exportName}
-								/>
-							</label>
-						</Destination>
-					</div>
-
-					<div
-						class="min-w-0 border-t border-base-content/30 p-4 @md:border-t-0 @md:border-l @3xl:border-t @3xl:border-l-0"
-						data-guide="sync-to-nle/exchange-with"
-					>
-						<Destination
-							framed={false}
-							title="Exchange markers with"
-							highlightChoose={!markerTarget?.export}
-							path={markerTarget
-								? `${markerTarget.project.name} › ${markerTarget.timeline.name}`
-								: undefined}
-							name={markerTarget?.export?.name}
-							mode="export"
-							projects={projectsWithExports}
-							selectedProjectId={markerTarget?.project.id}
-							selectedTimelineId={markerTarget?.timeline.id}
-							selectedExportId={markerTarget?.export?.id}
-							onSelect={selectMarkerTarget}
-							onBeforeChoose={refreshProjects}
-							onCreateProject={createNewProject}
-							onCreateTimeline={createNewTimeline}
-							browserUrl={markerTarget?.export
-								? `/projects/${markerTarget.project.id}/timelines/${markerTarget.timeline.id}/exports/${markerTarget.export.id}`
-								: undefined}
-							emptyText={markerTarget
-								? "No exports in this timeline yet. Render one first."
-								: "No export selected."}
-						>
-							{#if markerTarget?.export}
-								<span class="text-sm text-base-content/60">
-									{new Date(markerTarget.export.createdAt).toLocaleString()}
-								</span>
-							{/if}
-						</Destination>
-					</div>
-				</section>
-
-				{#if isBusy == "rendering"}
-					<div
-						class="flex flex-col justify-center gap-3 py-4 @md:col-span-2 @md:col-start-1 @md:row-start-2 @3xl:col-span-1 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1 @3xl:px-4 @3xl:py-0"
-					>
-						<ProgressBars
-							{renderProgress}
-							{transcodeProgress}
-							{uploadProgress}
-							{diskRenderProgress}
-						/>
-						{#if log.length}
-							<p class="text-center text-sm text-base-content/60">{log.at(-1)}</p>
-						{/if}
-					</div>
-				{:else}
-					<div
-						class="flex min-w-0 flex-col @md:col-start-1 @md:row-start-2 @3xl:col-start-2 @3xl:row-start-1 @3xl:flex-row @3xl:items-center"
-					>
-						<FlowArrow direction="right" disabled={!canRender}>
-							<div class="flex max-w-full flex-col items-center gap-2">
-								<div class="join max-w-full" data-guide="sync-to-nle/render-upload">
-									<button
-										type="button"
-										class="btn join-item h-auto min-w-0 flex-col gap-0 py-2 whitespace-normal btn-primary"
-										disabled={!canRender}
-										onclick={renderAndUpload}
-									>
-										Render & Upload {@render toPostPin()}
-										<span class="text-xs font-normal break-words opacity-75">
-											{uploadTarget
-												? `new export in ${uploadTarget.timeline.name}`
-												: "no location chosen"}
-										</span>
-									</button>
-									{#if capabilities?.renderToDisk}
-										<button
-											type="button"
-											class={[
-												"btn join-item h-auto btn-primary border-left-2 border-base-content/20 border-0 flex-col gap-0 py-2",
-												settings.renderToDisk && "btn-active",
-											]}
-											aria-label="Render to disk settings"
-											data-guide="sync-to-nle/render-to-disk"
-											disabled={!canEditRenderSettings}
-											title={settings.renderToDisk
-												? "Render to disk is on"
-												: "Render to disk settings"}
-											onclick={() => diskSettingsModal?.open()}
-										>
-											<SettingsIcon />
-										</button>
-									{/if}
-								</div>
-								{#if renderHint}
-									<DisabledHint text={renderHint} />
-								{/if}
-							</div>
-						</FlowArrow>
-					</div>
-
-					<div
-						class="flex min-w-0 flex-col @md:col-start-2 @md:row-start-2 @3xl:col-start-2 @3xl:row-start-2 @3xl:flex-row @3xl:items-center"
-					>
-						<FlowArrow direction="both" disabled={!canSync && !isSyncing}>
-							<div
-								class="flex w-48 max-w-full flex-col gap-2 rounded-box border-2 border-base-content/50 p-3"
-								data-guide="sync-to-nle/markers"
-							>
-								<!-- the export's name is in the PostPin box already -->
-								<h3
-									class="flex items-center justify-center gap-2 text-xs tracking-widest text-base-content/60 uppercase"
-								>
-									<MarkerHeads class="text-sm" /> Markers
-								</h3>
-								<MarkerSyncButton
-									guide="sync-to-nle/to-postpin"
-									from="nle"
-									hostName={capabilities?.hostName ?? null}
-									busy={isBusy === "syncingMarkersUp"}
-									disabled={!canSync && isBusy !== "syncingMarkersUp"}
-									onclick={syncUp}
-								/>
-								<MarkerSyncButton
-									guide="sync-to-nle/to-program"
-									from="postpin"
-									hostName={capabilities?.hostName ?? null}
-									busy={isBusy === "syncingMarkersDown"}
-									disabled={!canSync && isBusy !== "syncingMarkersDown"}
-									onclick={syncDown}
-								/>
-								{#if syncHint}
-									<DisabledHint text={syncHint} />
-								{/if}
-								<button
-									type="button"
-									class="btn btn-ghost btn-xs"
-									title="Backups taken before every marker action, to undo one"
-									data-guide="sync-to-nle/history"
-									disabled={!canOpenHistory}
-									onclick={() => historyModal?.open()}
-								>
-									<HistoryIcon size={12} /> History
-								</button>
-							</div>
-						</FlowArrow>
-					</div>
-				{/if}
-
-				<div
-					class="@md:col-span-2 @md:row-start-3 @3xl:col-span-1 @3xl:col-start-1 @3xl:row-span-2 @3xl:row-start-1 @3xl:grid"
-					data-guide="sync-to-nle/program"
-				>
-					<HostNode
-						hostName={capabilities?.hostName ?? null}
-						status={nleState.status}
-						error={nleState.status === "disconnected" ? nleState.error : null}
-						onRetry={connectNle}
-						thumbnailDataUrl={nleTimeline?.thumbnailDataUrl}
-						timelineName={nleTimeline?.name ?? null}
-						projectName={nleTimeline?.projectName ?? null}
-						disabled={isBusy !== null || nleState.status !== "connected"}
-						onClearMarkers={deleteMarkers}
-						{header}
-					/>
+				<span class="break-words">{nleState.error}</span>
+				<div class="flex flex-wrap items-center gap-2">
+					<span class="text-xs text-base-content/60">Retrying every few seconds.</span>
+					<button type="button" class="btn btn-xs" onclick={connectNle}>Retry now</button>
+					{#if programs}
+						<button type="button" class="btn btn-ghost btn-xs" onclick={() => hostLine?.focus()}>
+							Change program…
+						</button>
+					{/if}
 				</div>
 			</div>
+		{:else if nleState.status === "connected" && !nleTimeline && tab !== "files"}
+			<p class="shrink-0 border-b border-base-content/10 px-4 py-2 text-sm text-base-content/60">
+				No timeline open in {hostLabel}. Open one to upload it or sync its markers.
+			</p>
+		{/if}
 
-			{#if files}
-				<FileUploads
-					{client}
-					{serverUrl}
-					source={files}
+		<div class="min-h-0 flex-1 overflow-y-auto">
+			<div class={tab === "upload" ? "flex min-h-full flex-col" : "hidden"} role="tabpanel">
+				<UploadTab
+					target={uploadTarget}
 					projects={projectsWithTimelines}
+					onSelect={selectUploadTarget}
 					onBeforeChoose={refreshProjects}
 					onCreateProject={createNewProject}
 					onCreateTimeline={createNewTimeline}
-					onExportsChanged={(projectId, timelineId) => {
-						const location = findLocation(projectId, timelineId);
-						if (location) refreshExports(location).catch(() => {});
-					}}
+					bind:exportName
+					namePlaceholder={nleTimeline ? `${nleTimeline.name}, date and time` : "Export name"}
+					canRenderToDisk={!!capabilities?.renderToDisk}
+					diskOn={!!diskRenderOptions}
+					{diskSummary}
+					diskProblem={diskRenderProblem}
+					canEditDisk={canEditRenderSettings}
+					onDiskSettings={() => diskSettingsModal?.open()}
+					range={rendersRange
+						? {
+								hostLabel,
+								inOutName,
+								info: rangeInfo,
+								choice: rangeChoice,
+								note: rangeNote,
+								problem: rangeProblem,
+								onUseInOut: setUseInOut,
+								onField: setRangeField,
+							}
+						: null}
+					busy={!!isBusy}
+					rendering={isBusy === "rendering"}
+					{renderProgress}
+					{transcodeProgress}
+					{uploadProgress}
+					{diskRenderProgress}
+					step={log.at(-1) ?? null}
+					{canRender}
+					hint={renderHint}
+					onRender={renderAndUpload}
+					result={uploadResult}
+					error={uploadError}
+					warning={uploadWarning}
+					onDismiss={() => (uploadResult = null)}
 				/>
-			{/if}
-
-			{#if warning}
-				<div role="alert" class="mx-4 mb-4 alert alert-warning">
-					<span class="whitespace-pre-line">{warning}</span>
-				</div>
-			{/if}
-
-			{#if error}
-				<div role="alert" class="mx-4 mb-4 alert alert-error">
-					<span>{error}</span>
+			</div>
+			<!-- as tall as the window: the lanes scroll their rows themselves, the rest stays in view -->
+			<div class={tab === "markers" ? "flex h-full flex-col" : "hidden"} role="tabpanel">
+				<MarkersTab
+					active={tab === "markers"}
+					{hostName}
+					unavailable={markersUnavailable}
+					context={markerContext}
+					contextKey={markerContextKey}
+					reloadToken={lanesReload}
+					busy={!!isBusy}
+					applying={isBusy === "syncingMarkers"}
+					emptyText={markersEmpty}
+					target={markerTarget}
+					projects={projectsWithExports}
+					onSelect={selectMarkerTarget}
+					onBeforeChoose={refreshProjects}
+					onCreateProject={createNewProject}
+					onCreateTimeline={createNewTimeline}
+					onApply={applyMoves}
+					onUndo={restore}
+					onHistory={canOpenHistory ? () => historyModal?.open() : undefined}
+					onDetails={() => hostDetails?.open()}
+					onClearMarkers={() => clearDialog?.showModal()}
+					onSeek={capabilities?.seeks && nle.seekTo ? seekTo : undefined}
+					onReadPlayhead={capabilities?.readsPlayhead && nle.getPlayhead ? readPlayhead : undefined}
+					onOpenMarker={openMarker}
+					onResolve={resolveMarker}
+					onTimelineChanged={checkTimeline}
+					notice={markerNotice}
+					onDismissNotice={() => (markerNotice = null)}
+				/>
+			</div>
+			{#if files}
+				<div class={tab === "files" ? "flex min-h-full flex-col" : "hidden"} role="tabpanel">
+					<FileUploads
+						{client}
+						{serverUrl}
+						source={files}
+						projects={projectsWithTimelines}
+						onBeforeChoose={refreshProjects}
+						onCreateProject={createNewProject}
+						onCreateTimeline={createNewTimeline}
+						onExportsChanged={(projectId, timelineId) => {
+							const location = findLocation(projectId, timelineId);
+							if (location) refreshExports(location).catch(() => {});
+						}}
+						onDropped={() => (tab = "files")}
+					/>
 				</div>
 			{/if}
 		</div>
 	</main>
-	<SyncPreviewModal bind:this={syncPreview} />
 	{#if toast}
 		<div class="toast toast-end toast-bottom z-50" role="status" aria-live="polite">
 			<button
@@ -1005,6 +1184,58 @@
 			onClose={saveRenderSettings}
 		/>
 	{/if}
+	{#if settingsOpen && settingsSections}
+		<SettingsModal onClose={() => (settingsOpen = false)}>
+			{@render settingsSections()}
+		</SettingsModal>
+	{/if}
+	<HostDetailsModal
+		bind:this={hostDetails}
+		{account}
+		{serverUrl}
+		{hostName}
+		status={nleState.status}
+		error={nleState.status === "disconnected" ? nleState.error : null}
+		onRetry={connectNle}
+		timelineName={nleTimeline?.name ?? null}
+		projectName={nleTimeline?.projectName ?? null}
+		thumbnailDataUrl={nleTimeline?.thumbnailDataUrl}
+	/>
+	<!-- Switching timelines dismisses the confirmation for the previous one. -->
+	{#key expectedNleId}
+		<dialog class="modal" bind:this={clearDialog} aria-labelledby="clear-markers-title">
+			<div class="modal-box flex max-w-md flex-col gap-3 text-sm">
+				<h3 id="clear-markers-title" class="text-lg font-bold">
+					Clear all markers in {hostLabel}?
+				</h3>
+				<p class="break-words">
+					This deletes every marker in <strong>“{expectedNleName}”</strong>, including markers
+					hidden by filters. PostPin comments stay unchanged.
+				</p>
+				{#if historyLocation}
+					<p>A backup will be saved first. You can restore the markers from History.</p>
+				{:else}
+					<p class="text-warning">
+						Choose a PostPin timeline first so the markers can be backed up.
+					</p>
+				{/if}
+				<div class="modal-action mt-1 flex-wrap gap-2">
+					<button type="button" class="btn btn-sm" onclick={() => clearDialog?.close()}>
+						Cancel
+					</button>
+					<button
+						type="button"
+						class="btn btn-sm btn-error"
+						disabled={!canOpenHistory || !nleTimeline}
+						onclick={deleteMarkers}
+					>
+						Clear all markers
+					</button>
+				</div>
+			</div>
+			<form method="dialog" class="modal-backdrop"><button>close</button></form>
+		</dialog>
+	{/key}
 	<MarkerHistoryModal
 		bind:this={historyModal}
 		load={loadMarkerHistory}

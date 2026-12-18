@@ -44,6 +44,7 @@ export type MediaMinAggregateOutputType = {
 	status: $Enums.MediaStatus | null;
 	reservedUntil: Date | null;
 	originalPending: boolean | null;
+	uploadProgressAt: Date | null;
 	originalId: string | null;
 	shotThumbnailsGeneration: string | null;
 	reorientPending: boolean | null;
@@ -59,6 +60,7 @@ export type MediaMaxAggregateOutputType = {
 	status: $Enums.MediaStatus | null;
 	reservedUntil: Date | null;
 	originalPending: boolean | null;
+	uploadProgressAt: Date | null;
 	originalId: string | null;
 	shotThumbnailsGeneration: string | null;
 	reorientPending: boolean | null;
@@ -74,6 +76,8 @@ export type MediaCountAggregateOutputType = {
 	status: number;
 	reservedUntil: number;
 	originalPending: number;
+	uploadProgress: number;
+	uploadProgressAt: number;
 	originalId: number;
 	seekSprites: number;
 	shotThumbnails: number;
@@ -106,6 +110,7 @@ export type MediaMinAggregateInputType = {
 	status?: true;
 	reservedUntil?: true;
 	originalPending?: true;
+	uploadProgressAt?: true;
 	originalId?: true;
 	shotThumbnailsGeneration?: true;
 	reorientPending?: true;
@@ -121,6 +126,7 @@ export type MediaMaxAggregateInputType = {
 	status?: true;
 	reservedUntil?: true;
 	originalPending?: true;
+	uploadProgressAt?: true;
 	originalId?: true;
 	shotThumbnailsGeneration?: true;
 	reorientPending?: true;
@@ -136,6 +142,8 @@ export type MediaCountAggregateInputType = {
 	status?: true;
 	reservedUntil?: true;
 	originalPending?: true;
+	uploadProgress?: true;
+	uploadProgressAt?: true;
 	originalId?: true;
 	seekSprites?: true;
 	shotThumbnails?: true;
@@ -243,6 +251,8 @@ export type MediaGroupByOutputType = {
 	status: $Enums.MediaStatus;
 	reservedUntil: Date | null;
 	originalPending: boolean;
+	uploadProgress: runtime.JsonValue | null;
+	uploadProgressAt: Date | null;
 	originalId: string;
 	seekSprites: runtime.JsonValue | null;
 	shotThumbnails: runtime.JsonValue | null;
@@ -282,6 +292,8 @@ export type MediaWhereInput = {
 	status?: Prisma.EnumMediaStatusFilter<"Media"> | $Enums.MediaStatus;
 	reservedUntil?: Prisma.DateTimeNullableFilter<"Media"> | Date | string | null;
 	originalPending?: Prisma.BoolFilter<"Media"> | boolean;
+	uploadProgress?: Prisma.JsonNullableFilter<"Media">;
+	uploadProgressAt?: Prisma.DateTimeNullableFilter<"Media"> | Date | string | null;
 	originalId?: Prisma.StringFilter<"Media"> | string;
 	seekSprites?: Prisma.JsonNullableFilter<"Media">;
 	shotThumbnails?: Prisma.JsonNullableFilter<"Media">;
@@ -312,6 +324,8 @@ export type MediaOrderByWithRelationInput = {
 	status?: Prisma.SortOrder;
 	reservedUntil?: Prisma.SortOrderInput | Prisma.SortOrder;
 	originalPending?: Prisma.SortOrder;
+	uploadProgress?: Prisma.SortOrderInput | Prisma.SortOrder;
+	uploadProgressAt?: Prisma.SortOrderInput | Prisma.SortOrder;
 	originalId?: Prisma.SortOrder;
 	seekSprites?: Prisma.SortOrderInput | Prisma.SortOrder;
 	shotThumbnails?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -341,6 +355,8 @@ export type MediaWhereUniqueInput = Prisma.AtLeast<
 		status?: Prisma.EnumMediaStatusFilter<"Media"> | $Enums.MediaStatus;
 		reservedUntil?: Prisma.DateTimeNullableFilter<"Media"> | Date | string | null;
 		originalPending?: Prisma.BoolFilter<"Media"> | boolean;
+		uploadProgress?: Prisma.JsonNullableFilter<"Media">;
+		uploadProgressAt?: Prisma.DateTimeNullableFilter<"Media"> | Date | string | null;
 		seekSprites?: Prisma.JsonNullableFilter<"Media">;
 		shotThumbnails?: Prisma.JsonNullableFilter<"Media">;
 		shotThumbnailsGeneration?: Prisma.StringNullableFilter<"Media"> | string | null;
@@ -372,6 +388,8 @@ export type MediaOrderByWithAggregationInput = {
 	status?: Prisma.SortOrder;
 	reservedUntil?: Prisma.SortOrderInput | Prisma.SortOrder;
 	originalPending?: Prisma.SortOrder;
+	uploadProgress?: Prisma.SortOrderInput | Prisma.SortOrder;
+	uploadProgressAt?: Prisma.SortOrderInput | Prisma.SortOrder;
 	originalId?: Prisma.SortOrder;
 	seekSprites?: Prisma.SortOrderInput | Prisma.SortOrder;
 	shotThumbnails?: Prisma.SortOrderInput | Prisma.SortOrder;
@@ -399,6 +417,8 @@ export type MediaScalarWhereWithAggregatesInput = {
 	status?: Prisma.EnumMediaStatusWithAggregatesFilter<"Media"> | $Enums.MediaStatus;
 	reservedUntil?: Prisma.DateTimeNullableWithAggregatesFilter<"Media"> | Date | string | null;
 	originalPending?: Prisma.BoolWithAggregatesFilter<"Media"> | boolean;
+	uploadProgress?: Prisma.JsonNullableWithAggregatesFilter<"Media">;
+	uploadProgressAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Media"> | Date | string | null;
 	originalId?: Prisma.StringWithAggregatesFilter<"Media"> | string;
 	seekSprites?: Prisma.JsonNullableWithAggregatesFilter<"Media">;
 	shotThumbnails?: Prisma.JsonNullableWithAggregatesFilter<"Media">;
@@ -418,6 +438,8 @@ export type MediaCreateInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
@@ -441,6 +463,8 @@ export type MediaUncheckedCreateInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	originalId: string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -464,6 +488,8 @@ export type MediaUpdateInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -487,6 +513,8 @@ export type MediaUncheckedUpdateInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalId?: Prisma.StringFieldUpdateOperationsInput | string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -510,6 +538,8 @@ export type MediaCreateManyInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	originalId: string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -529,6 +559,8 @@ export type MediaUpdateManyMutationInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -547,6 +579,8 @@ export type MediaUncheckedUpdateManyInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalId?: Prisma.StringFieldUpdateOperationsInput | string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -566,6 +600,8 @@ export type MediaCountOrderByAggregateInput = {
 	status?: Prisma.SortOrder;
 	reservedUntil?: Prisma.SortOrder;
 	originalPending?: Prisma.SortOrder;
+	uploadProgress?: Prisma.SortOrder;
+	uploadProgressAt?: Prisma.SortOrder;
 	originalId?: Prisma.SortOrder;
 	seekSprites?: Prisma.SortOrder;
 	shotThumbnails?: Prisma.SortOrder;
@@ -591,6 +627,7 @@ export type MediaMaxOrderByAggregateInput = {
 	status?: Prisma.SortOrder;
 	reservedUntil?: Prisma.SortOrder;
 	originalPending?: Prisma.SortOrder;
+	uploadProgressAt?: Prisma.SortOrder;
 	originalId?: Prisma.SortOrder;
 	shotThumbnailsGeneration?: Prisma.SortOrder;
 	reorientPending?: Prisma.SortOrder;
@@ -606,6 +643,7 @@ export type MediaMinOrderByAggregateInput = {
 	status?: Prisma.SortOrder;
 	reservedUntil?: Prisma.SortOrder;
 	originalPending?: Prisma.SortOrder;
+	uploadProgressAt?: Prisma.SortOrder;
 	originalId?: Prisma.SortOrder;
 	shotThumbnailsGeneration?: Prisma.SortOrder;
 	reorientPending?: Prisma.SortOrder;
@@ -805,6 +843,8 @@ export type MediaCreateWithoutOriginalInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
@@ -827,6 +867,8 @@ export type MediaUncheckedCreateWithoutOriginalInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
@@ -857,6 +899,8 @@ export type MediaCreateWithoutProxiesInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
@@ -879,6 +923,8 @@ export type MediaUncheckedCreateWithoutProxiesInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	originalId: string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -929,6 +975,8 @@ export type MediaUpdateWithoutOriginalInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -951,6 +999,8 @@ export type MediaUncheckedUpdateWithoutOriginalInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -993,6 +1043,8 @@ export type MediaUpdateWithoutProxiesInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1015,6 +1067,8 @@ export type MediaUncheckedUpdateWithoutProxiesInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalId?: Prisma.StringFieldUpdateOperationsInput | string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1037,6 +1091,8 @@ export type MediaCreateWithoutThumbnailInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
@@ -1059,6 +1115,8 @@ export type MediaUncheckedCreateWithoutThumbnailInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	originalId: string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1109,6 +1167,8 @@ export type MediaUpdateWithoutThumbnailInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1131,6 +1191,8 @@ export type MediaUncheckedUpdateWithoutThumbnailInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalId?: Prisma.StringFieldUpdateOperationsInput | string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1153,6 +1215,8 @@ export type MediaCreateWithoutProcessingTaskInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
@@ -1175,6 +1239,8 @@ export type MediaUncheckedCreateWithoutProcessingTaskInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	originalId: string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1225,6 +1291,8 @@ export type MediaUpdateWithoutProcessingTaskInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1247,6 +1315,8 @@ export type MediaUncheckedUpdateWithoutProcessingTaskInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalId?: Prisma.StringFieldUpdateOperationsInput | string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1269,6 +1339,8 @@ export type MediaCreateWithoutExportInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: string | null;
@@ -1291,6 +1363,8 @@ export type MediaUncheckedCreateWithoutExportInput = {
 	status?: $Enums.MediaStatus;
 	reservedUntil?: Date | string | null;
 	originalPending?: boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Date | string | null;
 	originalId: string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1341,6 +1415,8 @@ export type MediaUpdateWithoutExportInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnailsGeneration?: Prisma.NullableStringFieldUpdateOperationsInput | string | null;
@@ -1363,6 +1439,8 @@ export type MediaUncheckedUpdateWithoutExportInput = {
 	status?: Prisma.EnumMediaStatusFieldUpdateOperationsInput | $Enums.MediaStatus;
 	reservedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalPending?: Prisma.BoolFieldUpdateOperationsInput | boolean;
+	uploadProgress?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
+	uploadProgressAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null;
 	originalId?: Prisma.StringFieldUpdateOperationsInput | string;
 	seekSprites?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
 	shotThumbnails?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue;
@@ -1423,6 +1501,8 @@ export type MediaSelect<
 		status?: boolean;
 		reservedUntil?: boolean;
 		originalPending?: boolean;
+		uploadProgress?: boolean;
+		uploadProgressAt?: boolean;
 		originalId?: boolean;
 		seekSprites?: boolean;
 		shotThumbnails?: boolean;
@@ -1453,6 +1533,8 @@ export type MediaSelectCreateManyAndReturn<
 		status?: boolean;
 		reservedUntil?: boolean;
 		originalPending?: boolean;
+		uploadProgress?: boolean;
+		uploadProgressAt?: boolean;
 		originalId?: boolean;
 		seekSprites?: boolean;
 		shotThumbnails?: boolean;
@@ -1478,6 +1560,8 @@ export type MediaSelectUpdateManyAndReturn<
 		status?: boolean;
 		reservedUntil?: boolean;
 		originalPending?: boolean;
+		uploadProgress?: boolean;
+		uploadProgressAt?: boolean;
 		originalId?: boolean;
 		seekSprites?: boolean;
 		shotThumbnails?: boolean;
@@ -1500,6 +1584,8 @@ export type MediaSelectScalar = {
 	status?: boolean;
 	reservedUntil?: boolean;
 	originalPending?: boolean;
+	uploadProgress?: boolean;
+	uploadProgressAt?: boolean;
 	originalId?: boolean;
 	seekSprites?: boolean;
 	shotThumbnails?: boolean;
@@ -1521,6 +1607,8 @@ export type MediaOmit<
 	| "status"
 	| "reservedUntil"
 	| "originalPending"
+	| "uploadProgress"
+	| "uploadProgressAt"
 	| "originalId"
 	| "seekSprites"
 	| "shotThumbnails"
@@ -1585,6 +1673,16 @@ export type $MediaPayload<
 			 * original's row holds what the client probed. See completeProxyUploads
 			 */
 			originalPending: boolean;
+			/**
+			 * What the plugin or PostPin Desktop last reported about its upload (UploadProgressReport):
+			 * the parts go straight to storage, so the server knows nothing else about it. Cleared once
+			 * the upload is complete or aborted
+			 */
+			uploadProgress: runtime.JsonValue | null;
+			/**
+			 * When that report came: the client's heartbeat, which tells a running upload from a stalled one
+			 */
+			uploadProgressAt: Date | null;
 			originalId: string;
 			seekSprites: runtime.JsonValue | null;
 			shotThumbnails: runtime.JsonValue | null;
@@ -2215,6 +2313,8 @@ export interface MediaFieldRefs {
 	readonly status: Prisma.FieldRef<"Media", "MediaStatus">;
 	readonly reservedUntil: Prisma.FieldRef<"Media", "DateTime">;
 	readonly originalPending: Prisma.FieldRef<"Media", "Boolean">;
+	readonly uploadProgress: Prisma.FieldRef<"Media", "Json">;
+	readonly uploadProgressAt: Prisma.FieldRef<"Media", "DateTime">;
 	readonly originalId: Prisma.FieldRef<"Media", "String">;
 	readonly seekSprites: Prisma.FieldRef<"Media", "Json">;
 	readonly shotThumbnails: Prisma.FieldRef<"Media", "Json">;

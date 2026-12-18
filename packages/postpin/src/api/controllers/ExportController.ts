@@ -6,6 +6,7 @@ import {
 	createExport,
 	initProxyUploads,
 	initUpload,
+	reportUploadProgress,
 	resumeUpload,
 	type CompleteUploadResponse,
 	type ProbedOriginal,
@@ -18,7 +19,8 @@ import {
 import type { UploadedPart } from "@postpin-io/shared/storage";
 import type { TimelineSnapshot } from "@postpin-io/shared/types/TimelineSnapshot";
 import { isWebUpload, type CutLevel } from "@postpin-io/shared/logic/web-upload";
-import { Body, Controller, Get, Path, Post, Response, Route, Security } from "@tsoa/runtime";
+import type { UploadProgressReport } from "@postpin-io/shared/logic/upload-progress";
+import { Body, Controller, Get, Path, Post, Put, Response, Route, Security } from "@tsoa/runtime";
 import { HttpError } from "../HttpError.ts";
 import { apiAuthorize, apiCall, apiPluginCall } from "../access.ts";
 
@@ -216,6 +218,25 @@ export class ExportController extends Controller {
 		return apiPluginCall(
 			{ type: "export", id: exportId },
 			resumeUpload({ exportId, path: { projectId, timelineId }, ...body }),
+		);
+	}
+
+	/**
+	 * How far the upload is, every few seconds while it runs (the parts go straight to storage, so
+	 * the server doesn't know otherwise). The web app shows it, and a report that stops coming
+	 * shows the upload as stalled. Ignored once the upload is complete.
+	 */
+	@Put("{exportId}/upload-progress")
+	@Response(404, "Export not found")
+	public async reportUploadProgress(
+		@Path() projectId: string,
+		@Path() timelineId: string,
+		@Path() exportId: string,
+		@Body() body: UploadProgressReport,
+	): Promise<void> {
+		await apiPluginCall(
+			{ type: "export", id: exportId },
+			reportUploadProgress({ exportId, path: { projectId, timelineId }, report: body }),
 		);
 	}
 

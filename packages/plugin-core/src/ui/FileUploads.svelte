@@ -29,6 +29,8 @@
 		onCreateTimeline: (projectId: string, name: string) => Promise<string>;
 		/** an upload finished or can be reviewed: the timeline's exports changed */
 		onExportsChanged?: (projectId: string, timelineId: string) => void;
+		/** files were dropped on the window, e.g. to show this tab */
+		onDropped?: () => void;
 	}
 
 	let {
@@ -40,6 +42,7 @@
 		onCreateProject,
 		onCreateTimeline,
 		onExportsChanged = () => {},
+		onDropped = () => {},
 	}: Props = $props();
 
 	const { host } = getBridges();
@@ -229,6 +232,7 @@
 		event.preventDefault();
 		dragging = false;
 		const files = [...(event.dataTransfer?.files ?? [])];
+		onDropped();
 		choose(files.map((file) => source.pathOf(file)).filter(Boolean));
 	}
 
@@ -261,9 +265,9 @@
 	ondrop={drop}
 />
 
-<section class="mx-4 mb-4 flex flex-col gap-3 rounded-box border-2 border-base-content/50 p-4">
+<section class="flex flex-col gap-3 p-4">
 	<div class="flex flex-wrap items-center gap-2">
-		<h2 class="flex-1 text-xs tracking-widest text-base-content/60 uppercase">Upload files</h2>
+		<p class="flex-1 text-sm text-base-content/60">Video files, without your editing app.</p>
 		<label class="flex items-center gap-2 text-xs text-base-content/60">
 			Cuts
 			<select class="select select-xs w-auto" bind:value={cutLevel} onchange={saveTarget}>

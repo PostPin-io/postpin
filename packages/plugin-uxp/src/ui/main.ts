@@ -2,6 +2,7 @@
 import { mount } from "svelte";
 import App from "@postpin-io/plugin-core/ui/App.svelte";
 import type { HostBridge, NleBridge } from "@postpin-io/plugin-core/bridge";
+import type { PluginBuild } from "@postpin-io/plugin-core/ui/context.ts";
 import type { NetBridge } from "../netWire";
 import { createRpcClient, parseMessage } from "../rpc";
 import { createPanelFetch } from "./panelFetch";
@@ -22,13 +23,14 @@ window.addEventListener("message", (event) => {
 /** The host's optional functions; the panel tells which exist (its proxy answers every name) */
 const OPTIONAL = ["updater", "probe", "transcode", "removeFile"] as const;
 
-async function start() {
+export async function startUi(build: PluginBuild) {
 	const present = new Set(
 		await rpc.proxy<{ hostFeatures(): Promise<string[]> }>("features").hostFeatures(),
 	);
 	mount(App, {
 		target: document.getElementById("app")!,
 		props: {
+			build,
 			nle: rpc.proxy<NleBridge>("nle"),
 			// The plugin doesn't update itself; probe/transcode/removeFile exist when the addon loaded
 			host: rpc.proxy<HostBridge>("host", {
@@ -41,5 +43,3 @@ async function start() {
 		},
 	});
 }
-
-void start();

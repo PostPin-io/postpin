@@ -23,6 +23,9 @@ export interface HostInfo {
 	displayName: string;
 	// URL of a full color image, a monochrome path, or null to show the initials
 	logo: string | MonochromeLogo | null;
+	// what the program's In and Out points are called there, when they aren't ("the selected
+	// shots" in Baselight, see NleBridge.getRenderRange); left out they are "In/Out"
+	inOutName?: string;
 }
 
 // Keyed by Capabilities.hostName. hostName stays short because it also names marker categories.
@@ -33,7 +36,7 @@ const HOSTS: Record<string, HostInfo> = {
 	"Premiere Pro": { displayName: "Premiere Pro", logo: premiereIcon },
 	"After Effects": { displayName: "After Effects", logo: afterEffectsIcon },
 	REAPER: { displayName: "REAPER", logo: reaperIcon },
-	Baselight: { displayName: "Baselight", logo: baselightIcon },
+	Baselight: { displayName: "Baselight", logo: baselightIcon, inOutName: "the selected shots" },
 	FilmCraft: { displayName: "FilmCraft", logo: filmCraftIcon },
 	EffectCraft: { displayName: "EffectCraft", logo: effectCraftIcon },
 	SoundCraft: { displayName: "SoundCraft", logo: soundCraftIcon },

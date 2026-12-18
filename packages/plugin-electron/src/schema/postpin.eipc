@@ -20,6 +20,29 @@ structure Capabilities {
   customMarkerData: boolean
   // the host can add marker categories (Baselight), see NleBridge.ensureCategories
   createsCategories?: boolean
+  // the host can move its playhead to a frame, see NleBridge.seekTo
+  seeks?: boolean
+  // the plugin can read where the playhead is, see NleBridge.getPlayhead
+  readsPlayhead?: boolean
+  // the host can render a part of the timeline, see NleBridge.getRenderRange
+  rendersRange?: boolean
+}
+
+structure FrameRange {
+  start: number
+  end: number
+}
+
+structure FrameRate {
+  fpsNumerator: number
+  fpsDenominator: number
+  dropFrame: boolean
+}
+
+structure RenderRangeInfo {
+  frameRate: FrameRate
+  timeline: FrameRange
+  inOut?: FrameRange
 }
 
 structure NewCategory {
@@ -68,12 +91,14 @@ structure Settings {
   filename: string
   renderPreset: string
   targets?: string
+  useInOut?: boolean
 }
 
 structure DiskRenderOptions {
   preset: string
   targetDir: string
   filename: string
+  range?: FrameRange
 }
 
 structure LoginConfig {
@@ -186,8 +211,15 @@ interface NleAPI {
   clearMarkers() -> boolean
   // only for hosts with createsCategories, the others throw
   ensureCategories(categories: NewCategory[]) -> PaletteColor[]
+  // only for hosts with seeks, the others throw
+  seekTo(frame: number) -> boolean
+  // only for hosts with readsPlayhead, the others throw; null without an open timeline
+  getPlayhead() -> number?
+  // only for hosts with rendersRange, the others throw; null without an open timeline
+  getRenderRange() -> RenderRangeInfo?
   getRenderPresets() -> string[]
-  renderPreview() -> string
+  // the range only for hosts with rendersRange
+  renderPreview(range: FrameRange?) -> string
   [Event]
   renderProgress(progress: RenderProgress)
   renderToDisk(options: DiskRenderOptions) -> string

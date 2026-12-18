@@ -23,6 +23,14 @@ export interface ProjectInfo {
 	/** seconds: the project's time 0 shows as this time */
 	offset: number;
 	length: number;
+	/** the time selection in project seconds, equal when there is none */
+	selectionStart: number;
+	selectionEnd: number;
+}
+
+/** The bridge's playhead command: the position in project seconds, with what timingOf needs */
+export interface PlayheadInfo extends Pick<ProjectInfo, "frameRate" | "dropFrame" | "offset"> {
+	position: number;
 }
 
 /** command "markers" */
@@ -107,7 +115,7 @@ export const displayName = (project: ProjectInfo) =>
 export const fpsOf = (rate: FrameRate) => rate.fpsNumerator / rate.fpsDenominator;
 
 /** The project's timing: absolute frames from REAPER's seconds and back */
-export function timingOf(project: ProjectInfo) {
+export function timingOf(project: Pick<ProjectInfo, "frameRate" | "dropFrame" | "offset">) {
 	const frameRate = parseFrameRate(project.frameRate, project.dropFrame);
 	const fps = fpsOf(frameRate);
 	const startFrame = Math.round(project.offset * fps);

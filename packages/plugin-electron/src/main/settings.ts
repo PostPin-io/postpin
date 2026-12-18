@@ -13,6 +13,7 @@ export function createSettings() {
 				renderToDisk: settings.renderToDisk ?? false,
 				renderPreset: settings.renderPreset ?? "",
 				...(settings.targets !== undefined && { targets: settings.targets }),
+				...(settings.useInOut !== undefined && { useInOut: settings.useInOut }),
 			};
 		},
 		save(settings: Settings) {

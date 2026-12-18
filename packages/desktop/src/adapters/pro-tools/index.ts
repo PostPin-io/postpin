@@ -4,6 +4,7 @@ import { getMarkerPalette } from "./palette";
 import { renderPreview } from "./render";
 import { getSessionFolderName, getSessionIds, getSessionName, getSessionTiming } from "./session";
 import { buildTimelineSnapshot } from "./snapshot";
+import { getCursorFrame, moveCursorTo } from "./time";
 
 export function createProToolsAdapter(): NleBridge {
 	return {
@@ -14,6 +15,8 @@ export function createProToolsAdapter(): NleBridge {
 			renderToDisk: false,
 			snapshotClips: false,
 			customMarkerData: false,
+			seeks: true,
+			readsPlayhead: true,
 		}),
 		// A session is both project and timeline; origin_id survives Save As
 		getProjectId: async () => (await getSessionIds()).originId,
@@ -47,6 +50,9 @@ export function createProToolsAdapter(): NleBridge {
 		removeMarkers: async (nleIds) =>
 			markers.removeMarkers((await getSessionIds()).originId, nleIds),
 		clearMarkers: () => markers.clearMarkers(),
+		seekTo: async (frame) => moveCursorTo(frame, await getSessionTiming()),
+		// the edit cursor: PTSL can't tell where playback is
+		getPlayhead: async () => getCursorFrame(await getSessionTiming()),
 		getRenderPresets: async () => [],
 		renderPreview: async (onProgress) => renderPreview(await getSessionTiming(), onProgress),
 		// Capabilities.renderToDisk is false, so the UI never offers it
