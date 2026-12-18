@@ -11,6 +11,13 @@ import type {
 	NleMarker,
 	Settings,
 } from "../src/bridge";
+import {
+	changeCounts,
+	exportChanges,
+	nleSnapshot,
+	type MarkerChanges,
+} from "@postpin-io/shared/logic/marker-sets";
+import type { MarkerSetCreate } from "@postpin-io/api-client-ts";
 import { syncHash } from "../src/syncHash";
 
 const resolve = {
@@ -224,7 +231,18 @@ let deletedMarkers: DeletedMarker[] = [
 		syncHash: null,
 	},
 ];
-let markerSets: { id: string; action: string; createdAt: string; summary: unknown }[] = [];
+const markerSets: ReturnType<typeof demoSet>[] = [];
+function exportSnapshot() {
+	return serverMarkers.map((marker) => {
+		const category = CATEGORIES.find((c) => c.id === marker.categoryId);
+		return {
+			...marker,
+			categoryName: category?.name ?? "",
+			categoryColor: category?.color ?? "#888888",
+			pointers: [],
+		};
+	});
+}
 
 const json = (body: unknown, status = 200) =>
 	new Response(JSON.stringify(body), {
@@ -244,10 +262,38 @@ interface Upsert {
 	syncHash: string | null;
 }
 
-function recordSet(action: string, summary: unknown) {
-	const id = `set-${markerSets.length + 1}`;
-	markerSets.unshift({ id, action, createdAt: new Date().toISOString(), summary });
-	return id;
+function recordSet(body: Omit<MarkerSetCreate, "action"> & { action: string }) {
+	const set = demoSet(`set-${markerSets.length + 1}`, body);
+	markerSets.unshift(set);
+	return set;
+}
+
+function demoSet(id: string, body: Omit<MarkerSetCreate, "action"> & { action: string }) {
+	return {
+		id,
+		action: body.action,
+		createdAt: new Date().toISOString(),
+		summary: body.summary,
+		timelineId: "timeline-1",
+		nleTimelineId: body.nleTimelineId,
+		nleTimelineName: body.nleTimelineName,
+		hostName: body.hostName,
+		exportId: body.exportId,
+		exportName: "Reel 1 v3",
+		createdBy: { id: "user-1", name: "Alex Morgan" },
+		nleMarkers: nleSnapshot(body.nleMarkers),
+		postpinMarkers: {
+			format: 1,
+			markers: exportSnapshot(),
+			changes: undefined as MarkerChanges | undefined,
+		},
+	};
+}
+
+function finishExport(set: ReturnType<typeof recordSet>, deleted: string[]) {
+	const changes = exportChanges(set.postpinMarkers.markers, exportSnapshot(), deleted);
+	set.postpinMarkers.changes = changes;
+	set.summary.postpin = changeCounts(changes);
 }
 
 /** Answers the API requests the panel makes while it shows, and keeps what syncs change */
@@ -271,21 +317,34 @@ export const demoFetch: typeof fetch = async (input, init) => {
 		return json(CATEGORIES);
 	}
 	if (/\/marker-sets$/.test(path)) {
-		if (request.method !== "GET") {
-			const { action, summary } = await body();
-			return json({ id: recordSet(action, summary) });
+		if (request.method !== "GET") return json({ id: recordSet(await body()).id });
+		return json(markerSets.map(({ nleMarkers, postpinMarkers, ...item }) => item));
+	}
+	const history = path.match(/\/marker-sets\/([^/]+)(?:\/(nle-changes|restore))?$/);
+	if (history) {
+		const set = markerSets.find((s) => s.id === history[1]);
+		if (!set) return json({ message: "Backup unavailable" }, 404);
+		if (history[2] === "nle-changes") {
+			const changes: MarkerChanges = await body();
+			set.nleMarkers.changes = changes;
+			set.summary.nle = changeCounts(changes);
+			return new Response(null, { status: 204 });
 		}
-		return json(
-			markerSets.map((set) => ({
-				...set,
-				hostName: "Resolve",
-				exportId: "export-3",
-				exportName: "Reel 1 v3",
-				nleTimelineId: NLE_TIMELINE,
-				nleTimelineName: "Reel 1",
-				createdBy: { id: "user-1", name: "Demo" },
-			})),
-		);
+		if (history[2] === "restore") {
+			const input = await body();
+			const backup = recordSet({
+				...input,
+				action: "RESTORE",
+				exportId: set.exportId,
+				summary: { nle: input.nleSummary },
+			});
+			const wanted = new Set(set.postpinMarkers.markers.map((m) => m.id));
+			const deleted = serverMarkers.filter((m) => !wanted.has(m.id)).map((m) => m.id);
+			serverMarkers = set.postpinMarkers.markers.map((m) => ({ ...m }));
+			finishExport(backup, deleted);
+			return json({ markerSetId: backup.id, summary: backup.summary });
+		}
+		return json(set);
 	}
 	const markers = path.match(
 		/^\/v1\/projects\/[^/]+\/timelines\/[^/]+\/exports\/[^/]+\/markers(\/\w+)?$/,
@@ -297,12 +356,9 @@ export const demoFetch: typeof fetch = async (input, init) => {
 		return json({ startFrameIndex: null, webUpload: false, frameRate });
 	}
 	if (markers?.[1] === "/sync") {
-		const { upserts, deleteIds, summary } = (await body()) as {
-			upserts: Upsert[];
-			deleteIds: string[];
-			summary: unknown;
-		};
-		const markerSetId = recordSet("PUSH", summary);
+		const input = await body();
+		const { upserts, deleteIds } = input as { upserts: Upsert[]; deleteIds: string[] };
+		const backup = recordSet({ ...input, action: "PUSH", exportId: "export-3" });
 		const written = upserts.map((u) => {
 			const existing = u.id ? serverMarkers.find((m) => m.id === u.id) : undefined;
 			const marker = existing ?? serverMarker(`pm-new-${serverMarkers.length + 1}`, "", 0, "");
@@ -333,7 +389,8 @@ export const demoFetch: typeof fetch = async (input, init) => {
 			}
 		}
 		serverMarkers = serverMarkers.filter((m) => !deleteIds.includes(m.id));
-		return json({ markerSetId, markers: written });
+		finishExport(backup, deleteIds);
+		return json({ markerSetId: backup.id, markers: written });
 	}
 	if (markers?.[1] === "/resolve") {
 		const { ids, resolved } = (await body()) as { ids: string[]; resolved: boolean };
@@ -538,7 +595,8 @@ export function demoHost(): HostBridge {
 		getSession: async () => ({
 			user: { id: "user-1", name: "Alex Morgan", email: "alex@example.com" },
 		}),
-		login: nothing,
+		login: async () => false,
+		cancelLogin: nothing,
 		logout: nothing,
 		onSessionChanged: () => () => {},
 		getSettings: async () => settings,

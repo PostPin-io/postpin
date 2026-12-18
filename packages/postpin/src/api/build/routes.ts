@@ -443,6 +443,45 @@ const models: TsoaRoute.Models = {
 		additionalProperties: false,
 	},
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	HistoryMarker: {
+		dataType: "refObject",
+		properties: {
+			title: { dataType: "string", required: true },
+			description: { dataType: "string", required: true },
+			frame: { dataType: "double", required: true },
+			duration: { dataType: "double" },
+			color: { dataType: "string", required: true },
+			category: { dataType: "string" },
+			resolved: { dataType: "boolean" },
+			shared: { dataType: "boolean" },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	MarkerChanges: {
+		dataType: "refObject",
+		properties: {
+			added: {
+				dataType: "array",
+				array: { dataType: "refObject", ref: "HistoryMarker" },
+				required: true,
+			},
+			updated: {
+				dataType: "array",
+				array: {
+					dataType: "nestedObjectLiteral",
+					nestedProperties: {
+						after: { ref: "HistoryMarker", required: true },
+						index: { dataType: "double", required: true },
+					},
+				},
+				required: true,
+			},
+			removed: { dataType: "array", array: { dataType: "double" }, required: true },
+		},
+		additionalProperties: false,
+	},
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	NleMarkerSnapshotEntry: {
 		dataType: "refObject",
 		properties: {
@@ -468,6 +507,7 @@ const models: TsoaRoute.Models = {
 	NleMarkerSnapshot: {
 		dataType: "refObject",
 		properties: {
+			changes: { ref: "MarkerChanges" },
 			format: { dataType: "double", required: true },
 			markers: {
 				dataType: "array",
@@ -600,6 +640,7 @@ const models: TsoaRoute.Models = {
 	PostPinMarkerSnapshot: {
 		dataType: "refObject",
 		properties: {
+			changes: { ref: "MarkerChanges" },
 			format: { dataType: "double", required: true },
 			markers: {
 				dataType: "array",
@@ -2824,6 +2865,64 @@ export function RegisterRoutes(server: any) {
 		},
 	});
 	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
+	const argsMarkerSetController_recordNleChanges: Record<string, TsoaRoute.ParameterSchema> = {
+		projectId: { in: "path", name: "projectId", required: true, dataType: "string" },
+		timelineId: { in: "path", name: "timelineId", required: true, dataType: "string" },
+		markerSetId: { in: "path", name: "markerSetId", required: true, dataType: "string" },
+		changes: { in: "body", name: "changes", required: true, ref: "MarkerChanges" },
+	};
+	server.route({
+		method: "post",
+		path: "/v1/projects/{projectId}/timelines/{timelineId}/marker-sets/{markerSetId}/nle-changes",
+		options: {
+			pre: [
+				{
+					method: authenticateMiddleware([{ session: [] }]),
+				},
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(MarkerSetController),
+				...fetchMiddlewares<RouteOptionsPreAllOptions>(
+					MarkerSetController.prototype.recordNleChanges,
+				),
+			],
+			handler: function MarkerSetController_recordNleChanges(request: Request, h: ResponseToolkit) {
+				let validatedArgs: any[] = [];
+				try {
+					validatedArgs = templateService.getValidatedArgs({
+						args: argsMarkerSetController_recordNleChanges,
+						request,
+						h,
+					});
+				} catch (err) {
+					const error = err as any;
+					if (isBoom(error)) {
+						throw error;
+					}
+
+					const boomErr = boomify(error instanceof Error ? error : new Error(error.message), {
+						statusCode: error.status || 500,
+					});
+					boomErr.output.statusCode = error.status || 500;
+					boomErr.output.payload = {
+						name: error.name,
+						fields: error.fields,
+						message: error.message,
+					} as unknown as Payload;
+					throw boomErr;
+				}
+
+				const controller = new MarkerSetController();
+
+				return templateService.apiHandler({
+					methodName: "recordNleChanges",
+					controller,
+					h,
+					validatedArgs,
+					successStatus: undefined,
+				});
+			},
+		},
+	});
+	// WARNING: This file was auto-generated with tsoa. Please do not modify it. Re-run tsoa to re-generate this file: https://github.com/lukeautry/tsoa
 	const argsMarkerSetController_restoreMarkerSet: Record<string, TsoaRoute.ParameterSchema> = {
 		projectId: { in: "path", name: "projectId", required: true, dataType: "string" },
 		timelineId: { in: "path", name: "timelineId", required: true, dataType: "string" },
@@ -3282,6 +3381,7 @@ export function RegisterRoutes(server: any) {
 	const argsExportController_getExports: Record<string, TsoaRoute.ParameterSchema> = {
 		projectId: { in: "path", name: "projectId", required: true, dataType: "string" },
 		timelineId: { in: "path", name: "timelineId", required: true, dataType: "string" },
+		uploadedOnly: { in: "query", name: "uploadedOnly", dataType: "boolean" },
 	};
 	server.route({
 		method: "get",

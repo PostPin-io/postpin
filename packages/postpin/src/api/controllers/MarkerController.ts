@@ -13,7 +13,11 @@ import { apiAuthorize, apiCall, apiPluginCall } from "../access.ts";
 import { authorizeMarkers } from "#lib/server/org-access.ts";
 import { recordStep } from "#lib/server/marker-history.ts";
 import { notifyMarkers } from "#lib/server/live.ts";
-import { createMarkerSet } from "#lib/server/marker-sets.ts";
+import {
+	createMarkerSet,
+	recordExportChanges,
+	snapshotExportMarkers,
+} from "#lib/server/marker-sets.ts";
 import { markerChanged, touchExports } from "#lib/server/activity.ts";
 
 /** Every marker costs up to three queries in the upload transaction */
@@ -189,18 +193,7 @@ export class MarkerController extends Controller {
 		await assertCategories(body.upserts, target.projectId!);
 
 		const result = await prisma.$transaction(async (tx) => {
-			const markerSet = await createMarkerSet(tx, {
-				action: "PUSH",
-				timelineId,
-				exportId,
-				nleTimelineId: body.nleTimelineId,
-				nleTimelineName: body.nleTimelineName ?? null,
-				hostName: body.hostName,
-				createdById: user.id,
-				summary: body.summary,
-				nleMarkers: nleSnapshot(body.nleMarkers),
-			});
-
+			const before = await snapshotExportMarkers(tx, exportId);
 			const ids = body.upserts.flatMap((m) => (m.id ? [m.id] : []));
 			const existing = await tx.marker.findMany({
 				where: { exportId, OR: [{ id: { in: ids } }, { nleId: { in: nleIds } }] },
@@ -259,6 +252,20 @@ export class MarkerController extends Controller {
 					OR: [{ markerId: { in: [...touched] } }, { nleId: { in: nleIds } }],
 				},
 			});
+			const postpin = await recordExportChanges(tx, exportId, before, [...touched], deleteIds);
+			const markerSet = await createMarkerSet(tx, {
+				action: "PUSH",
+				timelineId,
+				exportId,
+				nleTimelineId: body.nleTimelineId,
+				nleTimelineName: body.nleTimelineName ?? null,
+				hostName: body.hostName,
+				createdById: user.id,
+				postpinMarkers: before,
+				summary: { ...body.summary, postpin },
+				nleMarkers: nleSnapshot(body.nleMarkers),
+			});
+
 			return { markerSetId: markerSet.id, markers };
 		}, SYNC_TRANSACTION);
 

@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
 	syncMarkers: vi.fn(),
 	linkMarkers: vi.fn(),
 	createMarkerSet: vi.fn(),
+	recordNleChanges: vi.fn(),
 }));
 vi.mock("@postpin-io/api-client-ts", () => api);
 
@@ -116,6 +117,7 @@ beforeEach(() => {
 	deleted = [];
 	let nextCategory = 1;
 	for (const fn of Object.values(api)) fn.mockReset();
+	api.recordNleChanges.mockResolvedValue({ data: undefined });
 	// a fresh copy each call, like a real response
 	api.getCategories.mockImplementation(async () => ({ data: categories.map((c) => ({ ...c })) }));
 	api.createCategory.mockImplementation(async ({ body }) => {
@@ -363,12 +365,26 @@ describe("pull", () => {
 			{ nleId: null, error: "frame taken" },
 		]);
 		const { report } = await pull(nle);
+		expect(api.recordNleChanges.mock.calls[0]![0].body).toMatchObject({
+			added: [{ title: "Ok" }],
+			updated: [],
+			removed: [],
+		});
 		expect(linkBody().links).toEqual([{ id: "ok", nleId: "n-ok", syncHash: expect.any(String) }]);
 		expect(report.warnings).toEqual([
 			"1 marker couldn't be written to Resolve:",
 			'"Bad": frame taken',
 		]);
 		expect(report.message).toBe("Synced to Resolve: 1 new.");
+	});
+
+	it("keeps the backup and links if the server cannot record individual changes", async () => {
+		serverMarkers = [serverMarker({ id: "m1" })];
+		api.recordNleChanges.mockRejectedValueOnce(new Error("network"));
+		const { report } = await pull(fakeNle());
+		expect(report.markerSetId).toBe("set-1");
+		expect(report.warnings.join(" ")).toContain("backup was saved");
+		expect(api.linkMarkers).toHaveBeenCalledOnce();
 	});
 
 	it("updates markers changed in PostPin and keeps the ones changed only in the NLE", async () => {
@@ -380,6 +396,11 @@ describe("pull", () => {
 			nleMarker({ nleId: "nb", title: "Changed in Resolve" }),
 		]);
 		const { plan } = await pull(nle);
+		expect(api.recordNleChanges.mock.calls[0]![0].body).toMatchObject({
+			added: [],
+			updated: [{ index: 0, after: { title: "Changed in PostPin" } }],
+			removed: [],
+		});
 		expect(plan.update.map((u) => u.server.id)).toEqual(["a"]);
 		expect(plan.keptInNle.map((k) => k.server.id)).toEqual(["b"]);
 		expect(nle.state.markers.map((m) => m.title)).toEqual([

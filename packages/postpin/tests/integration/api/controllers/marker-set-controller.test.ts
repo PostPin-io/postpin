@@ -251,6 +251,58 @@ describe("marker sets", () => {
 		expect(list[1]).not.toHaveProperty("nleMarkers");
 	});
 
+	it("records the successful NLE writes once, without changing the backup", async () => {
+		await signInAs(w, MEMBER, { timelineId: w.tl1.id });
+		const previous = {
+			nleId: "n1",
+			title: "Old",
+			description: "",
+			frame: 10,
+			color: "Blue",
+			customData: null,
+		};
+		const { id } = await createSet({
+			nleMarkers: [previous],
+			summary: { nle: { added: 2, updated: 1, removed: 0 } },
+		});
+		const after = { title: "New", description: "Note", color: "Red", frame: 20 };
+		const changes = { added: [after], updated: [{ index: 0, after }], removed: [] };
+		const send = (body: typeof changes) => sets.recordNleChanges(w.projectA.id, w.tl1.id, id, body);
+		await expectHttpError(send({ ...changes, updated: [{ index: 1, after }] }), 400);
+		await send(changes);
+		await expectHttpError(send(changes), 409);
+		const detail = await sets.getMarkerSet(w.projectA.id, w.tl1.id, id);
+		expect(detail.nleMarkers).toMatchObject({ markers: [previous], changes });
+		expect(detail.summary.nle?.added).toBe(1);
+	});
+
+	it("does not accept an editor report from a different member or timeline", async () => {
+		await signInAs(w, MEMBER, { projectId: w.projectA.id });
+		const { id } = await createSet();
+		const change = { added: [], updated: [], removed: [] };
+		await expectHttpError(sets.recordNleChanges(w.projectA.id, w.tl2.id, id, change), 404);
+		await signInAs(w, MEMBER, { timelineId: w.tl1.id });
+		await expectHttpError(sets.recordNleChanges(w.projectA.id, w.tl1.id, id, change), 404);
+	});
+
+	it("keeps historical changes even after a later edit and skips pure link refreshes", async () => {
+		await signInAs(w, MEMBER, { timelineId: w.tl1.id });
+		const { markerSetId } = await push({
+			upserts: [upsert({ id: w.marker1.id, name: "First edit" })],
+		});
+		await push({ upserts: [upsert({ id: w.marker1.id, name: "Second edit" })] });
+		const { markerSetId: link } = await push({
+			upserts: [upsert({ id: w.marker1.id, name: "Second edit", nleId: "fresh-id" })],
+		});
+		const detail = await sets.getMarkerSet(w.projectA.id, w.tl1.id, markerSetId);
+		expect(detail.postpinMarkers?.changes?.updated).toMatchObject([
+			{ index: 0, after: { title: "First edit" } },
+		]);
+		expect((await sets.getMarkerSet(w.projectA.id, w.tl1.id, link)).summary.postpin?.updated).toBe(
+			0,
+		);
+	});
+
 	it("backs up the export's markers with responses and pointers", async () => {
 		await prisma.response.create({ data: { markerId: w.marker1.id, content: "agree" } });
 		await signInAs(w, MEMBER, { timelineId: w.tl1.id });
@@ -326,6 +378,12 @@ describe("restoreMarkerSet", () => {
 		});
 		expect((await markersOf(w.exp1.id)).map((m) => m.name)).toEqual(["Changed", "Added"]);
 
+		const detail = await sets.getMarkerSet(w.projectA.id, w.tl1.id, markerSetId);
+		expect(detail.postpinMarkers?.changes).toMatchObject({
+			added: [{ title: "Added" }],
+			updated: [{ index: 1, after: { title: "Changed" } }],
+			removed: [0],
+		});
 		const result = await restore(markerSetId);
 		expect(result.summary).toEqual({ postpin: { added: 1, updated: 1, removed: 1 } });
 
@@ -347,6 +405,11 @@ describe("restoreMarkerSet", () => {
 		const backup = await prisma.markerSet.findUniqueOrThrow({ where: { id: result.markerSetId } });
 		expect(backup.action).toBe("RESTORE");
 		const beforeRestore = backup.postpinMarkers as unknown as PostPinMarkerSnapshot;
+		expect(beforeRestore.changes).toMatchObject({
+			added: [{ title: w.marker1.name }],
+			updated: [{ index: 0, after: { title: changed.name } }],
+			removed: [1],
+		});
 		expect(beforeRestore.markers.map((m) => m.name)).toEqual(["Changed", "Added"]);
 	});
 

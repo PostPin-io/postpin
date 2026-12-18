@@ -1,4 +1,5 @@
 import type { LoginCode } from "@postpin-io/plugin-core/bridge";
+import { createDeviceLogin } from "@postpin-io/plugin-core/deviceLogin";
 import { pluginConfig } from "./config";
 import { os, uxp } from "./host";
 import { createStore, deleteSecret, getSecret, setSecret } from "./store";
@@ -15,8 +16,7 @@ export async function getServerUrl() {
 	return (await store.read()).serverUrl ?? DEFAULT_SERVER_URL;
 }
 
-async function setServerUrl(url: string) {
-	const serverUrl = url.trim().replace(/\/+$/, "") || DEFAULT_SERVER_URL;
+async function setServerUrl(serverUrl: string) {
 	// clear token on server change
 	if (serverUrl !== (await getServerUrl())) await deleteSecret(TOKEN_KEY);
 	await store.update({ serverUrl: serverUrl === DEFAULT_SERVER_URL ? undefined : serverUrl });
@@ -31,9 +31,16 @@ function deviceName() {
 	}
 }
 
-async function authFetch(path: string, body?: unknown) {
-	const token = await getSecret(TOKEN_KEY);
-	return fetch(`${await getServerUrl()}/api/auth${path}`, {
+async function authFetch(
+	path: string,
+	body?: unknown,
+	login?: { serverUrl: string; signal?: AbortSignal },
+) {
+	// Device requests belong to the attempted server, never send a previous server's token.
+	const token = login ? null : await getSecret(TOKEN_KEY);
+	const serverUrl = login?.serverUrl ?? (await getServerUrl());
+	return fetch(`${serverUrl}/api/auth${path}`, {
+		...(login?.signal && { signal: login.signal }),
 		method: body === undefined ? "GET" : "POST",
 		headers: {
 			"Content-Type": "application/json",
@@ -44,42 +51,37 @@ async function authFetch(path: string, body?: unknown) {
 	});
 }
 
-export async function login(serverUrl: string, onCode: (code: LoginCode) => void) {
+const device = createDeviceLogin();
+export const cancelLogin = device.cancelLogin;
+
+export async function login(url: string, onCode: (code: LoginCode) => void) {
+	const serverUrl = url.trim().replace(/\/+$/, "") || DEFAULT_SERVER_URL;
+	const clientId = pluginConfig().clientId;
+	const token = await device.login({
+		onCode,
+		openBrowser: (url) => uxp.shell.openExternal(url),
+		requestCode: async (signal) => {
+			const res = await authFetch("/device/code", { client_id: clientId }, { serverUrl, signal });
+			if (!res.ok) throw new Error(`Login failed (${res.status}): ${await res.text()}`);
+			return res.json();
+		},
+		requestToken: async (deviceCode, signal) => {
+			const res = await authFetch(
+				"/device/token",
+				{
+					grant_type: "urn:ietf:params:oauth:grant-type:device_code",
+					device_code: deviceCode,
+					client_id: clientId,
+				},
+				{ serverUrl, signal },
+			);
+			return res.json().catch(() => ({}));
+		},
+	});
+	if (!token) return false;
 	await setServerUrl(serverUrl);
-	const res = await authFetch("/device/code", { client_id: pluginConfig().clientId });
-	if (!res.ok) throw new Error(`Login failed (${res.status}): ${await res.text()}`);
-	const data = await res.json();
-
-	onCode({ userCode: data.user_code, verificationUri: data.verification_uri });
-	await uxp.shell.openExternal(data.verification_uri_complete);
-
-	let interval = (data.interval ?? 5) * 1000;
-	const deadline = Date.now() + (data.expires_in ?? 1800) * 1000;
-	while (Date.now() < deadline) {
-		await new Promise((r) => setTimeout(r, interval));
-		const tokenRes = await authFetch("/device/token", {
-			grant_type: "urn:ietf:params:oauth:grant-type:device_code",
-			device_code: data.device_code,
-			client_id: pluginConfig().clientId,
-		});
-		const body = await tokenRes.json().catch(() => ({}));
-		if (body.access_token) {
-			await setSecret(TOKEN_KEY, body.access_token);
-			return;
-		}
-		switch (body.error) {
-			case "authorization_pending":
-				continue;
-			case "slow_down":
-				interval += 5000;
-				continue;
-			case "access_denied":
-				throw new Error("Denied in browser");
-			default:
-				throw new Error(body.error_description ?? "Login failed");
-		}
-	}
-	throw new Error("Code expired");
+	await setSecret(TOKEN_KEY, token);
+	return true;
 }
 
 export async function getSession() {

@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
 	syncMarkers: vi.fn(),
 	linkMarkers: vi.fn(),
 	createMarkerSet: vi.fn(),
+	recordNleChanges: vi.fn(),
 }));
 vi.mock("@postpin-io/api-client-ts", () => api);
 
@@ -106,6 +107,7 @@ beforeEach(() => {
 	serverMarkers = [];
 	deleted = [];
 	for (const fn of Object.values(api)) fn.mockReset();
+	api.recordNleChanges.mockResolvedValue({ data: undefined });
 	api.getCategories.mockImplementation(async () => ({ data: categories.map((c) => ({ ...c })) }));
 	api.createCategory.mockImplementation(async ({ body }) => {
 		const category = { id: `c-new-${categories.length}`, ...body };
@@ -302,6 +304,10 @@ describe("applyLanes", () => {
 		expect(body.summary).toEqual({
 			postpin: { added: 0, updated: 1, removed: 0 },
 			nle: { added: 1, updated: 0, removed: 1 },
+		});
+		expect(api.recordNleChanges.mock.calls[0]![0]).toMatchObject({
+			path: { markerSetId: "set-push" },
+			body: { added: [{ title: "Only in PostPin" }], updated: [], removed: [3] },
 		});
 		// the backup holds the program's markers from before
 		expect(body.nleMarkers.map((m: NleMarker) => m.nleId)).toEqual(["n1", "n2", "n3", "n4"]);

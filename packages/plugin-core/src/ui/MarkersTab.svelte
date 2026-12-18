@@ -466,6 +466,7 @@
 	const CATEGORY_CHIPS_MAX = 8;
 	const manyCategories = $derived(categories.length > CATEGORY_CHIPS_MAX);
 	let categorySearch = $state("");
+	let categoryInput = $state<HTMLInputElement>();
 	// lower case and one Unicode form, so a typed "ö" finds an "ö" written as "o" plus umlaut
 	const searchKey = (text: string) => text.normalize("NFC").toLowerCase();
 	const foundCategories = $derived(
@@ -473,6 +474,16 @@
 			searchKey(c.name || "No category").includes(searchKey(categorySearch.trim())),
 		),
 	);
+	// Enter toggles the first visible result, then leaves the search ready for another category.
+	function categoryKeydown(event: KeyboardEvent) {
+		if (event.isComposing || event.key !== "Enter") return;
+		event.preventDefault();
+		const match = foundCategories[0];
+		if (!match || !categorySearch.trim() || event.repeat) return;
+		toggleCategory(match.name);
+		categorySearch = "";
+	}
+
 	// The picked categories as chips, also those this export's markers don't have (the filter
 	// stays while the plugin runs)
 	const pickedCategories = $derived(
@@ -816,7 +827,7 @@
 			</li>
 			<li>
 				<button type="button" disabled={!onHistory} onclick={onHistory}>
-					<HistoryIcon size={14} /> Marker history…
+					<HistoryIcon size={14} /> History…
 				</button>
 			</li>
 			<li class="mt-1 border-t border-base-content/10 pt-1">
@@ -1140,6 +1151,12 @@
 								class={["btn btn-sm gap-1.5", scope.categories ? "btn-active" : "btn-ghost"]}
 								title="Filter by category"
 								aria-label="Filter by category"
+								onkeydown={(event) => {
+									if (event.key === "Enter" || event.key === " ") {
+										event.preventDefault();
+										categoryInput?.focus();
+									}
+								}}
 							>
 								<Tags size={14} />
 								<span class="hidden @lg:inline">Categories</span>
@@ -1157,7 +1174,9 @@
 										class="input input-xs w-full"
 										placeholder="Search categories"
 										aria-label="Search categories"
+										bind:this={categoryInput}
 										bind:value={categorySearch}
+										onkeydown={categoryKeydown}
 									/>
 								</li>
 								<li>
@@ -1171,13 +1190,16 @@
 										{#if scope.categories === null}<Check size={14} />{/if}
 									</button>
 								</li>
-								{#each foundCategories as category (category.name.toLowerCase())}
+								{#each foundCategories as category, index (category.name.toLowerCase())}
 									{@const color = lanes?.categoryColors[category.name.toLowerCase()]}
 									{@const on = scope.categories?.has(category.name.toLowerCase()) ?? false}
 									<li>
 										<button
 											type="button"
-											class="justify-between gap-2"
+											class={[
+												"justify-between gap-2",
+												index === 0 && categorySearch.trim() && "bg-base-content/10",
+											]}
 											aria-pressed={on}
 											title={color ? undefined : "New category, created by the sync"}
 											onclick={() => toggleCategory(category.name)}

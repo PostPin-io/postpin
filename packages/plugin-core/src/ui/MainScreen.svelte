@@ -31,7 +31,12 @@
 	import RefreshCw from "@lucide/svelte/icons/refresh-cw";
 	import { clearMarkers } from "../sync";
 	import { applyLanes, setMarkerDone, type StagedMove } from "../lanes";
-	import { loadHistory, restoreFromHistory, type MarkerSetEntry } from "../history";
+	import {
+		loadHistory,
+		loadHistoryDetails,
+		restoreFromHistory,
+		type MarkerSetEntry,
+	} from "../history";
 	import { parseTargets, rememberTargets, targetsKey } from "./targets";
 	import MarkerHistoryModal from "./MarkerHistoryModal.svelte";
 	import HistoryIcon from "@lucide/svelte/icons/history";
@@ -493,6 +498,7 @@
 		uploadResult = null;
 		uploadError = null;
 		uploadWarning = null;
+		toast = null;
 		log = [];
 		isBusy = "rendering";
 		try {
@@ -559,6 +565,9 @@
 		} finally {
 			isBusy = null;
 			lanesReload++;
+			// Only a finished upload can announce its result. Marker actions share isBusy.
+			const message = uploadError ?? uploadWarning ?? log.at(-1);
+			if (message) showToast(message, "upload");
 		}
 		// read the program again, e.g. another timeline was open: only now, busy it would wait
 		if (uploadError) connectNle();
@@ -573,16 +582,17 @@
 
 	// The outcome of an action shows as a toast for a few seconds, when its tab isn't the one shown
 	const TOAST_MS = 5000;
-	let toast = $state<string | null>(null);
-	let toastTimer: ReturnType<typeof setTimeout> | null = null;
-	function showToast(message: string) {
-		toast = message;
-		if (toastTimer) clearTimeout(toastTimer);
-		toastTimer = setTimeout(() => (toast = null), TOAST_MS);
+	let toast = $state<{ message: string; source?: Tab } | null>(null);
+	function showToast(message: string, source?: Tab) {
+		if (source !== tab) toast = { message, source };
 	}
 	$effect(() => {
-		const message = isBusy ? undefined : log.at(-1);
-		if (message) showToast(message);
+		if (toast?.source === tab) toast = null;
+	});
+	$effect(() => {
+		if (!toast) return;
+		const timer = setTimeout(() => (toast = null), TOAST_MS);
+		return () => clearTimeout(timer);
 	});
 
 	// The lanes load from the chosen export
@@ -607,16 +617,17 @@
 		notice: (result: T) => MarkerNotice | null,
 	): Promise<T | null> {
 		isBusy = type;
+		toast = null;
 		markerNotice = null;
 		let failed = false;
 		try {
 			const result = await action();
 			markerNotice = notice(result);
-			if (markerNotice?.message && tab !== "markers") showToast(markerNotice.message);
+			if (markerNotice?.message) showToast(markerNotice.message, "markers");
 			return result;
 		} catch (err) {
 			markerNotice = { message: null, warnings: [], error: errorMessage(err), markerSetId: null };
-			if (tab !== "markers") showToast(markerNotice.error!);
+			showToast(markerNotice.error!, "markers");
 			failed = true;
 			return null;
 		} finally {
@@ -725,7 +736,7 @@
 
 	async function loadMarkerHistory() {
 		const context = historyContext();
-		if (!context) return [];
+		if (!context) return { sets: [], uploads: [] };
 		return loadHistory(context).catch((err: unknown) => {
 			// the modal says so; the plugin switches to the timeline that's open
 			if (isTimelineChanged(err)) checkTimeline();
@@ -882,11 +893,34 @@
 			: "This timeline has no export yet. Render & Upload one first.";
 	});
 
+	// Also works after Enter has returned focus to the panel. Never intercept a dialog or menu.
+	function renderShortcut(event: KeyboardEvent) {
+		if (
+			event.key !== "Enter" ||
+			tab !== "upload" ||
+			versionMismatch ||
+			!(event.metaKey || event.ctrlKey) ||
+			event.altKey ||
+			event.shiftKey ||
+			event.isComposing ||
+			event.defaultPrevented
+		)
+			return;
+		if (
+			accountMenuOpen ||
+			document.querySelector("dialog[open]") ||
+			(event.target instanceof Element && event.target.closest("header"))
+		)
+			return;
+		event.preventDefault();
+		if (canRender && !event.repeat) void renderAndUpload();
+	}
+
 	// Buttons in a drag region need no-drag, otherwise the window swallows their clicks
 	const NO_DRAG = "[-webkit-app-region:no-drag] [app-region:no-drag]";
 </script>
 
-<svelte:window onfocus={checkTimeline} />
+<svelte:window onfocus={checkTimeline} onkeydown={renderShortcut} />
 <svelte:document onvisibilitychange={onVisibilityChange} />
 
 {#if versionMismatch}
@@ -961,7 +995,7 @@
 					programs && "@max-[23rem]/header:hidden",
 					NO_DRAG,
 				]}
-				title="History: every marker sync, with a backup to undo it"
+				title="Upload and marker history"
 				aria-label="History"
 				data-guide="sync-to-nle/history"
 				disabled={!canOpenHistory}
@@ -1171,7 +1205,7 @@
 				title="Dismiss"
 				onclick={() => (toast = null)}
 			>
-				{toast}
+				{toast.message}
 			</button>
 		</div>
 	{/if}
@@ -1201,7 +1235,7 @@
 		projectName={nleTimeline?.projectName ?? null}
 		thumbnailDataUrl={nleTimeline?.thumbnailDataUrl}
 	/>
-	<!-- Switching timelines dismisses the confirmation for the previous one. -->
+	<!-- Switching timelines dismisses history and any pending confirmation for the previous one. -->
 	{#key expectedNleId}
 		<dialog class="modal" bind:this={clearDialog} aria-labelledby="clear-markers-title">
 			<div class="modal-box flex max-w-md flex-col gap-3 text-sm">
@@ -1235,10 +1269,19 @@
 			</div>
 			<form method="dialog" class="modal-backdrop"><button>close</button></form>
 		</dialog>
+		<MarkerHistoryModal
+			bind:this={historyModal}
+			timelineName={nleTimeline?.name ?? null}
+			{hostLabel}
+			load={loadMarkerHistory}
+			loadDetails={async (set) => {
+				const context = historyContext();
+				if (!context || context.timelineId !== set.timelineId)
+					throw new Error("Timeline changed. Reopen History.");
+				return loadHistoryDetails(context, set);
+			}}
+			palette={capabilities?.palette ?? []}
+			onRestore={restoreMarkers}
+		/>
 	{/key}
-	<MarkerHistoryModal
-		bind:this={historyModal}
-		load={loadMarkerHistory}
-		onRestore={restoreMarkers}
-	/>
 {/if}

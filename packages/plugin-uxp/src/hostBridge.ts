@@ -16,9 +16,11 @@ export function createHostBridge(): HostBridge {
 		getDefaultServerUrl: async () => auth.getDefaultServerUrl(),
 		getSession: auth.getSession,
 		login: async (serverUrl, onCode) => {
-			await auth.login(serverUrl, onCode);
+			if (!(await auth.login(serverUrl, onCode))) return false;
 			await notify();
+			return true;
 		},
+		cancelLogin: async () => auth.cancelLogin(),
 		logout: async () => {
 			await auth.logout();
 			await notify();

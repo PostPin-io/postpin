@@ -244,9 +244,10 @@ export interface HostBridge {
 	getDefaultServerUrl(): Promise<string>;
 	getSession(): Promise<unknown>;
 	/**
-	 * empty serverUrl selects the hosted server
+	 * An empty serverUrl selects the hosted server. Returns false when cancelled.
 	 */
-	login(serverUrl: string, onCode: (code: LoginCode) => void): Promise<void>;
+	login(serverUrl: string, onCode: (code: LoginCode) => void): Promise<boolean>;
+	cancelLogin(): Promise<void>;
 	logout(): Promise<void>;
 	/**
 	 * returns an unsubscribe function

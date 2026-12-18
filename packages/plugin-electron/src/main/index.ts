@@ -122,17 +122,22 @@ export function exposeHostBridge(win: BrowserWindow, options: HostBridgeOptions)
 	}
 	const needFfmpeg = () => ffmpeg ?? Promise.reject(new Error("This host has no ffmpeg"));
 	win.on("closed", killAll);
+	win.on("closed", auth.cancelLogin);
 
 	const dispatcher = CommonAPI.for(win.webContents).setImplementation({
 		getServerUrl: async () => auth.getServerUrl(),
 		getDefaultServerUrl: async () => auth.getDefaultServerUrl(),
 		getSession: () => auth.getSession(),
 		login: async ({ serverBaseUrl }) => {
-			auth.setServerUrl(serverBaseUrl);
-			await auth.login((userCode, verificationUri) => {
-				dispatcher.dispatchLoginCode({ userCode, verificationUri });
-			});
+			const signedIn = await auth.login(serverBaseUrl, (code) =>
+				dispatcher.dispatchLoginCode(code),
+			);
+			if (!signedIn) return false;
 			dispatcher.dispatchSessionChanged(await auth.getSession());
+			return true;
+		},
+		cancelLogin: () => {
+			auth.cancelLogin();
 			return true;
 		},
 		logout: async () => {

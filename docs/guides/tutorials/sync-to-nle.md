@@ -303,10 +303,17 @@ version mismatch screen), so there is no case of syncs without sets.
 - **Clear all timeline markers…** is in the ⋯ menu beside the program name in the Markers tab.
   This action is outside the tutorial. It backs up and deletes all markers in the open timeline,
   including filtered-out markers. PostPin comments stay unchanged. History can undo the deletion.
-- **The History** (`MarkerHistoryModal`): one row per action (an Apply, "<program> ⇄ PostPin" when
-  it changed both sides, clear all, restore) with what changed on each side; "Undo" asks "Really undo?" once and restores the side
-  the action changed. Undoing creates a backup itself, so an undo can be undone. `history` only
-  explains it: undoing the tutorial's own sync would take the user's new marker away again.
+- **History** (`MarkerHistoryModal`) groups marker actions and uploads by local day. Uploads
+  appear once the original has arrived, at the export's creation time. Select an upload to open
+  the export in the browser. Syncs use the same positions as the marker lanes, with the program
+  on the left and PostPin on the right. The arrow between the logos shows which way markers moved.
+  Only marker actions can be restored. Select a marker action to see
+  all changes, or a count to see just the new, changed or deleted markers. The detail view shows
+  timecodes, notes and the previous and new values of changed fields. Older backups show counts
+  where individual changes are unknown. Back returns to the same position in the list.
+  “Restore to before <time>…” always restores the entire affected side or sides, even with a
+  filter active. It replaces later changes and takes another backup first. The tutorial only
+  explains History so the user's new marker stays in place.
 - **Screenshots of the panel** (`PluginPanelShot`): one per program (DaVinci Resolve, Premiere
   Pro, After Effects, Pro Tools) and tab (Render & Upload, Markers with "← Get all" staged), made from the real
   panel with demo data, so they can't drift from it. Each step names its tab and area (`AREAS` in

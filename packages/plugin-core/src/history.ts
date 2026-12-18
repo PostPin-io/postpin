@@ -1,14 +1,18 @@
 import {
 	createMarkerSet,
+	getExports,
 	getMarkers,
 	getMarkerSet,
+	getMarkerOrigin,
 	getMarkerSets,
 	linkMarkers,
 	restoreMarkerSet,
+	type GetExportsResponse,
 	type MarkerSetListItem,
 } from "@postpin-io/api-client-ts";
 import type { Client } from "@postpin-io/api-client-ts/client";
 import {
+	changeCounts,
 	changedAny,
 	type MarkerSetSideSummary,
 	type NleMarkerSnapshotEntry,
@@ -23,6 +27,7 @@ import {
 	TimelineChangedError,
 	type ExpectedTimeline,
 } from "./openTimeline";
+import { editorChanges, saveEditorChanges } from "./recordChanges";
 import { toSnapshot } from "./sync";
 
 // The history of marker sets: backups taken before every push, pull, delete all and restore.
@@ -40,29 +45,68 @@ export interface HistoryContext {
 	expectedNleTimeline?: ExpectedTimeline;
 }
 
-/** The sets of the NLE timeline that's open, newest first */
+export type HistoryUpload = GetExportsResponse["exports"][number] & { url: string };
+
+export interface TimelineHistory {
+	sets: MarkerSetEntry[];
+	/** null if the uploads could not be loaded. Marker backups are still usable. */
+	uploads: HistoryUpload[] | null;
+}
+
+/** Marker backups belong to the open editor timeline, uploads to its PostPin destination. */
 export async function loadHistory({
 	nle,
 	client,
 	projectId,
 	timelineId,
 	expectedNleTimeline,
-}: HistoryContext) {
+}: HistoryContext): Promise<TimelineHistory> {
 	const timeline = await nle.getTimelineInfo();
-	if (!timeline) return [];
-	// the program's name only when it's needed for the message
-	if (isOtherTimeline(timeline, expectedNleTimeline)) {
+	if (timeline && isOtherTimeline(timeline, expectedNleTimeline)) {
 		const { hostName } = await nle.getCapabilities();
 		throw new TimelineChangedError(expectedNleTimeline, timeline, hostName);
 	}
-	const { data } = await getMarkerSets({
-		client,
-		path: { projectId, timelineId },
-		query: { nleTimelineId: timeline.id },
-		throwOnError: true,
-	});
-	return data;
+	const path = { projectId, timelineId };
+	const [sets, uploads] = await Promise.all([
+		timeline
+			? getMarkerSets({
+					client,
+					path,
+					query: { nleTimelineId: timeline.id },
+					throwOnError: true,
+				}).then(({ data }) => data)
+			: [],
+		getExports({ client, path, query: { uploadedOnly: true }, throwOnError: true })
+			.then(({ data }) =>
+				data.exports.map((item) => ({
+					...item,
+					url: `/projects/${projectId}/timelines/${timelineId}/exports/${item.id}`,
+				})),
+			)
+			.catch(() => null),
+	]);
+	return { sets, uploads };
 }
+
+// Read the single selected backup, never the current marker list. Older exports may
+// have disappeared. Their saved frames still work without timecode information.
+export async function loadHistoryDetails(
+	{ client, projectId, timelineId }: HistoryContext,
+	set: MarkerSetEntry,
+) {
+	const path = { projectId, timelineId };
+	const [detail, frameRate] = await Promise.all([
+		getMarkerSet({ client, path: { ...path, markerSetId: set.id }, throwOnError: true }),
+		set.exportId
+			? getMarkerOrigin({ client, path: { ...path, exportId: set.exportId } })
+					.then((result) => result.data?.frameRate ?? null)
+					.catch(() => null)
+			: null,
+	]);
+	return { detail: detail.data, frameRate };
+}
+
+export type HistoryDetails = Awaited<ReturnType<typeof loadHistoryDetails>>;
 
 /** The sides a restore of the set brings back: the ones its action changed */
 export function restoredSides(set: Pick<MarkerSetEntry, "summary">) {
@@ -108,6 +152,7 @@ export async function restoreFromHistory(
 
 	const parts: string[] = [];
 	const warnings: string[] = [];
+	let backupId: string | undefined;
 	if (sides.postpin) {
 		const { data } = await restoreMarkerSet({
 			client,
@@ -115,9 +160,10 @@ export async function restoreFromHistory(
 			body: { ...backup, ...(nleSummary && { nleSummary }) },
 			throwOnError: true,
 		});
+		backupId = data.markerSetId;
 		parts.push(describe("PostPin", data.summary.postpin));
 	} else if (nlePlan) {
-		await createMarkerSet({
+		const { data } = await createMarkerSet({
 			client,
 			path: { projectId, timelineId },
 			body: {
@@ -128,11 +174,23 @@ export async function restoreFromHistory(
 			},
 			throwOnError: true,
 		});
+		backupId = data.id;
 	}
 
-	if (nlePlan) {
+	if (nlePlan && backupId) {
 		const result = await applyNleRestore(nle, nlePlan);
-		parts.push(describe(capabilities.hostName, nleSummary));
+		const byId = new Map(current.map((m) => [m.nleId, m]));
+		const changes = editorChanges(
+			current,
+			result.written.map(({ from, marker }) => ({
+				previous: from ? byId.get(from) : undefined,
+				marker,
+			})),
+			result.removed,
+		);
+		const warning = await saveEditorChanges({ client, projectId, timelineId }, backupId, changes);
+		if (warning) warnings.push(warning);
+		parts.push(describe(capabilities.hostName, changeCounts(changes)));
 		if (result.errors.length) {
 			warnings.push(
 				`${result.errors.length} marker(s) couldn't be restored in ${capabilities.hostName}: ` +
@@ -204,15 +262,22 @@ function summarize(plan: NleRestorePlan): MarkerSetSideSummary {
 
 async function applyNleRestore(nle: NleBridge, plan: NleRestorePlan) {
 	const errors: string[] = [];
+	let removed: string[] = [];
 	// Removing first frees the frames, Resolve takes one marker per frame
 	if (plan.remove.length > 0) {
 		try {
 			await nle.removeMarkers(plan.remove);
+			removed = plan.remove;
 		} catch (err) {
 			errors.push(err instanceof Error ? err.message : String(err));
 		}
 	}
-	const written: { from: string | null; to: string; postpinId: string | null }[] = [];
+	const written: {
+		from: string | null;
+		to: string;
+		postpinId: string | null;
+		marker: NleMarker;
+	}[] = [];
 	if (plan.write.length > 0) {
 		const results = await nle.setMarkers(plan.write.map((w) => w.marker));
 		plan.write.forEach(({ marker }, i) => {
@@ -220,11 +285,16 @@ async function applyNleRestore(nle: NleBridge, plan: NleRestorePlan) {
 			if (!result?.nleId) {
 				errors.push(`"${marker.title || "Untitled"}": ${result?.error ?? "not written"}`);
 			} else {
-				written.push({ from: marker.nleId, to: result.nleId, postpinId: postpinIdOf(marker) });
+				written.push({
+					marker,
+					from: marker.nleId,
+					to: result.nleId,
+					postpinId: postpinIdOf(marker),
+				});
 			}
 		});
 	}
-	return { errors, written, removed: plan.remove };
+	return { errors, written, removed };
 }
 
 function postpinIdOf(marker: NleMarker) {

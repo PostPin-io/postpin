@@ -95,8 +95,10 @@ export async function connectHostBridge(): Promise<HostBridge> {
 		getServerUrl: () => api.getServerUrl(),
 		getDefaultServerUrl: () => api.getDefaultServerUrl(),
 		getSession: () => api.getSession(),
-		login: async (serverUrl, onCode) => {
-			await withEvents(api.onLoginCode, onCode, () => api.login({ serverBaseUrl: serverUrl }));
+		login: (serverUrl, onCode) =>
+			withEvents(api.onLoginCode, onCode, () => api.login({ serverBaseUrl: serverUrl })),
+		cancelLogin: async () => {
+			await api.cancelLogin();
 		},
 		logout: async () => {
 			await api.logout();

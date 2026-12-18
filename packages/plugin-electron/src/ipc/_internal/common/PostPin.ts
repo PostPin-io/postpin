@@ -134,6 +134,7 @@ export interface ICommonAPIImpl {
 	getSession(): Promise<unknown> | unknown;
 	getToken(): Promise<string | null> | string | null;
 	login(config: LoginConfig): Promise<boolean> | boolean;
+	cancelLogin(): Promise<boolean> | boolean;
 	logout(): Promise<boolean> | boolean;
 	getSettings(): Promise<Settings> | Settings;
 	saveSettings(settings: Settings): Promise<boolean> | boolean;
@@ -161,6 +162,7 @@ export interface ICommonAPIRenderer {
 	getSession(): Promise<unknown>;
 	getToken(): Promise<string | null>;
 	login(config: LoginConfig): Promise<boolean>;
+	cancelLogin(): Promise<boolean>;
 	logout(): Promise<boolean>;
 	getSettings(): Promise<Settings>;
 	saveSettings(settings: Settings): Promise<boolean>;
