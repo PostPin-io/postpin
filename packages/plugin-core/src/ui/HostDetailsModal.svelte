@@ -55,7 +55,7 @@
 </script>
 
 <dialog class="modal" bind:this={dialog} aria-labelledby="info-title">
-	<div class="modal-box flex max-w-md flex-col gap-4 text-sm">
+	<div class="modal-box flex max-w-md flex-col gap-4 text-sm" class:pb-4={!licenses}>
 		<div class="flex items-center justify-between gap-2">
 			{#if licenses}
 				<button
@@ -164,13 +164,14 @@
 					</div>
 				{/if}
 			</div>
-			<div class="border-t border-base-content/10 pt-2">
+			<div class="border-t border-base-content/10 pt-4">
 				<button
 					type="button"
-					class="btn btn-ghost btn-sm w-full justify-start gap-2 px-0 font-normal"
+					class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2.5 text-left hover:bg-base-content/5 active:bg-base-content/10"
 					onclick={() => (licenses = true)}
 				>
-					<BookOpen size={15} /> Open source licenses <ChevronRight class="ms-auto" size={15} />
+					<BookOpen size={15} /> Open source licenses
+					<ChevronRight class="ms-auto text-base-content/60" size={15} />
 				</button>
 			</div>
 		{/if}
