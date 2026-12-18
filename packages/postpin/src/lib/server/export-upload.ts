@@ -640,6 +640,7 @@ export async function attachCutList(a: { exportId: string; cutList: CutList }): 
  * Stores what the plugin or PostPin Desktop reports about the upload it runs, with the time as
  * its heartbeat; each report replaces the one before. A report after complete-upload or
  * abort-upload (one that was on its way meanwhile) is ignored: the export is no longer uploading.
+ * So is one for a late original: the export is reviewable already and shows no upload.
  */
 export async function reportUploadProgress(a: {
 	exportId: string;
@@ -652,7 +653,10 @@ export async function reportUploadProgress(a: {
 	await prisma.media.updateMany({
 		where: {
 			id: exp.media.id,
-			OR: [{ status: "PENDING" }, { originalPending: true }],
+			// only while the export is uploading: the lists show these reports for a PENDING export
+			// only, so a late original (originalPending, the review already runs on its proxies)
+			// isn't stored for nothing
+			status: "PENDING",
 			// abort-upload set the reservation to 0: a report still on its way mustn't revive it
 			original: { size: { gt: 0 } },
 		},

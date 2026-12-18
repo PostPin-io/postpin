@@ -689,6 +689,18 @@ describe("reportUploadProgress", () => {
 		expect(await stored(exp)).toEqual({ uploadProgress: null, uploadProgressAt: null });
 	});
 
+	it("ignores a report for a late original: the export shows no upload then", async () => {
+		const exp = await exportWithMedia("PROCESSING");
+		await prisma.media.update({ where: { id: exp.mediaId! }, data: { originalPending: true } });
+		await prisma.mediaFile.updateMany({
+			where: { originalOf: { id: exp.mediaId! } },
+			data: { size: BigInt(40 * MiB) },
+		});
+		await signInAs(w, OWNER);
+		await controller.reportUploadProgress(w.projectA.id, w.tl1.id, exp.id, report);
+		expect(await stored(exp)).toEqual({ uploadProgress: null, uploadProgressAt: null });
+	});
+
 	it("complete-upload clears the report", async () => {
 		const exp = await uploadingExport();
 		const bucket = fakeMultipart();
