@@ -2,6 +2,7 @@ import {
 	createMarkerSet,
 	getMarkers,
 	getMarkerSet,
+	getMarkerOrigin,
 	getMarkerSets,
 	linkMarkers,
 	restoreMarkerSet,
@@ -65,6 +66,26 @@ export async function loadHistory({
 	});
 	return data;
 }
+
+// Read the single selected backup, never the current marker list. Older exports may
+// have disappeared. Their saved frames still work without timecode information.
+export async function loadHistoryDetails(
+	{ client, projectId, timelineId }: HistoryContext,
+	set: MarkerSetEntry,
+) {
+	const path = { projectId, timelineId };
+	const [detail, frameRate] = await Promise.all([
+		getMarkerSet({ client, path: { ...path, markerSetId: set.id }, throwOnError: true }),
+		set.exportId
+			? getMarkerOrigin({ client, path: { ...path, exportId: set.exportId } })
+					.then((result) => result.data?.frameRate ?? null)
+					.catch(() => null)
+			: null,
+	]);
+	return { detail: detail.data, frameRate };
+}
+
+export type HistoryDetails = Awaited<ReturnType<typeof loadHistoryDetails>>;
 
 /** The sides a restore of the set brings back: the ones its action changed */
 export function restoredSides(set: Pick<MarkerSetEntry, "summary">) {

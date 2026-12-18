@@ -31,7 +31,12 @@
 	import RefreshCw from "@lucide/svelte/icons/refresh-cw";
 	import { clearMarkers } from "../sync";
 	import { applyLanes, setMarkerDone, type StagedMove } from "../lanes";
-	import { loadHistory, restoreFromHistory, type MarkerSetEntry } from "../history";
+	import {
+		loadHistory,
+		loadHistoryDetails,
+		restoreFromHistory,
+		type MarkerSetEntry,
+	} from "../history";
 	import { parseTargets, rememberTargets, targetsKey } from "./targets";
 	import MarkerHistoryModal from "./MarkerHistoryModal.svelte";
 	import HistoryIcon from "@lucide/svelte/icons/history";
@@ -1207,7 +1212,7 @@
 		projectName={nleTimeline?.projectName ?? null}
 		thumbnailDataUrl={nleTimeline?.thumbnailDataUrl}
 	/>
-	<!-- Switching timelines dismisses the confirmation for the previous one. -->
+	<!-- Switching timelines dismisses history and any pending confirmation for the previous one. -->
 	{#key expectedNleId}
 		<dialog class="modal" bind:this={clearDialog} aria-labelledby="clear-markers-title">
 			<div class="modal-box flex max-w-md flex-col gap-3 text-sm">
@@ -1241,10 +1246,19 @@
 			</div>
 			<form method="dialog" class="modal-backdrop"><button>close</button></form>
 		</dialog>
+		<MarkerHistoryModal
+			bind:this={historyModal}
+			timelineName={nleTimeline?.name ?? null}
+			{hostLabel}
+			load={loadMarkerHistory}
+			loadDetails={async (set) => {
+				const context = historyContext();
+				if (!context || context.timelineId !== set.timelineId)
+					throw new Error("Timeline changed. Reopen History.");
+				return loadHistoryDetails(context, set);
+			}}
+			palette={capabilities?.palette ?? []}
+			onRestore={restoreMarkers}
+		/>
 	{/key}
-	<MarkerHistoryModal
-		bind:this={historyModal}
-		load={loadMarkerHistory}
-		onRestore={restoreMarkers}
-	/>
 {/if}
