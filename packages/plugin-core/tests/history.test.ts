@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
 	getMarkerSet: vi.fn(),
 	getMarkerSets: vi.fn(),
 	createMarkerSet: vi.fn(),
+	recordNleChanges: vi.fn(),
 	linkMarkers: vi.fn(),
 	restoreMarkerSet: vi.fn(),
 }));
@@ -48,6 +49,7 @@ const set = (overrides: Record<string, unknown>) => ({
 
 beforeEach(() => {
 	for (const fn of Object.values(api)) fn.mockReset();
+	api.recordNleChanges.mockResolvedValue({ data: undefined });
 	api.getMarkers.mockResolvedValue({ data: [] });
 	api.createMarkerSet.mockResolvedValue({ data: { id: "backup" } });
 	api.linkMarkers.mockResolvedValue({ data: undefined });
@@ -109,6 +111,10 @@ describe("restoreFromHistory", () => {
 				}),
 			}),
 		);
+		expect(api.recordNleChanges.mock.calls[0]![0]).toMatchObject({
+			path: { markerSetId: "backup" },
+			body: { added: [{ title: "Marker" }, { title: "Marker" }], updated: [], removed: [] },
+		});
 		expect(nle.state.markers).toHaveLength(2);
 		// the fake gives new ids, like Pro Tools numbers
 		expect(api.linkMarkers.mock.calls[0]![0].body.links).toEqual([

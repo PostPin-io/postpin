@@ -9,6 +9,7 @@ import {
 } from "@postpin-io/api-client-ts";
 import type { Client } from "@postpin-io/api-client-ts/client";
 import {
+	changeCounts,
 	changedAny,
 	type MarkerSetSideSummary,
 	type NleMarkerSnapshotEntry,
@@ -23,6 +24,7 @@ import {
 	TimelineChangedError,
 	type ExpectedTimeline,
 } from "./openTimeline";
+import { editorChanges, saveEditorChanges } from "./recordChanges";
 import { toSnapshot } from "./sync";
 
 // The history of marker sets: backups taken before every push, pull, delete all and restore.
@@ -108,6 +110,7 @@ export async function restoreFromHistory(
 
 	const parts: string[] = [];
 	const warnings: string[] = [];
+	let backupId: string | undefined;
 	if (sides.postpin) {
 		const { data } = await restoreMarkerSet({
 			client,
@@ -115,9 +118,10 @@ export async function restoreFromHistory(
 			body: { ...backup, ...(nleSummary && { nleSummary }) },
 			throwOnError: true,
 		});
+		backupId = data.markerSetId;
 		parts.push(describe("PostPin", data.summary.postpin));
 	} else if (nlePlan) {
-		await createMarkerSet({
+		const { data } = await createMarkerSet({
 			client,
 			path: { projectId, timelineId },
 			body: {
@@ -128,11 +132,23 @@ export async function restoreFromHistory(
 			},
 			throwOnError: true,
 		});
+		backupId = data.id;
 	}
 
-	if (nlePlan) {
+	if (nlePlan && backupId) {
 		const result = await applyNleRestore(nle, nlePlan);
-		parts.push(describe(capabilities.hostName, nleSummary));
+		const byId = new Map(current.map((m) => [m.nleId, m]));
+		const changes = editorChanges(
+			current,
+			result.written.map(({ from, marker }) => ({
+				previous: from ? byId.get(from) : undefined,
+				marker,
+			})),
+			result.removed,
+		);
+		const warning = await saveEditorChanges({ client, projectId, timelineId }, backupId, changes);
+		if (warning) warnings.push(warning);
+		parts.push(describe(capabilities.hostName, changeCounts(changes)));
 		if (result.errors.length) {
 			warnings.push(
 				`${result.errors.length} marker(s) couldn't be restored in ${capabilities.hostName}: ` +
@@ -204,15 +220,22 @@ function summarize(plan: NleRestorePlan): MarkerSetSideSummary {
 
 async function applyNleRestore(nle: NleBridge, plan: NleRestorePlan) {
 	const errors: string[] = [];
+	let removed: string[] = [];
 	// Removing first frees the frames, Resolve takes one marker per frame
 	if (plan.remove.length > 0) {
 		try {
 			await nle.removeMarkers(plan.remove);
+			removed = plan.remove;
 		} catch (err) {
 			errors.push(err instanceof Error ? err.message : String(err));
 		}
 	}
-	const written: { from: string | null; to: string; postpinId: string | null }[] = [];
+	const written: {
+		from: string | null;
+		to: string;
+		postpinId: string | null;
+		marker: NleMarker;
+	}[] = [];
 	if (plan.write.length > 0) {
 		const results = await nle.setMarkers(plan.write.map((w) => w.marker));
 		plan.write.forEach(({ marker }, i) => {
@@ -220,11 +243,16 @@ async function applyNleRestore(nle: NleBridge, plan: NleRestorePlan) {
 			if (!result?.nleId) {
 				errors.push(`"${marker.title || "Untitled"}": ${result?.error ?? "not written"}`);
 			} else {
-				written.push({ from: marker.nleId, to: result.nleId, postpinId: postpinIdOf(marker) });
+				written.push({
+					marker,
+					from: marker.nleId,
+					to: result.nleId,
+					postpinId: postpinIdOf(marker),
+				});
 			}
 		});
 	}
-	return { errors, written, removed: plan.remove };
+	return { errors, written, removed };
 }
 
 function postpinIdOf(marker: NleMarker) {

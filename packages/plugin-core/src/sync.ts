@@ -28,6 +28,7 @@ import { parseMarkerTags, withMarkerTags } from "./categoryTag";
 import { closestColor, colorToHex, DEFAULT_MARKER_HEX } from "./colors";
 import { parsePostPinData, stringifyPostPinData } from "./customData";
 import { expectOpenTimeline, type ExpectedTimeline } from "./openTimeline";
+import { editorChanges, saveEditorChanges } from "./recordChanges";
 import { syncHash, type SyncState } from "./syncHash";
 
 // Syncing runs in four steps: plan (load both sides and compare them with the state of the last
@@ -429,7 +430,8 @@ export async function applyPush(
 	});
 	const takenOut = await takeOutDone(
 		context,
-		plan.timeline.id,
+		plan,
+		data.markerSetId,
 		closedIds(closing, upserts, data.markers),
 	);
 	const report = pushReport(plan, deleteIds.length, takenOut.count, previewed, note);
@@ -538,28 +540,39 @@ export async function pushUpserts(client: Client, projectId: string, plan: PushP
  * in the NLE timeline. When the NLE can't remove them they stay linked: the next pull offers it again.
  */
 export async function takeOutDone(
-	{ nle, client, projectId, timelineId, exportId }: SyncContext,
-	nleTimelineId: string,
+	context: SyncContext,
+	plan: Loaded,
+	markerSetId: string,
 	done: { id: string; nleId: string; syncHash: string }[],
 ): Promise<{ count: number; error: string | null }> {
 	if (done.length === 0) return { count: 0, error: null };
+	const { nle, client, projectId, timelineId, exportId } = context;
 	try {
 		await nle.removeMarkers(done.map((d) => d.nleId));
 	} catch (err) {
 		const reason = err instanceof Error ? err.message : String(err);
 		return { count: 0, error: `The closed markers couldn't be taken out: ${reason}` };
 	}
+	const warning = await saveEditorChanges(
+		context,
+		markerSetId,
+		editorChanges(
+			plan.nleMarkers,
+			[],
+			done.map((d) => d.nleId),
+		),
+	);
 	await linkMarkers({
 		client,
 		path: { projectId, timelineId, exportId },
 		body: {
-			nleTimelineId,
+			nleTimelineId: plan.timeline.id,
 			links: done.map(({ id, syncHash }) => ({ id, nleId: null, syncHash })),
 			forgetDeleted: [],
 		},
 		throwOnError: true,
 	});
-	return { count: done.length, error: null };
+	return { count: done.length, error: warning };
 }
 
 async function nleUpsert(
@@ -874,7 +887,7 @@ export async function applyPull(
 		}));
 	}
 
-	const result = await writeToNle(context, plan, toRemove, takeOut);
+	const result = await writeToNle(context, markerSetId, plan, toRemove, takeOut);
 	const report = pullReport(plan, result.written, result.failures, result.removed, previewed, note);
 	report.warnings.push(...result.warnings);
 	return { ...report, markerSetId };
@@ -937,12 +950,14 @@ export function selectPull(
  * backup, the caller did.
  */
 export async function writeToNle(
-	{ nle, client, projectId, timelineId, exportId }: SyncContext,
+	context: SyncContext,
+	markerSetId: string | null,
 	plan: PullPlan,
 	toRemove: PullPlan["deletedInPostPin"],
 	takeOut: Pair[],
 	closed: { id: string; nleId: string; syncHash: string }[] = [],
 ) {
+	const { nle, client, projectId, timelineId, exportId } = context;
 	const warnings: string[] = [];
 	const links: { id: string; nleId: string | null; syncHash: string | null }[] = [];
 
@@ -968,20 +983,34 @@ export async function writeToNle(
 	const failures: Failure[] = [];
 	// What really got written, the plan's counts are only what was tried
 	const written = { added: 0, updated: 0 };
-	writes.forEach(({ server }, i) => {
+	const successful: { marker: NleMarker; previous?: NleMarker }[] = [];
+	writes.forEach(({ server, marker }, i) => {
 		const result = results[i];
 		if (result?.error || !result?.nleId) {
 			failures.push({ name: server.name, error: result?.error ?? "not written" });
 		}
 		if (!result?.nleId) return;
-		if (i < plan.add.length) written.added++;
-		else written.updated++;
+		if (i < plan.add.length) {
+			written.added++;
+			successful.push({ marker });
+		} else {
+			written.updated++;
+			successful.push({ marker, previous: plan.update[i - plan.add.length]!.nle });
+		}
 		links.push({
 			id: server.id,
 			nleId: result.nleId,
 			syncHash: syncHash(serverState(server, plan)),
 		});
 	});
+	if (markerSetId) {
+		const warning = await saveEditorChanges(
+			context,
+			markerSetId,
+			editorChanges(plan.nleMarkers, successful, removeError ? [] : removeIds),
+		);
+		if (warning) warnings.push(warning);
+	}
 	for (const { nle: nleMarker, server, syncHash } of plan.link) {
 		links.push({ id: server.id, nleId: nleMarker.nleId, syncHash });
 	}

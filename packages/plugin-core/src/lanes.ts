@@ -494,7 +494,14 @@ async function applyBoth(
 			...pulled.plan,
 			link: pulled.plan.link.filter((l) => !touched.has(l.server.id)),
 		};
-		const result = await writeToNle(context, plan, pulled.toRemove, pulled.takeOut, closed);
+		const result = await writeToNle(
+			context,
+			markerSetId,
+			plan,
+			pulled.toRemove,
+			pulled.takeOut,
+			closed,
+		);
 		nleDone = {
 			...result.written,
 			removed: result.removed.removed,
@@ -508,7 +515,7 @@ async function applyBoth(
 		}
 		warnings.push(...result.warnings);
 	} else if (closed.length > 0) {
-		const takenOut = await takeOutDone(context, lanes.push.timeline.id, closed);
+		const takenOut = await takeOutDone(context, lanes.push, markerSetId, closed);
 		nleDone.takenOut = takenOut.count;
 		if (takenOut.error) warnings.push(takenOut.error);
 	}
