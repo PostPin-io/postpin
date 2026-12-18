@@ -35,7 +35,6 @@
 	import { parseTargets, rememberTargets, targetsKey } from "./targets";
 	import MarkerHistoryModal from "./MarkerHistoryModal.svelte";
 	import HistoryIcon from "@lucide/svelte/icons/history";
-	import Ellipsis from "@lucide/svelte/icons/ellipsis";
 	import FileUp from "@lucide/svelte/icons/file-up";
 	import Upload from "@lucide/svelte/icons/upload";
 	import { getBridges } from "./context";
@@ -48,11 +47,13 @@
 	import RenderToDiskModal from "./RenderToDiskModal.svelte";
 	import UploadTab, { type UploadResult } from "./UploadTab.svelte";
 	import Globe from "@lucide/svelte/icons/globe";
-	import LogOut from "@lucide/svelte/icons/log-out";
+	import AccountMenu from "./AccountMenu.svelte";
+	import type { Account } from "./account";
 	import PostPinLogo from "./PostPinLogo.svelte";
 	import VersionMismatch from "./VersionMismatch.svelte";
 
 	interface Props {
+		account: Account;
 		// the programs to switch to, as menu items (<li>) in the program menu (PostPin Desktop)
 		programs?: Snippet<[{ disabled: boolean }]>;
 		// in the title bar, before the web and logout buttons; its buttons need app-region no-drag
@@ -65,7 +66,7 @@
 		files?: FileSource;
 	}
 
-	let { programs, toolbar, titleBarInset = true, fetch, files }: Props = $props();
+	let { account, programs, toolbar, titleBarInset = true, fetch, files }: Props = $props();
 
 	// The traffic lights sit left on macOS; Windows and Linux put their buttons right, see the header
 	const isMac = navigator.userAgent.includes("Macintosh");
@@ -675,6 +676,7 @@
 		lanesReload++;
 	}
 
+	let accountMenuOpen = $state(false);
 	let historyModal = $state<MarkerHistoryModal | null>(null);
 	let clearDialog = $state<HTMLDialogElement>();
 	let hostDetails = $state<HostDetailsModal | null>(null);
@@ -878,10 +880,6 @@
 			: "This timeline has no export yet. Render & Upload one first.";
 	});
 
-	function closeMenus() {
-		(document.activeElement as HTMLElement | null)?.blur();
-	}
-
 	// Buttons in a drag region need no-drag, otherwise the window swallows their clicks
 	const NO_DRAG = "[-webkit-app-region:no-drag] [app-region:no-drag]";
 </script>
@@ -898,15 +896,22 @@
 		     the end padding keeps our buttons out from under it (the env() falls back to 0 on macOS) -->
 		<header
 			class={[
-				"flex h-12 shrink-0 items-center gap-1 border-t border-base-content/20 px-2 text-sm select-none [-webkit-app-region:drag] [app-region:drag]",
+				"@container/header flex h-12 shrink-0 items-center gap-1 border-t border-base-content/20 px-2 text-sm select-none",
+				// Electron swallows pointer events in drag regions. Let a click here dismiss the menu.
+				titleBarInset && !accountMenuOpen && "[-webkit-app-region:drag] [app-region:drag]",
 				titleBarInset && isMac && "ms-16",
 			]}
 			style="padding-inline-end: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.5rem)"
 		>
+			<!-- Leave room for the picker beside native window controls. -->
 			<button
 				type="button"
-				class={["btn btn-ghost btn-sm btn-square shrink-0", NO_DRAG]}
-				title="Open PostPin in the browser"
+				class={[
+					"btn btn-ghost btn-sm btn-square shrink-0",
+					programs && "@max-[19rem]/header:hidden",
+					NO_DRAG,
+				]}
+				title="Open in Browser"
 				onclick={() => host.openInBrowser("/")}
 			>
 				<PostPinLogo class="h-5 w-auto" />
@@ -917,7 +922,7 @@
 				<div class={["dropdown w-96 min-w-0 shrink", NO_DRAG]}>
 					<HostLine
 						bind:this={hostLine}
-						class="w-full"
+						class="w-full @max-[23rem]/header:gap-1 @max-[23rem]/header:px-1"
 						{hostName}
 						status={nleState.status}
 						timelineName={nleTimeline?.name ?? null}
@@ -949,7 +954,11 @@
 
 			<button
 				type="button"
-				class={["btn btn-ghost btn-sm btn-square shrink-0", NO_DRAG]}
+				class={[
+					"btn btn-ghost btn-sm btn-square shrink-0",
+					programs && "@max-[23rem]/header:hidden",
+					NO_DRAG,
+				]}
 				title="History: every marker sync, with a backup to undo it"
 				aria-label="History"
 				data-guide="sync-to-nle/history"
@@ -962,70 +971,33 @@
 				<!-- installs on quit anyway; restarting now would cut off a running render or upload -->
 				<button
 					type="button"
-					class={["btn btn-ghost btn-sm shrink-0 text-primary", NO_DRAG]}
+					class={[
+						"btn btn-ghost btn-sm shrink-0 text-primary @max-[32rem]/header:btn-square",
+						NO_DRAG,
+					]}
 					title="Restart PostPin to install the update"
 					disabled={!!isBusy}
 					onclick={() => host.updater?.install()}
 				>
-					<RefreshCw size={14} /> Update {readyUpdate.version}
+					<RefreshCw size={14} />
+					<span class="@max-[32rem]/header:sr-only">Update {readyUpdate.version}</span>
 				</button>
 			{/if}
 			{@render toolbar?.()}
 			<button
 				type="button"
-				class={["btn btn-ghost btn-sm btn-square shrink-0", NO_DRAG]}
-				title="Open PostPin in the browser"
-				aria-label="Open PostPin in the browser"
+				class={[
+					"btn btn-ghost btn-sm btn-square shrink-0",
+					programs && "@max-[28rem]/header:hidden",
+					NO_DRAG,
+				]}
+				title="Open in Browser"
+				aria-label="Open in Browser"
 				onclick={() => host.openInBrowser("/")}
 			>
 				<Globe size={16} />
 			</button>
-			<div class={["dropdown dropdown-end shrink-0", NO_DRAG]}>
-				<button type="button" class="btn btn-ghost btn-sm btn-square" aria-label="More">
-					<Ellipsis size={16} />
-				</button>
-				<ul class="dropdown-content menu z-30 w-56 rounded-box bg-base-200 p-2 shadow">
-					<li>
-						<button
-							type="button"
-							disabled={!canOpenHistory}
-							onclick={() => {
-								closeMenus();
-								historyModal?.open();
-							}}
-						>
-							<HistoryIcon size={14} /> History…
-						</button>
-					</li>
-					<li>
-						<button
-							type="button"
-							onclick={() => {
-								closeMenus();
-								hostDetails?.open();
-							}}
-						>
-							{hostLabel === "your editing app" ? "Program" : hostLabel}…
-						</button>
-					</li>
-					<li>
-						<button
-							type="button"
-							onclick={() => {
-								closeMenus();
-								host.openInBrowser("/");
-							}}
-						>
-							<Globe size={14} /> Open PostPin in the browser
-						</button>
-					</li>
-					<li>
-						<button type="button" onclick={() => host.logout()}>
-							<LogOut size={14} /> Log out
-						</button>
-					</li>
-				</ul>
-			</div>
+			<AccountMenu bind:expanded={accountMenuOpen} {account} onInfo={() => hostDetails?.open()} />
 		</header>
 
 		<div

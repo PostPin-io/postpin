@@ -3,6 +3,7 @@
 	import type { FileSource, HostBridge, NleBridge } from "../bridge";
 	import { setBridges } from "./context";
 	import Login from "./Login.svelte";
+	import { sessionAccount, type Account } from "./account";
 	import MainScreen from "./MainScreen.svelte";
 	import DragBar from "./DragBar.svelte";
 	import { errorMessage, isPluginRoleError } from "../errors";
@@ -30,7 +31,7 @@
 	setBridges({ nle, host });
 
 	let loading = $state(true);
-	let loggedIn = $state(false);
+	let account = $state<Account | null>(null);
 
 	// the session check asks the server, which may be down, offline, or a wrong URL
 	let authError = $state<string | null>(null);
@@ -39,7 +40,7 @@
 		loading = true;
 		authError = null;
 		try {
-			loggedIn = !!(await host.getSession());
+			account = sessionAccount(await host.getSession());
 		} catch (error) {
 			authError = `Can't reach the PostPin server at ${await host.getServerUrl()}: ${errorMessage(error)}`;
 		}
@@ -69,7 +70,7 @@
 			<button class="btn btn-sm btn-ghost" onclick={() => host.logout()}>Logout</button>
 		</div>
 	</div>
-{:else if loggedIn}
+{:else if account}
 	<svelte:boundary>
 		{#snippet failed(error: unknown, reset: () => void)}
 			<DragBar />
@@ -94,7 +95,7 @@
 				</div>
 			{/if}
 		{/snippet}
-		<MainScreen {programs} {toolbar} {titleBarInset} {fetch} {files} />
+		<MainScreen {account} {programs} {toolbar} {titleBarInset} {fetch} {files} />
 	</svelte:boundary>
 {:else}
 	<DragBar />
