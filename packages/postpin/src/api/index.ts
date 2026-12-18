@@ -1,3 +1,5 @@
+import { STACK_HEADER } from "@postpin-io/shared/logic/stack-report";
+import { reportServerError, reportsEnabled } from "#lib/server/stack-reports.ts";
 import Hapi from "@hapi/hapi";
 import type { RequestEvent } from "@sveltejs/kit";
 import { RegisterRoutes } from "./build/routes";
@@ -52,6 +54,7 @@ server.ext("onPreResponse", (request, h) => {
 		);
 		// Don't leak internals (e.g. "ReferenceError: … is not defined") to clients
 		if (response.output.statusCode >= 500) {
+			reportServerError(response);
 			response.output.payload = {
 				statusCode: response.output.statusCode,
 				error: "Internal Server Error",
@@ -88,6 +91,10 @@ export async function handleApiRequest(event: RequestEvent): Promise<Response> {
 		for (const v of Array.isArray(value) ? value : [value]) headers.append(name, String(v));
 	}
 
+	if (reportsEnabled && res.statusCode < 400) {
+		headers.set(STACK_HEADER, "1");
+		headers.append("access-control-expose-headers", STACK_HEADER);
+	}
 	return new Response(
 		NULL_BODY_STATUSES.has(res.statusCode) ? null : Uint8Array.from(res.rawPayload),
 		{

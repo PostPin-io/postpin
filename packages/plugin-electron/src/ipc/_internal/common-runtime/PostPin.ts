@@ -200,6 +200,11 @@ export function $eipc_validator$_UploadProgress(value: any): boolean {
 export function $eipc_validator$_Settings(value: any): boolean {
 	if (!value || typeof value !== "object") return false;
 
+	// Settings.disableStackReports
+	if (typeof value.disableStackReports !== "undefined") {
+		if (!(typeof value.disableStackReports === "boolean")) return false;
+	}
+
 	// Settings.renderToDisk
 	if (!(typeof value.renderToDisk === "boolean")) return false;
 

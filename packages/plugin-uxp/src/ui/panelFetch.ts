@@ -11,6 +11,7 @@ export function createPanelFetch(net: NetBridge): typeof fetch {
 		const res = await net.fetch({
 			url: request.url,
 			method: request.method,
+			omitCredentials: request.credentials === "omit",
 			headers: [...request.headers],
 			body: hasBody ? await request.text() : undefined,
 		});

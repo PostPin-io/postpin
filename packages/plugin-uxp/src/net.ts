@@ -14,6 +14,11 @@ export function createNetBridge(): NetBridge {
 				method: request.method,
 				headers: Object.fromEntries(request.headers),
 				body: request.body,
+				...(request.omitCredentials && {
+					credentials: "omit",
+					referrerPolicy: "no-referrer",
+					redirect: "error",
+				}),
 			});
 			const headers: [string, string][] = [];
 			res.headers.forEach((value, key) => headers.push([key, value]));

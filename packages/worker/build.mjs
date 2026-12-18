@@ -21,6 +21,7 @@ await Promise.all([
 		entryPoints: ["src/index.ts"],
 		format: "esm",
 		outfile: "dist/index.mjs",
+		define: { __POSTPIN_VERSION__: JSON.stringify(version) },
 		banner: {
 			js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
 		},

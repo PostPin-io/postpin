@@ -58,7 +58,7 @@ import {
 	$eipc_validator$_EncodedProxy,
 	$eipc_validator$_TimelineInfo,
 } from "../common-runtime/PostPin.js";
-const $$ipcPrefix$$ = "$eipc_message$_d133527e0cbaf93dd63b0d711e9bf53b_$_PostPin_$_";
+const $$ipcPrefix$$ = "$eipc_message$_ba800960123aeafa09c94b2e5303f94a_$_PostPin_$_";
 import { webFrame } from "electron/renderer";
 function $eipc_event_validator$_App() {
 	if (

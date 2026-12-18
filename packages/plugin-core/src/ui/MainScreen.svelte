@@ -42,7 +42,12 @@
 	import HistoryIcon from "@lucide/svelte/icons/history";
 	import FileUp from "@lucide/svelte/icons/file-up";
 	import Upload from "@lucide/svelte/icons/upload";
-	import { getBridges } from "./context";
+	import { getBridges, getBuild } from "./context";
+	import {
+		clientReporter,
+		STACK_HEADER,
+		type Product,
+	} from "@postpin-io/shared/logic/stack-report";
 	import FileUploads from "./FileUploads.svelte";
 	import HostDetailsModal from "./HostDetailsModal.svelte";
 	import HostLine from "./HostLine.svelte";
@@ -85,7 +90,33 @@
 		timeline: Timeline;
 	}
 
+	const build = getBuild();
 	const serverUrl = await host.getServerUrl();
+	const product = new Map<string, Product>([
+		["PostPin Desktop", "desktop"],
+		["PostPin for Premiere Pro", "premiere"],
+		["PostPin for After Effects", "aftereffects"],
+		["PostPin for DaVinci Resolve", "resolve"],
+	]).get(build.product);
+	let reportsEnabled = $state(false);
+	let reportSaveFailed = $state(false);
+	// svelte-ignore state_referenced_locally
+	const report =
+		product && clientReporter(product, build.version, serverUrl, fetch ?? globalThis.fetch);
+	function capture(error: unknown) {
+		if (reportsEnabled && !settings.disableStackReports && !destroyed) report?.(error);
+	}
+
+	async function changeReporting(enabled: boolean) {
+		settings.disableStackReports = !enabled;
+		reportSaveFailed = false;
+		try {
+			await host.saveSettings($state.snapshot(settings));
+		} catch {
+			settings.disableStackReports = true;
+			reportSaveFailed = true;
+		}
+	}
 	const client = createClient({
 		baseUrl: `${serverUrl}/api`,
 		auth: async () => (await host.getToken()) ?? undefined,
@@ -98,6 +129,7 @@
 	// Several requests can fail at once, so log out only once.
 	let loggingOut = false;
 	client.interceptors.response.use(async (response) => {
+		if (response.ok) reportsEnabled = !!report && response.headers.get(STACK_HEADER) === "1";
 		const contentType = response.headers.get("Content-Type") ?? "";
 		if (response.ok && response.status !== 204 && !contentType.includes("json")) {
 			throw new Error(
@@ -561,6 +593,7 @@
 				log.push(`Uploaded and rendered to ${result.path}`);
 			}
 		} catch (err) {
+			capture(err);
 			uploadError = errorMessage(err);
 		} finally {
 			isBusy = null;
@@ -626,6 +659,7 @@
 			if (markerNotice?.message) showToast(markerNotice.message, "markers");
 			return result;
 		} catch (err) {
+			capture(err);
 			markerNotice = { message: null, warnings: [], error: errorMessage(err), markerSetId: null };
 			showToast(markerNotice.error!, "markers");
 			failed = true;
@@ -683,6 +717,7 @@
 		try {
 			await setMarkerDone(context, markerId, done);
 		} catch (err) {
+			capture(err);
 			markerNotice = { message: null, warnings: [], error: errorMessage(err), markerSetId: null };
 		}
 		lanesReload++;
@@ -920,7 +955,12 @@
 	const NO_DRAG = "[-webkit-app-region:no-drag] [app-region:no-drag]";
 </script>
 
-<svelte:window onfocus={checkTimeline} onkeydown={renderShortcut} />
+<svelte:window
+	onerror={(event) => event instanceof ErrorEvent && capture(event.error)}
+	onunhandledrejection={(event) => capture(event.reason)}
+	onfocus={checkTimeline}
+	onkeydown={renderShortcut}
+/>
 <svelte:document onvisibilitychange={onVisibilityChange} />
 
 {#if versionMismatch}
@@ -1035,7 +1075,7 @@
 			<AccountMenu
 				bind:expanded={accountMenuOpen}
 				{account}
-				onSettings={settingsSections ? () => (settingsOpen = true) : undefined}
+				onSettings={settingsSections || reportsEnabled ? () => (settingsOpen = true) : undefined}
 				onInfo={() => hostDetails?.open()}
 			/>
 		</header>
@@ -1218,9 +1258,28 @@
 			onClose={saveRenderSettings}
 		/>
 	{/if}
-	{#if settingsOpen && settingsSections}
+	{#if settingsOpen && (settingsSections || reportsEnabled)}
 		<SettingsModal onClose={() => (settingsOpen = false)}>
-			{@render settingsSections()}
+			{@render settingsSections?.()}
+			{#if reportsEnabled}
+				<section class="space-y-2 py-3">
+					<label class="flex items-center gap-2">
+						<input
+							type="checkbox"
+							class="toggle toggle-sm"
+							checked={!settings.disableStackReports}
+							onchange={(e) => changeReporting(e.currentTarget.checked)}
+						/>
+						Send error reports from this installation
+					</label>
+					<p class="text-xs">
+						PostPin sends the error type, app version and code locations to Sentry to help fix bugs.
+					</p>
+					{#if reportSaveFailed}<p role="alert" class="text-error">
+							Could not save your preference. Reporting is off for this session.
+						</p>{/if}
+				</section>
+			{/if}
 		</SettingsModal>
 	{/if}
 	<HostDetailsModal

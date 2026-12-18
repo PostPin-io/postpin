@@ -1,6 +1,9 @@
 <script lang="ts">
 	import PageMeta from "#lib/components/layout/PageMeta.svelte";
-	import { untrack } from "svelte";
+	import { onMount, untrack } from "svelte";
+	import { page } from "$app/state";
+	import { reportsOn, setReportsOn } from "#lib/stack-reports.ts";
+
 	import { refreshAll } from "$app/navigation";
 	import { authClient } from "#lib/auth-client.ts";
 	import {
@@ -20,6 +23,12 @@
 	import { orgRoleLabel } from "#lib/roles.ts";
 	import UsageBar from "#lib/components/storage/UsageBar.svelte";
 	import { formatByteSize } from "@postpin-io/shared/logic/bytes";
+
+	let reporting = $state(false);
+	let reportSaveFailed = $state(false);
+	onMount(() => {
+		if (page.data.reportsEnabled) reporting = reportsOn();
+	});
 
 	type Message = { type: "success" | "error"; text: string } | null;
 
@@ -225,6 +234,29 @@
 		</p>
 	</header>
 
+	{#if page.data.reportsEnabled}
+		<fieldset class="fieldset rounded-box border border-base-300 bg-base-100 p-4">
+			<legend class="fieldset-legend">Diagnostics</legend>
+			<label class="flex items-center gap-2 text-sm"
+				><input
+					type="checkbox"
+					class="toggle toggle-sm"
+					checked={reporting}
+					onchange={(e) => {
+						reportSaveFailed = !setReportsOn(e.currentTarget.checked);
+						reporting = reportsOn();
+						e.currentTarget.checked = reporting;
+					}}
+				/> Send error reports from this browser</label
+			>
+			<p>
+				PostPin sends the error type, app version and code locations to Sentry to help fix bugs.
+			</p>
+			{#if reportSaveFailed}<p role="alert" class="text-error">
+					Could not save your preference in this browser.
+				</p>{/if}
+		</fieldset>
+	{/if}
 	<div class="grid gap-4 md:grid-cols-2">
 		<div class="flex flex-col gap-4">
 			<fieldset class="fieldset rounded-box border border-base-300 bg-base-100 p-4">

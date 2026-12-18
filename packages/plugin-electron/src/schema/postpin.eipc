@@ -86,6 +86,7 @@ structure UploadProgress {
 }
 
 structure Settings {
+  disableStackReports?: boolean
   renderToDisk: boolean
   outputPath: string
   filename: string

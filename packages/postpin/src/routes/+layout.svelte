@@ -14,8 +14,14 @@
 		getGuidesEnabled,
 	} from "#lib/components/guides/guides.remote.ts";
 	import { authClient } from "#lib/auth-client.ts";
+	import { reportWebError } from "#lib/stack-reports.ts";
 
-	let { children }: LayoutProps = $props();
+	let { children, data }: LayoutProps = $props();
+
+	function capture(error: unknown) {
+		if (data.reportsEnabled && userId && page.route.id?.startsWith("/(root)/"))
+			reportWebError(error);
+	}
 
 	initTheme();
 
@@ -48,6 +54,10 @@
 	});
 </script>
 
+<svelte:window
+	onerror={(event) => event instanceof ErrorEvent && capture(event.error)}
+	onunhandledrejection={(event) => capture(event.reason)}
+/>
 <div class="h-full">
 	{@render children()}
 </div>

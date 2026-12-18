@@ -71,6 +71,7 @@ export interface UploadProgress {
 	totalBytes: number;
 }
 export interface Settings {
+	disableStackReports?: boolean;
 	renderToDisk: boolean;
 	outputPath: string;
 	filename: string;

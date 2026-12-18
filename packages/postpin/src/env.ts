@@ -72,6 +72,8 @@ export const variables = defineEnvVars(
 		// Shows the landing page on / to visitors who aren't signed in. Off by default, so
 		// self-hosted instances go straight to the login.
 		LANDING_PAGE: { schema: envBoolean },
+		SENTRY_DSN: { schema: envOptionalString },
+		CLIENT_STACK_REPORTS: { schema: envBoolean },
 		// Lets search engines index the landing page (robots.txt, sitemap.xml). Off by default, so
 		// self-hosted instances tell crawlers to stay away and send noindex on every page.
 		SEO_INDEXING: { schema: envBoolean },

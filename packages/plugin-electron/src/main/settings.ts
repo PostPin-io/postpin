@@ -8,6 +8,9 @@ export function createSettings() {
 		get(): Settings {
 			const settings = store.get("lastSettings") ?? {};
 			return {
+				...(settings.disableStackReports !== undefined && {
+					disableStackReports: settings.disableStackReports,
+				}),
 				filename: settings.filename ?? "",
 				outputPath: settings.outputPath ?? "",
 				renderToDisk: settings.renderToDisk ?? false,

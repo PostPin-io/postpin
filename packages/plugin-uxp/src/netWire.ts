@@ -7,6 +7,7 @@ export interface WireRequest {
 	method: string;
 	headers: [string, string][];
 	body?: string;
+	omitCredentials?: boolean;
 }
 
 export interface WireResponse {
