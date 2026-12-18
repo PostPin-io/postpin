@@ -91,15 +91,26 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+/** The first round trip can take more than one event loop turn on busy CI runners. */
+async function hello() {
+	const start = win.received.length;
+	win.send({ type: "hello" });
+	return vi.waitFor(
+		() => {
+			const init = win.received.at(-1);
+			if (win.received.length <= start || init?.type !== "init") throw new Error("expected init");
+			return init;
+		},
+		{ interval: 5 },
+	);
+}
+
 /** The window says hello and reports the state it was given, as its page does */
 async function connect(initial = state()) {
 	session.push(initial, FRAME);
-	win.send({ type: "hello" });
-	await delivered();
-	const init = win.received.at(-1)!;
-	if (init.type !== "init") throw new Error("expected init");
+	const init = await hello();
 	win.status(init.rev, init.state);
-	await delivered();
+	await vi.waitFor(() => expect(session.connected).toBe(true), { interval: 5 });
 	return init.rev;
 }
 
@@ -107,9 +118,7 @@ describe("ScreeningSession", () => {
 	it("answers the window's hello with the full state and the share URL", async () => {
 		session.push(state({ time: 0, quality: 720 }), FRAME);
 		expect(session.connected).toBe(false);
-		win.send({ type: "hello" });
-		// the first message over a fresh channel can take longer than delivered() on a busy CI runner
-		await vi.waitFor(() => expect(win.received).not.toHaveLength(0));
+		await hello();
 
 		expect(win.received).toEqual([
 			{
@@ -189,10 +198,7 @@ describe("ScreeningSession", () => {
 	it("a reloaded window says hello again and gets the current state", async () => {
 		await connect();
 		session.push(state({ time: 30, paused: false }), FRAME);
-		win.send({ type: "hello" });
-		await delivered();
-
-		expect(win.received.at(-1)).toMatchObject({
+		expect(await hello()).toMatchObject({
 			type: "init",
 			state: state({ time: 30, paused: false }),
 		});
@@ -228,16 +234,14 @@ describe("ScreeningSession", () => {
 		const listeners = vi.mocked(window.addEventListener).mock.calls;
 		const pagehide = listeners.find(([type]) => type === "pagehide")![1] as () => void;
 		pagehide();
-		await delivered();
-		expect(win.received.at(-1)).toEqual({ type: "away" });
+		await vi.waitFor(() => expect(win.received.at(-1)).toEqual({ type: "away" }));
 		expect(popup.close).not.toHaveBeenCalled();
 	});
 
 	it("dispose tells the window to close and closes it", async () => {
 		await connect();
 		session.dispose();
-		await delivered();
-		expect(win.received.at(-1)).toEqual({ type: "close" });
+		await vi.waitFor(() => expect(win.received.at(-1)).toEqual({ type: "close" }));
 		expect(popup.close).toHaveBeenCalled();
 	});
 });
@@ -319,8 +323,9 @@ describe("ScreeningSession after a reload of the view", () => {
 	it("a window that was reloaded too gets the view's state", async () => {
 		restored.push(state({ time: 3 }), FRAME);
 		other.send({ type: "hello" });
-		await delivered();
-		expect(other.received.at(-1)).toMatchObject({ type: "init", state: state({ time: 3 }) });
+		await vi.waitFor(() =>
+			expect(other.received.at(-1)).toMatchObject({ type: "init", state: state({ time: 3 }) }),
+		);
 	});
 
 	it("gives up when the window doesn't answer: it was closed meanwhile", () => {
