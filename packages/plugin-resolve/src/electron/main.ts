@@ -66,6 +66,10 @@ const MIN_RESOLVE_VERSION = [20, 1];
 // A failed (null) result isn't kept, so the next call tries again; a too old Resolve stays rejected.
 let resolvePromise: Promise<Resolve | null> | null = null;
 let projectManagerPromise: Promise<ProjectManager | null> | null = null;
+// Set when the window closes. Resolve unloads the plugin then and never answers another Initialize:
+// one sent by a call still running (a render, a poll) would block a libuv thread for good, and
+// Node waits for it on quit, so the process would hang as "not responding".
+let closing = false;
 
 // An object from Resolve only has the methods its Resolve version knows, newer ones are undefined
 function has<T extends object>(object: T, method: keyof T) {
@@ -112,6 +116,7 @@ async function initResolveInterface() {
 
 // Cleanup Resolve interface.
 function cleanup() {
+	closing = true;
 	const isSuccess = WorkflowIntegration.CleanUp();
 	if (!isSuccess) {
 		console.log("Error: Failed to cleanup Resolve interface!");
@@ -123,6 +128,7 @@ function cleanup() {
 
 // Gets Resolve object.
 function getResolve() {
+	if (closing) return Promise.resolve(null);
 	resolvePromise ??= initResolveInterface().then((resolve) => {
 		if (!resolve) resolvePromise = null;
 		return resolve;
@@ -284,11 +290,12 @@ async function getRenderRange(): Promise<RenderRangeInfo | null> {
 	const project = await getCurrentProject();
 	const timeline = project && (await project.GetCurrentTimeline());
 	if (!timeline) return null;
-	const [start, end, frameRate, marks] = await Promise.all([
+	const [start, end, frameRate, marks, settings] = await Promise.all([
 		timeline.GetStartFrame(),
 		timeline.GetEndFrame(),
 		timelineFrameRate(timeline),
 		timeline.GetMarkInOut(),
+		getTimelineSettings(timeline),
 	]);
 	const mark = isMarked(marks.video) ? marks.video : isMarked(marks.audio) ? marks.audio : null;
 	return {
@@ -296,7 +303,55 @@ async function getRenderRange(): Promise<RenderRangeInfo | null> {
 		timeline: { start, end },
 		inOut:
 			mark && mark.out >= mark.in ? { start: start + mark.in, end: start + mark.out + 1 } : null,
+		renderWarning: renderWarning(settings),
 	};
+}
+
+/**
+ * The size Resolve outputs the timeline at. With a separate output resolution (Output Scaling,
+ * "Match timeline settings" off), e.g. a scope timeline in a 16:9 container, that one is what the
+ * picture is laid out for: rendering at the timeline resolution instead skips the output scaling,
+ * and the container is lost.
+ */
+function outputResolution(settings: {
+	timelineResolutionWidth: string;
+	timelineResolutionHeight: string;
+	timelineOutputResMatchTimelineRes?: string;
+	timelineOutputResolutionWidth?: string;
+	timelineOutputResolutionHeight?: string;
+	timelineOutputResMismatchBehavior?: string;
+}) {
+	const timeline = {
+		width: Number(settings.timelineResolutionWidth),
+		height: Number(settings.timelineResolutionHeight),
+	};
+	const separate = settings.timelineOutputResMatchTimelineRes === "0";
+	const output = {
+		width: Number((separate && settings.timelineOutputResolutionWidth) || timeline.width),
+		height: Number((separate && settings.timelineOutputResolutionHeight) || timeline.height),
+	};
+	// "Stretch frame to all corners" distorts the picture when the output has another shape
+	const stretched =
+		separate &&
+		settings.timelineOutputResMismatchBehavior === "stretch" &&
+		!!timeline.width &&
+		!!timeline.height &&
+		!!output.width &&
+		!!output.height &&
+		Math.abs(timeline.width / timeline.height / (output.width / output.height) - 1) > 0.01;
+	return { timeline, output, stretched };
+}
+
+// Shown in the Upload tab before the render: the upload renders what Resolve outputs, distortion included
+function renderWarning(settings: Parameters<typeof outputResolution>[0]) {
+	const { timeline, output, stretched } = outputResolution(settings);
+	if (!stretched) return undefined;
+	return (
+		`Resolve stretches this ${timeline.width} × ${timeline.height} timeline into its ` +
+		`${output.width} × ${output.height} output resolution, so the picture renders distorted. ` +
+		`Check Timeline Settings → Output Scaling → Mismatched resolution files ` +
+		`("Stretch frame to all corners").`
+	);
 }
 
 /**
@@ -321,7 +376,7 @@ async function rangeSettings(
 	};
 }
 
-// Renders the current timeline as an H.265 MP4 at timeline resolution and frame rate and
+// Renders the current timeline as an H.265 MP4 at its output resolution and frame rate and
 // returns the output file path. Resolution, frame rate and range are set explicitly, since
 // Resolve keeps whatever the user last selected on the Deliver page for every setting we don't pass.
 async function renderPreview(
@@ -340,8 +395,7 @@ async function renderPreview(
 
 	const settings = await getTimelineSettings(timeline);
 
-	const width = Number(settings.timelineResolutionWidth);
-	const height = Number(settings.timelineResolutionHeight);
+	const { width, height } = outputResolution(settings).output;
 	const frameRate = Number(settings.timelineFrameRate);
 	if (!width || !height || !frameRate) throw new Error("Failed to read timeline settings");
 

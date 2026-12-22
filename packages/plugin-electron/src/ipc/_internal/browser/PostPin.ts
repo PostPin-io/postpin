@@ -59,7 +59,7 @@ import {
 	$eipc_validator$_TimelineInfo,
 } from "../common-runtime/PostPin.js";
 import * as $eipc$ from "../browser-runtime.js";
-const $$ipcPrefix$$ = "$eipc_message$_d133527e0cbaf93dd63b0d711e9bf53b_$_PostPin_$_";
+const $$ipcPrefix$$ = "$eipc_message$_4c207bc5a983e85b6b2936ff6d0391c9_$_PostPin_$_";
 // Interfaces are declared as data and wired up by ../browser-runtime.ts:
 //   methods: [name, [[argName, validator], ...], resultValidator?]  ([Sync] methods append null|validator, 'sync')
 //   stores:  [name, stateValidator]
