@@ -241,6 +241,9 @@
 					{:else if range.note}
 						<p class="text-xs text-base-content/60">{range.note}</p>
 					{/if}
+					{#if range.info?.renderWarning}
+						<p class="text-xs text-warning">{range.info.renderWarning}</p>
+					{/if}
 				</section>
 			{/if}
 

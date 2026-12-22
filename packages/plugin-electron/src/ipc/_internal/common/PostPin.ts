@@ -36,6 +36,7 @@ export interface RenderRangeInfo {
 	frameRate: FrameRate;
 	timeline: FrameRange;
 	inOut?: FrameRange;
+	renderWarning?: string;
 }
 export interface NewCategory {
 	name: string;

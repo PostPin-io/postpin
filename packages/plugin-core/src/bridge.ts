@@ -70,6 +70,11 @@ export interface RenderRangeInfo {
 	 * null when none are set
 	 */
 	inOut: FrameRange | null;
+	/**
+	 * why the render may not look like the timeline, e.g. Resolve stretching it into an output
+	 * resolution of another shape; shown next to the range, the upload still runs
+	 */
+	renderWarning?: string;
 }
 
 /** A category for the host to add: its name there (without the host's) and colour */
