@@ -100,6 +100,11 @@ export function $eipc_validator$_RenderRangeInfo(value: any): boolean {
 	if (typeof value.inOut !== "undefined") {
 		if (!$eipc_validator$_FrameRange(value.inOut)) return false;
 	}
+
+	// RenderRangeInfo.renderWarning
+	if (typeof value.renderWarning !== "undefined") {
+		if (!(typeof value.renderWarning === "string")) return false;
+	}
 	return true;
 }
 export function $eipc_validator$_NewCategory(value: any): boolean {

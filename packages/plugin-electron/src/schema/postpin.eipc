@@ -43,6 +43,7 @@ structure RenderRangeInfo {
   frameRate: FrameRate
   timeline: FrameRange
   inOut?: FrameRange
+  renderWarning?: string
 }
 
 structure NewCategory {
