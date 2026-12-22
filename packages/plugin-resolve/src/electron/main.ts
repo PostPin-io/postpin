@@ -31,6 +31,7 @@ import {
 	toResolveDuration,
 } from "./markerIds";
 import { KEY_OFFSETS, measureKeyOffset } from "./markerKeys";
+import { withRenderSettings } from "./renderSettings";
 import { CLIP_PALETTE, MARKER_PALETTE } from "./palette";
 import type {
 	Clip,
@@ -301,16 +302,17 @@ async function getRenderRange(): Promise<RenderRangeInfo | null> {
 
 /**
  * The render settings for a part of the timeline. Resolve takes them as the timeline's In/Out
- * points too: the returned function puts the user's back, once the job has its range.
+ * points too: the returned function puts the user's back after rendering.
  */
 async function rangeSettings(
 	timeline: Timeline,
 	range: FrameRange | undefined,
 ): Promise<{ settings: Partial<RenderSettings>; restoreMarks: () => Promise<void> }> {
-	if (!range) return { settings: { SelectAllFrames: true }, restoreMarks: async () => {} };
 	const marks = await timeline.GetMarkInOut();
 	return {
-		settings: { SelectAllFrames: false, MarkIn: range.start, MarkOut: range.end - 1 },
+		settings: range
+			? { SelectAllFrames: false, MarkIn: range.start, MarkOut: range.end - 1 }
+			: { SelectAllFrames: true },
 		restoreMarks: async () => {
 			await timeline.ClearMarkInOut("all");
 			for (const type of ["video", "audio"] as const) {
@@ -345,64 +347,66 @@ async function renderPreview(
 	const frameRate = Number(settings.timelineFrameRate);
 	if (!width || !height || !frameRate) throw new Error("Failed to read timeline settings");
 
-	if (!(await project.SetCurrentRenderMode(1)))
-		throw new Error("Failed to set single clip render mode");
-	if (!(await project.SetCurrentRenderFormatAndCodec("mp4", "H265"))) {
-		const codecs = Object.values((await orNull(() => project.GetRenderCodecs("mp4"))) ?? {});
-		throw new Error(
-			`Resolve can't render MP4/H.265 (available MP4 codecs: ${codecs.join(", ") || "none"})`,
-		);
-	}
-
 	const { settings: rangeSet, restoreMarks } = await rangeSettings(timeline, range);
-	try {
-		await applyRenderSettings(project, {
-			...rangeSet,
-			TargetDir: targetDirPath,
-			CustomName: targetClipName,
-			ExportVideo: true,
-			ExportAudio: true,
-			FormatWidth: width,
-			FormatHeight: height,
-			FrameRate: frameRate,
-		});
-	} catch (err) {
-		await restoreMarks();
-		throw err;
-	}
-
-	return await runRenderJob(project, onProgress, restoreMarks);
+	return runRenderJob(
+		project,
+		onProgress,
+		async () => {
+			if (!(await project.SetCurrentRenderMode(1)))
+				throw new Error("Failed to set single clip render mode");
+			if (!(await project.SetCurrentRenderFormatAndCodec("mp4", "H265"))) {
+				const codecs = Object.values((await orNull(() => project.GetRenderCodecs("mp4"))) ?? {});
+				throw new Error(
+					`Resolve can't render MP4/H.265 (available MP4 codecs: ${codecs.join(", ") || "none"})`,
+				);
+			}
+			await applyRenderSettings(project, {
+				...rangeSet,
+				TargetDir: targetDirPath,
+				CustomName: targetClipName,
+				ExportVideo: true,
+				ExportAudio: true,
+				FormatWidth: width,
+				FormatHeight: height,
+				FrameRate: frameRate,
+			});
+		},
+		restoreMarks,
+	);
 }
 
-// Queues a job with the current render settings, renders it and returns the output file path.
-// `onQueued` runs once the job has its settings, also when queueing fails.
+// Resolve reapplies the job's settings when rendering, including its folder and range.
+// Restore the user's settings only after the job has finished and left the queue.
 async function runRenderJob(
 	project: Project,
 	onProgress: (progress: RenderProgress) => void,
-	onQueued: () => Promise<void> = async () => {},
+	configure: () => Promise<void>,
+	restoreMarks: () => Promise<void>,
 ) {
-	let jobId: string;
-	try {
-		jobId = await project.AddRenderJob();
-	} finally {
-		await onQueued();
-	}
-	if (!jobId) throw new Error("Failed to add render job");
+	return withRenderSettings(
+		project,
+		() => app.getPath("videos"),
+		async () => {
+			await configure();
+			const jobId = await project.AddRenderJob();
+			if (!jobId) throw new Error("Failed to add render job");
 
-	try {
-		const job = (await project.GetRenderJobList())?.find((j) => j.JobId === jobId);
-		if (!job) throw new Error(`Render job ${jobId} not found`);
-		const outputPath = path.join(job.TargetDir, job.OutputFilename);
+			try {
+				const job = (await project.GetRenderJobList())?.find((j) => j.JobId === jobId);
+				if (!job) throw new Error(`Render job ${jobId} not found`);
+				const outputPath = path.join(job.TargetDir, job.OutputFilename);
 
-		onProgress({ percent: 0, estimatedTimeRemainingMs: 0 });
-		if (!(await project.StartRendering([jobId]))) throw new Error("Failed to start rendering");
-		await waitForRenderJob(project, jobId, onProgress);
+				onProgress({ percent: 0, estimatedTimeRemainingMs: 0 });
+				if (!(await project.StartRendering([jobId]))) throw new Error("Failed to start rendering");
+				await waitForRenderJob(project, jobId, onProgress);
 
-		return outputPath;
-	} finally {
-		// Keep the user's render queue clean
-		await orNull(() => project.DeleteRenderJob(jobId));
-	}
+				return outputPath;
+			} finally {
+				// Keep the user's render queue clean
+				await orNull(() => project.DeleteRenderJob(jobId));
+			}
+		},
+	).finally(restoreMarks);
 }
 
 // Renders the current timeline with one of the user's render presets into a folder of their
@@ -417,23 +421,23 @@ async function renderToDisk(
 	if (!timeline) throw new Error("No timeline open in Resolve");
 	if (await project.IsRenderingInProgress()) throw new Error("Resolve is already rendering");
 
-	if (!(await project.LoadRenderPreset(preset))) {
-		throw new Error(`Resolve couldn't load the render preset "${preset}"`);
-	}
-	// without a name Resolve keeps the one from the preset
 	const { settings: rangeSet, restoreMarks } = await rangeSettings(timeline, range);
-	try {
-		await applyRenderSettings(project, {
-			...rangeSet,
-			TargetDir: targetDir,
-			...(filename && { CustomName: filename }),
-		});
-	} catch (err) {
-		await restoreMarks();
-		throw err;
-	}
-
-	return await runRenderJob(project, onProgress, restoreMarks);
+	return runRenderJob(
+		project,
+		onProgress,
+		async () => {
+			if (!(await project.LoadRenderPreset(preset))) {
+				throw new Error(`Resolve couldn't load the render preset "${preset}"`);
+			}
+			// without a name Resolve keeps the one from the preset
+			await applyRenderSettings(project, {
+				...rangeSet,
+				TargetDir: targetDir,
+				...(filename && { CustomName: filename }),
+			});
+		},
+		restoreMarks,
+	);
 }
 
 async function buildTimelineSnapshot(): Promise<TimelineSnapshot | null> {
