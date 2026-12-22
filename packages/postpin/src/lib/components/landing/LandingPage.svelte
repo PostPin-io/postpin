@@ -33,7 +33,7 @@
 				name: "resolve-main",
 				alt: "PostPin in DaVinci Resolve with the Render & Upload button",
 				width: 1400,
-				height: 713,
+				height: 875,
 			},
 		},
 		{
@@ -62,10 +62,10 @@
 			title: "Bring the notes back",
 			text: "Pull the notes into your timeline as markers, in the colors of their categories. Work through them, upload the next version and pull again when the new notes are in.",
 			shot: {
-				name: "desktop-main",
-				alt: "PostPin connected to Pro Tools, with Pull comments",
+				name: "protools-markers",
+				alt: "PostPin connected to Pro Tools, with its markers next to the notes in PostPin",
 				width: 1400,
-				height: 713,
+				height: 1284,
 			},
 		},
 	];
