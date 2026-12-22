@@ -66,6 +66,10 @@ const MIN_RESOLVE_VERSION = [20, 1];
 // A failed (null) result isn't kept, so the next call tries again; a too old Resolve stays rejected.
 let resolvePromise: Promise<Resolve | null> | null = null;
 let projectManagerPromise: Promise<ProjectManager | null> | null = null;
+// Set when the window closes. Resolve unloads the plugin then and never answers another Initialize:
+// one sent by a call still running (a render, a poll) would block a libuv thread for good, and
+// Node waits for it on quit, so the process would hang as "not responding".
+let closing = false;
 
 // An object from Resolve only has the methods its Resolve version knows, newer ones are undefined
 function has<T extends object>(object: T, method: keyof T) {
@@ -112,6 +116,7 @@ async function initResolveInterface() {
 
 // Cleanup Resolve interface.
 function cleanup() {
+	closing = true;
 	const isSuccess = WorkflowIntegration.CleanUp();
 	if (!isSuccess) {
 		console.log("Error: Failed to cleanup Resolve interface!");
@@ -123,6 +128,7 @@ function cleanup() {
 
 // Gets Resolve object.
 function getResolve() {
+	if (closing) return Promise.resolve(null);
 	resolvePromise ??= initResolveInterface().then((resolve) => {
 		if (!resolve) resolvePromise = null;
 		return resolve;
