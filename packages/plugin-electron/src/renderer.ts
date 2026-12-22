@@ -62,6 +62,7 @@ export async function connectHostBridge(): Promise<HostBridge> {
 	const api = exposed(CommonAPI, "CommonAPI");
 	const transcoding = (await api.canTranscode())
 		? {
+				getReviewEncoder: () => api.getReviewEncoder(),
 				probe: async (file: string) => {
 					const m = await api.probe(file);
 					const { fps, timecode, frameCount, durationSeconds } = m.timing;

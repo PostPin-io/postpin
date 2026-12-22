@@ -55,6 +55,8 @@ export interface RenderAndUploadOptions {
 	onRenderProgress?: (progress: RenderProgress) => void;
 	/** encoding the review versions, 0 to 1 */
 	onTranscodeProgress?: (fraction: number) => void;
+	/** Which review versions the server accepted, once the upload is complete. */
+	onReviewEncoder?: (encoder: string) => void;
 	/**
 	 * over all files: the render and, once encoded, the review versions. The total grows when they
 	 * join, the render starts uploading while they are still encoded.
@@ -125,6 +127,7 @@ export async function renderAndUpload({
 	onStep = () => {},
 	onRenderProgress = () => {},
 	onTranscodeProgress = () => {},
+	onReviewEncoder,
 	onUploadProgress = () => {},
 	diskRender: diskRenderOptions,
 	onDiskRenderProgress = () => {},
@@ -281,7 +284,7 @@ export async function renderAndUpload({
 						hasAudio,
 					});
 				}
-				return uploaded;
+				return { uploaded, encoder: proxies[0]?.encoder };
 			} catch (err) {
 				reporter.noProxies();
 				// complete-upload without them drops what was uploaded of them already
@@ -313,10 +316,15 @@ export async function renderAndUpload({
 					uploadId: upload.uploadId,
 					parts,
 					timelineSnapshot,
-					...(uploadedProxies && { proxies: uploadedProxies }),
+					...(uploadedProxies && { proxies: uploadedProxies.uploaded }),
 				},
 				throwOnError: true,
 			});
+			onReviewEncoder?.(
+				!uploadedProxies || completed?.transcodedBy === "server"
+					? "server"
+					: (uploadedProxies.encoder ?? "local"),
+			);
 			if (uploadedProxies && completed?.transcodedBy === "server") {
 				onStep("PostPin couldn't use the review versions and encodes them itself.");
 			}

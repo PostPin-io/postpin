@@ -45,6 +45,7 @@ let host: ReturnType<typeof fakeHost> & {
 };
 let saved: FileUpload[];
 let onReviewable: ReturnType<typeof vi.fn>;
+let onReviewEncoder: ReturnType<typeof vi.fn>;
 
 const fresh = () =>
 	newFileUpload({
@@ -60,6 +61,7 @@ const run = (upload: FileUpload = fresh()) =>
 		client,
 		save: (u) => saved.push(u),
 		onReviewable,
+		onReviewEncoder,
 	});
 const last = () => saved.at(-1)!;
 // a 1080p file gets both
@@ -80,13 +82,14 @@ beforeEach(() => {
 		probe: vi.fn(async () => probe),
 		// two renditions, whatever the server asks for
 		transcode: vi.fn(async () => [
-			{ path: "/tmp/postpin-a/1080p.mp4", hls, bytes: 10 * MiB },
-			{ path: "/tmp/postpin-a/720p.mp4", hls, bytes: 10 * MiB },
+			{ path: "/tmp/postpin-a/1080p.mp4", hls, bytes: 10 * MiB, encoder: "libx264" },
+			{ path: "/tmp/postpin-a/720p.mp4", hls, bytes: 10 * MiB, encoder: "libx264" },
 		]),
 		removeFile: vi.fn(async () => {}),
 	};
 	saved = [];
 	onReviewable = vi.fn();
+	onReviewEncoder = vi.fn();
 	for (const fn of Object.values(api)) fn.mockReset();
 	config("plugin");
 	api.createExport.mockResolvedValue({ data: { id: "exp-1" } });
@@ -130,7 +133,9 @@ describe("exportNameOf", () => {
 
 describe("runFileUpload", () => {
 	it("uploads the review versions first, so the export can be reviewed, then the original", async () => {
+		api.completeUpload.mockResolvedValue({ data: { transcodedBy: "plugin" } });
 		await expect(run()).resolves.toEqual({ exportId: "exp-1" });
+		expect(onReviewEncoder).toHaveBeenCalledWith("libx264");
 
 		expect(api.createExport.mock.calls[0]![0].body).toEqual({
 			nleProjectId: null,
@@ -181,6 +186,7 @@ describe("runFileUpload", () => {
 	it("leaves the review versions to the server when the organization wants that", async () => {
 		config("server");
 		await run();
+		expect(onReviewEncoder).toHaveBeenCalledWith("server");
 		expect(host.transcode).not.toHaveBeenCalled();
 		expect(api.completeProxies).not.toHaveBeenCalled();
 		expect(api.completeUpload).toHaveBeenCalledOnce();
@@ -219,6 +225,7 @@ describe("runFileUpload", () => {
 		expect(last()).toMatchObject({ exportId: "exp-1", uploadId: "up-1" });
 		expect(last().serverEncodes).toBeUndefined();
 		expect(api.abortUpload).not.toHaveBeenCalled();
+		expect(onReviewEncoder).not.toHaveBeenCalled();
 	});
 
 	describe("continuing", () => {
@@ -240,6 +247,20 @@ describe("runFileUpload", () => {
 			uploadId: "up-1",
 			hasAudio: true,
 			...changes,
+		});
+
+		it.each([
+			["h264_qsv", "h264_qsv"],
+			[undefined, "local"],
+		] as const)("reports the saved encoder on resume (%s)", async (encoder, expected) => {
+			api.resumeUpload.mockResolvedValue({
+				data: { partSize: 32 * MiB, uploaded: [], parts: [{ partNumber: 1, url: "c" }] },
+				response: { status: 200 },
+			});
+			api.completeUpload.mockResolvedValue({ data: { transcodedBy: "plugin" } });
+			await run(started({ reviewable: true, proxies: proxies.map((p) => ({ ...p, encoder })) }));
+			expect(host.transcode).not.toHaveBeenCalled();
+			expect(onReviewEncoder).toHaveBeenCalledWith(expected);
 		});
 
 		it("uploads only the review version that is missing, then completes them", async () => {

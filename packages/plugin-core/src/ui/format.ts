@@ -11,3 +11,19 @@ export function formatDuration(ms: number) {
 export function formatLoginCode(code: string) {
 	return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
 }
+
+const reviewEncoders: Record<string, string> = {
+	h264_videotoolbox: "Apple VideoToolbox",
+	h264_nvenc: "NVIDIA NVENC",
+	h264_qsv: "Intel Quick Sync",
+	h264_amf: "AMD AMF",
+	h264_vaapi: "VA-API",
+};
+
+export function formatReviewEncoder(encoder: string) {
+	if (encoder === "server") return "Server";
+	if (encoder === "local") return "Local";
+	if (encoder === "libx264") return "CPU · libx264";
+	const hardware = reviewEncoders[encoder];
+	return hardware ? `Hardware · ${hardware}` : encoder;
+}

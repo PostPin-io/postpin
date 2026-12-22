@@ -31,6 +31,7 @@
 		onExportsChanged?: (projectId: string, timelineId: string) => void;
 		/** files were dropped on the window, e.g. to show this tab */
 		onDropped?: () => void;
+		onReviewEncoder: (encoder: string) => void;
 	}
 
 	let {
@@ -43,6 +44,7 @@
 		onCreateTimeline,
 		onExportsChanged = () => {},
 		onDropped = () => {},
+		onReviewEncoder,
 	}: Props = $props();
 
 	const { host } = getBridges();
@@ -129,6 +131,7 @@
 					persist();
 				},
 				onStep: (step) => (item.step = step),
+				onReviewEncoder,
 				onTranscodeProgress: (fraction) => (item.transcode = fraction),
 				onUploadProgress: (progress) => (item.progress = progress),
 				onReviewable: () => onExportsChanged(item.upload.projectId, item.upload.timelineId),

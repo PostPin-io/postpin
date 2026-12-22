@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, formatLoginCode, formatMegabytes } from "../../src/ui/format.ts";
+import {
+	formatReviewEncoder,
+	formatDuration,
+	formatLoginCode,
+	formatMegabytes,
+} from "../../src/ui/format.ts";
 
 describe("formatMegabytes", () => {
 	it("rounds to whole MiB", () => {
@@ -32,5 +37,17 @@ describe("formatLoginCode", () => {
 	it("leaves other lengths alone", () => {
 		expect(formatLoginCode("ABC")).toBe("ABC");
 		expect(formatLoginCode("ABCD-EFGH")).toBe("ABCD-EFGH");
+	});
+});
+
+describe("formatReviewEncoder", () => {
+	it.each([
+		["h264_videotoolbox", "Hardware · Apple VideoToolbox"],
+		["h264_qsv", "Hardware · Intel Quick Sync"],
+		["libx264", "CPU · libx264"],
+		["server", "Server"],
+		["local", "Local"],
+	])("shows %s as %s", (encoder, label) => {
+		expect(formatReviewEncoder(encoder)).toBe(label);
 	});
 });

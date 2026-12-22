@@ -290,6 +290,7 @@ describe("renderAndUpload with review versions encoded by the plugin", () => {
 					onProgress(0.5);
 					return renditions.map((r) => ({
 						path: `/tmp/${r.height}.mp4`,
+						encoder: "h264_nvenc",
 						hls: hls(1000),
 						bytes: 1000,
 					}));
@@ -493,9 +494,17 @@ describe("renderAndUpload with review versions encoded by the plugin", () => {
 		);
 	});
 
+	it("reports the encoder that produced the accepted review versions", async () => {
+		const onReviewEncoder = vi.fn();
+		await runWith({ onReviewEncoder });
+		expect(onReviewEncoder).toHaveBeenCalledWith("h264_nvenc");
+	});
+
 	it("tells when the server didn't take the review versions", async () => {
 		api.completeUpload.mockResolvedValue({ data: { transcodedBy: "server" } });
-		await runWith();
+		const onReviewEncoder = vi.fn();
+		await runWith({ onReviewEncoder });
+		expect(onReviewEncoder).toHaveBeenCalledWith("server");
 		expect(onStep).toHaveBeenCalledWith(
 			"PostPin couldn't use the review versions and encodes them itself.",
 		);

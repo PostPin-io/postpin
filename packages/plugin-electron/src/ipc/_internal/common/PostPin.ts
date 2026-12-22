@@ -124,6 +124,7 @@ export interface HlsInfo {
 	segments: HlsSegment[];
 }
 export interface EncodedProxy {
+	encoder?: string;
 	path: string;
 	hls: HlsInfo;
 	bytes: number;
@@ -148,6 +149,7 @@ export interface ICommonAPIImpl {
 	pickDirectory(): Promise<string> | string;
 	setProgress(fraction: number): Promise<boolean> | boolean;
 	canTranscode(): Promise<boolean> | boolean;
+	getReviewEncoder(): Promise<string> | string;
 	probe(path: string): Promise<ProbedMedia> | ProbedMedia;
 	transcode(
 		input: string,
@@ -172,6 +174,7 @@ export interface ICommonAPIRenderer {
 	pickDirectory(): Promise<string>;
 	setProgress(fraction: number): Promise<boolean>;
 	canTranscode(): Promise<boolean>;
+	getReviewEncoder(): Promise<string>;
 	probe(path: string): Promise<ProbedMedia>;
 	transcode(input: string, renditions: Rendition[], hasAudio: boolean): Promise<EncodedProxy[]>;
 	removeFile(path: string): Promise<boolean>;

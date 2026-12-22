@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { getConfig } from "@postpin-io/api-client-ts";
+	import type { Client } from "@postpin-io/api-client-ts/client";
+	import { formatReviewEncoder } from "./format";
 	import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 	import BookOpen from "@lucide/svelte/icons/book-open";
 	import ChevronRight from "@lucide/svelte/icons/chevron-right";
@@ -12,6 +15,9 @@
 
 	interface Props {
 		account: Account;
+		client: Client;
+		projectId?: string;
+		lastReviewEncoder: string | null;
 		serverUrl: string;
 		// Capabilities.hostName, null until the program has answered once
 		hostName: string | null;
@@ -26,6 +32,9 @@
 
 	let {
 		account,
+		client,
+		projectId,
+		lastReviewEncoder,
 		serverUrl,
 		hostName,
 		status,
@@ -46,9 +55,28 @@
 
 	let licenses = $state(false);
 
+	let preferred = $state<Promise<string | null>>();
+
+	async function preferredEncoder() {
+		if (!host.transcode || !host.getReviewEncoder) return "server";
+		const { data } = await getConfig({
+			client,
+			...(projectId && { query: { project: projectId } }),
+			throwOnError: true,
+		});
+		if (data.transcode.mode !== "plugin") return "server";
+		return host.getReviewEncoder();
+	}
+
+	// A CPU retry can change the preferred encoder while Info is open.
+	export function refreshEncoder() {
+		if (dialog?.open) preferred = preferredEncoder().catch(() => null);
+	}
+
 	export function open() {
 		licenses = false;
 		dialog?.showModal();
+		refreshEncoder();
 	}
 
 	const displayName = $derived(hostName ? hostInfo(hostName).displayName : "Program");
@@ -117,6 +145,23 @@
 				<div>
 					<div class="text-xs text-base-content/60">Server</div>
 					<div class="select-text font-medium wrap-anywhere">{serverUrl}</div>
+				</div>
+				<div class="mt-3">
+					<div class="text-xs text-base-content/60">Review encoding · H.264</div>
+					<dl class="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1" aria-live="polite">
+						<dt class="text-base-content/70">Preferred</dt>
+						<dd class="select-text font-medium">
+							{#await preferred}
+								Checking encoder…
+							{:then encoder}
+								{encoder ? formatReviewEncoder(encoder) : "Couldn’t check the encoder"}
+							{/await}
+						</dd>
+						{#if lastReviewEncoder}
+							<dt class="text-base-content/70">Last upload</dt>
+							<dd class="select-text font-medium">{formatReviewEncoder(lastReviewEncoder)}</dd>
+						{/if}
+					</dl>
 				</div>
 				<div class="mt-4 mb-3 flex items-center gap-2 border-t border-base-content/10 pt-4">
 					{#if hostName}<HostLogo {hostName} class="size-5 shrink-0" />{/if}

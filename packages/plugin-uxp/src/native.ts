@@ -53,7 +53,11 @@ export function runProcess(
 	addon: ProcessAddon,
 	path: string,
 	args: string[],
-	{ onStdout, signal }: { onStdout?: (chunk: string) => void; signal?: AbortSignal } = {},
+	{
+		onStdout,
+		signal,
+		timeoutMs,
+	}: { onStdout?: (chunk: string) => void; signal?: AbortSignal; timeoutMs?: number } = {},
 ) {
 	return new Promise<RunResult>((resolve, reject) => {
 		let handle: number;
@@ -63,6 +67,8 @@ export function runProcess(
 			reject(error);
 			return;
 		}
+		const deadline = timeoutMs ? Date.now() + timeoutMs : Infinity;
+		let timedOut = false;
 		let stdout = "";
 		let stderr = "";
 		signal?.addEventListener("abort", () => addon.kill(handle, true), { once: true });
@@ -70,6 +76,10 @@ export function runProcess(
 			let out: ProcessOutput;
 			try {
 				out = addon.poll(handle);
+				if (out.running && !timedOut && Date.now() >= deadline) {
+					addon.kill(handle, true);
+					timedOut = true; // keep polling until the addon releases the handle
+				}
 			} catch (error) {
 				reject(error);
 				return;
@@ -83,8 +93,8 @@ export function runProcess(
 				setTimeout(tick, POLL_MS);
 				return;
 			}
-			if (signal?.aborted) {
-				reject(new Error("Cancelled"));
+			if (signal?.aborted || timedOut) {
+				reject(new Error(timedOut ? "FFmpeg timed out" : "Cancelled"));
 				return;
 			}
 			// both null: the host reaped the child and its status is lost (see native/src/process.rs);
