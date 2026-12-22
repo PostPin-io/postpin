@@ -55,7 +55,6 @@
 	import SettingsModal from "./SettingsModal.svelte";
 	import AccountMenu from "./AccountMenu.svelte";
 	import type { Account } from "./account";
-	import PostPinLogo from "./PostPinLogo.svelte";
 	import VersionMismatch from "./VersionMismatch.svelte";
 
 	interface Props {
@@ -939,20 +938,6 @@
 			]}
 			style="padding-inline-end: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 0.5rem)"
 		>
-			<!-- Leave room for the picker beside native window controls. -->
-			<button
-				type="button"
-				class={[
-					"btn btn-ghost btn-sm btn-square shrink-0",
-					programs && "@max-[19rem]/header:hidden",
-					NO_DRAG,
-				]}
-				title="Open in Browser"
-				onclick={() => host.openInBrowser("/")}
-			>
-				<PostPinLogo class="h-5 w-auto" />
-			</button>
-
 			{#if programs}
 				<!-- PostPin Desktop: the line switches programs -->
 				<div class={["dropdown w-96 min-w-0 shrink", NO_DRAG]}>
