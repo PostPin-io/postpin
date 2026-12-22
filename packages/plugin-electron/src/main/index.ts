@@ -9,7 +9,7 @@ import { fromWireMarker, toWireCapabilities, toWireMarker, toWireSetMarkerResult
 import { createAuth, type AuthOptions } from "./auth";
 import { createSettings } from "./settings";
 import { uploadFile } from "./upload";
-import { killAll, probe, removeFile, transcode } from "./transcode";
+import { createTranscoder, removeFile } from "./transcode";
 import { findFfmpeg, type FfmpegPaths } from "./ffmpeg";
 
 // for adapters that encode with the bundled ffmpeg themselves (PostPin Desktop's SoundCraft)
@@ -112,16 +112,19 @@ export function exposeHostBridge(win: BrowserWindow, options: HostBridgeOptions)
 	const auth = createAuth(options);
 	const settings = createSettings();
 
-	let ffmpeg: FfmpegPaths | null = null;
+	let transcoder: ReturnType<typeof createTranscoder> | null = null;
 	try {
 		if (options.ffmpegDir) {
-			ffmpeg = findFfmpeg(options.ffmpegDir);
+			transcoder = createTranscoder(findFfmpeg(options.ffmpegDir));
 		}
 	} catch (error) {
 		console.warn("[postpin] no ffmpeg, the server encodes:", error);
 	}
-	const needFfmpeg = () => ffmpeg ?? Promise.reject(new Error("This host has no ffmpeg"));
-	win.on("closed", killAll);
+	const needTranscoder = () => {
+		if (!transcoder) throw new Error("This host has no ffmpeg");
+		return transcoder;
+	};
+	if (transcoder) win.on("closed", transcoder.close);
 	win.on("closed", auth.cancelLogin);
 
 	const dispatcher = CommonAPI.for(win.webContents).setImplementation({
@@ -174,9 +177,10 @@ export function exposeHostBridge(win: BrowserWindow, options: HostBridgeOptions)
 			return true;
 		},
 		getToken: async () => auth.getToken(),
-		canTranscode: async () => ffmpeg !== null,
+		canTranscode: async () => transcoder !== null,
+		getReviewEncoder: async () => needTranscoder().getReviewEncoder(),
 		probe: async (file) => {
-			const media = await probe(await needFfmpeg(), file);
+			const media = await needTranscoder().probe(file);
 			// eipc: optional fields are left out, not null
 			return {
 				width: media.width,
@@ -190,7 +194,7 @@ export function exposeHostBridge(win: BrowserWindow, options: HostBridgeOptions)
 			};
 		},
 		transcode: async (input, renditions, hasAudio) =>
-			transcode(await needFfmpeg(), input, renditions, hasAudio, (f) =>
+			needTranscoder().transcode(input, renditions, hasAudio, (f) =>
 				dispatcher.dispatchTranscodeProgress(f),
 			),
 		removeFile: async (file) => {

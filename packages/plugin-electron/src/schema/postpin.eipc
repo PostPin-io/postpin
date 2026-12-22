@@ -150,6 +150,7 @@ structure HlsInfo {
 }
 
 structure EncodedProxy {
+  encoder?: string
   path: string
   hls: HlsInfo
   bytes: number
@@ -181,8 +182,9 @@ interface CommonAPI {
   // progress bar on the dock / taskbar icon, 0 to 1, negative removes it
   setProgress(fraction: number) -> boolean
 
-  // false when this host has no ffmpeg; then the other three throw
+  // false when this host has no ffmpeg; then the encoding methods throw
   canTranscode() -> boolean
+  getReviewEncoder() -> string
   probe(path: string) -> ProbedMedia
   transcode(input: string, renditions: Rendition[], hasAudio: boolean) -> EncodedProxy[]
   [Event]

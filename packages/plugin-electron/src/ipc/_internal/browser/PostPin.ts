@@ -59,7 +59,7 @@ import {
 	$eipc_validator$_TimelineInfo,
 } from "../common-runtime/PostPin.js";
 import * as $eipc$ from "../browser-runtime.js";
-const $$ipcPrefix$$ = "$eipc_message$_d133527e0cbaf93dd63b0d711e9bf53b_$_PostPin_$_";
+const $$ipcPrefix$$ = "$eipc_message$_b253405e728e85a6823b2e9d6353d051_$_PostPin_$_";
 // Interfaces are declared as data and wired up by ../browser-runtime.ts:
 //   methods: [name, [[argName, validator], ...], resultValidator?]  ([Sync] methods append null|validator, 'sync')
 //   stores:  [name, stateValidator]
@@ -103,6 +103,7 @@ export const CommonAPI = /*#__PURE__*/ $eipc$.defineInterface<
 		["pickDirectory", [], $eipc$.string],
 		["setProgress", [["fraction", $eipc$.number]], $eipc$.boolean],
 		["canTranscode", [], $eipc$.boolean],
+		["getReviewEncoder", [], $eipc$.string],
 		["probe", [["path", $eipc$.string]], $eipc_validator$_ProbedMedia],
 		[
 			"transcode",

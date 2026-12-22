@@ -276,6 +276,8 @@ export interface HostBridge {
 
 	// Encoding the review proxies with the bundled ffmpeg. Hosts without it leave these out, then
 	// the server encodes.
+	/** Preferred local encoder after a short FFmpeg test. */
+	getReviewEncoder?(): Promise<string>;
 	/** size, rotation and audio of a rendered file */
 	probe?(path: string): Promise<ProbedMedia>;
 	/**
@@ -319,6 +321,8 @@ export interface UploadRequest {
 export type { ProbedMedia };
 
 export interface EncodedProxy {
+	/** Encoder that produced the file, absent for uploads saved by older clients. */
+	encoder?: string;
 	path: string;
 	/** byte ranges from the playlist, see parseHlsPlaylist() */
 	hls: HlsInfo;

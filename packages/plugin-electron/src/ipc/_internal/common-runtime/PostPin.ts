@@ -361,6 +361,11 @@ export function $eipc_validator$_HlsInfo(value: any): boolean {
 export function $eipc_validator$_EncodedProxy(value: any): boolean {
 	if (!value || typeof value !== "object") return false;
 
+	// EncodedProxy.encoder
+	if (typeof value.encoder !== "undefined") {
+		if (!(typeof value.encoder === "string")) return false;
+	}
+
 	// EncodedProxy.path
 	if (!(typeof value.path === "string")) return false;
 

@@ -14,6 +14,8 @@ import {
 	PROGRESS_ARGS,
 	progressReader,
 } from "@postpin-io/shared/media/probe";
+import { createReviewEncoder, type EncoderChoice } from "@postpin-io/plugin-core/reviewEncoder";
+import { renderNodes } from "@postpin-io/shared/media/renderNodes";
 import type { EncodedProxy } from "@postpin-io/plugin-core/bridge";
 import type { FfmpegPaths } from "./ffmpeg";
 
@@ -22,9 +24,14 @@ const running = new Set<ChildProcess>();
 const produced = new Set<string>();
 
 /** Runs a binary to the end; resolves stdout, rejects with ffmpeg's first error line */
-function run(bin: string, args: string[], onStdout?: (chunk: string) => void) {
+function run(bin: string, args: string[], onStdout?: (chunk: string) => void, timeout = 0) {
 	return new Promise<string>((resolve, reject) => {
-		const child = spawn(bin, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+		const child = spawn(bin, args, {
+			stdio: ["ignore", "pipe", "pipe"],
+			windowsHide: true,
+			timeout,
+			killSignal: "SIGKILL",
+		});
 		running.add(child);
 		let stdout = "";
 		let stderr = "";
@@ -50,18 +57,48 @@ function run(bin: string, args: string[], onStdout?: (chunk: string) => void) {
 	});
 }
 
-export async function probe(paths: FfmpegPaths, input: string) {
-	return parseProbe(await run(paths.ffprobe, ffprobeArgs(input)));
+export function createTranscoder(paths: FfmpegPaths) {
+	let closed = false;
+	const probe = async (input: string) => parseProbe(await run(paths.ffprobe, ffprobeArgs(input)));
+	const encoder = createReviewEncoder(
+		process.platform,
+		async (args) => {
+			if (closed) throw new Error("Window closed");
+			await run(paths.ffmpeg, args, undefined, 15_000);
+		},
+		renderNodes,
+	);
+	return {
+		probe,
+		getReviewEncoder: encoder.preferred,
+		close() {
+			closed = true;
+			for (const child of running) child.kill("SIGKILL");
+		},
+		async transcode(
+			input: string,
+			renditions: Rendition[],
+			hasAudio: boolean,
+			onProgress: (fraction: number) => void,
+		) {
+			const { duration } = await probe(input);
+			return encoder.encode(async (choice) => {
+				if (closed) throw new Error("Window closed");
+				return transcode(paths, choice, duration, input, renditions, hasAudio, onProgress);
+			});
+		},
+	};
 }
 
-export async function transcode(
+async function transcode(
 	paths: FfmpegPaths,
+	choice: EncoderChoice,
+	duration: number | null,
 	input: string,
 	renditions: Rendition[],
 	hasAudio: boolean,
 	onProgress: (fraction: number) => void,
 ): Promise<EncodedProxy[]> {
-	const { duration } = await probe(paths, input);
 	const dir = await mkdtemp(path.join(os.tmpdir(), "postpin-"));
 	const outputs = renditions.map((r) => ({
 		media: path.join(dir, `${r.height}p.mp4`),
@@ -70,7 +107,7 @@ export async function transcode(
 	try {
 		await run(
 			paths.ffmpeg,
-			hlsArgs({ input, renditions, outputs, hasAudio, globalArgs: PROGRESS_ARGS }),
+			hlsArgs({ ...choice, input, renditions, outputs, hasAudio, globalArgs: PROGRESS_ARGS }),
 			progressReader(duration, onProgress),
 		);
 		const results = await Promise.all(
@@ -78,7 +115,7 @@ export async function transcode(
 				const hls = parseHlsPlaylist(await readFile(playlist, "utf8"));
 				const { size } = await stat(media);
 				checkHlsSize(hls, size);
-				return { path: media, hls, bytes: size };
+				return { path: media, hls, bytes: size, encoder: choice.encoder };
 			}),
 		);
 		// only the media files leave the main process; the playlists are read
@@ -112,8 +149,4 @@ export async function removeFile(file: string) {
 	}
 	await rm(file, { force: true });
 	await rmdir(path.dirname(file)).catch(() => {}); // not empty yet
-}
-
-export function killAll() {
-	for (const child of running) child.kill("SIGKILL");
 }

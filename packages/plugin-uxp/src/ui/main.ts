@@ -21,7 +21,7 @@ window.addEventListener("message", (event) => {
 });
 
 /** The host's optional functions; the panel tells which exist (its proxy answers every name) */
-const OPTIONAL = ["updater", "probe", "transcode", "removeFile"] as const;
+const OPTIONAL = ["updater", "getReviewEncoder", "probe", "transcode", "removeFile"] as const;
 
 export async function startUi(build: PluginBuild) {
 	const present = new Set(

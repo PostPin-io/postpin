@@ -58,6 +58,8 @@ export interface FileUploadOptions {
 	onStep?: (message: string) => void;
 	/** encoding the review versions, 0 to 1 */
 	onTranscodeProgress?: (fraction: number) => void;
+	/** Which review versions the server accepted, once the upload is complete. */
+	onReviewEncoder?: (encoder: string) => void;
 	/** over the review versions and the original */
 	onUploadProgress?: (progress: UploadProgress) => void;
 	/** the export can be reviewed, the original still uploads */
@@ -129,6 +131,7 @@ export async function runFileUpload(
 		save,
 		onStep = () => {},
 		onTranscodeProgress = () => {},
+		onReviewEncoder,
 		onUploadProgress = () => {},
 		onReviewable = () => {},
 	}: FileUploadOptions,
@@ -362,7 +365,7 @@ export async function runFileUpload(
 
 		onStep("Upload complete. Starting processing...");
 		void reporter.finishing();
-		await completeUpload({
+		const { data: completed } = await completeUpload({
 			client,
 			path,
 			body: {
@@ -372,6 +375,11 @@ export async function runFileUpload(
 			},
 			throwOnError: true,
 		});
+		onReviewEncoder?.(
+			!upload.reviewable || completed?.transcodedBy === "server"
+				? "server"
+				: (upload.proxies?.[0]?.encoder ?? "local"),
+		);
 		await removeProxies();
 		return { exportId };
 	} finally {

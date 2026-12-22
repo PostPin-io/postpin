@@ -2,45 +2,14 @@
 // missing even when ffmpeg knows the encoder), how many media it takes at once, and where the
 // system's CA certificates are for ffmpeg's https.
 import { spawn, spawnSync } from "node:child_process";
-import {
-	closeSync,
-	existsSync,
-	openSync,
-	readFileSync,
-	readdirSync,
-	realpathSync,
-	statSync,
-} from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, realpathSync, statSync } from "node:fs";
 import * as os from "node:os";
-import {
-	encoderArgs,
-	encoderLevel,
-	encoderPixelFormat,
-	H264_ENCODERS,
-	type H264Encoder,
-} from "@postpin-io/shared/media/hls";
+import type { H264Encoder } from "@postpin-io/shared/media/hls";
+import { HARDWARE, encoderTestArgs } from "@postpin-io/shared/media/encoderProbe";
+import { renderNodes } from "@postpin-io/shared/media/renderNodes";
 import type { EncoderAttempt, WorkerDiagnostics } from "@postpin-io/shared/processing";
 import { configureFfmpeg } from "../lib/ffmpeg.ts";
-
-/** Hardware encoders worth trying on each platform, best first */
-const HARDWARE: Partial<Record<NodeJS.Platform, H264Encoder[]>> = {
-	darwin: ["h264_videotoolbox"],
-	// AMF needs an AMD driver, QSV an Intel one; a machine with several GPUs takes the first that works
-	win32: ["h264_nvenc", "h264_amf", "h264_qsv"],
-	linux: ["h264_nvenc", "h264_vaapi"],
-};
-
-/** The GPUs' render nodes, e.g. /dev/dri/renderD128, where VAAPI encodes */
-export function renderNodes(dir = "/dev/dri"): string[] {
-	try {
-		return readdirSync(dir)
-			.filter((name) => /^renderD\d+$/.test(name))
-			.sort()
-			.map((name) => `${dir}/${name}`);
-	} catch {
-		return [];
-	}
-}
+export { renderNodes };
 
 /** Whether an encoder works, and ffmpeg's last lines when it doesn't */
 export interface EncoderCheck {
@@ -101,9 +70,6 @@ export function openProblem(device: string, unmappedGid = overflowGid()): string
 	}
 }
 
-/** The test picture's size */
-const TEST = { width: 320, height: 240 };
-
 /**
  * Encodes a few frames of a generated picture to see whether the encoder works here, with the
  * options the proxies get. h264_vaapi needs the render node to encode on.
@@ -119,37 +85,9 @@ export function encoderWorks(
 	const unopenable = vaapi ? openProblem(vaapiDevice!) : null;
 	if (unopenable) return Promise.resolve({ works: false, error: unopenable });
 	return new Promise((resolve) => {
-		const proc = spawn(
-			ffmpegPath,
-			[
-				"-hide_banner",
-				"-nostdin",
-				...(vaapi ? ["-init_hw_device", `vaapi=va:${vaapiDevice}`, "-filter_hw_device", "va"] : []),
-				"-filter_complex",
-				// no -f lavfi: our own ffmpeg build leaves the input devices out
-				`color=c=gray:s=${TEST.width}x${TEST.height}:r=25:d=0.4,` +
-					(vaapi ? "format=nv12,hwupload[v]" : `format=${encoderPixelFormat(encoder)}[v]`),
-				"-map",
-				"[v]",
-				...encoderArgs(encoder),
-				"-profile:v",
-				"high",
-				"-level:v",
-				encoderLevel(encoder, TEST),
-				"-bf",
-				"0",
-				"-b:v",
-				"1000000",
-				"-maxrate",
-				"1500000",
-				"-bufsize",
-				"2000000",
-				"-f",
-				"null",
-				"-",
-			],
-			{ stdio: ["ignore", "ignore", "pipe"] },
-		);
+		const proc = spawn(ffmpegPath, encoderTestArgs(encoder, vaapiDevice), {
+			stdio: ["ignore", "ignore", "pipe"],
+		});
 		let stderr = "";
 		proc.stderr.on("data", (chunk: Buffer) => {
 			stderr = (stderr + chunk.toString()).slice(-4000);
@@ -186,7 +124,7 @@ export async function detectEncoders(
 	nodes: () => string[] = renderNodes,
 	works: typeof encoderWorks = encoderWorks,
 ): Promise<DetectedEncoders> {
-	const candidates = (HARDWARE[platform] ?? []).filter((e) => H264_ENCODERS.includes(e));
+	const candidates = HARDWARE[platform] ?? [];
 	const encoders: H264Encoder[] = [];
 	const attempts: EncoderAttempt[] = [];
 	for (const encoder of candidates) {

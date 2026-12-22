@@ -463,6 +463,11 @@
 	let uploadProgress = $state<UploadProgress | null>(null);
 	// encoding the review versions, 0 to 1
 	let transcodeProgress = $state<number | null>(null);
+	let lastReviewEncoder = $state<string | null>(null);
+	function onReviewEncoder(encoder: string) {
+		lastReviewEncoder = encoder;
+		hostDetails?.refreshEncoder();
+	}
 	let diskRenderProgress = $state<RenderProgress | null>(null);
 	// The outcome of the last Render & Upload, in its tab
 	let uploadResult = $state<UploadResult | null>(null);
@@ -520,6 +525,7 @@
 					renderProgress = progress;
 					setDockProgress((progress.percent / 100) * 0.45);
 				},
+				onReviewEncoder,
 				onTranscodeProgress: (fraction) => {
 					transcodeProgress = fraction;
 				},
@@ -1180,6 +1186,7 @@
 			{#if files}
 				<div class={tab === "files" ? "flex min-h-full flex-col" : "hidden"} role="tabpanel">
 					<FileUploads
+						{onReviewEncoder}
 						{client}
 						{serverUrl}
 						source={files}
@@ -1225,6 +1232,9 @@
 	{/if}
 	<HostDetailsModal
 		bind:this={hostDetails}
+		{lastReviewEncoder}
+		{client}
+		projectId={uploadTarget?.project.id}
 		{account}
 		{serverUrl}
 		{hostName}
