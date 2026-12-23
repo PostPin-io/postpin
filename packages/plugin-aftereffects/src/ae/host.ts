@@ -1,4 +1,4 @@
-import type { AfterEffects, CompItem, Item, ScriptingModule } from "./types";
+import type { AfterEffects, CompItem, Item, MarkerValue, ScriptingModule } from "./types";
 
 declare const require: (id: string) => any;
 
@@ -30,13 +30,17 @@ function load(): ScriptingModule {
 }
 
 // UXP provides the modules at runtime, vite.config.ts keeps them external
-export const scripting = load();
-export const ae: AfterEffects = scripting.app;
+// The same package runs in Media Encoder, where the AE module isn't available.
+export let scripting: ScriptingModule;
+export let ae: AfterEffects;
+export let createMarkerValue: ((comment: string) => MarkerValue) | undefined;
 
-/** new MarkerValue(comment) where After Effects has the constructor, see markers.ts */
-export const createMarkerValue = scripting.MarkerValue
-	? (comment: string) => new scripting.MarkerValue!(comment)
-	: undefined;
+export function initAfterEffects() {
+	scripting = load();
+	ae = scripting.app;
+	const Marker = scripting.MarkerValue;
+	if (Marker) createMarkerValue = (comment) => new Marker(comment);
+}
 
 /** typeName is in After Effects' UI language, so a comp is told apart by what it has */
 export const isComp = (item: Item | null | undefined): item is CompItem =>

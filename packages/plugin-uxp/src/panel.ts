@@ -37,7 +37,7 @@ export function startPanel(config: PluginConfig, createNle: () => NleBridge) {
 		console.error("[PostPin] startup log failed:", error),
 	);
 
-	setupMenu();
+	setupMenu(config.appName);
 
 	const nle = createNle();
 	const host = createHostBridge();

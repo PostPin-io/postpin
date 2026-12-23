@@ -33,6 +33,7 @@ export interface AfterEffects {
 export interface Project {
 	/** absolute path, empty or null while the project is unsaved */
 	file: string | null;
+	dirty: boolean;
 	activeItem: Item | null;
 	renderQueue: RenderQueue;
 	itemByID(id: number): Item | null;
@@ -45,6 +46,7 @@ export interface Item {
 }
 
 export interface CompItem extends Item {
+	dynamicLinkGUID: string;
 	frameRate: number;
 	/** seconds */
 	duration: number;

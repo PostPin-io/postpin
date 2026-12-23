@@ -760,12 +760,14 @@
 	}
 
 	// What the disk render needs, null when it's off or this NLE can't do it
+	const ameDisk = $derived(capabilities?.mediaEncoderDisk && settings.diskRenderer === "ame");
 	const diskRenderOptions = $derived(
 		capabilities?.renderToDisk && settings.renderToDisk
 			? {
-					preset: settings.renderPreset,
+					...(ameDisk && { mediaEncoder: true }),
+					preset: ameDisk ? (settings.mediaEncoderPreset ?? "") : settings.renderPreset,
 					targetDir: settings.outputPath.trim(),
-					filename: settings.filename.trim(),
+					filename: (ameDisk ? (settings.mediaEncoderFilename ?? "") : settings.filename).trim(),
 				}
 			: null,
 	);
@@ -776,13 +778,23 @@
 			return "Choose a render preset for the disk render.";
 		}
 		if (!diskRenderOptions.targetDir) return "Choose a folder for the disk render.";
+		if (
+			(capabilities?.renderPresetFile || ameDisk) &&
+			/[\\/:*?"<>|]/.test(diskRenderOptions.filename)
+		) {
+			return "Use a file name without path separators or special characters.";
+		}
+		if (ameDisk && !/^.+\.[a-z0-9]+$/i.test(diskRenderOptions.filename)) {
+			return "Include the preset’s file extension, for example Master.mov.";
+		}
 		return null;
 	});
-	const diskSummary = $derived(
-		diskRenderOptions
-			? [diskRenderOptions.preset, diskRenderOptions.targetDir].filter(Boolean).join(" → ")
-			: null,
-	);
+	const diskSummary = $derived.by(() => {
+		if (!diskRenderOptions) return null;
+		const { preset, targetDir } = diskRenderOptions;
+		const label = capabilities?.renderPresetFile || ameDisk ? preset.split(/[\\/]/).pop() : preset;
+		return [label, targetDir].filter(Boolean).join(" → ");
+	});
 	// The part of the timeline to render (Capabilities.rendersRange): the program's In and Out
 	// points, or timecodes typed per NLE timeline. The program doesn't tell when its In and Out
 	// points move, so they are read every few seconds while the Upload tab shows.
